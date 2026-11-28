@@ -682,6 +682,16 @@ pub(crate) fn start_plugin(plugin: *mut Plugin) -> bool {
         return false;
     }
     stop_plugin(plugin);
+    if unsafe { (*plugin).package.min_api_version } > crate::lua::API_VERSION {
+        let plugin = unsafe { &mut *plugin };
+        plugin.failed = true;
+        plugin.last_error = format!(
+            "requires Astral API v{}; this client provides v{}",
+            plugin.package.min_api_version,
+            crate::lua::API_VERSION
+        );
+        return false;
+    }
     let sandbox = astral_lua_sandbox_new(MEMORY_LIMIT, BUDGET_SLICES, SLICE_INSTRUCTIONS);
     let plugin_ref = unsafe { &mut *plugin };
     plugin_ref.reset_health();
@@ -914,6 +924,8 @@ pub fn plugins_json() -> Value {
             "id": plugin.identifier(),
             "name": plugin.package.name,
             "version": plugin.package.version,
+            "minApiVersion": plugin.package.min_api_version.to_string(),
+            "apiVersion": crate::lua::API_VERSION.to_string(),
             "enabled": plugin.enabled,
             "running": plugin.state.is_some(),
             "failed": plugin.failed,

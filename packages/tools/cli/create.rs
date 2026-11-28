@@ -74,7 +74,7 @@ print("SLUG ok")
 
 pub fn manifest(id: &str, name: &str, author: &str) -> String {
     format!(
-        "id = {id:?}\nname = {name:?}\ndescription = \"Describe what {name} does in one sentence.\"\nversion = \"0.0.1\"\nicon = \"IconPuzzle\"\nmain = \"main.lua\"\npermissions = []\n\n[[authors]]\nname = {author:?}\n"
+        "id = {id:?}\nname = {name:?}\ndescription = \"Describe what {name} does in one sentence.\"\nversion = \"0.0.1\"\nmin_api_version = \"0.0.0\"\nicon = \"IconPuzzle\"\nmain = \"main.lua\"\npermissions = []\n\n[[authors]]\nname = {author:?}\n"
     )
 }
 

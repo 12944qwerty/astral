@@ -1144,6 +1144,7 @@ function astral.discord.guilds() end
 ---@param id astral.Snowflake
 ---@return { id: astral.Snowflake, name: string, animated: boolean }?
 function astral.discord.emoji(id) end
+function astral.discord.emoji_named(name, guild_id) end
 ---@param channel astral.Snowflake
 ---@param message astral.Snowflake
 ---@return astral.Message?

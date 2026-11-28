@@ -1,4 +1,5 @@
 local build, press, opened
+local scheduled, refreshes = {}, 0
 local messages = {
 	["10"] = { content = "look https://discord.com/channels/1/2/3 and https://discord.com/channels/@me/4/5" },
 }
@@ -28,7 +29,9 @@ astral = {
 		iso = function(_, options)
 			return options and options.local_time and "2026-11-25 16:32" or "2026-11-25 15:32 UTC"
 		end,
-		after = function() end,
+		after = function(_, fn)
+			scheduled[#scheduled + 1] = fn
+		end,
 	},
 	snowflake = {
 		timestamp = function()
@@ -67,6 +70,9 @@ astral = {
 		open_channel = function(channel, message)
 			opened = channel .. "/" .. message
 		end,
+		refresh = function()
+			refreshes = refreshes + 1
+		end,
 	},
 }
 dofile(arg[1])
@@ -86,4 +92,15 @@ assert(image.type == astral.InsertNodeType.Image and image.width == 240 and imag
 press({}, cards[1].action)
 assert(opened == "2/3")
 assert(build({ message_id = "99", channel_id = "9" }) == nil)
+assert(#scheduled == 1)
+table.remove(scheduled, 1)()
+refreshes = 0
+for _ = 1, 6 do
+	for index = 1, 100 do
+		assert(build({ message_id = "missing-" .. index, channel_id = "9" }) == nil)
+	end
+	assert(#scheduled == 1)
+	table.remove(scheduled, 1)()
+end
+assert(#scheduled == 0 and refreshes == 6)
 print("message-link-embeds ok")

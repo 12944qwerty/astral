@@ -1,7 +1,8 @@
 id = "astral.chat-bubbles"
 name = "Chat Bubbles"
 description = "Draws a rounded bubble behind each message's text, media and embeds."
-version = "0.0.4"
+version = "0.0.5"
+min_api_version = "0.1.0"
 icon = "ChatDotsIcon"
 main = "main.lua"
 permissions = ["discord.messages", "ui.message_background", "ui.dialogs"]

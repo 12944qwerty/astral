@@ -1,7 +1,8 @@
 id = "astral.picture-in-picture"
 name = "Picture In Picture"
 description = "Adds a picture in picture button to the media viewer, so videos keep playing in a floating window."
-version = "0.0.2"
+version = "0.0.4"
+min_api_version = "0.1.0"
 icon = "VideoIcon"
 main = "main.lua"
 permissions = ["ui.insert", "ui.navigate", "ui.patch", "ui.toasts"]

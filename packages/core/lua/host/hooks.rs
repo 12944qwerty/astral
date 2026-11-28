@@ -12,10 +12,10 @@ use crate::lua::host::{self as host, Plugin};
 const EDGE_COUNT: i64 = 4;
 
 use crate::wire::abi::{
-    AstralLabelContext, AstralMentionContext, AstralMentionDecoration, AstralNodePatch, AstralPatchTarget, LABEL_CHANNEL, LABEL_COMPOSER,
-    LABEL_MEMBER, LABEL_PROFILE, LABEL_REPLY, PATCH_BACKGROUND, PATCH_BORDER, PATCH_GRADIENT, PATCH_GRADIENT_STOPS, PATCH_HIDDEN,
-    PATCH_LABEL_COLOR, PATCH_LABEL_TEXT, PATCH_LABEL_TINT, PATCH_MARGIN, PATCH_OPACITY, PATCH_PADDING, PATCH_RADIUS, PATCH_SEE_THROUGH,
-    PATCH_SELECTABLE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE,
+    AstralLabelContext, AstralMentionContext, AstralMentionDecoration, AstralNodePatch, AstralPatchTarget, LABEL_AUTHOR, LABEL_CHANNEL,
+    LABEL_COMPOSER, LABEL_MEMBER, LABEL_PROFILE, LABEL_REPLY, PATCH_BACKGROUND, PATCH_BORDER, PATCH_GRADIENT, PATCH_GRADIENT_STOPS,
+    PATCH_HIDDEN, PATCH_LABEL_COLOR, PATCH_LABEL_TEXT, PATCH_LABEL_TINT, PATCH_MARGIN, PATCH_OPACITY, PATCH_PADDING, PATCH_RADIUS,
+    PATCH_SEE_THROUGH, PATCH_SELECTABLE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE,
 };
 
 const GRADIENT_ANGLE: f64 = 180.0;
@@ -187,6 +187,12 @@ pub unsafe extern "C" fn astral_lua_relabel(
                 set_text(state, "text", &current);
                 set_optional(state, "message_id", &message);
                 set_optional(state, "channel_id", &channel);
+                if context.kind == LABEL_AUTHOR {
+                    let user = crate::wire::commands::astral_wire_message_author(context.message_id);
+                    if user != 0 {
+                        set_text(state, "user_id", &user.to_string());
+                    }
+                }
                 if context.kind == LABEL_MEMBER || context.kind == LABEL_PROFILE {
                     set_optional(state, "user_id", &target);
                 }

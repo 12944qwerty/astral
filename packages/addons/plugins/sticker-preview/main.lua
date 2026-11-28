@@ -1,4 +1,3 @@
-local STICKER_LOCATION = "sticker_reply"
 local SEND_PLACEHOLDER = "\u{200B}"
 local SEND_BUTTON_DELAY_MS = 150
 local PREVIEW_SIZE = 80
@@ -14,25 +13,6 @@ local formats = {}
 
 local staged = {}
 local pending = {}
-
-local function header(request, name)
-	for key, value in pairs(request.headers or {}) do
-		if type(key) == "string" and key:lower() == name then
-			return value
-		end
-	end
-	return nil
-end
-
-local function location(request)
-	local encoded = header(request, "x-context-properties")
-	if type(encoded) ~= "string" then
-		return nil
-	end
-	local decoded = astral.base64.decode(encoded)
-	local properties = decoded and astral.json.decode(decoded)
-	return type(properties) == "table" and properties.location or nil
-end
 
 local function learn_format(id)
 	if formats[id] ~= nil then
@@ -162,7 +142,7 @@ astral.net.intercept({
 		if not channel_id or type(message) ~= "table" then
 			return nil
 		end
-		if location(request) == STICKER_LOCATION and type(message.sticker_ids) == "table" then
+		if type(message.sticker_ids) == "table" and #message.sticker_ids > 0 then
 			stage(channel_id, message.sticker_ids)
 			return cancel_picker_send(message, channel_id)
 		end
@@ -178,7 +158,7 @@ astral.net.intercept({
 	end,
 })
 
-astral.ui.insert({ id = "composer.attachments^^^^^^^^" }, function(node)
+astral.ui.insert({ id = "composer.attachments^" }, function(node)
 	local stickers = node.channel_id and staged[node.channel_id] or nil
 	if not stickers or #stickers == 0 then
 		return nil
@@ -215,6 +195,7 @@ astral.ui.insert({ id = "composer.attachments^^^^^^^^" }, function(node)
 		fill = true,
 		justify = astral.Justify.End,
 		padding = { 16, 0, 16, 8 },
+		margin = { -PREVIEW_SIZE - 32, 0, 0, 0 },
 		position = astral.InsertPosition.Start,
 		children = previews,
 	}

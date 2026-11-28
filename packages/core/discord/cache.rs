@@ -12,6 +12,7 @@ use crate::support::sqlite_api::{self as sqlite, Database};
 
 const FRESHNESS: Duration = Duration::from_secs(30);
 const MISS_FRESHNESS: Duration = Duration::from_secs(2);
+const EMOJI_INDEX_FRESHNESS: Duration = Duration::from_secs(30);
 const MISS_RETRIES: u8 = 30;
 const MISS_TRACKED: usize = 1024;
 const MISS_RETRY_INTERVAL: Duration = Duration::from_millis(1500);
@@ -26,6 +27,8 @@ struct State {
     database: Option<Database>,
     cache: HashMap<String, (Instant, Value)>,
     misses: HashMap<String, u8>,
+    emoji_names: HashMap<String, Value>,
+    emoji_indexed_at: Option<Instant>,
 }
 
 static RETRY_PENDING: AtomicBool = AtomicBool::new(false);
@@ -227,6 +230,8 @@ impl State {
         self.data_directory = directory.to_owned();
         self.database = None;
         self.cache.clear();
+        self.emoji_names.clear();
+        self.emoji_indexed_at = None;
     }
 
     fn guild(&mut self, guild_id: &str) -> Option<Value> {
@@ -487,6 +492,55 @@ impl State {
                 })
         });
         self.remember(cache_key, described)
+    }
+
+    fn emoji_named(&mut self, name: &str, guild_id: Option<&str>) -> Option<Value> {
+        if !(2..=32).contains(&name.len()) || !name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_') {
+            return None;
+        }
+        let cache_key = format!("emoji-name:{}:{name}", guild_id.unwrap_or_default());
+        if let Some(hit) = self.hit(&cache_key) {
+            return hit;
+        }
+        let local = guild_id.filter(|id| snowflake(id)).and_then(|id| self.guild(id)).and_then(|guild| {
+            guild
+                .get("emojis")
+                .and_then(Value::as_array)
+                .and_then(|emojis| emojis.iter().find(|emoji| emoji.get("name").and_then(Value::as_str) == Some(name)))
+                .cloned()
+        });
+        let found = local.or_else(|| self.emoji_named_in_guilds(name));
+        self.note_lookup(&cache_key, found.is_some());
+        self.cache.insert(cache_key, (Instant::now(), found.clone().unwrap_or(Value::Null)));
+        found
+    }
+
+    fn emoji_named_in_guilds(&mut self, name: &str) -> Option<Value> {
+        if self
+            .emoji_indexed_at
+            .is_none_or(|indexed| indexed.elapsed() > EMOJI_INDEX_FRESHNESS)
+        {
+            let records = {
+                let database = self.database()?;
+                let mut statement = database.prepare("SELECT v FROM guilds", &[]);
+                let mut records = Vec::new();
+                while statement.step() == sqlite::ROW {
+                    records.push(statement.blob(0));
+                }
+                records
+            };
+            let mut names = HashMap::new();
+            for record in records.into_iter().filter_map(|record| parsed(Some(record), true)) {
+                for emoji in guild_emojis(&record).as_array().into_iter().flatten() {
+                    if let Some(name) = emoji.get("name").and_then(Value::as_str) {
+                        names.entry(name.to_owned()).or_insert_with(|| emoji.clone());
+                    }
+                }
+            }
+            self.emoji_names = names;
+            self.emoji_indexed_at = Some(Instant::now());
+        }
+        self.emoji_names.get(name).cloned()
     }
 
     fn emoji_in_guilds(&mut self, emoji_id: &str) -> Option<Value> {
@@ -768,6 +822,10 @@ pub fn raw_message(channel_id: &str, message_id: &str) -> Option<Value> {
 
 pub fn emoji(emoji_id: &str) -> Option<Value> {
     with(|state| state.emoji(emoji_id))
+}
+
+pub fn emoji_named(name: &str, guild_id: Option<&str>) -> Option<Value> {
+    with(|state| state.emoji_named(name, guild_id))
 }
 
 pub fn guilds() -> Value {

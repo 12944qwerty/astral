@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use astral_core::lua::host::http::{HttpRequest, HttpResponse};
 use astral_core::lua::host::{self as lua_host, events, http, nodes, ui};
+use astral_core::support::sqlite_api::{self as sqlite, Database};
 use astral_core::wire::abi::{AstralNodePatch, AstralPatchTarget, PATCH_BACKGROUND, PATCH_HIDDEN, PATCH_PADDING, PATCH_RADIUS};
 use astral_core::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
 use astral_core::wire::insert::{AstralInsertNode, INSERT_CAPACITY, INSERT_TEXT};
@@ -256,6 +257,82 @@ fn composer_styles(work: &Path) {
     assert_eq!(eval("astral.composer-restricted", "return astral.storage.get('allowed')"), "false");
     lua_host::set_enabled("astral.composer-test", false);
     assert_eq!(events::composer_styles("éx".as_bytes()), json!([]));
+    stop_host();
+}
+
+fn live_markdown_instruction_budget(work: &Path) {
+    let root = work.join("live-markdown-budget-host");
+    let source = support::repository().join("packages/addons/plugins/live-markdown");
+    let destination = root.join("plugins/astral.live-markdown");
+    for relative in ["manifest.toml", "main.lua", "lib/emoji.lua", "lib/markdown.lua"] {
+        let target = destination.join(relative);
+        std::fs::create_dir_all(target.parent().expect("plugin file parent")).expect("plugin folder");
+        std::fs::copy(source.join(relative), target).expect("plugin source");
+    }
+    let discord = work.join("live-markdown-budget-discord");
+    let account = discord.join("store/100000000000000001");
+    std::fs::create_dir_all(&account).expect("Discord cache folder");
+    let database = Database::open(
+        &account.join("cache.sqlite").to_string_lossy(),
+        sqlite::OPEN_READWRITE | sqlite::OPEN_CREATE,
+    )
+    .expect("Discord cache database");
+    assert!(database.execute("CREATE TABLE guilds (k TEXT PRIMARY KEY, v BLOB)"));
+    for guild_index in 0..100 {
+        let guild_id = (100_000_000_000_000_000u64 + guild_index).to_string();
+        let emojis: Vec<_> = (0..200)
+            .map(|emoji_index| {
+                json!({
+                    "id": (200_000_000_000_000_000u64 + guild_index * 200 + emoji_index).to_string(),
+                    "name": format!("emoji_{guild_index}_{emoji_index}"),
+                    "animated": false
+                })
+            })
+            .collect();
+        let value = json!({"properties": {"name": "Guild"}, "emojis": emojis}).to_string();
+        let key = format!("{guild_id:0>20}");
+        let mut statement = database.prepare("INSERT INTO guilds (k, v) VALUES (?, ?)", &[key.as_bytes(), value.as_bytes()]);
+        assert_eq!(statement.step(), sqlite::DONE);
+    }
+    drop(database);
+    start_host(&root, developer_settings(&root), Some(&discord));
+    assert_eq!(events::composer_styles(b":zz:"), json!([]));
+    let plugin_state = lua_host::plugins_json();
+    let plugin = plugin_state
+        .as_array()
+        .and_then(|plugins| plugins.iter().find(|plugin| plugin["id"] == "astral.live-markdown"))
+        .expect("live markdown plugin");
+    assert!(plugin["running"].as_bool().unwrap_or(false));
+    assert_eq!(plugin["error"], "");
+    stop_host();
+}
+
+fn plugin_api_compatibility(work: &Path) {
+    let root = work.join("plugin-api-host");
+    let supported = format!("{}min_api_version = '0.1.0'\n", manifest("astral.api-supported", &[]));
+    let future = format!("{}min_api_version = '0.2.0'\n", manifest("astral.api-future", &[]));
+    plugin(&root, "supported", &supported, "assert(astral.api == '0.1.0')");
+    plugin(&root, "future", &future, "return true");
+    plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
+    start_host(&root, developer_settings(&root), None);
+    let plugins = lua_host::plugins_json();
+    let find = |identifier: &str| {
+        plugins
+            .as_array()
+            .and_then(|plugins| plugins.iter().find(|plugin| plugin["id"] == identifier))
+            .unwrap_or_else(|| panic!("missing plugin {identifier}"))
+    };
+    assert_eq!(find("astral.api-supported")["running"], true);
+    assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.0");
+    assert_eq!(find("astral.api-legacy")["running"], true);
+    assert_eq!(find("astral.api-future")["running"], false);
+    assert!(
+        find("astral.api-future")["error"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("requires Astral API v0.2.0")
+    );
     stop_host();
 }
 
@@ -1350,6 +1427,8 @@ fn lua_host_scenarios() {
     network_requests(&work);
     outgoing_message_transforms(&work);
     composer_styles(&work);
+    live_markdown_instruction_budget(&work);
+    plugin_api_compatibility(&work);
     message_background(&work);
     node_patch(&work);
     node_insert(&work);

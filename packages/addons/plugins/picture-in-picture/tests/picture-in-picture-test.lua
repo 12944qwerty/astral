@@ -2,6 +2,7 @@ local build, press
 local entered, toasted = true, nil
 local patches, events, refreshes = {}, {}, 0
 astral = {
+	api = "0.1.0",
 	i18n = {
 		t = function(key)
 			return key
@@ -54,4 +55,33 @@ assert(refreshes == 1)
 events["picture_in_picture.stop"]()
 assert(patches["viewer-header"]() == nil)
 assert(refreshes == 2)
+
+local legacy_build
+local legacy_subscriptions = 0
+astral = {
+	api = "0.0.0",
+	i18n = {
+		t = function(key)
+			return key
+		end,
+	},
+	ui = {
+		insert = function(_, builder)
+			legacy_build = builder
+		end,
+		patch = function() end,
+		picture_in_picture = function()
+			return true
+		end,
+	},
+	events = {
+		on = function()
+			legacy_subscriptions = legacy_subscriptions + 1
+		end,
+	},
+}
+astral.Event = nil
+local loaded, failure = pcall(dofile, arg[1])
+assert(loaded, failure)
+assert(legacy_build and legacy_subscriptions == 0)
 print("picture-in-picture ok")

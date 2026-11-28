@@ -13,15 +13,17 @@ for _, id in ipairs(CHROME_IDS) do
 	end)
 end
 
-astral.events.on(astral.Event.PictureInPictureStart, function()
-	picture_in_picture = true
-	astral.ui.refresh()
-end)
+if astral.Event and astral.Event.PictureInPictureStart and astral.Event.PictureInPictureStop then
+	astral.events.on(astral.Event.PictureInPictureStart, function()
+		picture_in_picture = true
+		astral.ui.refresh()
+	end)
 
-astral.events.on(astral.Event.PictureInPictureStop, function()
-	picture_in_picture = false
-	astral.ui.refresh()
-end)
+	astral.events.on(astral.Event.PictureInPictureStop, function()
+		picture_in_picture = false
+		astral.ui.refresh()
+	end)
+end
 
 astral.ui.insert({ id = "viewer-more", path = "^" }, function()
 	return {

@@ -15,10 +15,10 @@ astral = {
 	},
 	json = {
 		decode = function(text)
-			if text == "sticker_ctx" then
-				return { location = "sticker_reply" }
-			elseif text == "picker" then
+			if text == "picker" then
 				return { content = "", nonce = "5", sticker_ids = { "77" } }
+			elseif text == "picker_without_context" then
+				return { content = "", nonce = "7", sticker_ids = { "78" } }
 			elseif text == "typed" then
 				return { content = "\u{200B}hi", nonce = "6" }
 			elseif text == '{"format_type":4}' then
@@ -68,11 +68,11 @@ astral = {
 }
 dofile(arg[1])
 
-assert(inserter.selector.id == "composer.attachments^^^^^^^^")
+assert(inserter.selector.id == "composer.attachments^")
 local answer = interceptor.request({
 	id = 1,
 	path = "/api/v9/channels/9/messages",
-	headers = { ["X-Context-Properties"] = "sticker_ctx" },
+	headers = {},
 	body = "picker",
 })
 assert(answer.status == 200 and dispatched.data.id == "5")
@@ -82,6 +82,7 @@ delayed[1]()
 assert(composer == "\u{200B}")
 local preview = inserter.build({ channel_id = "9" })
 assert(preview.justify == astral.Justify.End and preview.children[1].action == "remove_1")
+assert(preview.margin[1] == -112)
 local frame = preview.children[1]
 assert(frame.width == 80 and frame.radius == 12)
 local sticker = frame.children[1].children[1]
@@ -101,4 +102,13 @@ assert(composer == "\u{200B}")
 
 presser({ channel_id = "9" }, "remove_1")
 assert(inserter.build({ channel_id = "9" }) == nil and composer == "")
+
+local fallback = interceptor.request({
+	id = 3,
+	path = "/api/v9/channels/9/messages",
+	headers = {},
+	body = "picker_without_context",
+})
+assert(fallback.status == 200 and dispatched.data.id == "7")
+assert(#inserter.build({ channel_id = "9" }).children == 1)
 print("sticker-preview ok")

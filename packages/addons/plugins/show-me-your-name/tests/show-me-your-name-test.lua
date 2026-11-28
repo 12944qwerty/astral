@@ -27,8 +27,11 @@ local messages = {
 	},
 	["c:m3"] = { type = 24, author = { id = "u3", username = "automod" } },
 	["c:m4"] = { type = 0, author = { id = "u4", username = "same", global_name = "same" } },
+	["c:m5"] = { type = 0, author = { id = "u5" } },
 }
 local nicknames = { u2 = "Rae Friend" }
+local users =
+	{ u1 = { id = "u1", username = "kode", global_name = "Kode Toad" }, u5 = { id = "u5", username = "cold_user" } }
 
 astral = {
 	log = function() end,
@@ -61,33 +64,43 @@ astral = {
 		nickname = function(user)
 			return nicknames[user]
 		end,
+		user = function(user)
+			return users[user]
+		end,
 	},
 }
 
 dofile(arg[2])
+local NodeKind = astral.NodeKind
 dofile(arg[1])
 
 local function label(kind, message, text)
-	return relabel({ kind = kind, text = text, channel_id = "c", message_id = message })
+	return relabel({ kind = kind, text = text, channel_id = "c", message_id = message, user_id = "u5" })
 end
 
 local function expect(name, actual, wanted)
 	assert(actual == wanted, name .. ": expected " .. tostring(wanted) .. ", got " .. tostring(actual))
 end
 
-expect("nick then user", label("author", "m1", "Kode Toad"), "Kode Toad (@kode)")
-expect("friend nickname", label("author", "m2", "Rae"), "Rae Friend (@rae)")
-expect("automod untouched", label("author", "m3", "AutoMod"), nil)
-expect("same name untouched", label("author", "m4", "same"), "same")
-expect("replies off", label("reply", "m2", "Kode Toad"), nil)
+expect("nick then user", label(NodeKind.Author, "m1", "Kode Toad"), "Kode Toad (@kode)")
+expect("friend nickname", label(NodeKind.Author, "m2", "Rae"), "Rae Friend (@rae)")
+expect("automod untouched", label(NodeKind.Author, "m3", "AutoMod"), nil)
+expect("same name untouched", label(NodeKind.Author, "m4", "same"), "same")
+expect("partial author cache", label(NodeKind.Author, "m5", "Cold User"), "Cold User (@cold_user)")
+expect(
+	"missing message cache",
+	relabel({ kind = NodeKind.Author, text = "Cold User", channel_id = "c", message_id = "missing", user_id = "u5" }),
+	"Cold User (@cold_user)"
+)
+expect("replies off", label(NodeKind.Reply, "m2", "Kode Toad"), nil)
 astral.on_setting("inReplies", true)
-expect("reply author", label("reply", "m2", "@Kode Toad"), "@Kode Toad (@kode)")
+expect("reply author", label(NodeKind.Reply, "m2", "@Kode Toad"), "@Kode Toad (@kode)")
 astral.on_setting("mode", "user-nick")
-expect("user then nick", label("author", "m1", "Kode Toad"), "@kode (Kode Toad)")
+expect("user then nick", label(NodeKind.Author, "m1", "Kode Toad"), "@kode (Kode Toad)")
 astral.on_setting("mode", "user")
-expect("user only", label("author", "m1", "Kode Toad"), "@kode")
+expect("user only", label(NodeKind.Author, "m1", "Kode Toad"), "@kode")
 astral.on_setting("displayNames", true)
 astral.on_setting("friendNicknames", false)
 astral.on_setting("mode", "nick-user")
-expect("global names", label("author", "m2", "Rae"), "Rae")
+expect("global names", label(NodeKind.Author, "m2", "Rae"), "Rae")
 print("show-me-your-name ok")

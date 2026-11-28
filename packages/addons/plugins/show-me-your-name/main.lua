@@ -39,9 +39,9 @@ local function author_of(node, message)
 		if is_automod(message) then
 			return nil
 		end
-		return message.author
+		return message and message.author or node:user()
 	end
-	if not settings.inReplies or is_automod(message) or not message.reference then
+	if not settings.inReplies or not message or is_automod(message) or not message.reference then
 		return nil
 	end
 	local replied = astral.discord.message(message.reference.channel_id, message.reference.message_id)
@@ -51,16 +51,22 @@ local function author_of(node, message)
 	return replied.author
 end
 
+local function complete_author(node, author)
+	if author and (author.username or author.global_name) then
+		return author
+	end
+	local user = author and author.id and astral.discord.user(author.id) or node:user()
+	return user or author
+end
+
 astral.ui.relabel(astral.Target.MessageAuthor, function(node)
 	local message = node:message()
-	if not message then
-		return nil
-	end
 	local author = author_of(node, message)
 	if not author or not author.id then
 		return nil
 	end
-	local username = (settings.displayNames and author.global_name) or author.username
+	author = complete_author(node, author)
+	local username = author and ((settings.displayNames and author.global_name) or author.username)
 	if not username then
 		return nil
 	end

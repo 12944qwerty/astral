@@ -1,7 +1,8 @@
 id = "astral.message-latency"
 name = "Message Latency"
 description = "Marks messages that took at least the selected time to send, beside their timestamp."
-version = "0.0.3"
+version = "0.0.4"
+min_api_version = "0.1.0"
 icon = "BellIcon"
 main = "main.lua"
 permissions = ["events.gateway"]

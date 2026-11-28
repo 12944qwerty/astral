@@ -2,6 +2,8 @@ local folder = arg[1]:match("(.*/)") or "./"
 package.path = folder .. "?.lua;" .. package.path
 
 local formatter
+local emoji_lookups = 0
+local lookup_guild_id
 astral = {
 	ui = {
 		composer = function(callback)
@@ -14,14 +16,15 @@ astral = {
 		end,
 	},
 	discord = {
-		guilds = function()
-			return { { id = "1" }, { id = "2" } }
-		end,
-		guild = function(id)
-			if id == "1" then
-				return { id = "1", emojis = { { id = "10", name = "GitHub", animated = false } } }
+		emoji_named = function(name, guild_id)
+			emoji_lookups = emoji_lookups + 1
+			lookup_guild_id = guild_id
+			if name == "GitHub" then
+				return { id = "10", name = name, animated = false }
 			end
-			return { id = "2", emojis = { { id = "20", name = "wave", animated = true } } }
+			if name == "wave" then
+				return { id = "20", name = name, animated = true }
+			end
 		end,
 	},
 }
@@ -86,8 +89,12 @@ end
 
 local picked = images("hi :GitHub: and :wave: :nope: <a:party:30>")
 assert(#picked == 3)
+assert(lookup_guild_id == "1")
 assert(picked[1][1] == ":GitHub:" and picked[1][2] == "https://cdn.discordapp.com/emojis/10.png?size=96")
 assert(picked[2][1] == ":wave:" and picked[2][2] == "https://cdn.discordapp.com/emojis/20.gif?size=96")
 assert(picked[3][1] == "<a:party:30>" and picked[3][2] == "https://cdn.discordapp.com/emojis/30.gif?size=96")
 assert(#images("time 10:30:45") == 0)
+emoji_lookups = 0
+assert(#images(string.rep(":nope:", 100) .. ":GitHub:") == 0)
+assert(emoji_lookups == 64)
 print("live-markdown ok")

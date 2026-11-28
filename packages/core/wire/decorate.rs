@@ -44,6 +44,7 @@ const MEDIA_CAPACITY: usize = 512;
 const INSIDE_CAPACITY: usize = 256;
 const BUBBLE_CHILDREN: usize = 4;
 const BUBBLE_BLOCKS: usize = 6;
+const STICKER_DEPTH: usize = 8;
 const TIME_TEXT_CAPACITY: usize = 48;
 
 const ICON_TAG_SIZE: f64 = 16.0;
@@ -240,6 +241,19 @@ struct Row {
 struct Backgrounds {
     rows: HashMap<i32, Row>,
     inside: Vec<i32>,
+}
+
+struct LateBlocks<'a> {
+    contents: &'a [i32],
+    media: &'a [i32],
+    stickers: &'a [i32],
+}
+
+#[derive(Clone, Copy)]
+enum LateBlockKind {
+    Content,
+    Media,
+    Sticker,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -866,6 +880,32 @@ fn is_media_block(batch: &Batch, span: &Span) -> bool {
         && string_is(batch.bytes, span, properties.width, b"fill")
         && quad_property(batch.bytes, span, properties.padding)
             .is_some_and(|padding| padding[0] == 0.0 && padding[2] == 0.0 && padding[3] == 0.0 && padding[1] > 0.0 && padding[1] <= 12.0)
+}
+
+fn is_sticker_node(batch: &Batch, span: &Span) -> bool {
+    span.op == Op::Create
+        && (type_is(batch.bytes, span, b"image") || type_is(batch.bytes, span, b"lottie") || type_is(batch.bytes, span, b"player"))
+        && find_string(batch.bytes, span, properties::current().uri).is_some_and(|uri| uri.windows(10).any(|part| part == b"/stickers/"))
+}
+
+fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Option<i32> {
+    let properties = properties::current();
+    let mut child = id;
+    for _ in 0..STICKER_DEPTH {
+        let parent = *links.get(&child)?;
+        let creation = batch.creation(parent)?;
+        if type_is(batch.bytes, creation, b"view") {
+            if is_media_block(batch, creation) {
+                return None;
+            }
+            return Some(parent);
+        }
+        child = parent;
+        if find_string(batch.bytes, creation, properties.accessibility_id).is_some_and(|value| value.starts_with(CONTENT_PREFIX)) {
+            return Some(parent);
+        }
+    }
+    None
 }
 
 fn add_block(state: &mut Row, id: i32, media: bool) -> Option<usize> {
@@ -1542,7 +1582,7 @@ fn bubble_late_blocks(
     links: &HashMap<i32, i32>,
     backgrounds: &mut Backgrounds,
     blocks: &[i32],
-    media: bool,
+    kind: LateBlockKind,
     out: &mut Out,
     changed: &mut c_int,
 ) {
@@ -1552,10 +1592,10 @@ fn bubble_late_blocks(
         };
         let Backgrounds { rows, inside } = backgrounds;
         let Some(state) = rows.get_mut(&row) else { continue };
-        if !media {
+        if matches!(kind, LateBlockKind::Content) {
             replace_text_block(state, block);
         }
-        remember_block(batch, links, state, block, media);
+        remember_block(batch, links, state, block, matches!(kind, LateBlockKind::Media));
         let header = state.header;
         if !header_is_current(state) {
             state.header = 0;
@@ -1866,14 +1906,14 @@ fn finish_backgrounds(
     batch: &Batch,
     backgrounds: &mut Backgrounds,
     links: &HashMap<i32, i32>,
-    contents: &[i32],
-    media: &[i32],
+    blocks: &LateBlocks<'_>,
     out: &mut Out,
     changed: &mut c_int,
 ) {
     release_reused_blocks(batch, backgrounds, out, changed);
-    bubble_late_blocks(batch, links, backgrounds, contents, false, out, changed);
-    bubble_late_blocks(batch, links, backgrounds, media, true, out, changed);
+    bubble_late_blocks(batch, links, backgrounds, blocks.contents, LateBlockKind::Content, out, changed);
+    bubble_late_blocks(batch, links, backgrounds, blocks.media, LateBlockKind::Media, out, changed);
+    bubble_late_blocks(batch, links, backgrounds, blocks.stickers, LateBlockKind::Sticker, out, changed);
     keep_quotes_inside(batch, backgrounds, out, changed);
     group_rows(batch, &mut backgrounds.rows, out, changed);
     forget_removed_rows(batch, backgrounds);
@@ -1914,6 +1954,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
     let mut listed: Vec<ListedRow> = Vec::new();
     let mut contents: Vec<i32> = Vec::new();
     let mut media: Vec<i32> = Vec::new();
+    let mut sticker_nodes: Vec<i32> = Vec::new();
     let mut authors: Vec<i32> = Vec::new();
     for span in batch.spans {
         if span.op == Op::SetChildren {
@@ -1939,6 +1980,16 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             row_ids.insert(span.id);
         } else if media.len() < MEDIA_CAPACITY && is_media_block(batch, span) {
             media.push(span.id);
+        } else if sticker_nodes.len() < MEDIA_CAPACITY && is_sticker_node(batch, span) {
+            sticker_nodes.push(span.id);
+        }
+    }
+    let mut stickers = Vec::new();
+    for id in sticker_nodes {
+        if let Some(block) = sticker_bubble_block(batch, &links, id)
+            && !stickers.contains(&block)
+        {
+            stickers.push(block);
         }
     }
     with_backgrounds(|backgrounds| {
@@ -1964,7 +2015,12 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             row_ids.insert(state.id);
         }
         if listed.is_empty() {
-            finish_backgrounds(batch, backgrounds, &links, &contents, &media, out, changed);
+            let blocks = LateBlocks {
+                contents: &contents,
+                media: &media,
+                stickers: &stickers,
+            };
+            finish_backgrounds(batch, backgrounds, &links, &blocks, out, changed);
             return;
         }
         for span in batch.spans.iter().filter(|span| span.op == Op::Create || span.op == Op::Update) {
@@ -2035,6 +2091,13 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                 remember_block(batch, &links, state, *block, true);
                 *block = 0;
             }
+            for block in stickers.iter_mut() {
+                if *block == 0 || row_for_node(&links, &row_ids, *block) != row.id {
+                    continue;
+                }
+                remember_block(batch, &links, state, *block, false);
+                *block = 0;
+            }
             if !header_is_current(state) {
                 let header = state.header;
                 state.header = 0;
@@ -2048,7 +2111,12 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             }
             apply_background_style(out, state, inside, Some(batch.bytes), changed);
         }
-        finish_backgrounds(batch, backgrounds, &links, &contents, &media, out, changed);
+        let blocks = LateBlocks {
+            contents: &contents,
+            media: &media,
+            stickers: &stickers,
+        };
+        finish_backgrounds(batch, backgrounds, &links, &blocks, out, changed);
     });
 }
 
@@ -2529,7 +2597,37 @@ pub unsafe extern "C" fn wire_observe(bytes: *const u8, pointer: *const Span, co
 
 #[cfg(test)]
 mod tests {
-    use super::{Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, merged_media_margin};
+    use super::{Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, is_sticker_node, merged_media_margin, sticker_bubble_block};
+    use crate::wire::format::{MAX_SPANS, Span, wire_scan};
+    use crate::wire::out::Out;
+    use crate::wire::properties;
+    use std::collections::HashMap;
+
+    fn sticker_batch(media_container: bool) -> (Vec<u8>, Vec<Span>) {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message-row");
+        out.create(2, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message.content:500000000000000001");
+        out.create(3, b"view", if media_container { 2 } else { 0 });
+        if media_container {
+            out.prop_string(properties.width, b"fill");
+            out.prop_quad(properties.padding, [0.0, 8.0, 0.0, 0.0]);
+        }
+        out.create(4, b"image", 1);
+        out.prop_string(properties.uri, b"https://media.discordapp.net/stickers/77.webp");
+        out.put_children(1, &[2]);
+        out.put_children(2, &[3]);
+        out.put_children(3, &[4]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        (bytes, spans)
+    }
 
     #[test]
     fn merged_media_margins_leave_space_inside_the_bubble() {
@@ -2543,5 +2641,28 @@ mod tests {
             merged_media_margin(&block),
             [1.0 + MEDIA_INSET, 10.0, 3.0 + MEDIA_INSET, 4.0 + MEDIA_INSET]
         );
+    }
+
+    #[test]
+    fn sticker_media_finds_its_own_bubble_block() {
+        let (bytes, spans) = sticker_batch(false);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
+        assert!(is_sticker_node(&batch, spans.iter().find(|span| span.id == 4).unwrap()));
+        assert_eq!(sticker_bubble_block(&batch, &links, 4), Some(3));
+    }
+
+    #[test]
+    fn sticker_media_uses_the_existing_media_bubble_block() {
+        let (bytes, spans) = sticker_batch(true);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
+        assert_eq!(sticker_bubble_block(&batch, &links, 4), None);
     }
 }

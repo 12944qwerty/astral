@@ -48,7 +48,7 @@ fn build_store() {
         &database,
         "guilds",
         &padded(GUILD),
-        &json!({"properties": {"name": "Botcave", "owner_id": OWNER}, "roles": [
+        &json!({"properties": {"name": "Botcave", "owner_id": OWNER}, "emojis": [{"id": EMOJI, "name": "party_blob", "animated": true}], "roles": [
             {"id": GUILD, "name": "@everyone", "permissions": "1024", "position": 0},
             {"id": ROLE, "name": "Mods", "permissions": "8192", "color": 255, "position": 1}
         ]}),
@@ -110,6 +110,15 @@ fn reads_records_and_resolves_permissions() {
         discord::emoji(EMOJI).unwrap(),
         json!({"id": EMOJI, "name": "party_blob", "animated": true})
     );
+    assert_eq!(
+        discord::emoji_named("party_blob", Some(GUILD)).unwrap(),
+        json!({"id": EMOJI, "name": "party_blob", "animated": true})
+    );
+    assert_eq!(
+        discord::emoji_named("party_blob", None).unwrap(),
+        json!({"id": EMOJI, "name": "party_blob", "animated": true})
+    );
+    assert_eq!(discord::emoji_named("invalid-name", None), None);
 
     assert_eq!(discord::permissions(GUILD, OWNER, None), Some(u64::MAX >> 11));
     assert_eq!(discord::permissions(GUILD, USER, None), Some(1024 | 8192));

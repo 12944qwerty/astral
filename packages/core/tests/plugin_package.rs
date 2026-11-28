@@ -34,6 +34,7 @@ fn loads_a_plugin_package() {
     let root = plugin_directory("load");
     let package = load(root.to_str().unwrap(), &["de-AT".to_owned()], Limits::default()).expect("package");
     assert_eq!(package.identifier, "astral.sample");
+    assert_eq!(package.min_api_version.to_string(), "0.0.0");
     assert_eq!(package.permissions, vec!["network", "storage"]);
     assert_eq!(
         package.authors,
@@ -45,6 +46,18 @@ fn loads_a_plugin_package() {
     assert_eq!(package.fallback_strings.get("ONLY").map(String::as_str), Some("english"));
     let names: Vec<&String> = package.modules.keys().collect();
     assert_eq!(names, vec!["lib.deep.inner", "lib.util"]);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn reads_minimum_api_version() {
+    let root = plugin_directory("api-version");
+    let manifest = fs::read_to_string(root.join("manifest.toml")).unwrap();
+    fs::write(root.join("manifest.toml"), format!("{manifest}min_api_version = \"0.1.0\"\n")).unwrap();
+    let package = load(root.to_str().unwrap(), &[], Limits::default()).expect("package");
+    assert_eq!(package.min_api_version.to_string(), "0.1.0");
+    fs::write(root.join("manifest.toml"), format!("{manifest}min_api_version = \"1.0\"\n")).unwrap();
+    assert!(load(root.to_str().unwrap(), &[], Limits::default()).is_none());
     let _ = fs::remove_dir_all(root);
 }
 

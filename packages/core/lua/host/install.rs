@@ -193,7 +193,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
         function(state, plugin, "log", log);
         lua::push_str(state, &identifier);
         lua::set_field(state, -2, "id");
-        lua::push_str(state, "1");
+        lua::push_str(state, &crate::lua::API_VERSION.to_string());
         lua::set_field(state, -2, "api");
         group(
             state,
@@ -363,6 +363,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             ("guild", api::astral_lua_discord_guild as CFunction),
             ("guilds", api::astral_lua_discord_guilds),
             ("emoji", api::astral_lua_discord_emoji),
+            ("emoji_named", api::astral_lua_discord_emoji_named),
             ("me", api::astral_lua_discord_me),
             ("member", api::astral_lua_discord_member),
             ("channel_guild", api::astral_lua_discord_channel_guild),

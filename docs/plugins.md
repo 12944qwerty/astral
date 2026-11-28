@@ -39,6 +39,8 @@ packages/addons/plugins/<name>/**/*.lua        modules, loaded with require("lib
 packages/addons/plugins/<name>/tests/*.lua     run by astral test against a mocked `astral` table and the prelude
 ```
 
+`min_api_version` uses three numeric components, such as `"0.1.0"`. astral skips a plugin whose minimum exceeds the client API version in `astral.api`; a missing field means `"0.0.0"`. The plugin API stays below `1.0.0` until its first release.
+
 astral ships no plugins. Every plugin comes from the marketplace and lives in `Documents/astral/plugins`; developer pushes land there too.
 
 ## Signing
@@ -51,7 +53,7 @@ Marketplace plugins and the catalog are signed with astral's Ed25519 key (`keys/
 
 Each plugin gets its own `lua_State` with `base`, `table`, `string`, `math`, `utf8` and `coroutine`. `dofile`, `loadfile`, `load`, `require` and `collectgarbage` are removed. A state has an 8 MB heap and a 200,000-instruction budget per call; five errors stop the plugin, and its card shows the error.
 
-## API 1
+## API 0.1.0
 
 | Call | Purpose |
 | --- | --- |

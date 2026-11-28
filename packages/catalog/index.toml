@@ -16,7 +16,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.sticker-preview"
 name = "Sticker Preview"
-version = "0.0.3"
+version = "0.0.6"
 description = "Displays a preview of a selected sticker instead of sending it immediately."
 icon = "StickerIcon"
 base = "plugins/astral.sticker-preview/"
@@ -74,7 +74,7 @@ authors = [{ name = "Syncxv", id = "549244932213309442" }, { name = "adrian", id
 [[plugins]]
 id = "astral.message-link-embeds"
 name = "Message Link Embeds"
-version = "0.0.3"
+version = "0.0.4"
 description = "Adds a preview under messages that link to other Discord messages, and opens the linked message when tapped."
 icon = "LinkIcon"
 base = "plugins/astral.message-link-embeds/"
@@ -111,7 +111,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.pronoundb"
 name = "PronounDB"
-version = "0.0.3"
+version = "0.0.4"
 description = "Shows people's pronouns from PronounDB beside their name in messages."
 icon = "UserCircleIcon"
 base = "plugins/astral.pronoundb/"
@@ -127,7 +127,7 @@ authors = [
 [[plugins]]
 id = "astral.declutter"
 name = "Declutter"
-version = "0.0.6"
+version = "0.0.7"
 description = "Hides buttons, upsells and profile decorations you never use, including boost goals and DM activity cards."
 icon = "EyeSlashIcon"
 base = "plugins/astral.declutter/"
@@ -173,7 +173,7 @@ authors = [
 [[plugins]]
 id = "astral.message-latency"
 name = "Message Latency"
-version = "0.0.3"
+version = "0.0.4"
 description = "Marks messages that took at least the selected time to send, beside their timestamp."
 icon = "BellIcon"
 base = "plugins/astral.message-latency/"
@@ -266,7 +266,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.chat-bubbles"
 name = "Chat Bubbles"
-version = "0.0.4"
+version = "0.0.5"
 description = "Draws a rounded bubble behind each message's text, media and embeds."
 icon = "ChatDotsIcon"
 base = "plugins/astral.chat-bubbles/"
@@ -333,7 +333,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.live-markdown"
 name = "Live Markdown"
-version = "0.0.2"
+version = "0.0.4"
 description = "Styles Discord markdown and shows custom emoji as you type in the message composer."
 icon = "TextIcon"
 base = "plugins/astral.live-markdown/"
@@ -357,7 +357,7 @@ authors = [
 [[plugins]]
 id = "astral.show-me-your-name"
 name = "Show Me Your Name"
-version = "0.0.1"
+version = "0.0.3"
 description = "Display usernames next to display names, or show usernames only."
 base = "plugins/astral.show-me-your-name/"
 authors = [
@@ -547,7 +547,7 @@ authors = [
 [[plugins]]
 id = "astral.picture-in-picture"
 name = "Picture In Picture"
-version = "0.0.2"
+version = "0.0.4"
 description = "Adds a picture in picture button to the media viewer, so videos keep playing in a floating window."
 icon = "VideoIcon"
 base = "plugins/astral.picture-in-picture/"

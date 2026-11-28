@@ -1,7 +1,7 @@
-signature = "21bQaquqMYXsLPY3VWqykUmM4Lhw+ILAnqyyTTXG6oxACEfaeyG+ilf47A0YeRLRaFdRad/qP8xyBC4KOUICCw=="
+signature = "AWsQQywL4a4DvobBL22gsjEcjBTAcE+OXAEJhnZOYkRTeFHzN25GQtOnNME+arTI5ZdOe05Cntgj+zzvd+/bDQ=="
 
 [files]
 "i18n/en-US.toml" = "a2d53e30c90f99351b57bc26284a3d338df3e94681188904f9a5b36bf9609791"
 "main.lua" = "8c8f6ee017f4608abc5a90df8a5c53472607d20a4cbd53bc10d902dd82dbe93d"
 "main.luac" = "da432ae37dde3c180f2d9b964b6668888847409f736289ddf9dc3e94815feea8"
-"manifest.toml" = "85217bba3463447a1023f512dca847401e7d337846ec81dc540b02db544d644a"
+"manifest.toml" = "b7e5daf7f667cb9cdc1089b2451283825c8e60abd85e28705e88d45e7ff7ea17"

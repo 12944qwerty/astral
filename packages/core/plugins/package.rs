@@ -10,6 +10,33 @@ use crate::support::bridge::{AstralRustString, bytes};
 const TABLE_LIMIT: usize = 1 << 20;
 const MODULE_DEPTH: usize = 4;
 
+#[derive(Clone, Copy, Default, Eq, Ord, PartialEq, PartialOrd)]
+pub struct ApiVersion {
+    major: u16,
+    minor: u16,
+    patch: u16,
+}
+
+impl ApiVersion {
+    pub const fn new(major: u16, minor: u16, patch: u16) -> Self {
+        Self { major, minor, patch }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        let mut parts = value.split('.');
+        let major = parts.next()?.parse().ok()?;
+        let minor = parts.next()?.parse().ok()?;
+        let patch = parts.next()?.parse().ok()?;
+        (parts.next().is_none()).then_some(Self { major, minor, patch })
+    }
+}
+
+impl std::fmt::Display for ApiVersion {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}.{}.{}", self.major, self.minor, self.patch)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Limits {
     pub source: usize,
@@ -36,6 +63,7 @@ pub struct Package {
     pub identifier: String,
     pub name: String,
     pub version: String,
+    pub min_api_version: ApiVersion,
     pub description: String,
     pub icon: String,
     pub icon_svg: String,
@@ -111,6 +139,13 @@ fn read_table(path: &Path) -> Option<toml::Table> {
 
 fn string_at(table: &toml::Table, key: &str, fallback: &str) -> String {
     table.get(key).and_then(toml::Value::as_str).unwrap_or(fallback).to_owned()
+}
+
+fn minimum_api_version(manifest: &toml::Table) -> Option<ApiVersion> {
+    match manifest.get("min_api_version") {
+        None => Some(ApiVersion::default()),
+        Some(value) => ApiVersion::parse(value.as_str()?),
+    }
 }
 
 fn truncate_codepoints(text: &str, limit: usize) -> String {
@@ -226,10 +261,12 @@ fn authors_of(manifest: &toml::Table, limit: usize) -> Vec<(String, String)> {
 pub fn load(directory: &str, preferred: &[String], limits: Limits) -> Option<Package> {
     let root = Path::new(directory);
     let manifest = read_table(&root.join("manifest.toml"))?;
+    let min_api_version = minimum_api_version(&manifest)?;
     let mut package = Package {
         identifier: string_at(&manifest, "id", ""),
         name: string_at(&manifest, "name", ""),
         main: string_at(&manifest, "main", "main.lua"),
+        min_api_version,
         ..Package::default()
     };
     if !valid_plugin_identifier(&package.identifier) || package.name.is_empty() || package.main.contains('/') {
@@ -272,6 +309,7 @@ fn header(package: &Package) -> Value {
         "identifier": package.identifier,
         "name": package.name,
         "version": package.version,
+        "minApiVersion": package.min_api_version.to_string(),
         "description": package.description,
         "icon": package.icon,
         "iconSvg": package.icon_svg,
