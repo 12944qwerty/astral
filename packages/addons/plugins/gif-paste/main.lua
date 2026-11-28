@@ -27,6 +27,31 @@ local function sent_message(request)
 	return message
 end
 
+local function restore_reply(channel_id, message)
+	local reference = message.message_reference
+	local reference_channel = type(reference) == "table" and reference.channel_id or channel_id
+	local reference_message = type(reference) == "table" and reference.message_id or nil
+	if type(reference_channel) ~= "string" or type(reference_message) ~= "string" then
+		return
+	end
+	local cached = astral.discord.raw_message(reference_channel, reference_message)
+	if type(cached) ~= "table" then
+		return
+	end
+	local guild_id = reference.guild_id or astral.discord.channel_guild(reference_channel)
+	local channel = { id = reference_channel, guild_id = guild_id }
+	local allowed_mentions = type(message.allowed_mentions) == "table" and message.allowed_mentions or {}
+	local should_mention = allowed_mentions.replied_user ~= false
+	astral.time.after(200, function()
+		astral.gateway.dispatch("CREATE_PENDING_REPLY", {
+			channel = channel,
+			message = cached,
+			shouldMention = should_mention,
+			showMentionToggle = guild_id ~= nil,
+		})
+	end)
+end
+
 astral.net.intercept({
 	method = "POST",
 	path = "^/api/v%d+/channels/%d+/messages$",
@@ -41,6 +66,7 @@ astral.net.intercept({
 		local channel_id = request.path:match("/channels/(%d+)/messages")
 		local nonce = type(message.nonce) == "string" and message.nonce or nil
 		astral.ui.insert_text(message.content .. " ")
+		restore_reply(channel_id, message)
 		if nonce then
 			astral.time.after(0, function()
 				astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })

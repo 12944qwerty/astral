@@ -6,7 +6,7 @@ local playback = astral.settings.section(t("PLAYBACK"))
 playback:switch("sound", t("SOUND"), false, t("SOUND_SUBTITLE"))
 
 astral.ui.insert("image:" .. PICKED, function(node)
-	if node.parent_id and node.parent_id ~= "" then
+	if node.message_id or (node.parent_id and node.parent_id ~= "") then
 		return nil
 	end
 	local uri = PICKED .. node.key

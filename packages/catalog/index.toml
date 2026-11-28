@@ -25,7 +25,7 @@ authors = [{ name = "Im_Banana", id = "635250116688871425" }, { name = "adrian",
 [[plugins]]
 id = "astral.gif-paste"
 name = "GIF Paste"
-version = "0.0.1"
+version = "0.0.2"
 description = "Makes GIF picker selections paste a link into the chat box instead of sending immediately."
 icon = "GifIcon"
 base = "plugins/astral.gif-paste/"
@@ -173,8 +173,8 @@ authors = [
 [[plugins]]
 id = "astral.message-latency"
 name = "Message Latency"
-version = "0.0.4"
-description = "Marks messages that took at least the selected time to send, beside their timestamp."
+version = "0.0.5"
+description = "Shows an Unbound-style three-bar indicator for delayed messages."
 icon = "BellIcon"
 base = "plugins/astral.message-latency/"
 authors = [{ name = "arHSM", id = "841509053422632990" }, { name = "adrian", id = "224617799434108928" }]
@@ -525,7 +525,7 @@ authors = [
 [[plugins]]
 id = "astral.picker-video-previews"
 name = "Picker Video Previews"
-version = "0.0.1"
+version = "0.0.2"
 description = "Plays videos when you long-press them in the media picker, instead of showing a still frame."
 icon = "VideoIcon"
 base = "plugins/astral.picker-video-previews/"

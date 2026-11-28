@@ -104,6 +104,7 @@ typedef enum {
     kAstralTagOriginalPoster,
     kAstralTagIcon,
     kAstralTagText,
+    kAstralTagBars,
 } AstralTagShape;
 
 typedef struct {

@@ -110,6 +110,7 @@ lua_enums! {
         Pill = "pill",
         Op = "op",
         Text = "text",
+        Bars = "bars",
     }
     Event {
         AppForeground = "app.foreground",

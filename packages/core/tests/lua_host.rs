@@ -297,6 +297,9 @@ fn live_markdown_instruction_budget(work: &Path) {
     drop(database);
     start_host(&root, developer_settings(&root), Some(&discord));
     assert_eq!(events::composer_styles(b":zz:"), json!([]));
+    let emoji_candidates = (0..64).map(|index| format!(":unknown_{index}:")).collect::<String>();
+    let composer_text = format!("{emoji_candidates}{}", "x".repeat(COMPOSER_LIMIT - 1 - emoji_candidates.len()));
+    events::composer_styles(composer_text.as_bytes());
     let plugin_state = lua_host::plugins_json();
     let plugin = plugin_state
         .as_array()
@@ -311,7 +314,12 @@ fn plugin_api_compatibility(work: &Path) {
     let root = work.join("plugin-api-host");
     let supported = format!("{}min_api_version = '0.1.0'\n", manifest("astral.api-supported", &[]));
     let future = format!("{}min_api_version = '0.2.0'\n", manifest("astral.api-future", &[]));
-    plugin(&root, "supported", &supported, "assert(astral.api == '0.1.0')");
+    plugin(
+        &root,
+        "supported",
+        &supported,
+        "assert(astral.api == '0.1.0' and astral.Shape.Bars == 'bars')\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+    );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
     start_host(&root, developer_settings(&root), None);
@@ -333,6 +341,20 @@ fn plugin_api_compatibility(work: &Path) {
             .unwrap_or_default()
             .contains("requires Astral API v0.2.0")
     );
+    let context = AstralDecorationContext {
+        prefix: c"message.author:".as_ptr(),
+        message_id: 200_000_000_000_000_011,
+        user_id: 200_000_000_000_000_003,
+        channel_id: 200_000_000_000_000_007,
+    };
+    let mut tags = [AstralTag::zeroed(); 4];
+    assert_eq!(
+        unsafe { nodes::astral_lua_decorate(&raw const context, tags.as_mut_ptr(), tags.len()) },
+        1
+    );
+    assert_eq!(tags[0].shape, 4);
+    assert_eq!(tags[0].gradient_count, 3);
+    assert_eq!(tags[0].gradient, [0xFFF0_B232, 0xFFF0_B232, 0xFF94_9BA4]);
     stop_host();
 }
 
@@ -985,7 +1007,7 @@ fn gateway_message_events_and_haptics(work: &Path) {
             (
                 "messages",
                 format!("{direct}:{}", padded("200000000000000010")),
-                json!({"content": "cached message text", "author": {"id": "100000000000000001"}}),
+                json!({"content": "cached message text", "nonce": "200000000000000000", "author": {"id": "100000000000000001"}}),
             ),
             (
                 "messages",
@@ -1018,6 +1040,13 @@ fn gateway_message_events_and_haptics(work: &Path) {
             "return astral.discord.message('200000000000000007', '200000000000000010').content == nil"
         ),
         "true"
+    );
+    assert_eq!(
+        eval(
+            "astral.gateway-events-test",
+            "return astral.discord.message('200000000000000007', '200000000000000010').nonce"
+        ),
+        "200000000000000000"
     );
     assert_eq!(
         eval("astral.gateway-content-reader", "return astral.storage.get('content')"),
@@ -1292,6 +1321,7 @@ fn commands(work: &Path) {
     assert_eq!(local["d"]["content"], "you said hi");
     let mut post = echo.clone();
     post["data"] = json!({"name": "post"});
+    post["nonce"] = json!("200000000000000099");
     let mut sending = request(
         "POST",
         "https://discord.com/api/v9/interactions",
@@ -1310,6 +1340,28 @@ fn commands(work: &Path) {
             .iter()
             .any(|(name, value)| name == "authorization" && value == "secret")
     );
+    let successes_before_response = recorded(&dispatched)
+        .iter()
+        .filter_map(|event| serde_json::from_str::<Value>(event).ok())
+        .filter(|event| event["t"] == "INTERACTION_SUCCESS")
+        .count();
+    assert_eq!(successes_before_response, 1);
+    let mut sent_response = HttpResponse {
+        status: 200,
+        headers: Vec::new(),
+        body: br#"{"id":"200000000000000099"}"#.to_vec(),
+    };
+    http::intercept_response(&sending, &mut sent_response);
+    let events = recorded(&dispatched)
+        .iter()
+        .filter_map(|event| serde_json::from_str::<Value>(event).ok())
+        .collect::<Vec<_>>();
+    let successes = events
+        .iter()
+        .filter(|event| event["t"] == "INTERACTION_SUCCESS")
+        .collect::<Vec<_>>();
+    assert_eq!(successes.len(), successes_before_response + 1);
+    assert_eq!(successes.last().unwrap()["d"]["nonce"], "200000000000000099");
     stop_host();
 }
 

@@ -46,6 +46,7 @@ const TAG_PILL: c_int = 0;
 const TAG_ORIGINAL_POSTER: c_int = 1;
 const TAG_ICON: c_int = 2;
 const TAG_TEXT: c_int = 3;
+const TAG_BARS: c_int = 4;
 
 fn plugin_icon_uri(plugin: &Plugin, icon: &str) -> Option<String> {
     if icon.len() >= 500 {
@@ -863,6 +864,7 @@ unsafe fn collect_tags(state: *mut LuaState, plugin: &Plugin, tags: &mut [Astral
                 tag.shape = match unsafe { field_text(state, "shape") }.as_deref() {
                     Some("op") => TAG_ORIGINAL_POSTER,
                     Some("text") => TAG_TEXT,
+                    Some("bars") => TAG_BARS,
                     _ => TAG_PILL,
                 };
             }

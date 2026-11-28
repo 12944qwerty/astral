@@ -45,6 +45,8 @@ const INSIDE_CAPACITY: usize = 256;
 const BUBBLE_CHILDREN: usize = 4;
 const BUBBLE_BLOCKS: usize = 6;
 const STICKER_DEPTH: usize = 8;
+const EMBEDDED_MEDIA_DEPTH: usize = 12;
+const EMBEDDED_MEDIA_NODES: usize = 128;
 const TIME_TEXT_CAPACITY: usize = 48;
 
 const ICON_TAG_SIZE: f64 = 16.0;
@@ -69,6 +71,7 @@ const QUOTE_COLOR: i64 = 0x2600_0000;
 const TAG_ORIGINAL_POSTER: c_int = 1;
 const TAG_ICON: c_int = 2;
 const TAG_TEXT: c_int = 3;
+const TAG_BARS: c_int = 4;
 
 const ICON_CACHE_SIZE: usize = 8;
 const MAX_ICON_FILE_BYTES: usize = 64 * 1024;
@@ -178,6 +181,7 @@ struct Tags {
 #[derive(Clone, Default)]
 struct Block {
     id: i32,
+    parent: i32,
     media: bool,
     card: i32,
     card_color: u32,
@@ -188,6 +192,7 @@ struct Block {
     margin: [f32; 4],
     children: Vec<i32>,
     wide: bool,
+    has_content: bool,
 }
 
 #[derive(Default)]
@@ -211,6 +216,7 @@ struct Row {
     bar_children: Vec<i32>,
     bar_padding: [f32; 4],
     bar_margin: [f32; 4],
+    reply_width_fill: bool,
     quoted_in: i32,
     quote_box: i32,
     header: i32,
@@ -232,6 +238,7 @@ struct Row {
     inner_applied: Option<[f32; 4]>,
     merged: bool,
     column_flex: Option<f64>,
+    column_fill: Option<bool>,
     time_shown: TimePlacement,
     blocks: Vec<Block>,
     shown_blocks: usize,
@@ -713,16 +720,24 @@ fn mergeable(state: &Row, bubble: bool, header_outside: bool) -> bool {
     bubble
         && (header_outside || header_in_block(state))
         && state.column != 0
+        && state.blocks.iter().all(|block| block.parent == state.column)
         && state.blocks.iter().any(|block| block.media)
         && state.blocks.iter().any(|block| !block.media)
 }
 
 fn write_column_bubble(out: &mut Out, state: &Row, merged: bool, color: u32, radius: f64) {
     let properties = properties::current();
-    out.update(state.column, 4);
+    out.update(state.column, 5);
     out.prop_bool(properties.clip, merged);
     out.prop_long(properties.background, if merged { i64::from(color) } else { 0 });
     out.prop_number(properties.radius, if merged { radius } else { 0.0 });
+    if merged || state.column_fill == Some(false) {
+        out.prop_unset(properties.width);
+    } else if state.column_fill == Some(true) {
+        out.prop_string(properties.width, b"fill");
+    } else {
+        out.prop_unset(properties.width);
+    }
     match (merged, state.column_flex) {
         (true, _) | (false, None) => out.prop_unset(properties.flex),
         (false, Some(flex)) => out.prop_number(properties.flex, flex),
@@ -746,13 +761,20 @@ fn write_bubble_update(out: &mut Out, state: &mut Row, shown: bool, merged: bool
     write_corners(out, state, shown, radius);
 }
 
-fn write_preview_style(out: &mut Out, preview: i32, mode: ReplyPlacement, color: u32) {
+fn write_preview_style(out: &mut Out, state: &Row, mode: ReplyPlacement, color: u32) {
     let properties = properties::current();
     let bubble = mode == ReplyPlacement::Bubble;
-    out.update(preview, 3);
+    out.update(state.reply, 4);
     out.prop_long(properties.background, if bubble { i64::from(color) } else { 0 });
     out.prop_number(properties.radius, if bubble { REPLY_RADIUS } else { 0.0 });
     out.prop_quad(properties.padding, if bubble { REPLY_PADDING } else { NO_PADDING });
+    if state.reply_width_fill {
+        if bubble {
+            out.prop_unset(properties.width);
+        } else {
+            out.prop_string(properties.width, b"fill");
+        }
+    }
 }
 
 fn write_background_update(out: &mut Out, row: i32, color: u32, radius: f64) {
@@ -882,6 +904,95 @@ fn is_media_block(batch: &Batch, span: &Span) -> bool {
             .is_some_and(|padding| padding[0] == 0.0 && padding[2] == 0.0 && padding[3] == 0.0 && padding[1] > 0.0 && padding[1] <= 12.0)
 }
 
+fn has_property(bytes: &[u8], span: &Span, wanted: u16) -> bool {
+    property_value(bytes, span, wanted, |_| true).is_some()
+}
+
+fn embedded_media_flags(batch: &Batch, id: i32) -> (bool, bool, bool) {
+    let properties = properties::current();
+    let mut nodes = vec![(id, 0)];
+    let mut seen = HashSet::new();
+    let (mut video, mut image, mut interactive) = (false, false, false);
+    while let Some((node, depth)) = nodes.pop() {
+        if !seen.insert(node) {
+            continue;
+        }
+        if seen.len() > EMBEDDED_MEDIA_NODES {
+            break;
+        }
+        let Some(creation) = batch.creation(node) else { continue };
+        video |= type_is(batch.bytes, creation, b"player") && !is_sticker_node(batch, creation);
+        image |= type_is(batch.bytes, creation, b"image") && find_string(batch.bytes, creation, properties.uri).is_some();
+        interactive |= string_is(batch.bytes, creation, properties.role, b"button")
+            || find_string(batch.bytes, creation, properties.link).is_some()
+            || has_property(batch.bytes, creation, properties.on);
+        if depth >= EMBEDDED_MEDIA_DEPTH {
+            continue;
+        }
+        if let Some(list) = batch.list(node) {
+            let remaining = EMBEDDED_MEDIA_NODES.saturating_sub(seen.len() + nodes.len());
+            for position in (0..list.child_count.min(remaining as u32)).rev() {
+                nodes.push((batch.child(list, position), depth + 1));
+            }
+        }
+    }
+    (video, image, interactive)
+}
+
+fn is_embedded_media_block(batch: &Batch, span: &Span) -> bool {
+    let properties = properties::current();
+    if span.op != Op::Create || !type_is(batch.bytes, span, b"view") || !string_is(batch.bytes, span, properties.width, b"fill") {
+        return false;
+    }
+    let (video, image, interactive) = embedded_media_flags(batch, span.id);
+    video || (image && interactive)
+}
+
+fn has_media_wrapper_ancestor(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> bool {
+    let mut node = id;
+    for _ in 0..EMBEDDED_MEDIA_DEPTH {
+        let Some(parent) = links.get(&node).copied() else { return false };
+        let Some(creation) = batch.creation(parent) else { return false };
+        if is_media_block(batch, creation) {
+            return true;
+        }
+        node = parent;
+    }
+    false
+}
+
+fn is_nested_media_candidate(links: &HashMap<i32, i32>, candidate: i32, other: i32) -> bool {
+    let mut node = other;
+    for _ in 0..EMBEDDED_MEDIA_DEPTH {
+        let Some(parent) = links.get(&node).copied() else { return false };
+        if parent == candidate {
+            return true;
+        }
+        node = parent;
+    }
+    false
+}
+
+fn embedded_media_blocks(batch: &Batch, links: &HashMap<i32, i32>) -> Vec<i32> {
+    let candidates: Vec<i32> = batch
+        .spans
+        .iter()
+        .filter(|span| is_embedded_media_block(batch, span))
+        .take(MEDIA_CAPACITY)
+        .map(|span| span.id)
+        .collect();
+    candidates
+        .iter()
+        .copied()
+        .filter(|candidate| {
+            !has_media_wrapper_ancestor(batch, links, *candidate)
+                && !candidates
+                    .iter()
+                    .any(|other| other != candidate && is_nested_media_candidate(links, *candidate, *other))
+        })
+        .collect()
+}
+
 fn is_sticker_node(batch: &Batch, span: &Span) -> bool {
     span.op == Op::Create
         && (type_is(batch.bytes, span, b"image") || type_is(batch.bytes, span, b"lottie") || type_is(batch.bytes, span, b"player"))
@@ -891,6 +1002,7 @@ fn is_sticker_node(batch: &Batch, span: &Span) -> bool {
 fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Option<i32> {
     let properties = properties::current();
     let mut child = id;
+    let mut nearest_view = None;
     for _ in 0..STICKER_DEPTH {
         let parent = *links.get(&child)?;
         let creation = batch.creation(parent)?;
@@ -898,14 +1010,14 @@ fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Op
             if is_media_block(batch, creation) {
                 return None;
             }
-            return Some(parent);
+            nearest_view.get_or_insert(parent);
         }
         child = parent;
         if find_string(batch.bytes, creation, properties.accessibility_id).is_some_and(|value| value.starts_with(CONTENT_PREFIX)) {
             return Some(parent);
         }
     }
-    None
+    nearest_view
 }
 
 fn add_block(state: &mut Row, id: i32, media: bool) -> Option<usize> {
@@ -956,6 +1068,7 @@ fn remember_block_children(batch: &Batch, block: &mut Block) {
     let Some(list) = batch.list(block.id) else { return };
     block.children.clear();
     block.wide = false;
+    block.has_content = list.child_count > 0;
     for position in 0..list.child_count {
         if block.children.len() >= BUBBLE_CHILDREN {
             break;
@@ -1035,6 +1148,7 @@ fn remember_reply(batch: &Batch, state: &mut Row, row: i32) {
     state.bar_children = batch.children(bar_list, BUBBLE_CHILDREN);
     state.bar_padding = quad_property(batch.bytes, bar_creation, properties.padding).unwrap_or(NO_PADDING);
     state.bar_margin = quad_property(batch.bytes, bar_creation, properties.margin).unwrap_or(NO_PADDING);
+    state.reply_width_fill = string_is(batch.bytes, preview_creation, properties.width, b"fill");
 }
 
 fn find_block(state: &Row, id: i32) -> Option<Block> {
@@ -1318,7 +1432,7 @@ fn write_reply_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, mode
         write_quote_move(out, state, &text, true, radius);
         state.quoted_in = text.id;
     }
-    write_preview_style(out, state.reply, mode, color);
+    write_preview_style(out, state, mode, color);
     state.reply_shown = mode;
     track_inside(inside, state, shows_inside(state));
 }
@@ -1495,7 +1609,7 @@ fn keep_quotes_inside(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Ou
         if quoting {
             write_quote_move(out, state, &text, true, state.applied_radius);
             if bar_list.is_some() {
-                write_preview_style(out, state.reply, ReplyPlacement::Inside, state.applied_color);
+                write_preview_style(out, state, ReplyPlacement::Inside, state.applied_color);
             }
         }
         if column_list.is_some() {
@@ -1521,6 +1635,9 @@ fn reset_bubble_nodes(state: &mut Row, inside: &mut Vec<i32>) {
     state.reply = 0;
     state.bubble = false;
     state.reply_shown = ReplyPlacement::Above;
+    state.reply_width_fill = false;
+    state.column_flex = None;
+    state.column_fill = None;
     state.reply_bar = 0;
     state.quoted_in = 0;
     state.quote_box = 0;
@@ -1535,6 +1652,31 @@ fn reset_bubble_nodes(state: &mut Row, inside: &mut Vec<i32>) {
     state.avatar_shifted = false;
     state.corners = -1;
     track_inside(inside, state, false);
+}
+
+fn has_ancestor(links: &HashMap<i32, i32>, id: i32, ancestor: i32) -> bool {
+    let mut node = id;
+    for _ in 0..24 {
+        if node == 0 {
+            return false;
+        }
+        if node == ancestor {
+            return true;
+        }
+        node = known_parent_of(links, node);
+    }
+    false
+}
+
+fn block_column(batch: &Batch, links: &HashMap<i32, i32>, state: &Row, id: i32) -> i32 {
+    let body = reply_body(batch, state.id);
+    if body != 0 && has_ancestor(links, id, body) {
+        return body;
+    }
+    if state.column != 0 && has_ancestor(links, id, state.column) {
+        return state.column;
+    }
+    known_parent_of(links, id)
 }
 
 fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id: i32, media: bool) {
@@ -1555,12 +1697,18 @@ fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id:
         state.blocks[index].margin = quad;
     }
     remember_block_children(batch, &mut state.blocks[index]);
-    let column = parent_in(links, id);
-    if column != 0 && column != state.column {
-        state.column = column;
-        state.column_flex = batch
-            .creation(column)
-            .and_then(|creation| number_property(batch.bytes, creation, properties::current().flex));
+    let column = block_column(batch, links, state, id);
+    state.blocks[index].parent = column;
+    if column != 0 {
+        if column != state.column {
+            state.column = column;
+            state.column_flex = None;
+            state.column_fill = None;
+        }
+        if let Some(creation) = batch.creation(column) {
+            state.column_flex = number_property(batch.bytes, creation, properties.flex);
+            state.column_fill = Some(string_is(batch.bytes, creation, properties.width, b"fill"));
+        }
     }
 }
 
@@ -1628,7 +1776,10 @@ fn bubble_late_blocks(
 }
 
 fn has_block_content(state: &Row) -> bool {
-    state.blocks.iter().any(|block| !block.children.is_empty() || block.card != 0)
+    state
+        .blocks
+        .iter()
+        .any(|block| block.has_content || !block.children.is_empty() || block.card != 0)
 }
 
 fn background_style(state: &Row) -> Option<(c_int, AstralMessageBackgroundStyle)> {
@@ -1984,6 +2135,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             sticker_nodes.push(span.id);
         }
     }
+    media.extend(embedded_media_blocks(batch, &links));
     let mut stickers = Vec::new();
     for id in sticker_nodes {
         if let Some(block) = sticker_bubble_block(batch, &links, id)
@@ -2195,9 +2347,55 @@ fn build_icon_tag(out: &mut Out, tag: &AstralTag, nodes: &mut Vec<i32>) -> i32 {
     icon
 }
 
+fn build_bars_tag(out: &mut Out, tag: &AstralTag, nodes: &mut Vec<i32>) -> i32 {
+    let properties = properties::current();
+    let action = field(&tag.action_id);
+    let label = field(&tag.text);
+    let root = tag_id();
+    out.create(root, b"view", if action.is_empty() { 8 } else { 11 });
+    out.prop_string(properties.direction, b"row");
+    out.prop_string(properties.align, b"end");
+    out.prop_string(properties.justify, b"start");
+    out.prop_number(properties.width, 16.0);
+    out.prop_number(properties.height, 20.0);
+    out.prop_number(properties.gap, 1.2);
+    out.prop_quad(properties.padding, [0.0, 5.2, 5.2, 1.2]);
+    if action.is_empty() {
+        out.prop_bool(properties.accessibility_hidden, true);
+    } else {
+        out.prop_string(properties.role, b"button");
+        out.prop_string(properties.accessibility_id, action);
+        out.prop_string(properties.accessibility_label, label);
+        out.prop_events(properties.on, b"press");
+    }
+    let frames = [(2.4, 2.4), (2.4, 6.0), (2.4, 9.6)];
+    let colors = if tag.gradient_count >= 3 {
+        tag.gradient
+    } else {
+        [tag.foreground, tag.foreground, tag.foreground]
+    };
+    let mut children = [0; 3];
+    for index in 0..3 {
+        let bar = tag_id();
+        children[index] = bar;
+        out.create(bar, b"view", 4);
+        out.prop_number(properties.width, frames[index].0);
+        out.prop_number(properties.height, frames[index].1);
+        out.prop_long(properties.background, i64::from(colors[index]));
+        out.prop_number(properties.radius, 0.5);
+        nodes.push(bar);
+    }
+    out.put_children(root, &children);
+    nodes.push(root);
+    root
+}
+
 fn build_tag(out: &mut Out, tag: &AstralTag, nodes: &mut Vec<i32>) -> i32 {
     if tag.shape == TAG_ICON {
         return build_icon_tag(out, tag, nodes);
+    }
+    if tag.shape == TAG_BARS {
+        return build_bars_tag(out, tag, nodes);
     }
     let properties = properties::current();
     let original_poster = tag.shape == TAG_ORIGINAL_POSTER;
@@ -2597,7 +2795,12 @@ pub unsafe extern "C" fn wire_observe(bytes: *const u8, pointer: *const Span, co
 
 #[cfg(test)]
 mod tests {
-    use super::{Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, is_sticker_node, merged_media_margin, sticker_bubble_block};
+    use super::{
+        Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, embedded_media_blocks, has_block_content,
+        has_media_wrapper_ancestor, is_embedded_media_block, is_media_block, is_sticker_node, mergeable, merged_media_margin,
+        remember_block, remember_block_children, span_sets, sticker_bubble_block, string_is, write_column_bubble, write_preview_style,
+    };
+    use crate::lua::enums::ReplyPlacement;
     use crate::wire::format::{MAX_SPANS, Span, wire_scan};
     use crate::wire::out::Out;
     use crate::wire::properties;
@@ -2629,6 +2832,83 @@ mod tests {
         (bytes, spans)
     }
 
+    fn embedded_batch(invite: bool, wrapped: bool) -> (Vec<u8>, Vec<Span>, HashMap<i32, i32>) {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message-row");
+        out.create(2, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message.content:500000000000000001");
+        out.create(3, b"view", if wrapped { 2 } else { 1 });
+        out.prop_string(properties.width, b"fill");
+        if wrapped {
+            out.prop_quad(properties.padding, [0.0, 8.0, 0.0, 0.0]);
+        }
+        let mut links = HashMap::from([(2, 1), (3, 1)]);
+        if invite {
+            out.create(4, b"view", 1);
+            out.prop_string(properties.width, b"fill");
+            out.create(5, b"image", 1);
+            out.prop_string(properties.uri, b"https://cdn.discordapp.com/icons/1/2.png");
+            out.create(6, b"view", 2);
+            out.prop_string(properties.role, b"button");
+            out.prop_events(properties.on, b"press");
+            out.put_children(3, &[4]);
+            out.put_children(4, &[5, 6]);
+            links.extend([(4, 3), (5, 4), (6, 4)]);
+        } else if wrapped {
+            out.create(4, b"view", 1);
+            out.prop_string(properties.width, b"fill");
+            out.create(5, b"player", 1);
+            out.prop_string(properties.uri, b"https://cdn.discordapp.com/attachments/1/2/video.mp4");
+            out.put_children(3, &[4]);
+            out.put_children(4, &[5]);
+            links.extend([(4, 3), (5, 4)]);
+        } else {
+            out.create(4, b"player", 1);
+            out.prop_string(properties.uri, b"https://cdn.discordapp.com/attachments/1/2/video.mp4");
+            out.put_children(3, &[4]);
+            links.insert(4, 3);
+        }
+        out.put_children(1, &[2, 3]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        (bytes, spans, links)
+    }
+
+    fn nested_column_batch() -> (Vec<u8>, Vec<Span>, HashMap<i32, i32>) {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"view", 2);
+        out.prop_string(properties.accessibility_id, b"message-row");
+        out.prop_string(properties.direction, b"row");
+        out.create(2, b"view", 0);
+        out.create(3, b"view", 3);
+        out.prop_string(properties.direction, b"column");
+        out.prop_string(properties.width, b"fill");
+        out.prop_number(properties.flex, 1.0);
+        out.create(4, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message.content:500000000000000001");
+        out.create(5, b"view", 2);
+        out.prop_string(properties.width, b"fill");
+        out.prop_quad(properties.padding, [0.0, 8.0, 0.0, 0.0]);
+        out.create(6, b"player", 0);
+        out.put_children(1, &[2, 3]);
+        out.put_children(3, &[4, 5]);
+        out.put_children(5, &[6]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        (bytes, spans, HashMap::from([(2, 1), (3, 1), (4, 3), (5, 3), (6, 5)]))
+    }
+
     #[test]
     fn merged_media_margins_leave_space_inside_the_bubble() {
         let block = Block {
@@ -2652,7 +2932,7 @@ mod tests {
         };
         let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
         assert!(is_sticker_node(&batch, spans.iter().find(|span| span.id == 4).unwrap()));
-        assert_eq!(sticker_bubble_block(&batch, &links, 4), Some(3));
+        assert_eq!(sticker_bubble_block(&batch, &links, 4), Some(2));
     }
 
     #[test]
@@ -2664,5 +2944,191 @@ mod tests {
         };
         let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
         assert_eq!(sticker_bubble_block(&batch, &links, 4), None);
+    }
+
+    #[test]
+    fn video_players_are_bubbled_when_the_usual_media_wrapper_is_missing() {
+        let (bytes, spans, links) = embedded_batch(false, false);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let video = spans.iter().find(|span| span.id == 3).unwrap();
+        assert!(is_embedded_media_block(&batch, video));
+        assert_eq!(embedded_media_blocks(&batch, &links), [3]);
+    }
+
+    #[test]
+    fn intrinsic_media_children_still_count_as_bubble_content() {
+        let (bytes, spans, _) = embedded_batch(false, false);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let mut video = Block {
+            id: 3,
+            media: true,
+            ..Block::default()
+        };
+        remember_block_children(&batch, &mut video);
+        assert!(video.children.is_empty());
+        assert!(has_block_content(&Row {
+            blocks: vec![video],
+            ..Row::default()
+        }));
+    }
+
+    #[test]
+    fn invite_cards_with_a_thumbnail_and_button_are_bubbled() {
+        let (bytes, spans, links) = embedded_batch(true, false);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let invite = spans.iter().find(|span| span.id == 3).unwrap();
+        assert!(is_embedded_media_block(&batch, invite));
+        assert_eq!(embedded_media_blocks(&batch, &links), [4]);
+    }
+
+    #[test]
+    fn embedded_video_keeps_its_discord_media_wrapper() {
+        let (bytes, spans, links) = embedded_batch(false, true);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let wrapper = spans.iter().find(|span| span.id == 3).unwrap();
+        let embedded = spans.iter().find(|span| span.id == 4).unwrap();
+        assert!(is_media_block(&batch, wrapper));
+        assert!(is_embedded_media_block(&batch, embedded));
+        assert!(has_media_wrapper_ancestor(&batch, &links, 4));
+        assert!(embedded_media_blocks(&batch, &links).is_empty());
+    }
+
+    #[test]
+    fn merges_media_and_text_only_when_they_share_a_parent() {
+        let shared_parent = Row {
+            column: 3,
+            column_fill: Some(false),
+            blocks: vec![
+                Block {
+                    id: 1,
+                    parent: 3,
+                    media: true,
+                    ..Block::default()
+                },
+                Block {
+                    id: 2,
+                    parent: 3,
+                    ..Block::default()
+                },
+            ],
+            ..Row::default()
+        };
+        assert!(mergeable(&shared_parent, true, true));
+
+        let split_parents = Row {
+            column: 3,
+            column_fill: Some(false),
+            blocks: vec![
+                Block {
+                    id: 1,
+                    parent: 4,
+                    media: true,
+                    ..Block::default()
+                },
+                Block {
+                    id: 2,
+                    parent: 3,
+                    ..Block::default()
+                },
+            ],
+            ..Row::default()
+        };
+        assert!(!mergeable(&split_parents, true, true));
+
+        let full_width_parent = Row {
+            column_fill: Some(true),
+            ..shared_parent
+        };
+        assert!(mergeable(&full_width_parent, true, true));
+    }
+
+    #[test]
+    fn nested_media_merges_into_the_wrapping_message_column() {
+        let (bytes, spans, links) = nested_column_batch();
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let mut row = Row { id: 1, ..Row::default() };
+        assert_eq!(block_column(&batch, &links, &row, 4), 3);
+        remember_block(&batch, &links, &mut row, 4, false);
+        remember_block(&batch, &links, &mut row, 5, true);
+        assert_eq!(row.column, 3);
+        assert!(row.column_fill.unwrap());
+        assert!(mergeable(&row, true, true));
+
+        let mut out = Out::batch();
+        write_column_bubble(&mut out, &row, true, 0xFF11_2233, 16.0);
+        let output = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut output_spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(
+            unsafe { wire_scan(output.as_ptr(), output.len(), output_spans.as_mut_ptr(), &mut count) },
+            0
+        );
+        let column = output_spans[..count].iter().find(|span| span.id == 3).unwrap();
+        assert!(span_sets(&output, column, properties::current().width));
+        assert!(!string_is(&output, column, properties::current().width, b"fill"));
+
+        let mut out = Out::batch();
+        write_column_bubble(&mut out, &row, false, 0xFF11_2233, 16.0);
+        let output = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut output_spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(
+            unsafe { wire_scan(output.as_ptr(), output.len(), output_spans.as_mut_ptr(), &mut count) },
+            0
+        );
+        let column = output_spans[..count].iter().find(|span| span.id == 3).unwrap();
+        assert!(string_is(&output, column, properties::current().width, b"fill"));
+    }
+
+    #[test]
+    fn reply_bubble_preview_wraps_and_restores_its_original_width() {
+        let state = Row {
+            reply: 77,
+            reply_width_fill: true,
+            ..Row::default()
+        };
+        let mut out = Out::batch();
+        write_preview_style(&mut out, &state, ReplyPlacement::Bubble, 0xFF11_2233);
+        let output = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(
+            unsafe { wire_scan(output.as_ptr(), output.len(), spans.as_mut_ptr(), &mut count) },
+            0
+        );
+        let preview = spans[..count].iter().find(|span| span.id == 77).unwrap();
+        assert!(span_sets(&output, preview, properties::current().width));
+        assert!(!string_is(&output, preview, properties::current().width, b"fill"));
+
+        let mut out = Out::batch();
+        write_preview_style(&mut out, &state, ReplyPlacement::Above, 0xFF11_2233);
+        let output = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(
+            unsafe { wire_scan(output.as_ptr(), output.len(), spans.as_mut_ptr(), &mut count) },
+            0
+        );
+        let preview = spans[..count].iter().find(|span| span.id == 77).unwrap();
+        assert!(string_is(&output, preview, properties::current().width, b"fill"));
     }
 }

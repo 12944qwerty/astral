@@ -1,4 +1,5 @@
 local interceptor, inserted, dispatched
+local timers = {}
 local function encode_message(value)
 	return "encoded:" .. tostring(value.id)
 end
@@ -23,6 +24,13 @@ astral = {
 				return {}
 			elseif text == "body" then
 				return { content = "https://klipy.com/gifs/a", nonce = "77" }
+			elseif text == "reply_body" then
+				return {
+					content = "https://klipy.com/gifs/reply",
+					nonce = "78",
+					message_reference = { channel_id = "5", message_id = "6", guild_id = "7" },
+					allowed_mentions = { replied_user = false },
+				}
 			end
 			return nil
 		end,
@@ -34,8 +42,22 @@ astral = {
 		end,
 	},
 	time = {
-		after = function(_, fn)
-			fn()
+		after = function(delay, fn)
+			if delay == 0 then
+				fn()
+			else
+				timers[#timers + 1] = fn
+			end
+		end,
+	},
+	discord = {
+		raw_message = function(channel_id, message_id)
+			assert(channel_id == "5" and message_id == "6")
+			return { id = message_id, channel_id = channel_id, content = "quoted message" }
+		end,
+		channel_guild = function(channel_id)
+			assert(channel_id == "5")
+			return "7"
 		end,
 	},
 	gateway = {
@@ -60,4 +82,17 @@ local answer = interceptor.request({
 assert(answer.status == 200 and answer.body == "encoded:77")
 assert(inserted == "https://klipy.com/gifs/a ")
 assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "77" and dispatched.data.channel_id == "5")
+local reply = interceptor.request({
+	path = "/api/v9/channels/5/messages",
+	headers = { ["X-Context-Properties"] = "gif" },
+	body = "reply_body",
+})
+assert(reply.status == 200 and inserted == "https://klipy.com/gifs/reply ")
+assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "78")
+assert(#timers == 1)
+timers[1]()
+assert(dispatched.kind == "CREATE_PENDING_REPLY")
+assert(dispatched.data.channel.id == "5" and dispatched.data.channel.guild_id == "7")
+assert(dispatched.data.message.id == "6")
+assert(dispatched.data.shouldMention == false and dispatched.data.showMentionToggle == true)
 print("gif-paste ok")

@@ -97,6 +97,7 @@ local Shape = {
 	Pill = "pill",
 	Op = "op",
 	Text = "text",
+	Bars = "bars",
 }
 
 ---@enum astral.Event

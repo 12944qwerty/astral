@@ -51,6 +51,7 @@ struct Hold {
 }
 
 static HOLDS: Mutex<BTreeMap<u64, Arc<Hold>>> = Mutex::new(BTreeMap::new());
+static PENDING_INTERACTIONS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 fn holds() -> std::sync::MutexGuard<'static, BTreeMap<u64, Arc<Hold>>> {
     HOLDS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -421,6 +422,35 @@ fn dispatch_gateway(message: &Value) -> bool {
     host::platform_flag("dispatchGateway", &json!([message.to_string()]))
 }
 
+fn remember_pending_interaction(nonce: &str, interaction: &str) {
+    if nonce.is_empty() {
+        return;
+    }
+    let mut pending = PENDING_INTERACTIONS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if pending.len() >= 256
+        && let Some(oldest) = pending.keys().next().cloned()
+    {
+        pending.remove(&oldest);
+    }
+    pending.insert(nonce.to_owned(), interaction.to_owned());
+}
+
+fn complete_pending_interaction(request: &HttpRequest) {
+    if request.method != "POST" || !request.path.ends_with("/messages") {
+        return;
+    }
+    let Some(nonce) = interaction_payload(request).and_then(|payload| payload.get("nonce")?.as_str().map(str::to_owned)) else {
+        return;
+    };
+    let interaction = PENDING_INTERACTIONS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .remove(&nonce);
+    if let Some(interaction) = interaction {
+        dispatch_gateway(&json!({"op": 0, "t": "INTERACTION_SUCCESS", "s": null, "d": {"id": interaction, "nonce": nonce}}));
+    }
+}
+
 pub struct Attachment {
     pub name: String,
     pub content_type: String,
@@ -663,18 +693,21 @@ fn handle_interaction(request: &mut HttpRequest) -> Option<HttpDecision> {
         "interaction",
         &host::NEXT_REQUEST.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string(),
     );
-    if host::platform_has("dispatchGateway") {
-        dispatch_gateway(&json!({"op": 0, "t": "INTERACTION_CREATE", "s": null, "d": {"id": interaction, "nonce": nonce}}));
-        dispatch_gateway(&json!({"op": 0, "t": "INTERACTION_SUCCESS", "s": null, "d": {"id": interaction, "nonce": nonce}}));
-    }
     let snowflake = crate::lua::host::ui::snowflake_text(&channel);
     let sends = matches!(reply, CommandReply::Send { .. }) && snowflake;
+    if host::platform_has("dispatchGateway") {
+        dispatch_gateway(&json!({"op": 0, "t": "INTERACTION_CREATE", "s": null, "d": {"id": interaction, "nonce": nonce}}));
+        if !sends || nonce.is_empty() {
+            dispatch_gateway(&json!({"op": 0, "t": "INTERACTION_SUCCESS", "s": null, "d": {"id": interaction, "nonce": nonce}}));
+        }
+    }
     if (matches!(reply, CommandReply::Silent) || sends) && !nonce.is_empty() {
         dispatch_gateway(&json!({"op": 0, "t": "MESSAGE_DELETE", "s": null, "d": {"id": nonce, "channel_id": channel}}));
     }
     let local = match reply {
         CommandReply::Silent => return Some(decision),
         CommandReply::Send { message, attachments } if sends => {
+            remember_pending_interaction(&nonce, &interaction);
             send_from_interaction(request, &channel, &nonce, message, &attachments);
             decision.response = None;
             decision.changed = true;
@@ -808,6 +841,7 @@ pub fn intercept_response(request: &HttpRequest, response: &mut HttpResponse) ->
         return false;
     }
     let _held = host::lock();
+    complete_pending_interaction(request);
     let mut changed = false;
     if is_command_index(&request.method, &request.path) && response.status == crate::network::status::OK && has_commands() {
         changed = inject_commands(&mut response.body);

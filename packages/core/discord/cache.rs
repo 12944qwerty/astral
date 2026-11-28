@@ -607,6 +607,14 @@ impl State {
         found.insert("id".into(), json!(message_id));
         found.insert("channel_id".into(), json!(channel_id));
         copy_strings(&record, &mut found, &["content", "webhook_id"]);
+        if let Some(nonce) = record.get("nonce").filter(|nonce| nonce.is_string() || nonce.is_number()) {
+            found.insert(
+                "nonce".into(),
+                nonce
+                    .as_str()
+                    .map_or_else(|| Value::String(nonce.to_string()), |nonce| Value::String(nonce.to_owned())),
+            );
+        }
         let mut author_record = Map::new();
         author_record.insert("id".into(), string_or(&author, "id", ""));
         author_record.insert("bot".into(), json!(author.get("bot").and_then(Value::as_bool).unwrap_or(false)));

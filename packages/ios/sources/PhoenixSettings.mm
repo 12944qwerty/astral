@@ -61,6 +61,7 @@ static Class gGuestTap;
 static void (*originalSetIdentifier)(UIView *, SEL, NSString *);
 static BOOL (*originalShouldReceive)(id, SEL, UIGestureRecognizer *, UITouch *);
 static const char gRoutedKey = 0;
+static const char gFallbackTapKey = 0;
 static NSString *gCaptureDirectory;
 static dispatch_queue_t gCaptureQueue;
 static NSUInteger gCaptured;
@@ -465,7 +466,19 @@ static void Navigate(void (^work)(void))
 - (void)tapped:(UITapGestureRecognizer *)recognizer
 {
     if (recognizer.state != UIGestureRecognizerStateEnded) return;
-    NSString *identifier = [recognizer.view.accessibilityIdentifier copy];
+    UIView *boundary = recognizer.view;
+    CGPoint point = [recognizer locationInView:boundary];
+    UIView *target = [boundary hitTest:point withEvent:nil] ?: boundary;
+    NSString *identifier = nil;
+    for (UIView *candidate = target; candidate; candidate = candidate.superview) {
+        NSString *candidateIdentifier = candidate.accessibilityIdentifier;
+        if (candidateIdentifier.length && astral_ios_pressable(AstralTextOf(candidateIdentifier)) != AstralPressable_Ignored) {
+            identifier = [candidateIdentifier copy];
+            break;
+        }
+        if (candidate == boundary) break;
+    }
+    if (!identifier.length) return;
     AstralPressable pressable = astral_ios_pressable(AstralTextOf(identifier));
     void (^press)(void) = ^{
         astral_ios_press(AstralTextOf(identifier));
@@ -542,11 +555,25 @@ static void RouteSlider(UIView *view, NSString *identifier)
 
 static void Route(UIView *view)
 {
-    for (UIGestureRecognizer *recognizer in view.gestureRecognizers) {
-        if (![recognizer isKindOfClass:gGuestTap] || objc_getAssociatedObject(recognizer, &gRoutedKey)) continue;
-        [recognizer removeTarget:nil action:NULL];
-        [recognizer addTarget:gTarget action:@selector(tapped:)];
-        objc_setAssociatedObject(recognizer, &gRoutedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    BOOL routedGuestTap = NO;
+    UIView *candidate = view;
+    for (NSUInteger depth = 0; candidate && depth < 5; depth++, candidate = candidate.superview) {
+        for (UIGestureRecognizer *recognizer in candidate.gestureRecognizers) {
+            if (![recognizer isKindOfClass:gGuestTap]) continue;
+            routedGuestTap = YES;
+            if (objc_getAssociatedObject(recognizer, &gRoutedKey)) continue;
+            [recognizer removeTarget:nil action:NULL];
+            [recognizer addTarget:gTarget action:@selector(tapped:)];
+            objc_setAssociatedObject(recognizer, &gRoutedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+    }
+    NSString *identifier = view.accessibilityIdentifier;
+    if (!routedGuestTap && astral_ios_pressable(AstralTextOf(identifier)) != AstralPressable_Ignored &&
+        !objc_getAssociatedObject(view, &gFallbackTapKey)) {
+        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:gTarget action:@selector(tapped:)];
+        tap.cancelsTouchesInView = NO;
+        [view addGestureRecognizer:tap];
+        objc_setAssociatedObject(view, &gFallbackTapKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
@@ -647,16 +674,16 @@ NSString *AstralInstallPhoenixSettings(void)
     NSString *routeRefusal = AstralStartPhoenixRoute();
     if (routeRefusal) return routeRefusal;
     gGuestTap = NSClassFromString(@"LibdiscordHost.GuestTapRecognizer");
-    if (!gGuestTap) return @"tap-recognizer-unavailable";
     Class navigator = NSClassFromString(@"LibdiscordHost.NavigatorBox");
     Method receive = navigator ? class_getInstanceMethod(navigator, @selector(gestureRecognizer:shouldReceiveTouch:)) : nullptr;
-    if (!receive || strcmp(method_getTypeEncoding(receive), "B32@0:8@16@24") != 0) return @"navigator-unavailable";
 
     gInstalled = YES;
     gNavigatorQueue = dispatch_queue_create("app.astral.settings-navigator", DISPATCH_QUEUE_SERIAL);
     gTarget = [AstralSettingsTarget new];
     gQueue = dispatch_queue_create("app.astral.phoenix-settings", DISPATCH_QUEUE_SERIAL);
-    originalShouldReceive = (BOOL (*)(id, SEL, UIGestureRecognizer *, UITouch *))method_setImplementation(receive, (IMP)ShouldReceive);
+    if (receive && strcmp(method_getTypeEncoding(receive), "B32@0:8@16@24") == 0) {
+        originalShouldReceive = (BOOL (*)(id, SEL, UIGestureRecognizer *, UITouch *))method_setImplementation(receive, (IMP)ShouldReceive);
+    }
     Method identifier = class_getInstanceMethod(UIView.class, @selector(setAccessibilityIdentifier:));
     originalSetIdentifier = (void (*)(UIView *, SEL, NSString *))method_setImplementation(identifier, (IMP)SetIdentifier);
     return nil;

@@ -462,7 +462,7 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
     if node.kind == INSERT_PLAYER && !uri.is_empty() {
         out.prop_string(properties.uri, uri);
         out.prop_bool(properties.playing, true);
-        out.prop_bool(properties.looping, true);
+        out.prop_bool(properties.looping, false);
         out.prop_bool(properties.keep_awake, false);
         out.prop_bool(properties.start_after_scroll, false);
         out.prop_number(properties.visible_fraction, 0.0);
