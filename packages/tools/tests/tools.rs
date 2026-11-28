@@ -150,8 +150,34 @@ fn parses_semantic_colors() {
     assert_eq!(entries[&1]["dark"], pair("NEUTRAL_82", "1"));
     let rendered = palette::render(&keys, &entries, "test");
     assert!(
-        rendered.contains(r#"BACKGROUND_BASE_LOW = { dark = ["NEUTRAL_82", 1] }"#),
+        rendered.contains("[colors.BACKGROUND_BASE_LOW]\ndark = [\"NEUTRAL_82\", 1]"),
         "{rendered}"
+    );
+    let parsed: toml::Value = toml::from_str(&rendered).expect("rendered TOML");
+    assert_eq!(
+        parsed["colors"]["BACKGROUND_BASE_LOW"]["dark"][0].as_str(),
+        Some("NEUTRAL_82")
+    );
+    assert_eq!(
+        parsed["colors"]["BACKGROUND_BASE_LOW"]["dark"][1].as_integer(),
+        Some(1)
+    );
+}
+
+#[test]
+fn bundled_semantic_palette_uses_nested_toml_tables() {
+    let source = include_str!("../../addons/themes/palettes/discord-semantic.toml");
+    let parsed: toml::Value = toml::from_str(source).expect("bundled semantic palette");
+    assert!(source.contains("[colors.ACTIVITY_TIMEBAR_PROGRESS_BACKGROUND]\n"));
+    assert!(!source.contains(" = {"));
+    assert!(parsed["colors"]["ACTIVITY_TIMEBAR_PROGRESS_BACKGROUND"].is_table());
+    assert_eq!(
+        parsed["colors"]["ACTIVITY_TIMEBAR_PROGRESS_BACKGROUND"]["dark"][0].as_str(),
+        Some("BLURPLE_50")
+    );
+    assert_eq!(
+        parsed["colors"]["ACTIVITY_TIMEBAR_PROGRESS_BACKGROUND"]["dark"][1].as_integer(),
+        Some(1)
     );
 }
 

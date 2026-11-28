@@ -70,16 +70,14 @@ pub fn parse(source: &str) -> Result<(Vec<String>, BTreeMap<usize, Entry>), Stri
 }
 
 pub fn render(keys: &[String], entries: &BTreeMap<usize, Entry>, origin: &str) -> String {
-    let mut output =
-        format!("name = \"Discord semantic colours\"\nsource = {origin:?}\n\n[colors]\n");
+    let mut output = format!("name = \"Discord semantic colours\"\nsource = {origin:?}\n");
     let mut indices: Vec<&usize> = entries.keys().collect();
     indices.sort_by_key(|index| &keys[**index]);
     for index in indices {
-        let parts: Vec<String> = entries[index]
-            .iter()
-            .map(|(theme, (raw, opacity))| format!("{theme} = [{raw:?}, {opacity}]"))
-            .collect();
-        output.push_str(&format!("{} = {{ {} }}\n", keys[*index], parts.join(", ")));
+        output.push_str(&format!("\n[colors.{}]\n", keys[*index]));
+        for (theme, (raw, opacity)) in &entries[index] {
+            output.push_str(&format!("{theme} = [{raw:?}, {opacity}]\n"));
+        }
     }
     output
 }
