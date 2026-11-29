@@ -218,7 +218,7 @@ authors = [
 [[plugins]]
 id = "astral.view-raw"
 name = "View Raw"
-version = "0.0.3"
+version = "0.0.4"
 description = "View and copy raw data for messages, channels, guilds, and user profiles."
 icon = "TextIcon"
 base = "plugins/astral.view-raw/"

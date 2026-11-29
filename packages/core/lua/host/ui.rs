@@ -1512,6 +1512,7 @@ unsafe fn register_action(
     let mut icon = "res://ic_mana_puzzle_piece".to_owned();
     let mut when = NOREF;
     let mut danger = false;
+    let mut keep_menu = false;
     if unsafe { lua::is_table(state, 3) } {
         if let Some(chosen) = unsafe { crate::lua::host::api::table_text(state, 3, c"icon") }
             .filter(|chosen| chosen.starts_with("res://") && chosen.len() < 120)
@@ -1519,6 +1520,7 @@ unsafe fn register_action(
             icon = chosen;
         }
         danger = unsafe { crate::lua::host::api::table_flag(state, 3, c"danger") };
+        keep_menu = unsafe { crate::lua::host::api::table_flag(state, 3, c"keep_menu") };
         unsafe { lua::get_field(state, 3, "when") };
         if unsafe { lua::is_function(state, -1) } {
             when = unsafe { lua::reference(state) };
@@ -1536,6 +1538,7 @@ unsafe fn register_action(
         label: String::from_utf8_lossy(&label).into_owned(),
         icon,
         danger,
+        keep_menu,
         reference,
         when,
     });

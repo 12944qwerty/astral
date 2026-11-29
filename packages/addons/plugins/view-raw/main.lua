@@ -72,12 +72,13 @@ astral.ui.message_action(t("VIEW_RAW"), function(node)
 	else
 		astral.ui.toast(t("VIEW_RAW"), t("DATA_UNAVAILABLE"))
 	end
-end, { icon = ICON })
+end, { icon = ICON, keep_menu = true })
 
 astral.ui.message_action(t("VIEW_RAW_CHANNEL"), function(node)
 	request_raw("/channels/" .. node.channel_id, "CHANNEL")
 end, {
 	icon = ICON,
+	keep_menu = true,
 	when = function(node)
 		return node.channel_id ~= nil
 	end,

@@ -172,13 +172,23 @@ pub struct EventCallback {
     pub types: BTreeSet<String>,
 }
 
+pub const OVERLAY_ACTION_PREFIX: &str = "astral.action.overlay.";
+
 pub struct MessageAction {
     pub identifier: u64,
     pub label: String,
     pub icon: String,
     pub danger: bool,
+    pub keep_menu: bool,
     pub reference: c_int,
     pub when: c_int,
+}
+
+impl MessageAction {
+    pub fn tap_identifier(&self) -> String {
+        let prefix = if self.keep_menu { OVERLAY_ACTION_PREFIX } else { "astral.action." };
+        format!("{prefix}{}", self.identifier)
+    }
 }
 
 pub struct HttpHook {

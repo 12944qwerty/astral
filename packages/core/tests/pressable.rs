@@ -6,6 +6,7 @@ fn sorts_identifiers_by_what_a_press_does() {
         ("astral.slider.4.scale", Pressable::Slider),
         ("astral.tap.plugin:open:key", Pressable::Inserted),
         ("astral.action.plugin.copy", Pressable::MessageAction),
+        ("astral.action.overlay.42", Pressable::Inserted),
         ("settings.row.astral", Pressable::Navigator),
         ("settings.row.astral.plugins", Pressable::Navigator),
         ("astral.back", Pressable::Navigator),

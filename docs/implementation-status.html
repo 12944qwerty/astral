@@ -73,7 +73,7 @@
         <p class="eyebrow">Plan tracker</p>
         <h1>astral status</h1>
       </div>
-      <time class="date" datetime="2026-11-29">Updated 29 November 2026</time>
+      <time class="date" datetime="2026-11-30">Updated 30 November 2026</time>
     </header>
     <div class="hero">
       <article class="panel summary">
@@ -98,12 +98,15 @@
         <h2><span class="dot"></span>Fixed and verified</h2>
         <ul>
           <li>The astral category and Plugins page stayed available through an off and on cycle for Chat Bubbles on the SE.</li>
-          <li>Plugin API is 0.1.2; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
+          <li>Plugin API is 0.1.3; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
           <li>Port descriptions match their source add-ons. Unsuppress Embeds only restores embeds because Discord already supplies the remove action.</li>
           <li>Message Logger displays the cleared count. List edits stay in View Edit History so the current list keeps its native layout.</li>
-          <li>View Raw has its icon again and covers messages, channels, guilds, and user profiles. The icon and channel entry in the message menu were verified on the SE.</li>
+          <li>Closing Raw Message Data returns to the stock message menu. On the SE, the menu dismissed normally and View Raw reopened on the same message.</li>
+          <li>View Raw has its icon again. The channel sheet from a message and the guild sheet from a server long press were verified on the SE.</li>
+          <li>GIF Paste drops the optimistic picker message and preserves the draft reply. GitHub Actions uses local mr-boxington caches, and the old remote snapshots were removed.</li>
+          <li>Declutter hides only the microphone. The wire regression verifies Send stays visible when Discord reuses that control.</li>
           <li>Manual update checks show loading and a completion toast. Tapping the row was verified on the iPhone SE.</li>
           <li>Cold-start author rows now retry decoration when the plugin host is busy. A regression test reproduces the missing retry and verifies the fix.</li>
           <li>Sticker preview placement, composer send control, GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
@@ -122,7 +125,7 @@
         <ul>
           <li>Picture in Picture playback needs a playable Discord video attachment.</li>
           <li>The command completion change needs a live /debug check.</li>
-          <li>View Raw guild and profile entry points have automated coverage and still need a live check.</li>
+          <li>The View Raw profile entry point has automated coverage and still needs a live check.</li>
           <li>Sticker picker send flow needs a safe post-fix live recheck.</li>
           <li>Under-display camera behavior needs a device with that hardware.</li>
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
@@ -134,7 +137,7 @@
       <section class="panel" data-status="open">
         <h2><span class="dot"></span>Still open</h2>
         <ul>
-          <li>On the iPhone SE, the same message can stop responding to long presses after dismissing View Raw. A different message still opens its menu.</li>
+          <li>Move the View Raw channel action from the message menu to the dedicated channel long-press sheet.</li>
           <li>Full message preview rendering and its composer button timing need more work.</li>
           <li>Discord sent the stale APPL tag in captured reply-preview spans. The authoritative tag and You bar avatar decoration updates still need an end-to-end trace.</li>
           <li>Declutter’s Server Themes needs a supported Phoenix module-export hook or equivalent API; the current generic cache does not expose the active theme.</li>

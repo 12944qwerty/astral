@@ -1,3 +1,4 @@
+use crate::lua::host::OVERLAY_ACTION_PREFIX;
 use crate::settings::navigator;
 
 const SLIDER_PREFIX: &str = "astral.slider.";
@@ -17,7 +18,8 @@ pub enum Pressable {
 pub fn pressable(identifier: &str) -> Pressable {
     if identifier.starts_with(SLIDER_PREFIX) {
         Pressable::Slider
-    } else if identifier.starts_with(INSERTED_PREFIX) || identifier.starts_with(TAG_PREFIX) {
+    } else if identifier.starts_with(INSERTED_PREFIX) || identifier.starts_with(TAG_PREFIX) || identifier.starts_with(OVERLAY_ACTION_PREFIX)
+    {
         Pressable::Inserted
     } else if identifier.starts_with(MESSAGE_ACTION_PREFIX) {
         Pressable::MessageAction
@@ -35,6 +37,7 @@ pub fn press(identifier: &str) -> bool {
             true
         }
         Pressable::Inserted if identifier.starts_with(TAG_PREFIX) => crate::lua::host::nodes::press_decoration(identifier),
+        Pressable::Inserted if identifier.starts_with(OVERLAY_ACTION_PREFIX) => crate::lua::host::nodes::press_message_action(identifier),
         Pressable::Inserted => crate::lua::host::nodes::press_inserted_node(identifier),
         Pressable::MessageAction => crate::lua::host::nodes::press_message_action(identifier),
         Pressable::Slider => true,

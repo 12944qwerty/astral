@@ -1085,12 +1085,12 @@ pub unsafe extern "C" fn astral_lua_popover_menu(title: *const c_char, entries: 
     let entries = unsafe { core::slice::from_raw_parts_mut(entries, capacity) };
     let mut count = 0;
     for plugin in running_plugins() {
-        let actions: Vec<(u64, String, String, bool, c_int)> = unsafe { &*plugin }
+        let actions: Vec<(String, String, String, bool, c_int)> = unsafe { &*plugin }
             .menu_actions
             .iter()
             .map(|action| {
                 (
-                    action.identifier,
+                    action.tap_identifier(),
                     action.label.clone(),
                     action.icon.clone(),
                     action.danger,
@@ -1107,7 +1107,7 @@ pub unsafe extern "C" fn astral_lua_popover_menu(title: *const c_char, entries: 
             }
             let entry = &mut entries[count];
             count += 1;
-            write_text(&mut entry.action_id, &format!("astral.action.{identifier}"));
+            write_text(&mut entry.action_id, &identifier);
             write_text(&mut entry.label, &label);
             write_text(&mut entry.icon, &icon);
             entry.danger = c_int::from(danger);
@@ -1137,7 +1137,10 @@ fn press_menu_action(action: u64) -> bool {
 
 pub fn press_message_action(identifier: &str) -> bool {
     let _held = host::lock();
-    let Some(rest) = identifier.strip_prefix("astral.action.") else {
+    let Some(rest) = identifier
+        .strip_prefix(host::OVERLAY_ACTION_PREFIX)
+        .or_else(|| identifier.strip_prefix("astral.action."))
+    else {
         return false;
     };
     if rest.is_empty() || !rest.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -1239,12 +1242,12 @@ pub unsafe extern "C" fn astral_lua_message_menu(entries: *mut AstralMenuEntry, 
     let entries = unsafe { core::slice::from_raw_parts_mut(entries, capacity) };
     let mut count = 0;
     for plugin in running_plugins() {
-        let actions: Vec<(u64, String, String, bool, c_int)> = unsafe { &*plugin }
+        let actions: Vec<(String, String, String, bool, c_int)> = unsafe { &*plugin }
             .message_actions
             .iter()
             .map(|action| {
                 (
-                    action.identifier,
+                    action.tap_identifier(),
                     action.label.clone(),
                     action.icon.clone(),
                     action.danger,
@@ -1261,7 +1264,7 @@ pub unsafe extern "C" fn astral_lua_message_menu(entries: *mut AstralMenuEntry, 
             }
             let entry = &mut entries[count];
             count += 1;
-            write_text(&mut entry.action_id, &format!("astral.action.{identifier}"));
+            write_text(&mut entry.action_id, &identifier);
             write_text(&mut entry.label, &label);
             write_text(&mut entry.icon, &icon);
             entry.danger = c_int::from(danger);

@@ -648,6 +648,7 @@ function astral.ui.message_action(label, callback, options)
 		wrapped = {
 			icon = options.icon,
 			danger = options.danger,
+			keep_menu = options.keep_menu,
 			when = function(node)
 				return options.when(wrap_node(node)) == true
 			end,
@@ -664,6 +665,7 @@ function astral.ui.menu_action(label, callback, options)
 		wrapped = {
 			icon = options.icon,
 			danger = options.danger,
+			keep_menu = options.keep_menu,
 			when = function(menu)
 				return options.when(wrap_node(menu)) == true
 			end,
