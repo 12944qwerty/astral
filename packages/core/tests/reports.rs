@@ -16,7 +16,16 @@ fn reports_dedupe_cap_and_render() {
     let loaded = list();
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0]["detail"], "token: [redacted]");
-    let environment = json!({"platform": "ios", "device": "iPhone", "plugins": ["astral.a"], "commit": "2e2f2c756", "package_version": "0.0.1~alpha.130", "binary_uuid": "807a912d-798a-3702-8889-a57158664190"});
+    let environment = json!({
+        "platform": "ios",
+        "device": "iPhone",
+        "plugins": ["astral.a"],
+        "plugin_versions": ["astral.a@0.1.0"],
+        "commit": "2e2f2c756",
+        "package_version": "0.0.1~alpha.130",
+        "binary_uuid": "807a912d-798a-3702-8889-a57158664190",
+        "phoenix_uuid": "bc893919-ca31-3575-b708-ee4d03486c1f",
+    });
     assert!(plugin_failure("astral.a", "A", "boom", &environment.clone()));
     assert!(!plugin_failure("astral.a", "A", "boom", &environment.clone()));
     assert!(unexpected_exit("astral.b", environment.clone(), json!(["astral.b"])));
@@ -37,6 +46,11 @@ fn reports_dedupe_cap_and_render() {
     let rendered = text(&reports[2]);
     assert!(rendered.starts_with("A stopped after errors\n\n| | |"));
     assert!(rendered.contains("| Device | iPhone |"));
+    assert!(rendered.contains("| Commit | 2e2f2c756 |"));
+    assert!(rendered.contains("| Package version | 0.0.1~alpha.130 |"));
+    assert!(rendered.contains("| astral binary UUID | 807a912d-798a-3702-8889-a57158664190 |"));
+    assert!(rendered.contains("| Phoenix UUID | bc893919-ca31-3575-b708-ee4d03486c1f |"));
+    assert!(rendered.contains("| Plugin versions | astral.a@0.1.0 |"));
     let url = issue_url(&reports[2]);
     assert!(url.starts_with("https://github.com/astral-app/astral/issues/new?title=A%20stopped%20after%20errors&body="));
     assert!(url.ends_with("&labels=plugin"));

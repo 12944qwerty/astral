@@ -82,7 +82,7 @@
       </article>
       <aside class="panel metrics" aria-label="Current status counts">
         <div class="metric"><b>9 / 9</b><span>installed plugins running</span></div>
-        <div class="metric"><b>187</b><span>Rust tests passed</span></div>
+        <div class="metric"><b>189</b><span>Rust tests passed</span></div>
         <div class="metric"><b>0</b><span>lint findings</span></div>
         <div class="metric"><b>0</b><span>open crash reports</span></div>
       </aside>
@@ -104,7 +104,8 @@
           <li>Sticker preview placement, composer send control, GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
-          <li>Format, lint, 187 Rust tests, the Phoenix wire harness, all Lua plugin tests, the iOS package build, and the Android debug APK build pass.</li>
+          <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
+          <li>Format, lint, 189 Rust tests, the Phoenix wire harness, all Lua plugin tests, the iOS package build, and the Android debug APK build pass.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
           <li>Alpha 135 completed successfully against the pinned Discord 357.0 build 125068. The IPA contains Discord build 125068 and astral.dylib; its SHA-256 matches the published release metadata.</li>
           <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
@@ -119,7 +120,7 @@
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
           <li>The reply-name-only row, APPL tag blip, and continuation grouping reports need a reproducible channel or recording.</li>
           <li>Several bubble edge cases have structural tests; the current SE capture shows the first row's decorations, but it is not a matching reproduction of every reported bubble screenshot.</li>
-          <li>Historical reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> were closed as unmatchable one-off reports. Their frames map to diagnostics, Rustls, and ring in candidate Alpha 132 symbols, but the reports lack UUIDs to prove the build; a repeatable zoom test on Discord 357 remains unavailable.</li>
+          <li>Historical reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> were closed as unmatchable one-off reports because they lack Astral binary UUIDs. A vphone report exposed false symbols from a mismatched dSYM, so the CLI now checks UUID and architecture before symbolication. A repeatable zoom test on Discord 357 remains unavailable.</li>
         </ul>
       </section>
       <section class="panel" data-status="open">

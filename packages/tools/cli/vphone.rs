@@ -645,8 +645,55 @@ fn watch(client: &Client) -> Result<(), String> {
 }
 
 const CRASH_REPORTS: &str = "/var/mobile/Library/Logs/CrashReporter";
+const UUID_HEX_LENGTH: usize = 32;
 
-fn symbolicate(image: &Value, offset: u64) -> Option<String> {
+fn normalized_uuid(value: &str) -> Option<String> {
+    let mut normalized = String::with_capacity(UUID_HEX_LENGTH);
+    for character in value.chars() {
+        if character == '-' {
+            continue;
+        }
+        if !character.is_ascii_hexdigit() {
+            return None;
+        }
+        normalized.push(character.to_ascii_lowercase());
+    }
+    (normalized.len() == UUID_HEX_LENGTH).then_some(normalized)
+}
+
+fn dwarf_uuid_matches(output: &str, arch: &str, expected_uuid: &str) -> bool {
+    let Some(expected_uuid) = normalized_uuid(expected_uuid) else {
+        return false;
+    };
+    dwarf_uuid_for_arch(output, arch)
+        .and_then(normalized_uuid)
+        .is_some_and(|uuid| uuid == expected_uuid)
+}
+
+fn dwarf_uuid_for_arch<'a>(output: &'a str, arch: &str) -> Option<&'a str> {
+    output.lines().find_map(|line| {
+        let line = line.trim().strip_prefix("UUID:")?;
+        let mut fields = line.split_whitespace();
+        let uuid = fields.next()?;
+        let dwarf_arch = fields.next()?;
+        (dwarf_arch.trim_start_matches('(').trim_end_matches(')') == arch).then_some(uuid)
+    })
+}
+
+fn dwarf_uuid_output(dsym: &Path) -> Option<String> {
+    let dwarf = dsym.join("Contents/Resources/DWARF/astral.dylib");
+    let output = Command::new("dwarfdump")
+        .arg("--uuid")
+        .arg(dwarf)
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+fn symbolicate(image: &Value, offset: u64, dwarf_uuids: Option<&str>) -> Option<String> {
     let dsym = repo::path(&[
         "packages",
         "ios",
@@ -664,6 +711,11 @@ fn symbolicate(image: &Value, offset: u64) -> Option<String> {
         .and_then(Value::as_str)
         .filter(|arch| !arch.is_empty())
         .unwrap_or("arm64");
+    let image_uuid = image.get("uuid").and_then(Value::as_str)?;
+    let dwarf_uuids = dwarf_uuids?;
+    if !dwarf_uuid_matches(dwarf_uuids, arch, image_uuid) {
+        return None;
+    }
     let output = Command::new("atos")
         .args([
             "-arch",
@@ -727,6 +779,38 @@ fn crashes(client: &Client, arguments: &[String]) -> Result<(), String> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
+    let dwarf_uuids = dwarf_uuid_output(&repo::path(&[
+        "packages",
+        "ios",
+        ".theos",
+        "obj",
+        "arm64",
+        "astral.dylib.dSYM",
+    ]));
+    if let Some(image) = images
+        .iter()
+        .find(|image| image.get("name").and_then(Value::as_str) == Some("astral.dylib"))
+    {
+        let image_uuid = image
+            .get("uuid")
+            .and_then(Value::as_str)
+            .unwrap_or("unavailable");
+        let arch = image.get("arch").and_then(Value::as_str).unwrap_or("arm64");
+        let local_uuid = dwarf_uuids
+            .as_deref()
+            .and_then(|output| dwarf_uuid_for_arch(output, arch))
+            .unwrap_or("unavailable");
+        let status = dwarf_uuids.as_deref().map_or("unavailable", |output| {
+            if dwarf_uuid_matches(output, arch, image_uuid) {
+                "matches"
+            } else {
+                "does not match"
+            }
+        });
+        println!(
+            "astral binary UUID: report={image_uuid}; local dSYM={local_uuid} ({arch}, {status})"
+        );
+    }
     for thread in report
         .get("threads")
         .and_then(Value::as_array)
@@ -764,8 +848,8 @@ fn crashes(client: &Client, arguments: &[String]) -> Result<(), String> {
                 .unwrap_or_default()
                 .to_owned();
             if image_name == "astral.dylib"
-                && let Some(resolved) =
-                    symbolicate(&image, offset).filter(|resolved| !resolved.is_empty())
+                && let Some(resolved) = symbolicate(&image, offset, dwarf_uuids.as_deref())
+                    .filter(|resolved| !resolved.is_empty())
             {
                 symbol = resolved;
             }
@@ -948,4 +1032,36 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         _ => return Err(USAGE.into()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{dwarf_uuid_for_arch, dwarf_uuid_matches};
+
+    #[test]
+    fn symbolication_rejects_a_dsym_from_a_different_binary() {
+        let dwarf_output = "UUID: 6EFE1F29-6138-3B8A-A018-20B85C068476 (arm64) astral.dylib";
+        let report_uuid = "1640a0d3-87b8-3de6-889e-8f93e8421044";
+
+        assert!(!dwarf_uuid_matches(dwarf_output, "arm64", report_uuid));
+        assert_eq!(
+            dwarf_uuid_for_arch(dwarf_output, "arm64"),
+            Some("6EFE1F29-6138-3B8A-A018-20B85C068476")
+        );
+    }
+
+    #[test]
+    fn symbolication_matches_uuid_and_architecture() {
+        let dwarf_output = "UUID: 6EFE1F29-6138-3B8A-A018-20B85C068476 (arm64) astral.dylib";
+        let report_uuid = "6efe1f29-6138-3b8a-a018-20b85c068476";
+
+        assert!(dwarf_uuid_matches(dwarf_output, "arm64", report_uuid));
+        assert!(!dwarf_uuid_matches(dwarf_output, "arm64e", report_uuid));
+        assert!(!dwarf_uuid_matches(dwarf_output, "arm64", "6efe1f29"));
+        assert!(!dwarf_uuid_matches(
+            "UUID: 6EFE1F29-6138-3G8A-A018-20B85C068476 (arm64) astral.dylib",
+            "arm64",
+            report_uuid
+        ));
+    }
 }

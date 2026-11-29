@@ -266,14 +266,21 @@ pub fn text(report: &Value) -> String {
         cell(report.get("kind"))
     );
     for (label, key) in [
+        ("Commit", "commit"),
+        ("Package version", "package_version"),
         ("astral", "astral"),
         ("Discord", "discord"),
         ("Engine", "engine"),
         ("Phoenix", "phoenix"),
+        ("astral binary UUID", "binary_uuid"),
+        ("Phoenix UUID", "phoenix_uuid"),
         ("Device", "device"),
         ("Architecture", "architecture"),
         ("System", "system"),
         ("Locale", "locale"),
+        ("Install mode", "install_mode"),
+        ("Platform", "platform"),
+        ("ABI", "abi"),
     ] {
         text.push_str(&format!("| {label} | {} |\n", field(key)));
     }
@@ -289,6 +296,16 @@ pub fn text(report: &Value) -> String {
         .collect();
     if !running.is_empty() {
         text.push_str(&format!("| Running plugins | {} |\n", running.join(", ")));
+    }
+    let versions: Vec<&str> = environment
+        .get("plugin_versions")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if !versions.is_empty() {
+        text.push_str(&format!("| Plugin versions | {} |\n", versions.join(", ")));
     }
     text.push_str(&format!("\n```text\n{}\n```\n", cell(report.get("detail"))));
     text
