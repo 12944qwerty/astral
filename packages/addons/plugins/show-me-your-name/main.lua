@@ -52,7 +52,7 @@ local function author_of(node, message)
 end
 
 local function complete_author(node, author)
-	if author and (author.username or author.global_name) then
+	if author and (author.username or (settings.displayNames and author.global_name)) then
 		return author
 	end
 	local user = author and author.id and astral.discord.user(author.id) or node:user()

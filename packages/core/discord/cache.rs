@@ -193,12 +193,19 @@ impl State {
         start_miss_retries();
     }
 
-    fn hit(&self, key: &str) -> Option<Option<Value>> {
-        self.cached(key).map(|value| (!value.is_null()).then(|| value.clone()))
+    fn hit(&mut self, key: &str) -> Option<Option<Value>> {
+        let value = self.cached(key)?.clone();
+        if value.is_null() {
+            if self.misses.get(key).is_some_and(|attempts| *attempts < MISS_RETRIES) {
+                RETRY_PENDING.store(true, Ordering::Release);
+            }
+            return Some(None);
+        }
+        Some(Some(value))
     }
 
-    fn text_hit(&self, key: &str) -> Option<Option<String>> {
-        self.cached(key).map(|value| value.as_str().map(str::to_owned))
+    fn text_hit(&mut self, key: &str) -> Option<Option<String>> {
+        self.hit(key).map(|hit| hit.and_then(|value| value.as_str().map(str::to_owned)))
     }
 
     fn remember_text(&mut self, key: String, value: Option<String>) -> Option<String> {

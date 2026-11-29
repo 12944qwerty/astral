@@ -168,6 +168,7 @@ static void StartPlugins(void)
     });
     AstralPhoenixRecordMoment(@"pluginsMs");
     AstralPhoenixPluginsReady();
+    AstralPhoenixRefreshDecorations();
     Status(astral_ios_recovering() ? @"plugins-recovery" : @"ready");
 }
 

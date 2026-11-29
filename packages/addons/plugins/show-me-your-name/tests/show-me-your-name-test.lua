@@ -28,10 +28,14 @@ local messages = {
 	["c:m3"] = { type = 24, author = { id = "u3", username = "automod" } },
 	["c:m4"] = { type = 0, author = { id = "u4", username = "same", global_name = "same" } },
 	["c:m5"] = { type = 0, author = { id = "u5" } },
+	["c:m6"] = { type = 0, author = { id = "u6", global_name = "Warm Cache Name" } },
 }
 local nicknames = { u2 = "Rae Friend" }
-local users =
-	{ u1 = { id = "u1", username = "kode", global_name = "Kode Toad" }, u5 = { id = "u5", username = "cold_user" } }
+local users = {
+	u1 = { id = "u1", username = "kode", global_name = "Kode Toad" },
+	u5 = { id = "u5", username = "cold_user" },
+	u6 = { id = "u6", username = "warm_cache_user", global_name = "Warm Cache Name" },
+}
 
 astral = {
 	log = function() end,
@@ -87,6 +91,11 @@ expect("friend nickname", label(NodeKind.Author, "m2", "Rae"), "Rae Friend (@rae
 expect("automod untouched", label(NodeKind.Author, "m3", "AutoMod"), nil)
 expect("same name untouched", label(NodeKind.Author, "m4", "same"), "same")
 expect("partial author cache", label(NodeKind.Author, "m5", "Cold User"), "Cold User (@cold_user)")
+expect(
+	"partial author with global name",
+	label(NodeKind.Author, "m6", "Warm Cache Name"),
+	"Warm Cache Name (@warm_cache_user)"
+)
 expect(
 	"missing message cache",
 	relabel({ kind = NodeKind.Author, text = "Cold User", channel_id = "c", message_id = "missing", user_id = "u5" }),

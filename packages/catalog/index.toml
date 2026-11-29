@@ -357,7 +357,7 @@ authors = [
 [[plugins]]
 id = "astral.show-me-your-name"
 name = "Show Me Your Name"
-version = "0.0.3"
+version = "0.0.4"
 description = "Display usernames next to display names, or show usernames only."
 base = "plugins/astral.show-me-your-name/"
 authors = [

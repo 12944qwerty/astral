@@ -354,7 +354,6 @@ struct State {
     category_active: bool,
     category_title: Vec<u8>,
     category_rows: Vec<CategoryRow>,
-    batch_length: usize,
     templates: Vec<Option<Vec<u8>>>,
     templates_ready: bool,
     header_has_pad: bool,
@@ -377,7 +376,6 @@ impl State {
                 title: b"astral".to_vec(),
                 icon: b"res://ic_mana_sparkles".to_vec(),
             }],
-            batch_length: 0,
             templates: vec![None; ROLE_COUNT],
             templates_ready: false,
             header_has_pad: false,
@@ -489,7 +487,7 @@ fn put_removal(out: &mut Out, ids: &[i32]) {
 fn put_list_with_astral(out: &mut Out, state: &State, batch: &Batch, list: i32) {
     let first = state.category_ids.first().copied().unwrap_or(0);
     let mut children = Vec::new();
-    for (index, id) in batch.children(list).into_iter().enumerate() {
+    for id in batch.children(list) {
         if children.len() >= MAX_CHILDREN - 1 {
             break;
         }
@@ -497,7 +495,7 @@ fn put_list_with_astral(out: &mut Out, state: &State, batch: &Batch, list: i32) 
             continue;
         }
         children.push(id);
-        if index == 0 {
+        if children.len() == 1 {
             children.push(first);
         }
     }
@@ -636,15 +634,13 @@ fn is_settings_row_identifier(identifier: &[u8]) -> bool {
     !suffix.is_empty() && !identifier.starts_with(ASTRAL_ROW_PREFIX)
 }
 
-fn settings_category_anchor<'a>(batch: &Batch<'a>, accessibility: u16) -> Option<&'a Span> {
+fn settings_category_anchors(batch: &Batch<'_>, accessibility: u16) -> Vec<i32> {
     let candidate = |span: &&Span| {
         span.op == Op::Create && find_string(batch_of(batch.bytes, span), span, accessibility).is_some_and(is_settings_row_identifier)
     };
-    batch
-        .spans
-        .iter()
-        .find(|span| span.op == Op::Create && find_string(batch_of(batch.bytes, span), span, accessibility) == Some(ANCHOR))
-        .or_else(|| batch.spans.iter().find(candidate))
+    let mut anchors: Vec<_> = batch.spans.iter().filter(candidate).collect();
+    anchors.sort_by_key(|span| find_string(batch_of(batch.bytes, span), span, accessibility) != Some(ANCHOR));
+    anchors.into_iter().map(|span| span.id).collect()
 }
 
 fn store_template(state: &mut State, batch: &Batch, role: Role, id: i32) -> bool {
@@ -826,6 +822,7 @@ fn remove_all_pages(out: &mut Out, state: &mut State) {
 
 fn track_navigators(state: &mut State, batch: &Batch, out: &mut Out, changed: &mut c_int, original: &[u8]) {
     let index_key = properties::current().index;
+    let mut restored_settings_stack = false;
     for span in batch.spans {
         let data = batch_of(batch.bytes, span);
         if span.op == Op::Create
@@ -842,19 +839,39 @@ fn track_navigators(state: &mut State, batch: &Batch, out: &mut Out, changed: &m
             continue;
         }
         let settings = state.settings_navigator;
-        let has_pages = !state.pages.is_empty();
-        let Some(navigator) = state.navigator(span.id) else { continue };
         if span.op == Op::SetChildren && span.child_count as usize <= MAX_NAVIGATOR_CHILDREN {
-            navigator.children = (0..span.child_count).map(|position| child(data, span, position)).collect();
-            if has_pages && navigator.id == settings {
+            let children: Vec<_> = (0..span.child_count).map(|position| child(data, span, position)).collect();
+            if span.id == settings
+                && let Some(base) = state.pages.first()
+            {
+                let unchanged = children == base.previous_children
+                    && batch
+                        .spans
+                        .iter()
+                        .filter(|update| update.id == settings && update.op == Op::Update)
+                        .all(|update| {
+                            integer_property(batch_of(batch.bytes, update), update, index_key)
+                                .is_none_or(|index| index == base.previous_index)
+                        });
                 if *changed == 0 {
-                    out.put(&original[..state.batch_length.min(original.len())]);
+                    out.put(original);
                 }
-                remove_all_pages(out, state);
                 *changed = 1;
+                if unchanged && let Some(navigator) = state.navigator(settings) {
+                    put_children(out, settings, &navigator.children);
+                    put_index(out, settings, navigator.children.len() as i32 - 1);
+                    restored_settings_stack = true;
+                    continue;
+                }
+                restored_settings_stack = false;
+                remove_all_pages(out, state);
+            }
+            if let Some(navigator) = state.navigator(span.id) {
+                navigator.children = children;
             }
         }
         if span.op == Op::Update
+            && !(restored_settings_stack && span.id == settings)
             && let Some(value) = integer_property(data, span, index_key)
             && let Some(navigator) = state.navigator(span.id)
         {
@@ -1755,7 +1772,6 @@ pub unsafe extern "C" fn wire_rewrite_pages(
     let original = unsafe { core::slice::from_raw_parts(bytes, length) };
     let accessibility = properties::current().accessibility_id;
     with_state(|state| {
-        state.batch_length = length;
         track_navigators(state, &batch, out, changed, original);
         if state.category_active {
             let list = state.category_list;
@@ -1784,24 +1800,21 @@ pub unsafe extern "C" fn wire_rewrite_pages(
             }
             return;
         }
-        let Some(anchor) = settings_category_anchor(&batch, accessibility) else {
-            return;
-        };
-        let mut category = Out::default();
-        capture_templates(state, &batch, anchor.id);
-        if create_category(&mut category, state, &batch, anchor.id) && category.failed == 0 {
-            if *changed == 0 {
-                out.put(original);
+        for anchor in settings_category_anchors(&batch, accessibility) {
+            let mut category = Out::default();
+            if create_category(&mut category, state, &batch, anchor) && category.failed == 0 {
+                capture_templates(state, &batch, anchor);
+                if *changed == 0 {
+                    out.put(original);
+                }
+                out.put(unsafe { core::slice::from_raw_parts(category.bytes, category.length) });
+                *changed = 1;
+                category.discard();
+                break;
             }
-            out.put(unsafe { core::slice::from_raw_parts(category.bytes, category.length) });
-            *changed = 1;
-        } else {
+            category.discard();
             state.category_active = false;
-            if state.template_failure.is_empty() {
-                state.template_failure = "settings category row could not be cloned".into();
-            }
         }
-        category.discard();
     });
 }
 

@@ -1864,7 +1864,7 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
         }
         track_inside(inside, state, shows_inside(state));
     }
-    if bubble {
+    if bubble || style.bubble != 0 {
         write_background_update(out, state.id, state.original_color, state.original_radius);
     } else {
         write_background_update(out, state.id, color, radius);
@@ -1981,6 +1981,7 @@ fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut O
                 continue;
             }
             if let Some(mut state) = backgrounds.rows.remove(&id) {
+                put_original_once(out, batch.bytes, changed);
                 clear_bubble_style(out, &mut state, &mut backgrounds.inside, changed);
                 untrack_inside(&mut backgrounds.inside, id);
             }
@@ -2253,6 +2254,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             let Some(state) = row_state(rows, row.id) else { continue };
             if let Some(creation) = creation {
                 if state.has_original {
+                    put_original_once(out, batch.bytes, changed);
                     clear_bubble_style(out, state, inside, changed);
                 }
                 capture_original(batch, Some(creation), state);
@@ -3040,7 +3042,7 @@ mod tests {
             rows: HashMap::from([(1, row)]),
             ..super::Backgrounds::default()
         };
-        let mut out = Out::batch();
+        let mut out = Out::default();
         let mut changed = 0;
 
         super::forget_removed_rows(&batch, &mut backgrounds, &mut out, &mut changed);

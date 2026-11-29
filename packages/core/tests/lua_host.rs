@@ -1504,6 +1504,17 @@ fn slider_settings_and_navigation(work: &Path) {
     navigator::configure(Some(deliver), Some(with_wire));
     navigator::tap("settings.row.astral.plugin-settings:astral.slider-test");
     assert!(navigator::open());
+    let mut update = astral_core::wire::out::Out::batch();
+    update.put_children(5, &[6, 100]);
+    let incoming = unsafe { std::slice::from_raw_parts(update.bytes, update.length) };
+    assert_eq!(
+        unsafe { astral_core::wire::rewrite::astral_settings_rewrite(incoming.as_ptr(), incoming.len(), &raw mut buffer) },
+        1
+    );
+    update.discard();
+    unsafe { astral_core::wire::rewrite::astral_wire_buffer_free(&raw mut buffer) };
+    assert!(navigator::open());
+
     navigator::slide_position("astral.slider.18.number.dim", 13.0);
     assert_eq!(eval("astral.slider-test", "return astral.settings.values.dim"), "65");
     navigator::slide_position("astral.slider.18.number.dim", 100.0);
