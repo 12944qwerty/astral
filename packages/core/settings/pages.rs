@@ -1211,6 +1211,10 @@ fn install_pending_updates(changed: &Changed) {
 }
 
 fn catalog_refreshed(changed: &Changed) {
+    if host_text("catalogState") == "loading" {
+        changed();
+        return;
+    }
     if auto_updates() {
         install_pending_updates(changed);
     }
@@ -1472,6 +1476,30 @@ pub fn refresh_catalog_if_due(now: i64, force: bool, changed: Changed) {
     host_with("refreshCatalog", &json!([]), Arc::new(move || catalog_refreshed(&changed)));
 }
 
+fn check_for_updates(changed: Changed) {
+    if host_text("catalogState") == "loading" {
+        host("notify", &json!([tr("ASTRAL_CHECK_FOR_UPDATES"), tr("ASTRAL_LOADING_THE_CATALOG")]));
+        return;
+    }
+    refresh_catalog_if_due(
+        crate::support::bridge::epoch_ms() / 1000,
+        true,
+        Arc::new(move || {
+            if host_text("catalogState") != "loading" {
+                let message = if !host_text("catalogError").is_empty() {
+                    tr("ASTRAL_COULD_NOT_LOAD_THE_CATALOG")
+                } else if pending_updates().is_empty() && !version_is_newer(&latest_astral_version(), &version()) {
+                    tr("ASTRAL_EVERYTHING_IS_UP_TO_DATE")
+                } else {
+                    tr("ASTRAL_UPDATE_CHECK_COMPLETE")
+                };
+                host("notify", &json!([tr("ASTRAL_CHECK_FOR_UPDATES"), message]));
+            }
+            changed();
+        }),
+    );
+}
+
 pub fn category() -> Value {
     json!({"title": "astral", "rows": [
         {"key": "general", "title": "astral", "icon": "res://astral_logo"},
@@ -1641,7 +1669,11 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
             return None;
         }
         "refresh" => {
-            refresh_catalog_if_due(crate::support::bridge::epoch_ms() / 1000, true, changed);
+            if route == "updates" {
+                check_for_updates(changed);
+            } else {
+                refresh_catalog_if_due(crate::support::bridge::epoch_ms() / 1000, true, changed);
+            }
             return None;
         }
         "update-all" => {

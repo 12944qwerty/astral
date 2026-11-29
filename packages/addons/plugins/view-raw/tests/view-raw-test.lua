@@ -50,7 +50,7 @@ astral = {
 dofile(arg[1])
 
 local action = actions["View Raw"]
-assert(action and action.options.icon == "res://ic_mana_angle_brackets")
+assert(action and action.options.icon == "res://astral_code")
 action.fn({ channel_id = "9", message_id = "1" })
 assert(opened.title == "Raw Message Data" and opened.expanded)
 assert(opened.items[1].text == "Message Content" and opened.items[2].text == "**hi**")

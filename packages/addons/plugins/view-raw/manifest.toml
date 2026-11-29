@@ -1,7 +1,7 @@
 id = "astral.view-raw"
 name = "View Raw"
 description = "View and copy raw data for messages."
-version = "0.0.1"
+version = "0.0.2"
 icon = "TextIcon"
 main = "main.lua"
 permissions = [

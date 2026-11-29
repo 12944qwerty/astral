@@ -488,8 +488,11 @@ static void Navigate(void (^work)(void))
             press();
             ScheduleTween();
         });
-    } else if (pressable == AstralPressable_Inserted || pressable == AstralPressable_MessageAction) {
-        if (pressable == AstralPressable_MessageAction) AstralDismissMessageMenu();
+    } else if (pressable == AstralPressable_MessageAction) {
+        AstralDismissMessageMenu(^{
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), press);
+        });
+    } else if (pressable == AstralPressable_Inserted) {
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), press);
     }
 }

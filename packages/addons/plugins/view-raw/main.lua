@@ -57,4 +57,4 @@ local function show_raw(node)
 	end)
 end
 
-astral.ui.message_action(t("VIEW_RAW"), show_raw, { icon = "res://ic_mana_angle_brackets" })
+astral.ui.message_action(t("VIEW_RAW"), show_raw, { icon = "res://astral_code" })

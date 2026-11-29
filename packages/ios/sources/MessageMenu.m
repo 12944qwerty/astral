@@ -80,11 +80,15 @@ static UIViewController *TopController(void)
     return nil;
 }
 
-void AstralDismissMessageMenu(void)
+void AstralDismissMessageMenu(dispatch_block_t completion)
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *top = TopController();
-        if (top.presentingViewController) [top dismissViewControllerAnimated:YES completion:nil];
+        if (top.presentingViewController) {
+            [top dismissViewControllerAnimated:YES completion:completion];
+        } else {
+            completion();
+        }
     });
 }
 

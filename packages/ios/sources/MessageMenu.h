@@ -5,7 +5,7 @@ extern "C" {
 #endif
 
 void AstralInstallMessageMenu(void);
-void AstralDismissMessageMenu(void);
+void AstralDismissMessageMenu(dispatch_block_t completion);
 
 #ifdef __cplusplus
 }
