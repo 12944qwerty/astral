@@ -1,4 +1,4 @@
-signature = "s/tyLu4xKGyR43J8qU4ldliJbCjQTz0qS3NWX41T9+x7sl8mha0qP3mGDKibHBfC0xEb+UC0kW0K5zhh24XmBw=="
+signature = "DQ6fuMcSOVcCQ2LvugT5RBynXCczMoExCj7bPLfrROhMylKPbdnWr+dfiHCqt2R+SbCRBhpg6hIZwmMdamsNDg=="
 
 [files]
 "lib/emoji.lua" = "54b3bf88dd978fcb4eb79c60214975aec86c3c89433aa449c5fb54fc71c3d23f"
@@ -7,4 +7,4 @@ signature = "s/tyLu4xKGyR43J8qU4ldliJbCjQTz0qS3NWX41T9+x7sl8mha0qP3mGDKibHBfC0xE
 "lib/markdown.luac" = "59122623c8f2ee042072620605f630a17e4236cbb2637896b2b13dca3f2aad8d"
 "main.lua" = "f2cb97db835a0db0722be6ca2d0b128c2a4fc3998621da69d91777c2bdbef420"
 "main.luac" = "ab26e2008e4ddae64ed99dec1b076934b1d5d097c82ebd429551c0da09c2e3e9"
-"manifest.toml" = "6e02db4db97bfccfcc1ddf345952edb21c58f8dd0f77c810b29013b457dfcdec"
+"manifest.toml" = "04fb39ec6a315b2d9cc9229ab44048377bc73083b1b40f0b800c1e7abed45b03"

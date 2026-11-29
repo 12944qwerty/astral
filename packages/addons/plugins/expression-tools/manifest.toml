@@ -1,7 +1,7 @@
 id = "astral.expression-tools"
 name = "Expression Tools"
-description = "Useful tools for custom emojis."
-version = "0.0.2"
+description = "Useful tools for custom emojis and stickers."
+version = "0.0.3"
 icon = "ReactionIcon"
 main = "main.lua"
 permissions = [

@@ -1,7 +1,7 @@
 id = "astral.new-member-sprout"
 name = "New Member Sprout"
-description = "Shows desktop's new member sprout beside people who joined the server in the last week."
-version = "0.0.2"
+description = "Shows desktop's new member sprout beside people who joined the server in the last week, with its tooltip."
+version = "0.0.3"
 icon = "UserPlusIcon"
 main = "main.lua"
 permissions = ["discord.guilds", "discord.members", "discord.messages", "ui.toasts"]

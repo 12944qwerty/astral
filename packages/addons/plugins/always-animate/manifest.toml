@@ -1,7 +1,7 @@
 id = "astral.always-animate"
 name = "Always Animate"
-description = "Animates avatars, server icons, banners and emoji everywhere, not only when you tap them."
-version = "0.0.3"
+description = "Animates anything that can be animated: avatars, decorations, nameplates, profile effects, server icons, emojis, stickers and GIFs."
+version = "0.0.4"
 icon = "ReactionIcon"
 main = "main.lua"
 permissions = ["discord.messages", "ui.images"]

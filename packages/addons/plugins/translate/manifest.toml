@@ -1,7 +1,7 @@
 id = "astral.translate"
 name = "Translate"
-description = "Translates a message from its long-press menu into a toast or under the message."
-version = "0.0.4"
+description = "Translate messages."
+version = "0.0.5"
 icon = "LanguageIcon"
 main = "main.lua"
 permissions = [

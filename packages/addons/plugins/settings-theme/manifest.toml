@@ -1,7 +1,7 @@
 id = "astral.settings-theme"
 name = "Settings Theme"
-description = "Shows your theme behind User Settings and every page in it, which Discord leaves plain."
-version = "0.0.1"
+description = "Shows your Nitro or custom app theme behind User Settings and every page in it, which Discord leaves plain."
+version = "0.0.2"
 icon = "PaintPaletteIcon"
 main = "main.lua"
 permissions = ["ui.patch"]

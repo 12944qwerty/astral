@@ -1,7 +1,7 @@
 id = "astral.highlight-replies"
 name = "Highlight Replies"
-description = "Tints the text of messages that reply to your messages."
-version = "0.0.1"
+description = "Highlights replies to your messages like mentions, even when the reply didn't ping you."
+version = "0.0.2"
 icon = "ArrowAngleLeftUpIcon"
 main = "main.lua"
 permissions = ["discord.messages"]

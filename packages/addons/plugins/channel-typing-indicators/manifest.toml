@@ -1,7 +1,7 @@
 id = "astral.channel-typing-indicators"
 name = "Channel Typing Indicators"
-description = "Shows typing dots beside channels where people are typing."
-version = "0.1.3"
+description = "Shows animated typing dots and avatars beside channels where people are typing."
+version = "0.1.4"
 icon = "ChatDotsIcon"
 main = "main.lua"
 permissions = ["events.gateway", "ui.insert", "ui.toasts", "discord.relationships", "discord.users", "discord.guilds"]
