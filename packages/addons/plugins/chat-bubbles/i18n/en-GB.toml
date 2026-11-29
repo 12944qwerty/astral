@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Bubble colour"
-BUBBLE_COLOR_FALLBACK = "Follows the theme: black on dark themes, white on the light theme"
 COLORS = "Colours"
 CORNER_RADIUS = "Corner radius"
 HORIZONTAL_PADDING = "Horizontal padding"

@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Kuplan väri"
-BUBBLE_COLOR_FALLBACK = "Seuraa teemaa: musta tummissa teemoissa, valkoinen vaaleassa teemassa"
 COLORS = "Värit"
 CORNER_RADIUS = "Kulmien pyöristys"
 HORIZONTAL_PADDING = "Vaakasuuntainen täyte"

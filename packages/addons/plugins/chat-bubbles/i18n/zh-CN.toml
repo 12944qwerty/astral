@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "气泡颜色"
-BUBBLE_COLOR_FALLBACK = "跟随主题：深色主题下为黑色，浅色主题下为白色"
 COLORS = "颜色"
 CORNER_RADIUS = "圆角半径"
 HORIZONTAL_PADDING = "水平内边距"

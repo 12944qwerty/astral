@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Ballonkleur"
-BUBBLE_COLOR_FALLBACK = "Volgt het thema: zwart bij donkere thema's, wit bij het lichte thema"
 COLORS = "Kleuren"
 CORNER_RADIUS = "Hoekradius"
 HORIZONTAL_PADDING = "Horizontale opvulling"

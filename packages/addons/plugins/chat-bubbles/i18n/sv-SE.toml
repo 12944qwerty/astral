@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Bubbelfärg"
-BUBBLE_COLOR_FALLBACK = "Följer temat: svart i mörka teman, vitt i det ljusa temat"
 COLORS = "Färger"
 CORNER_RADIUS = "Hörnradie"
 HORIZONTAL_PADDING = "Horisontell utfyllnad"

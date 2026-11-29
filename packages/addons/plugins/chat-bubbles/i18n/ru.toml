@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Цвет пузыря"
-BUBBLE_COLOR_FALLBACK = "Зависит от темы: чёрный в тёмных темах, белый в светлой"
 COLORS = "Цвета"
 CORNER_RADIUS = "Радиус скругления"
 HORIZONTAL_PADDING = "Отступ по горизонтали"

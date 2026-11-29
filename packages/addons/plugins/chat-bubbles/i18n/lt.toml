@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Burbulo spalva"
-BUBBLE_COLOR_FALLBACK = "Pagal temą: juoda tamsiose temose, balta šviesioje temoje"
 COLORS = "Spalvos"
 CORNER_RADIUS = "Kampų spindulys"
 HORIZONTAL_PADDING = "Horizontali paraštė"

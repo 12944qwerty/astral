@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Kolor dymka"
-BUBBLE_COLOR_FALLBACK = "Zgodny z motywem: czarny w ciemnych motywach, biały w jasnym"
 COLORS = "Kolory"
 CORNER_RADIUS = "Promień narożników"
 HORIZONTAL_PADDING = "Odstęp poziomy"

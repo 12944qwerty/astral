@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Колір бульбашки"
-BUBBLE_COLOR_FALLBACK = "Як у темі: чорний у темних темах, білий у світлій"
 COLORS = "Кольори"
 CORNER_RADIUS = "Радіус кутів"
 HORIZONTAL_PADDING = "Горизонтальний відступ"

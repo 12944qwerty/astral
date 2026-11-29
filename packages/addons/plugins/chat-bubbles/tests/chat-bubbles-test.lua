@@ -92,13 +92,16 @@ dofile(arg[1])
 assert(callback)
 local automatic = callback({ message_id = "m1" })
 assert(
-	automatic.color == 0x33000000
+	automatic.color.value == 0xFF000000
 		and automatic.radius == 16
 		and automatic.bubble
 		and automatic.reply == astral.ReplyPlacement.Inside
 		and automatic.name == astral.NamePlacement.Inside
 		and automatic.time == astral.TimePlacement.Header
 )
+values.opacity = 40
+assert(callback({ message_id = "m1" }).color.value == 0x66000000)
+values.opacity = 100
 values.color = "#5865F2"
 values.radius = 24
 local picked = callback({ message_id = "m2" })

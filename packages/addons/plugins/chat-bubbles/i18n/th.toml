@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "สีบับเบิล"
-BUBBLE_COLOR_FALLBACK = "ตามธีม: สีดำในธีมมืด สีขาวในธีมสว่าง"
 COLORS = "สี"
 CORNER_RADIUS = "รัศมีมุม"
 HORIZONTAL_PADDING = "ระยะขอบแนวนอน"

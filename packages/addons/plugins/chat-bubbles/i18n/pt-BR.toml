@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Cor do balão"
-BUBBLE_COLOR_FALLBACK = "Segue o tema: preto nos temas escuros, branco no tema claro"
 COLORS = "Cores"
 CORNER_RADIUS = "Arredondamento dos cantos"
 HORIZONTAL_PADDING = "Espaçamento horizontal"

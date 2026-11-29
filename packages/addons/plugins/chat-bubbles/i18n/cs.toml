@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Barva bubliny"
-BUBBLE_COLOR_FALLBACK = "Podle motivu: černá v tmavých motivech, bílá ve světlém motivu"
 COLORS = "Barvy"
 CORNER_RADIUS = "Zaoblení rohů"
 HORIZONTAL_PADDING = "Vodorovné odsazení"

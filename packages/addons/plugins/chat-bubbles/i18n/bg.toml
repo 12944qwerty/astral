@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Цвят на балончето"
-BUBBLE_COLOR_FALLBACK = "Според темата: черно при тъмните теми, бяло при светлата тема"
 COLORS = "Цветове"
 CORNER_RADIUS = "Радиус на ъглите"
 HORIZONTAL_PADDING = "Хоризонтален отстъп"

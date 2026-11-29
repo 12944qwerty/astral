@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Χρώμα συννεφακιού"
-BUBBLE_COLOR_FALLBACK = "Ακολουθεί το θέμα: μαύρο στα σκοτεινά θέματα, λευκό στο φωτεινό θέμα"
 COLORS = "Χρώματα"
 CORNER_RADIUS = "Ακτίνα γωνιών"
 HORIZONTAL_PADDING = "Οριζόντιο περιθώριο"

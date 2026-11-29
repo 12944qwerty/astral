@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "말풍선 색상"
-BUBBLE_COLOR_FALLBACK = "테마를 따라요: 어두운 테마에서는 검은색, 밝은 테마에서는 흰색"
 COLORS = "색상"
 CORNER_RADIUS = "모서리 둥글기"
 HORIZONTAL_PADDING = "가로 여백"

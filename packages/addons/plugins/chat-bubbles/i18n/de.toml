@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Blasenfarbe"
-BUBBLE_COLOR_FALLBACK = "Folgt dem Theme: Schwarz bei dunklen Themes, Weiß beim hellen Theme"
 COLORS = "Farben"
 CORNER_RADIUS = "Eckenradius"
 HORIZONTAL_PADDING = "Horizontaler Innenabstand"

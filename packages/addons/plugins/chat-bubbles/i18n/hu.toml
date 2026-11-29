@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Buborék színe"
-BUBBLE_COLOR_FALLBACK = "A témát követi: sötét témáknál fekete, világos témánál fehér"
 COLORS = "Színek"
 CORNER_RADIUS = "Sarokkerekítés"
 HORIZONTAL_PADDING = "Vízszintes belső margó"

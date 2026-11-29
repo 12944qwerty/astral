@@ -78,7 +78,7 @@
     <div class="hero">
       <article class="panel summary">
         <h2>Settings and cold launch verified on iPhone SE</h2>
-        <p>The astral category and all five settings rows are present, all nine installed plugins are enabled, and the first visible chat row shows the display name, server tag, and pronouns immediately after launch. Unbound is removed from this device.</p>
+        <p>The astral category and all five settings rows are present, all nine installed plugins are enabled, and the first visible chat row shows the display name, server tag, and pronouns immediately after launch. Chat Bubbles 0.0.6 now draws a visible black fill around the available animated media sample. Unbound is removed from this device.</p>
       </article>
       <aside class="panel metrics" aria-label="Current status counts">
         <div class="metric"><b>9 / 9</b><span>installed plugins running</span></div>
@@ -102,12 +102,13 @@
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
           <li>Sticker preview placement, composer send control, GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
+          <li>Chat Bubbles defaults to a solid black fill, respects opacity when no custom color is set, and was visually checked on the SE with a padded rounded bubble around animated media.</li>
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
           <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
           <li>Format, lint, 189 Rust tests, the Phoenix wire harness, all Lua plugin tests, the iOS package build, and the Android debug APK build pass.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
-          <li>Alpha 135 completed successfully against the pinned Discord 357.0 build 125068. The IPA contains Discord build 125068 and astral.dylib; its SHA-256 matches the published release metadata.</li>
+          <li>Alpha 136 completed successfully against the pinned Discord 357.0 build 125068. The IPA contains Discord build 125068 and astral.dylib; its SHA-256 matches the published release metadata.</li>
           <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
         </ul>
       </section>
@@ -119,7 +120,7 @@
           <li>Under-display camera behavior needs a device with that hardware.</li>
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
           <li>The reply-name-only row, APPL tag blip, and continuation grouping reports need a reproducible channel or recording.</li>
-          <li>Several bubble edge cases have structural tests; the current SE capture shows the first row's decorations, but it is not a matching reproduction of every reported bubble screenshot.</li>
+          <li>The SE visual fixture is an animated GIF/player. Playable video, sticker, invite, and exact bubble screenshots still need matching live fixtures.</li>
           <li>Historical reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> were closed as unmatchable one-off reports because they lack Astral binary UUIDs. A vphone report exposed false symbols from a mismatched dSYM, so the CLI now checks UUID and architecture before symbolication. A repeatable zoom test on Discord 357 remains unavailable.</li>
         </ul>
       </section>
@@ -130,7 +131,7 @@
         </ul>
       </section>
     </div>
-    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. Alpha 135 is published from <a href="https://github.com/astral-app/astral/commit/d60eefffc0c856b9737190574af66d1a251ee262">d60eeff</a>, built against the pinned Discord 357.0 build 125068 from dkrypt, with its IPA available in the <a href="https://github.com/astral-app/astral/releases/tag/v0.0.1-alpha.135">Alpha 135 release</a>.</p>
+    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. Alpha builds use the pinned Discord 357.0 build 125068 from dkrypt. Find the published IPA in the <a href="https://github.com/astral-app/astral/releases">Alpha releases</a> list.</p>
   </main>
   <script>
     document.querySelectorAll('input[name="filter"]').forEach((input) => {

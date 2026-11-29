@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "बबल का रंग"
-BUBBLE_COLOR_FALLBACK = "थीम के अनुसार: डार्क थीम पर काला, लाइट थीम पर सफ़ेद"
 COLORS = "रंग"
 CORNER_RADIUS = "कोने की गोलाई"
 HORIZONTAL_PADDING = "क्षैतिज पैडिंग"

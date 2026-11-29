@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Baloncuk rengi"
-BUBBLE_COLOR_FALLBACK = "Temaya uyar: koyu temalarda siyah, açık temada beyaz"
 COLORS = "Renkler"
 CORNER_RADIUS = "Köşe yarıçapı"
 HORIZONTAL_PADDING = "Yatay dolgu"

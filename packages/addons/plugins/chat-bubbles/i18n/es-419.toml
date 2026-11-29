@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Color de la burbuja"
-BUBBLE_COLOR_FALLBACK = "Sigue el tema: negro en los temas oscuros, blanco en el tema claro"
 COLORS = "Colores"
 CORNER_RADIUS = "Radio de las esquinas"
 HORIZONTAL_PADDING = "Relleno horizontal"

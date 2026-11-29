@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Warna gelembung"
-BUBBLE_COLOR_FALLBACK = "Mengikuti tema: hitam pada tema gelap, putih pada tema terang"
 COLORS = "Warna"
 CORNER_RADIUS = "Radius sudut"
 HORIZONTAL_PADDING = "Padding horizontal"

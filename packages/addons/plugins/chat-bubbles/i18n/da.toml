@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Boblefarve"
-BUBBLE_COLOR_FALLBACK = "Følger temaet: sort på mørke temaer, hvid på det lyse tema"
 COLORS = "Farver"
 CORNER_RADIUS = "Hjørneradius"
 HORIZONTAL_PADDING = "Vandret afstand"

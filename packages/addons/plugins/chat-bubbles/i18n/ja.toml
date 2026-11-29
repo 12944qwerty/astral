@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "吹き出しの色"
-BUBBLE_COLOR_FALLBACK = "テーマに合わせます(ダークテーマでは黒、ライトテーマでは白)"
 COLORS = "色"
 CORNER_RADIUS = "角の丸み"
 HORIZONTAL_PADDING = "左右の余白"

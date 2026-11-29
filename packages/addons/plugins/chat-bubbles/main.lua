@@ -1,6 +1,6 @@
 local t = astral.i18n.t
 
-local AUTOMATIC = 0x33000000
+local AUTOMATIC = 0xFF000000
 local MENTION = "#F0B232"
 
 local MESSAGES = {
@@ -36,7 +36,7 @@ presets:choice("preset", t("PRESETS"), {
 }, "messages", t("PRESETS_DESCRIPTION"))
 
 local colors = astral.settings.section(t("COLORS"))
-colors:color("color", t("BUBBLE_COLOR"), "", t("BUBBLE_COLOR_FALLBACK"))
+colors:color("color", t("BUBBLE_COLOR"), "")
 colors:color("ownColor", t("OWN_COLOR"), "", t("OWN_COLOR_FALLBACK"))
 colors:number("opacity", t("OPACITY"), { min = 5, max = 100, step = 5, default = 100 })
 
@@ -181,7 +181,7 @@ end
 local function bubble_color(node, values)
 	local own = picked(values.ownColor) and node.author_id ~= nil and node.author_id == astral.discord.me()
 	local base = own and with_opacity(values.ownColor, values)
-		or (picked(values.color) and with_opacity(values.color, values) or AUTOMATIC)
+		or (picked(values.color) and with_opacity(values.color, values) or with_opacity(AUTOMATIC, values))
 	local message = node.message_id and node.channel_id and astral.discord.message(node.channel_id, node.message_id)
 	if not own and mentions_me(message) then
 		return tinted(base, values)

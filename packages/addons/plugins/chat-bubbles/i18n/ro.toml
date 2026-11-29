@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Culoarea bulei"
-BUBBLE_COLOR_FALLBACK = "Urmează tema: negru pe temele întunecate, alb pe tema luminoasă"
 COLORS = "Culori"
 CORNER_RADIUS = "Rotunjirea colțurilor"
 HORIZONTAL_PADDING = "Spațiere orizontală"

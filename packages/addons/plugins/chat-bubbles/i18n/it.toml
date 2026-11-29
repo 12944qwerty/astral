@@ -1,5 +1,4 @@
 BUBBLE_COLOR = "Colore dei fumetti"
-BUBBLE_COLOR_FALLBACK = "Segue il tema: nero con i temi scuri, bianco con il tema chiaro"
 COLORS = "Colori"
 CORNER_RADIUS = "Raggio degli angoli"
 HORIZONTAL_PADDING = "Spaziatura orizzontale"
