@@ -1489,6 +1489,7 @@ fn slider_settings_and_navigation(work: &Path) {
     let handle = developer_settings(&root);
     start_host(&root, handle, None);
     assert_eq!(eval("astral.slider-test", "return astral.settings.values.dim"), "55");
+    support::configure_category();
     support::configure_pages(handle, "0.0.1");
     let overview = support::batch::Batch::overview();
     let mut buffer = astral_core::wire::out::AstralWireBuffer {

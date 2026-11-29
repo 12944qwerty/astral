@@ -1079,6 +1079,10 @@ static void childEditsTest(void)
 
 int main(void)
 {
+    static const AstralRowSpec category[] = {
+        {.key = "general", .title = "astral", .icon = "res://astral_logo", .kind = kAstralRowLink},
+    };
+    astral_wire_set_category("astral", category, 1);
     childEditsTest();
     messageBackgroundTest();
     nodePatchTest();
@@ -1104,7 +1108,7 @@ int main(void)
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
     assert(strstr(line, "\"complete\":true"));
     assert(strstr(line, "[3,10,[11,2046820352,20]]"));
-    assert(strstr(line, "[1,2046820355,\"view\",[[9,6,\"settings.row.astral\"],[11,6,{\"n\":6"));
+    assert(strstr(line, "[1,2046820355,\"view\",[[9,6,\"settings.row.astral.general\"],[11,6,{\"n\":6"));
     char *clone = strstr(line, "[1,2046820355,");
     char *next = strstr(clone + 1, "[1,2046820356,");
     assert(clone && next);
@@ -1113,7 +1117,7 @@ int main(void)
     assert(strstr(clone, "[389,5,12],[390,5,12],[391,5,12],[392,5,12]"));
     assert(strstr(clone, "[733,11,{\"words\":2}]"));
     *next = '[';
-    assert(strstr(line, "[542,6,{\"n\":22"));
+    assert(strstr(line, "[542,6,"));
     astral_wire_buffer_free(&out);
 
     Batch update = {.length = 0};

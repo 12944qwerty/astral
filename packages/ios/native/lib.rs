@@ -108,6 +108,11 @@ pub extern "C" fn astral_ios_start() -> usize {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_start_wire_tracking() {
+    app::prepare_wire_tracking();
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_mark_visible() {
     app::mark_visible();
 }

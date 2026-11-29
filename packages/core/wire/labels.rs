@@ -2,6 +2,7 @@ use super::tag::{Op, Tag};
 use core::ffi::{c_char, c_int};
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::abi::{
     AstralLabelContext, Callback, LABEL_AUTHOR, LABEL_CHANNEL, LABEL_COMPOSER, LABEL_MEMBER, LABEL_PROFILE, LABEL_REPLY, avatar_user,
@@ -24,7 +25,12 @@ const LABEL_ROWS: [(&core::ffi::CStr, c_int); 2] = [(c"navigation.channel:", LAB
 
 static RELABELER: Callback = Callback::new();
 static SHOWN: Mutex<Option<HashMap<i32, Shown>>> = Mutex::new(None);
+static TRACKING: AtomicBool = AtomicBool::new(false);
 const SHOWN_CAPACITY: usize = 1024;
+
+pub fn set_tracking(enabled: bool) {
+    TRACKING.store(enabled, Ordering::Release);
+}
 
 struct Shown {
     original: Vec<u8>,
@@ -209,7 +215,7 @@ fn contains(bytes: &[u8], span: &Span, needle: &[u8]) -> bool {
 
 struct Relabel<'a> {
     bytes: &'a [u8],
-    relabeler: Relabeler,
+    relabeler: Option<Relabeler>,
     edits: Vec<Edit>,
 }
 
@@ -227,6 +233,7 @@ impl Relabel<'_> {
     }
 
     fn add(&mut self, at: &StringAt, context: &AstralLabelContext) {
+        let Some(relabeler) = self.relabeler else { return };
         if self.edits.len() >= MAX_EDITS || at.length >= LABEL_CAPACITY {
             return;
         }
@@ -234,7 +241,7 @@ impl Relabel<'_> {
         let mut original = current.to_vec();
         original.push(0);
         let mut text = [0 as c_char; LABEL_CAPACITY];
-        let written = unsafe { (self.relabeler)(context, original.as_ptr().cast(), current.len(), text.as_mut_ptr(), LABEL_CAPACITY) };
+        let written = unsafe { relabeler(context, original.as_ptr().cast(), current.len(), text.as_mut_ptr(), LABEL_CAPACITY) };
         if written < 0 || written as usize >= LABEL_CAPACITY {
             return;
         }
@@ -467,7 +474,10 @@ fn collect(relabel: &mut Relabel, spans: &[Span]) {
 }
 
 pub fn relabel(bytes: &[u8], spans: &mut [Span]) -> Option<Vec<u8>> {
-    let relabeler = RELABELER.get::<Relabeler>()?;
+    let relabeler = RELABELER.get::<Relabeler>();
+    if relabeler.is_none() && !TRACKING.load(Ordering::Acquire) {
+        return None;
+    }
     let mut relabel = Relabel {
         bytes,
         relabeler,
@@ -515,4 +525,73 @@ pub unsafe extern "C" fn wire_relabel(bytes: *const u8, length: usize, spans: *m
         *new_length = result.len();
     }
     copy
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wire::format::{MAX_SPANS, wire_scan};
+
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    unsafe extern "C" fn prefix_author(
+        _: *const AstralLabelContext,
+        original: *const c_char,
+        length: usize,
+        output: *mut c_char,
+        capacity: usize,
+    ) -> c_int {
+        if original.is_null() || output.is_null() || length + 1 >= capacity {
+            return -1;
+        }
+        unsafe {
+            *output = b'@' as c_char;
+            core::ptr::copy_nonoverlapping(original, output.add(1), length);
+            *output.add(length + 1) = 0;
+        }
+        (length + 1) as c_int
+    }
+
+    #[test]
+    fn retains_first_author_labels_until_plugins_are_ready() {
+        let _held = TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        RELABELER.set::<Relabeler>(None);
+        TRACKING.store(false, Ordering::Release);
+        with_shown(HashMap::clear);
+
+        let properties = properties::current();
+        let mut input = Out::batch();
+        input.create(41, b"text", 2);
+        input.prop_string(properties.accessibility_id, b"message.author:123456789012345678");
+        input.prop_string(properties.text, b"Mika");
+        let bytes = unsafe { core::slice::from_raw_parts(input.bytes, input.length) }.to_vec();
+        input.discard();
+
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        TRACKING.store(true, Ordering::Release);
+        assert!(relabel(&bytes, &mut spans).is_none());
+        assert_eq!(
+            with_shown(|shown| shown.get(&41).map(|entry| (entry.original.clone(), entry.context.message_id))),
+            Some((b"Mika".to_vec(), 123_456_789_012_345_678))
+        );
+
+        RELABELER.set(Some(prefix_author as Relabeler));
+        let mut refreshed = AstralWireBuffer {
+            bytes: core::ptr::null_mut(),
+            length: 0,
+        };
+        assert_eq!(unsafe { astral_wire_refresh_labels(&mut refreshed) }, 1);
+        assert_eq!(
+            with_shown(|shown| shown.get(&41).map(|entry| entry.text.clone())),
+            Some(b"@Mika".to_vec())
+        );
+        unsafe { crate::wire::rewrite::astral_wire_buffer_free(&mut refreshed) };
+
+        RELABELER.set::<Relabeler>(None);
+        TRACKING.store(false, Ordering::Release);
+        with_shown(HashMap::clear);
+    }
 }

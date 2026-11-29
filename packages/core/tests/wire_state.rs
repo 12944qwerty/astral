@@ -95,6 +95,7 @@ fn rewrites_https_strings_in_host_calls() {
 
 #[test]
 fn settings_category_uses_an_available_root_settings_row() {
+    support::configure_category();
     let mut overview = support::batch::Batch::overview().0;
     let account = b"settings.row.account";
     let profile = b"settings.row.profile";

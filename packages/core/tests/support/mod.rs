@@ -192,6 +192,40 @@ pub fn configure_pages(handle: *const AstralSettingsHandle, version: &str) {
     astral_core::settings::pages::configure(Some(pages_call), handle, version.to_owned());
 }
 
+pub fn configure_category() {
+    let category = astral_core::settings::pages::category();
+    let title = std::ffi::CString::new(category["title"].as_str().unwrap_or("astral")).expect("category title");
+    let mut strings = Vec::new();
+    let mut rows = Vec::new();
+    if let Some(category_rows) = category["rows"].as_array() {
+        for row in category_rows {
+            let keep = |value: &serde_json::Value, field: &str, strings: &mut Vec<std::ffi::CString>| {
+                let value = value[field].as_str().unwrap_or_default();
+                strings.push(std::ffi::CString::new(value).expect("category row text"));
+                strings.last().expect("category row text").as_ptr()
+            };
+            let key = keep(row, "key", &mut strings);
+            let row_title = keep(row, "title", &mut strings);
+            let icon = keep(row, "icon", &mut strings);
+            rows.push(astral_core::wire::pages::AstralRowSpec {
+                key,
+                title: row_title,
+                subtitle: core::ptr::null(),
+                detail: core::ptr::null(),
+                icon,
+                kind: 0,
+                on: 0,
+                steps: 0,
+                position: 0,
+                button_key: core::ptr::null(),
+                button_title: core::ptr::null(),
+                button_destructive: 0,
+            });
+        }
+    }
+    unsafe { astral_core::wire::pages::astral_wire_set_category(title.as_ptr(), rows.as_ptr(), rows.len()) };
+}
+
 pub fn reset_pages() {
     PAGES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clear();
     astral_core::settings::pages::configure(None, core::ptr::null(), String::new());

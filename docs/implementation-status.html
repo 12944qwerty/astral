@@ -77,12 +77,12 @@
     </header>
     <div class="hero">
       <article class="panel summary">
-        <h2>Category fix pushed; alpha build is running</h2>
-        <p>The Astral settings page now opens on the connected SE after dismissing Discord’s startup prompt. <strong>All nine installed plugins are running without errors.</strong> Commit 4dd0988 is pushed; its alpha workflow is building against the pinned Discord 357.0 build 124961.</p>
+        <h2>Settings and cold launch verified on iPhone SE</h2>
+        <p>The astral category and all five settings rows are present, all nine installed plugins are enabled, and the first visible chat row shows the display name, server tag, and pronouns immediately after launch. Unbound is removed from this device.</p>
       </article>
       <aside class="panel metrics" aria-label="Current status counts">
         <div class="metric"><b>9 / 9</b><span>installed plugins running</span></div>
-        <div class="metric"><b>184</b><span>Rust tests passed</span></div>
+        <div class="metric"><b>187</b><span>Rust tests passed</span></div>
         <div class="metric"><b>0</b><span>lint findings</span></div>
         <div class="metric"><b>2</b><span>crash reports still open</span></div>
       </aside>
@@ -97,14 +97,15 @@
       <section class="panel" data-status="fixed">
         <h2><span class="dot"></span>Fixed and verified</h2>
         <ul>
-          <li>Astral category fallback handles the newer root settings row. The page populated on the SE after the startup prompt was cleared.</li>
+          <li>The astral category and Plugins page stayed available through an off and on cycle for Chat Bubbles on the SE.</li>
           <li>Plugin API is 0.1.2; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
           <li>Sticker preview placement, composer send control, GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
-          <li>Cold-launch name and tag decoration refresh, iPad settings routing, and debug interaction completion have code fixes and coverage.</li>
-          <li>Semantic palette is readable TOML. mr-boxington is wired into local builds and CI workflows.</li>
-          <li>Format, lint, Rust tests, Lua plugin tests, and iOS package build pass.</li>
+          <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
+          <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
+          <li>Format, lint, 187 Rust tests, the Phoenix wire harness, all Lua plugin tests, the iOS package build, and the Android debug APK build pass.</li>
+          <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
         </ul>
       </section>
       <section class="panel" data-status="validation">
@@ -115,19 +116,20 @@
           <li>Under-display camera behavior needs a device with that hardware.</li>
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
           <li>The reply-name-only row, APPL tag blip, and continuation grouping reports need a reproducible channel or recording.</li>
-          <li>Several bubble edge cases have structural tests but no user-provided live fixture for exact visual comparison.</li>
+          <li>Several bubble edge cases have structural tests; the current SE capture shows the first row's decorations, but it is not a matching reproduction of every reported bubble screenshot.</li>
+          <li>The current Alpha build against Discord 357.0 build 125068 needs a fresh run after these changes are pushed.</li>
         </ul>
       </section>
       <section class="panel" data-status="open">
         <h2><span class="dot"></span>Still open</h2>
         <ul>
           <li>Declutter’s Server Themes needs a supported Phoenix module-export hook or equivalent API; the current generic cache does not expose the active theme.</li>
-          <li>Crash reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> lack the binary UUID and source commit required to match their old stacks. New reports include those identifiers.</li>
-          <li>The alpha workflow for commit 4dd0988 is in progress; it has not published the new IPA yet.</li>
+          <li>Crash reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> are from astral 0.0.1 on Discord 357.0 build 124961 and lack the binary UUID and source commit needed for exact symbolication. New reports include the source commit, build identifiers, image UUIDs, plugin versions, and frame UUIDs.</li>
+          <li>Past Alpha failures were traced: the Android Gradle tasks raced on shared Cargo output; old workflows bypassed mbx target management; one iOS run compiled APIs missing from its SDK; and several release jobs received GitHub's 403 until a later run succeeded. The matching fixes are in place, and the local Android build now passes.</li>
         </ul>
       </section>
     </div>
-    <p class="panel footer">This tracker separates implemented fixes from live checks that need unavailable hardware or account fixtures. It does not mark the two open crash reports as resolved without matching symbols.</p>
+    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. The latest pinned Discord build is 357.0 build 125068; the current Alpha action will verify it after this work is pushed.</p>
   </main>
   <script>
     document.querySelectorAll('input[name="filter"]').forEach((input) => {

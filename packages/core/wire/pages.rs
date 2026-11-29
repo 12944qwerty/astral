@@ -371,11 +371,7 @@ impl State {
             category_ids: Vec::new(),
             category_active: false,
             category_title: b"astral".to_vec(),
-            category_rows: vec![CategoryRow {
-                key: Vec::new(),
-                title: b"astral".to_vec(),
-                icon: b"res://ic_mana_sparkles".to_vec(),
-            }],
+            category_rows: Vec::new(),
             templates: vec![None; ROLE_COUNT],
             templates_ready: false,
             header_has_pad: false,
@@ -568,6 +564,10 @@ fn category_row(
 }
 
 fn create_category(out: &mut Out, state: &mut State, batch: &Batch, row: i32) -> bool {
+    if state.category_rows.is_empty() {
+        state.template_failure = "settings category has no configured rows".into();
+        return false;
+    }
     let properties = properties::current();
     let card = batch.parent(row);
     let group = batch.parent(card);
@@ -1841,6 +1841,11 @@ pub extern "C" fn astral_page_navigator_count() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_category_does_not_create_an_unconfigured_fallback() {
+        assert!(State::new().category_rows.is_empty());
+    }
 
     #[test]
     fn settings_category_accepts_other_root_rows_but_skips_its_own_row() {

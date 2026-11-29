@@ -635,6 +635,7 @@ static NSString *StartRoute(void)
     }
     NSString *propertyRefusal = ResolveProperties(image);
     if (propertyRefusal) return propertyRefusal;
+    astral_ios_start_wire_tracking();
     StartCapture();
     InstallHostCall(image, points.hostCall);
     return nil;

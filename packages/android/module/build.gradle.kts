@@ -27,7 +27,7 @@ abstract class StageResources : DefaultTask() {
         target.deleteRecursively()
         commands.exec {
             workingDir = repository.get().asFile
-            commandLine("cargo", "run", "--quiet", "-p", "astral-tools", "--", "stage", target.absolutePath)
+            commandLine("mbx", "run", "--quiet", "-p", "astral-tools", "--", "stage", target.absolutePath)
         }
     }
 }
@@ -57,7 +57,7 @@ abstract class BuildNativeLibraries : DefaultTask() {
         commands.exec {
             workingDir = repository.get().asFile
             commandLine(
-                "cargo", "run", "--quiet", "-p", "astral-tools", "--",
+                "mbx", "run", "--quiet", "-p", "astral-tools", "--",
                 "android-core", "--ndk", ndk.get(), "--abi", abis.get(), "--output", output.get().asFile.absolutePath,
             )
         }
@@ -85,6 +85,10 @@ val buildNativeLibraries = tasks.register<BuildNativeLibraries>("buildNativeLibr
     repository.set(repositoryRoot)
     abis.set(providers.gradleProperty("astral.abis").orElse(""))
     ndk.set(androidComponents.sdkComponents.ndkDirectory.map { it.asFile.absolutePath })
+}
+
+buildNativeLibraries.configure {
+    mustRunAfter(stageResources)
 }
 
 androidComponents {

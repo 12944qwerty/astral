@@ -135,6 +135,11 @@ pub fn install_decorators() {
     wire::names::astral_wire_set_typing_decorator(Some(nodes::astral_lua_typing));
 }
 
+pub fn prepare_wire_tracking() {
+    crate::wire::labels::set_tracking(true);
+    crate::wire::decorate::set_tracking(true);
+}
+
 unsafe extern "C" fn resolve_emoji(codepoints: *const c_char, url: *mut c_char, capacity: usize) -> core::ffi::c_int {
     let Some(current) = app() else { return 0 };
     if codepoints.is_null() || url.is_null() {

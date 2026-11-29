@@ -3,7 +3,7 @@ use crate::lua::enums::{BubbleGrouping, ReplyPlacement, TimePlacement};
 use core::ffi::{c_char, c_int};
 use std::collections::{HashMap, HashSet};
 use std::os::unix::ffi::OsStrExt;
-use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use super::abi::{Callback, Tracked};
@@ -162,6 +162,7 @@ pub type AstralMessageBackgroundDecorator =
 
 static DECORATOR: Callback = Callback::new();
 static BACKGROUND_DECORATOR: Callback = Callback::new();
+static TRACKING: AtomicBool = AtomicBool::new(false);
 static NEXT_TAG_ID: AtomicI32 = AtomicI32::new(FIRST_TAG_ID);
 
 static STAT_AUTHORS: AtomicU64 = AtomicU64::new(0);
@@ -360,6 +361,10 @@ pub extern "C" fn astral_wire_set_decorator(decorator: Option<AstralDecorator>) 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_message_background_decorator(decorator: Option<AstralMessageBackgroundDecorator>) {
     BACKGROUND_DECORATOR.set(decorator);
+}
+
+pub fn set_tracking(enabled: bool) {
+    TRACKING.store(enabled, Ordering::Release);
 }
 
 #[unsafe(no_mangle)]
@@ -716,9 +721,9 @@ fn header_in_block(state: &Row) -> bool {
     state.header != 0 && state.blocks.iter().any(|block| block.id == state.header)
 }
 
-fn mergeable(state: &Row, bubble: bool, header_outside: bool) -> bool {
+fn mergeable(state: &Row, bubble: bool, header_inside_or_absent: bool) -> bool {
     bubble
-        && (header_outside || header_in_block(state))
+        && (header_inside_or_absent || header_in_block(state))
         && state.column != 0
         && state.blocks.iter().all(|block| block.parent == state.column)
         && state.blocks.iter().any(|block| block.media)
@@ -2248,7 +2253,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
         for row in &listed {
             let creation = batch.creation(row.id);
             let Backgrounds { rows, inside } = &mut *backgrounds;
-            if row.message == 0 && !rows.contains_key(&row.id) && !decorating {
+            if row.message == 0 && !rows.contains_key(&row.id) && !decorating && !TRACKING.load(Ordering::Acquire) {
                 continue;
             }
             let Some(state) = row_state(rows, row.id) else { continue };
@@ -2727,7 +2732,11 @@ pub unsafe extern "C" fn wire_decorate(
         return;
     };
     let decorator = DECORATOR.get::<AstralDecorator>();
-    if decorator.is_none() && BACKGROUND_DECORATOR.get::<AstralMessageBackgroundDecorator>().is_none() && wire_patching_active() == 0 {
+    if decorator.is_none()
+        && BACKGROUND_DECORATOR.get::<AstralMessageBackgroundDecorator>().is_none()
+        && wire_patching_active() == 0
+        && !TRACKING.load(Ordering::Acquire)
+    {
         return;
     }
     let batch = batch_of_length(bytes, pointer, count, length);
@@ -3150,7 +3159,7 @@ mod tests {
             ],
             ..Row::default()
         };
-        assert!(mergeable(&shared_parent, true, true));
+        assert!(mergeable(&shared_parent, true, shared_parent.header == 0));
 
         let split_parents = Row {
             column: 3,
@@ -3170,13 +3179,45 @@ mod tests {
             ],
             ..Row::default()
         };
-        assert!(!mergeable(&split_parents, true, true));
+        assert!(!mergeable(&split_parents, true, split_parents.header == 0));
 
         let full_width_parent = Row {
             column_fill: Some(true),
             ..shared_parent
         };
-        assert!(mergeable(&full_width_parent, true, true));
+        assert!(mergeable(&full_width_parent, true, full_width_parent.header == 0));
+    }
+
+    #[test]
+    fn merges_body_blocks_when_the_author_header_moves_inside() {
+        let state = Row {
+            header: 10,
+            column: 3,
+            name_shown: true,
+            blocks: vec![
+                Block {
+                    id: 1,
+                    parent: 3,
+                    media: true,
+                    ..Block::default()
+                },
+                Block {
+                    id: 2,
+                    parent: 3,
+                    ..Block::default()
+                },
+            ],
+            ..Row::default()
+        };
+        assert!(mergeable(&state, true, state.header == 0 || state.name_shown));
+        assert!(!mergeable(
+            &Row {
+                name_shown: false,
+                ..state
+            },
+            true,
+            false
+        ));
     }
 
     #[test]
@@ -3192,7 +3233,7 @@ mod tests {
         remember_block(&batch, &links, &mut row, 5, true);
         assert_eq!(row.column, 3);
         assert!(row.column_fill.unwrap());
-        assert!(mergeable(&row, true, true));
+        assert!(mergeable(&row, true, row.header == 0));
 
         let mut out = Out::batch();
         write_column_bubble(&mut out, &row, true, 0xFF11_2233, 16.0);
