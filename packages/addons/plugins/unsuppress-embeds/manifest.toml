@@ -1,7 +1,7 @@
 id = "astral.unsuppress-embeds"
 name = "Unsuppress Embeds"
-description = "Adds a message long-press row that brings back suppressed link embeds, or suppresses them."
-version = "0.0.1"
+description = "Adds a message long-press row that brings back suppressed link embeds."
+version = "0.0.2"
 icon = "EmbedIcon"
 main = "main.lua"
 permissions = ["discord.messages", "discord.api", "discord.permissions", "ui.message_actions", "ui.toasts"]

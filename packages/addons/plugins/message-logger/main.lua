@@ -396,12 +396,53 @@ astral.ui.message_action(t("CLEAR_MESSAGE_HISTORY"), clear_history, {
 	end,
 })
 
+local function count_form(count)
+	local language = (astral.i18n.locale or ""):match("^%a+")
+	local last, last_two = count % 10, count % 100
+	if language == "ru" or language == "uk" or language == "hr" then
+		if last == 1 and last_two ~= 11 then
+			return "one"
+		end
+		return last >= 2 and last <= 4 and (last_two < 12 or last_two > 14) and "few" or "many"
+	elseif language == "pl" and count ~= 1 then
+		return last >= 2 and last <= 4 and (last_two < 12 or last_two > 14) and "few" or "many"
+	elseif language == "cs" and count >= 2 and count <= 4 then
+		return "few"
+	elseif language == "ro" and (count == 0 or (last_two > 0 and last_two < 20 and count ~= 1)) then
+		return "few"
+	elseif language == "lt" then
+		if last_two >= 11 and last_two <= 19 then
+			return "other"
+		end
+		return last == 1 and "one" or (last >= 2 and "few" or "other")
+	elseif (language == "fr" or language == "hi" or astral.i18n.locale == "pt-BR") and count == 0 then
+		return "one"
+	end
+	return count == 1 and "one" or "other"
+end
+
+local function cleared_text(count)
+	return (
+		t("LOG_CLEARED"):gsub("%b{}", function(token)
+			local forms = token:match("^{count, plural, (.*)}$")
+			if not forms then
+				return token
+			end
+			local options = {}
+			for form, body in forms:gmatch("(%a+)%s+{([^}]+)}") do
+				options[form] = body
+			end
+			return (options[count_form(count)] or options.other or ""):gsub("#", tostring(count))
+		end)
+	)
+end
+
 local function clear_log()
 	local count = #log.order
 	log = { deleted = {}, edits = {}, attachments = {}, order = {} }
 	save()
 	astral.ui.refresh()
-	astral.ui.toast(t("LOG_CLEARED", { count = count }))
+	astral.ui.toast(cleared_text(count))
 end
 
 local function channel_label(entry)

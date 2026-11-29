@@ -1,6 +1,5 @@
 local actions, edits, toasts = {}, {}, {}
 local strings = {
-	SUPPRESS_EMBEDS = "Suppress Embeds",
 	UNSUPPRESS_EMBEDS = "Unsuppress Embeds",
 	CHANGE_FAILED = "{action} failed: {reason}",
 	CHANGE_REFUSED = "Discord refused the change.",
@@ -70,31 +69,24 @@ local function node(message, guild)
 	}
 end
 
-local suppress, unsuppress = actions["Suppress Embeds"], actions["Unsuppress Embeds"]
-assert(suppress.options.icon == "res://ic_mana_eye_slash" and unsuppress.options.icon == "res://ic_mana_eye")
-assert(suppress.options.danger == true and not unsuppress.options.danger)
-
-assert(suppress.options.when(node("1")) and not unsuppress.options.when(node("1")))
-assert(unsuppress.options.when(node("2")) and not suppress.options.when(node("2")))
-assert(not suppress.options.when(node("3")) and not unsuppress.options.when(node("3")))
-assert(not suppress.options.when(node("4")))
-
-assert(not suppress.options.when(node("1", "5")))
+local unsuppress = actions["Unsuppress Embeds"]
+assert(actions["Suppress Embeds"] == nil)
+assert(unsuppress.options.icon == "res://ic_mana_eye" and not unsuppress.options.danger)
+assert(not unsuppress.options.when(node("1")))
+assert(unsuppress.options.when(node("2")))
+assert(not unsuppress.options.when(node("2", "5")))
 granted = astral.Permission.EMBED_LINKS
-assert(suppress.options.when(node("1", "5")))
-assert(not suppress.options.when(node("4", "5")))
-granted = astral.Permission.MANAGE_MESSAGES
-assert(suppress.options.when(node("4", "5")))
+assert(unsuppress.options.when(node("2", "5")))
+assert(not unsuppress.options.when(node("3")))
 
-suppress.fn(node("1"))
-assert(edits[1].options.method == "PATCH" and edits[1].options.path == "/channels/9/messages/1")
-assert(edits[1].options.body.flags == 4)
+unsuppress.fn(node("1"))
+assert(#edits == 0)
 unsuppress.fn(node("2"))
-assert(edits[2].options.body.flags == 16)
-
+assert(edits[1].options.method == "PATCH" and edits[1].options.path == "/channels/9/messages/2")
+assert(edits[1].options.body.flags == 16)
 edits[1].callback({ ok = true, status = 200, body = "{}" })
 assert(#toasts == 0)
-edits[2].callback({ ok = false, status = 403, body = '{"message":"Missing Permissions"}' })
+edits[1].callback({ ok = false, status = 403, body = '{"message":"Missing Permissions"}' })
 assert(toasts[1].text == "Unsuppress Embeds failed: Missing Permissions")
-edits[2].callback({ ok = false, status = 0, body = "" })
+edits[1].callback({ ok = false, status = 0, body = "" })
 assert(toasts[2].text == "Unsuppress Embeds failed: Discord refused the change.")

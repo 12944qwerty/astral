@@ -1,4 +1,3 @@
 CHANGE_FAILED = "{action} mislukt: {reason}"
 CHANGE_REFUSED = "Discord heeft de wijziging geweigerd."
-SUPPRESS_EMBEDS = "Insluitingen onderdrukken"
 UNSUPPRESS_EMBEDS = "Insluitingen weer tonen"

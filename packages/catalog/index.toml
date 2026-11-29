@@ -141,7 +141,7 @@ authors = [
 [[plugins]]
 id = "astral.message-logger"
 name = "Message Logger"
-version = "0.0.4"
+version = "0.0.5"
 description = "Keeps deleted and edited messages in the chat, and lists deleted server channels."
 icon = "EyeSlashIcon"
 base = "plugins/astral.message-logger/"
@@ -205,8 +205,8 @@ authors = [
 [[plugins]]
 id = "astral.unsuppress-embeds"
 name = "Unsuppress Embeds"
-version = "0.0.1"
-description = "Adds a message long-press row that brings back suppressed link embeds, or suppresses them."
+version = "0.0.2"
+description = "Adds a message long-press row that brings back suppressed link embeds."
 icon = "EmbedIcon"
 base = "plugins/astral.unsuppress-embeds/"
 authors = [

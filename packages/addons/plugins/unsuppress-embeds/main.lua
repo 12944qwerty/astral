@@ -31,21 +31,6 @@ local function may_change_flags(node, message)
 	return astral.permissions.any(granted, astral.Permission.MANAGE_MESSAGES, astral.Permission.ADMINISTRATOR)
 end
 
-local function action_for(node)
-	local message = node:message()
-	if not message or not may_change_flags(node, message) then
-		return nil
-	end
-	if suppressed(message) then
-		return "unsuppress"
-	end
-	return (message.embeds or 0) > 0 and "suppress" or nil
-end
-
-local function label(action)
-	return t(action == "suppress" and "SUPPRESS_EMBEDS" or "UNSUPPRESS_EMBEDS")
-end
-
 local function failure_reason(response)
 	local ok, body = pcall(astral.json.decode, response.body or "")
 	if ok and type(body) == "table" and type(body.message) == "string" then
@@ -54,35 +39,28 @@ local function failure_reason(response)
 	return response.error or t("CHANGE_REFUSED")
 end
 
-local function change(node, action)
+local label = t("UNSUPPRESS_EMBEDS")
+
+local function restore(node)
 	local message = node:message()
-	if not message then
+	if not message or not suppressed(message) or not may_change_flags(node, message) then
 		return
 	end
-	local flags = message.flags or 0
-	local wanted = action == "suppress" and flags | SUPPRESS_EMBEDS or flags & ~SUPPRESS_EMBEDS
 	astral.discord.request({
 		method = "PATCH",
 		path = "/channels/" .. node.channel_id .. "/messages/" .. node.message_id,
-		body = { flags = wanted },
+		body = { flags = message.flags & ~SUPPRESS_EMBEDS },
 	}, function(response)
 		if not response.ok then
-			astral.ui.toast(
-				"Unsuppress Embeds",
-				t("CHANGE_FAILED", { action = label(action), reason = failure_reason(response) })
-			)
+			astral.ui.toast(label, t("CHANGE_FAILED", { action = label, reason = failure_reason(response) }))
 		end
 	end)
 end
 
-for _, action in ipairs({ "suppress", "unsuppress" }) do
-	astral.ui.message_action(label(action), function(node)
-		change(node, action)
-	end, {
-		icon = action == "suppress" and "res://ic_mana_eye_slash" or "res://ic_mana_eye",
-		danger = action == "suppress",
-		when = function(node)
-			return action_for(node) == action
-		end,
-	})
-end
+astral.ui.message_action(label, restore, {
+	icon = "res://ic_mana_eye",
+	when = function(node)
+		local message = node:message()
+		return message ~= nil and suppressed(message) and may_change_flags(node, message)
+	end,
+})

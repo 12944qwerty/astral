@@ -1,4 +1,3 @@
 CHANGE_FAILED = "{action} a eșuat: {reason}"
 CHANGE_REFUSED = "Discord a refuzat modificarea."
-SUPPRESS_EMBEDS = "Ascunde încorporările"
 UNSUPPRESS_EMBEDS = "Afișează încorporările"
