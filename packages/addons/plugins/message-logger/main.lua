@@ -290,10 +290,33 @@ local function edit_text(entry)
 	return type(entry) == "table" and tostring(entry.text or "") or tostring(entry or "")
 end
 
+local function has_list(text)
+	for line in tostring(text or ""):gmatch("[^\n]+") do
+		if line:match("^%s*[-*+]%s+%S") or line:match("^%s*%d+[.)]%s+%S") then
+			return true
+		end
+	end
+	return false
+end
+
+local function inline_history(edits, context)
+	if not edits or not setting("inlineEdits", true) then
+		return nil
+	end
+	for _, entry in ipairs(edits) do
+		if has_list(edit_text(entry)) then
+			return nil
+		end
+	end
+	local latest = recent[context.message_id]
+		or (context.channel_id and message_of(context.channel_id, context.message_id))
+	return not has_list(latest and latest.content) and edits or nil
+end
+
 astral.ui.text_transform(function(spans, context)
 	local id = context.message_id
 	local deleted = log.deleted[id]
-	local edits = setting("inlineEdits", true) and log.edits[id] or nil
+	local edits = inline_history(log.edits[id], context)
 	local attachments = log.attachments[id]
 	if not deleted and not edits and not attachments then
 		return nil

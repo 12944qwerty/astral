@@ -1,4 +1,4 @@
-signature = "yEiOBHfBJySL/eXFzqPq9vgpi0NjtZP/hQ3QmIEz0JDjf5IaJBWXpas163SmFlHtcvgfo5HGSWU6FFqPc/jyCg=="
+signature = "R5JZkHEqdeSkHoak1sh2ygcfMb7UhmquqoEfOp2+7SI6odUd9tnaMw3dzGPc3gLI/FADjCwZfqnx5ONB5jCtAw=="
 
 [files]
 "i18n/bg.toml" = "7db3f9b6230f9d3ad0a4282ad7117e1ac14c8aca31dadc2c066ed97c836db8cf"
@@ -7,7 +7,7 @@ signature = "yEiOBHfBJySL/eXFzqPq9vgpi0NjtZP/hQ3QmIEz0JDjf5IaJBWXpas163SmFlHtcvg
 "i18n/de.toml" = "a30e4d81198bfd2128279b87ab9ecde9bac287172d3e1a460b00d269267df32a"
 "i18n/el.toml" = "0c82376e17f478a6d5ffd9b8772f1bee299a3a1f0c627e5f3eebcf8d6555abcf"
 "i18n/en-GB.toml" = "acca1adf7193baf663b1c2b8f93f0ab9799abaee2e7e19eb9767a67342958c3c"
-"i18n/en-US.toml" = "acca1adf7193baf663b1c2b8f93f0ab9799abaee2e7e19eb9767a67342958c3c"
+"i18n/en-US.toml" = "7b6ec45d388405a8f1d959530d882f1f053c42bd57ba679bfab59a088d616322"
 "i18n/es-419.toml" = "760f513d7c62f1e69435f634e2998ba48ae8847921d5cfa543cf44fb06920365"
 "i18n/es-ES.toml" = "dfaadff3483ab02b67060904990b5a8eee8699d9b9e353a5e3d781eb3337a55b"
 "i18n/fi.toml" = "73934a5e5659c47e60db82ceaf8409b0fe6e700f68ce03d4bc95e8cceef10428"
@@ -33,6 +33,6 @@ signature = "yEiOBHfBJySL/eXFzqPq9vgpi0NjtZP/hQ3QmIEz0JDjf5IaJBWXpas163SmFlHtcvg
 "i18n/vi.toml" = "edcb31ce5ada670c16c1dfc9baf7e57dae569c7a5da4df374e11c944dc8cfa76"
 "i18n/zh-CN.toml" = "5beb48ee0de11b5198f2ff1c1094628d276ffa7657e70e12085f3842e4b340ad"
 "i18n/zh-TW.toml" = "788104f11efcdc9e9816f71772cdc930e4a45fb44b66e1daf88e44ba41784800"
-"main.lua" = "c27a26eaf4cd06c71a2934b77b18e00cc397d3d920813cae477ad65e39f4bd83"
-"main.luac" = "7dc3a1607462bfac8f47983c08c17f7cae54a4b2fabf01bbaba5db7abed72b9c"
-"manifest.toml" = "29e6f6f042653a14907a64ec81470c7322f1bbba16451d26fd7f86182a38d68d"
+"main.lua" = "2bf5ab77f0e23f0eaa6a5fd44e997ce5b86dba72e22fb6fe4d203b80ab74c62b"
+"main.luac" = "5cc5be9aadd5f535b49ea67b7135fd63b0c5a52b3e9f823473ff2f20a58541ef"
+"manifest.toml" = "40301b53f1c8b31245974ad6b5f5925d60267787eebca2cb12d261d3a0a39b51"

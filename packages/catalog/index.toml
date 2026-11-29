@@ -141,7 +141,7 @@ authors = [
 [[plugins]]
 id = "astral.message-logger"
 name = "Message Logger"
-version = "0.0.5"
+version = "0.0.6"
 description = "Keeps deleted and edited messages in the chat, and lists deleted server channels."
 icon = "EyeSlashIcon"
 base = "plugins/astral.message-logger/"
@@ -218,8 +218,8 @@ authors = [
 [[plugins]]
 id = "astral.view-raw"
 name = "View Raw"
-version = "0.0.2"
-description = "View and copy raw data for messages."
+version = "0.0.3"
+description = "View and copy raw data for messages, channels, guilds, and user profiles."
 icon = "TextIcon"
 base = "plugins/astral.view-raw/"
 authors = [

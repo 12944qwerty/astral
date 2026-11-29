@@ -1,7 +1,7 @@
 id = "astral.message-logger"
 name = "Message Logger"
 description = "Keeps deleted and edited messages in the chat, and lists deleted server channels."
-version = "0.0.5"
+version = "0.0.6"
 icon = "EyeSlashIcon"
 main = "main.lua"
 permissions = [

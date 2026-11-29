@@ -142,4 +142,8 @@ assert(gateway({ type = "MESSAGE_DELETE", data = { channel_id = "c", id = "70" }
 values.ignoreUsers = nil
 gateway({ type = "THREAD_DELETE", data = { id = "t1", guild_id = "g", parent_id = "p", type = 11, name = "talk" } })
 assert(stored.deleted_channels[1].name == "talk" and stored.deleted_channels[1].thread)
+cache["80"] = { id = "80", content = "- first\n- second", author = { id = "u" } }
+gateway({ type = "MESSAGE_UPDATE", data = { channel_id = "c", id = "80", content = "- first\n- third" } })
+assert(transform({ { text = "first" } }, { channel_id = "c", message_id = "80" }) == nil)
+assert(stored.log.edits["80"][1].text == "- first\n- second")
 print("message-logger ok")

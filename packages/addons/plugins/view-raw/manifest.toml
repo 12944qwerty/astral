@@ -1,10 +1,12 @@
 id = "astral.view-raw"
 name = "View Raw"
-description = "View and copy raw data for messages."
-version = "0.0.2"
+description = "View and copy raw data for messages, channels, guilds, and user profiles."
+version = "0.0.3"
 icon = "TextIcon"
 main = "main.lua"
 permissions = [
+	"discord.api",
+	"ui.insert",
 	"discord.messages",
 	"discord.messages.content",
 	"ui.message_actions",

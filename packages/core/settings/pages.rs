@@ -1481,11 +1481,12 @@ fn check_for_updates(changed: Changed) {
         host("notify", &json!([tr("ASTRAL_CHECK_FOR_UPDATES"), tr("ASTRAL_LOADING_THE_CATALOG")]));
         return;
     }
+    let completion_shown = std::sync::atomic::AtomicBool::new(false);
     refresh_catalog_if_due(
         crate::support::bridge::epoch_ms() / 1000,
         true,
         Arc::new(move || {
-            if host_text("catalogState") != "loading" {
+            if host_text("catalogState") != "loading" && !completion_shown.swap(true, std::sync::atomic::Ordering::Relaxed) {
                 let message = if !host_text("catalogError").is_empty() {
                     tr("ASTRAL_COULD_NOT_LOAD_THE_CATALOG")
                 } else if pending_updates().is_empty() && !version_is_newer(&latest_astral_version(), &version()) {

@@ -1,8 +1,12 @@
 local actions, opened, handler, copied, closed = {}, nil, nil, nil, false
+local request, guild_action, profile
 local strings = {
 	VIEW_RAW = "View Raw",
 	RAW_TITLE = "Raw {type} Data",
 	TYPE_MESSAGE = "Message",
+	TYPE_CHANNEL = "Channel",
+	TYPE_GUILD = "Guild",
+	TYPE_USER = "User",
 	MESSAGE_CONTENT = "Message Content",
 	MESSAGE_DATA = "Message Data",
 	COPY_DATA = "Copy data",
@@ -23,8 +27,15 @@ astral = {
 		raw_message = function(channel, message)
 			return channel == "9" and message == "1" and { id = "1", content = "**hi**" } or nil
 		end,
+		request = function(options, callback)
+			request = options.path
+			callback({ ok = true, body = '{"id":"9"}' })
+		end,
 	},
 	json = {
+		decode = function()
+			return { id = "9" }
+		end,
 		encode = function(value, options)
 			return (options and options.indent == 2) and ('{"id":"' .. value.id .. '"}') or "?"
 		end,
@@ -32,6 +43,12 @@ astral = {
 	ui = {
 		message_action = function(title, fn, options)
 			actions[title] = { fn = fn, options = options }
+		end,
+		menu_action = function(_, fn, options)
+			guild_action = { fn = fn, options = options }
+		end,
+		insert = function(_, build, press)
+			profile = { build = build, press = press }
 		end,
 		sheet = function(spec, fn)
 			opened, handler = spec, fn
@@ -62,4 +79,14 @@ handler("copy_content", "")
 assert(copied == "**hi**")
 handler("close", "")
 assert(closed)
+actions.VIEW_RAW_CHANNEL.fn({ channel_id = "9" })
+assert(request == "/channels/9" and opened.title == "Raw Channel Data")
+assert(#opened.items[2].buttons == 2)
+assert(not guild_action.options.when({}) and guild_action.options.when({ guild_id = "9" }))
+guild_action.fn({ guild_id = "9" })
+assert(request == "/guilds/9" and opened.title == "Raw Guild Data")
+assert(profile.build({}) == nil)
+local row = profile.build({ author_id = "9" })
+profile.press(nil, row.action)
+assert(request == "/users/9/profile" and opened.title == "Raw User Data")
 print("view-raw ok")
