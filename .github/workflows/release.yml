@@ -41,8 +41,7 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          github-cache-mode: objects
-          cache-key-suffix: astral
+          backend: local
 
       - name: Install build dependencies
         run: |
@@ -83,8 +82,7 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          github-cache-mode: objects
-          cache-key-suffix: astral
+          backend: local
 
       - name: Build the astral CLI
         run: |

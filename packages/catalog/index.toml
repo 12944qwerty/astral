@@ -25,7 +25,7 @@ authors = [{ name = "Im_Banana", id = "635250116688871425" }, { name = "adrian",
 [[plugins]]
 id = "astral.gif-paste"
 name = "GIF Paste"
-version = "0.0.2"
+version = "0.0.3"
 description = "Makes GIF picker selections paste a link into the chat box instead of sending immediately."
 icon = "GifIcon"
 base = "plugins/astral.gif-paste/"

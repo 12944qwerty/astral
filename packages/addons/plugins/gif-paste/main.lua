@@ -64,22 +64,15 @@ astral.net.intercept({
 			return nil
 		end
 		local channel_id = request.path:match("/channels/(%d+)/messages")
-		local nonce = type(message.nonce) == "string" and message.nonce or nil
+		local nonce = type(message.nonce) == "string" and message.nonce
+			or (math.type(message.nonce) == "integer" and tostring(message.nonce) or nil)
 		astral.ui.insert_text(message.content .. " ")
 		restore_reply(channel_id, message)
 		if nonce then
-			astral.time.after(0, function()
+			astral.time.after(150, function()
 				astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
 			end)
 		end
-		return {
-			status = 200,
-			body = astral.json.encode({
-				id = nonce or "0",
-				channel_id = channel_id,
-				content = message.content,
-				nonce = nonce,
-			}),
-		}
+		return { status = 204 }
 	end,
 })

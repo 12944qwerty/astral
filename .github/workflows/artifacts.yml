@@ -53,8 +53,7 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          github-cache-mode: objects
-          cache-key-suffix: release-ios
+          backend: local
 
       - name: Build the astral CLI
         run: |
@@ -174,8 +173,7 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          github-cache-mode: objects
-          cache-key-suffix: release-android
+          backend: local
 
       - name: Build the astral CLI
         run: |

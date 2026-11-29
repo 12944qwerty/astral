@@ -1,8 +1,5 @@
 local interceptor, inserted, dispatched
 local timers = {}
-local function encode_message(value)
-	return "encoded:" .. tostring(value.id)
-end
 astral = {
 	log = function() end,
 	settings = {},
@@ -34,7 +31,6 @@ astral = {
 			end
 			return nil
 		end,
-		encode = encode_message,
 	},
 	ui = {
 		insert_text = function(text)
@@ -46,7 +42,7 @@ astral = {
 			if delay == 0 then
 				fn()
 			else
-				timers[#timers + 1] = fn
+				timers[#timers + 1] = { delay = delay, run = fn }
 			end
 		end,
 	},
@@ -79,7 +75,9 @@ local answer = interceptor.request({
 	headers = { ["X-Context-Properties"] = "gif" },
 	body = "body",
 })
-assert(answer.status == 200 and answer.body == "encoded:77")
+assert(answer.status == 204 and answer.body == nil)
+assert(dispatched == nil and timers[1].delay == 150)
+timers[1].run()
 assert(inserted == "https://klipy.com/gifs/a ")
 assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "77" and dispatched.data.channel_id == "5")
 local reply = interceptor.request({
@@ -87,10 +85,11 @@ local reply = interceptor.request({
 	headers = { ["X-Context-Properties"] = "gif" },
 	body = "reply_body",
 })
-assert(reply.status == 200 and inserted == "https://klipy.com/gifs/reply ")
+assert(reply.status == 204 and reply.body == nil and inserted == "https://klipy.com/gifs/reply ")
+assert(#timers == 3 and timers[3].delay < timers[2].delay)
+timers[3].run()
 assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "78")
-assert(#timers == 1)
-timers[1]()
+timers[2].run()
 assert(dispatched.kind == "CREATE_PENDING_REPLY")
 assert(dispatched.data.channel.id == "5" and dispatched.data.channel.guild_id == "7")
 assert(dispatched.data.message.id == "6")
