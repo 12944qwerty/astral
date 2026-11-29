@@ -41,6 +41,8 @@ const INSERT_COVER: u32 = 1 << 16;
 const INSERT_FIXED: u32 = 1 << 17;
 const INSERT_PULSE: u32 = 1 << 18;
 const INSERT_ANIMATED: u32 = 1 << 19;
+const INSERT_ABSOLUTE: u32 = 1 << 20;
+const OVERFLOW_INSERT_PREFIX: &str = "astral.tap.overflow.";
 const INSERT_ALIGN: u32 = 1 << 15;
 const TAG_PILL: c_int = 0;
 const TAG_ORIGINAL_POSTER: c_int = 1;
@@ -273,6 +275,9 @@ unsafe fn read_insert_style(state: *mut LuaState, node: &mut AstralInsertNode) {
         if node.kind == INSERT_IMAGE && field_flag(state, "animated") {
             node.fields |= INSERT_ANIMATED;
         }
+        if field_flag(state, "absolute") {
+            node.fields |= INSERT_ABSOLUTE;
+        }
         if field_flag(state, "fixed") {
             node.fields |= INSERT_FIXED;
         }
@@ -312,6 +317,7 @@ unsafe fn read_insert_node(
     nodes: &mut [AstralInsertNode],
     count: &mut usize,
     parent: c_int,
+    parent_absolute: bool,
 ) {
     if !unsafe { lua::is_table(state, -1) } || *count >= nodes.len() {
         return;
@@ -338,18 +344,17 @@ unsafe fn read_insert_node(
     {
         write_text(&mut node.uri, &video);
     }
+    unsafe { read_insert_style(state, node) };
+    let absolute = parent_absolute || node.fields & INSERT_ABSOLUTE != 0;
     if let Some(action) = unsafe { field_text(state, "action") }.filter(|action| !action.is_empty() && action.len() < 32)
         && context.press != NOREF
     {
-        write_text(
-            &mut node.tap,
-            &format!("astral.tap.{}:{action}:{}", context.identifier, context.key),
-        );
+        let prefix = if absolute { OVERFLOW_INSERT_PREFIX } else { "astral.tap." };
+        write_text(&mut node.tap, &format!("{prefix}{}:{action}:{}", context.identifier, context.key));
         if c_string_length(&node.tap) >= node.tap.len() - 1 {
             node.tap[0] = 0;
         }
     }
-    unsafe { read_insert_style(state, node) };
     let index = *count as c_int;
     *count += 1;
     unsafe { lua::get_field(state, -1, "children") };
@@ -358,7 +363,7 @@ unsafe fn read_insert_node(
         let mut child = 1;
         while child <= children && *count < nodes.len() {
             unsafe { lua::lua_rawgeti(state, -1, child) };
-            unsafe { read_insert_node(state, context, nodes, count, index) };
+            unsafe { read_insert_node(state, context, nodes, count, index, absolute) };
             unsafe { lua::pop(state, 1) };
             child += 1;
         }
@@ -419,13 +424,13 @@ pub unsafe extern "C" fn astral_lua_insert_nodes(
                     key: &key,
                 };
                 if single {
-                    unsafe { read_insert_node(state, &context, nodes, &mut count, -1) };
+                    unsafe { read_insert_node(state, &context, nodes, &mut count, -1, false) };
                 } else {
                     let items = unsafe { lua::luaL_len(state, -1) };
                     let mut item = 1;
                     while item <= items && count < nodes.len() {
                         unsafe { lua::lua_rawgeti(state, -1, item) };
-                        unsafe { read_insert_node(state, &context, nodes, &mut count, -1) };
+                        unsafe { read_insert_node(state, &context, nodes, &mut count, -1, false) };
                         unsafe { lua::pop(state, 1) };
                         item += 1;
                     }
@@ -953,7 +958,10 @@ pub fn set_menu_message(channel: u64, message: u64) {
 
 pub fn press_inserted_node(identifier: &str) -> bool {
     let _held = host::lock();
-    let Some(rest) = identifier.strip_prefix("astral.tap.") else {
+    let Some(rest) = identifier
+        .strip_prefix(OVERFLOW_INSERT_PREFIX)
+        .or_else(|| identifier.strip_prefix("astral.tap."))
+    else {
         return false;
     };
     let Some((registration, rest)) = rest.split_once(':') else {

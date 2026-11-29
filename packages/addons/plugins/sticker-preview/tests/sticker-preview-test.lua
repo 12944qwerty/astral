@@ -68,7 +68,7 @@ astral = {
 }
 dofile(arg[1])
 
-assert(inserter.selector.id == "composer.attachments^")
+assert(inserter.selector.id == "composer-floating")
 local answer = interceptor.request({
 	id = 1,
 	path = "/api/v9/channels/9/messages",
@@ -82,7 +82,7 @@ delayed[1]()
 assert(composer == "\u{200B}")
 local preview = inserter.build({ channel_id = "9" })
 assert(preview.justify == astral.Justify.End and preview.children[1].action == "remove_1")
-assert(preview.margin[1] == -112)
+assert(preview.absolute and preview.margin[1] == 0 and preview.margin[2] == -64)
 local frame = preview.children[1]
 assert(frame.width == 80 and frame.radius == 12)
 local sticker = frame.children[1].children[1]

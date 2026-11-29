@@ -40,6 +40,7 @@ const COVER: u32 = 1 << 16;
 const FIXED: u32 = 1 << 17;
 const PULSE: u32 = 1 << 18;
 const ANIMATED: u32 = 1 << 19;
+const ABSOLUTE: u32 = 1 << 20;
 
 const IMAGE_SELECTOR: &[u8] = b"image:";
 
@@ -523,6 +524,9 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
     }
     if has(ANIMATED) {
         out.prop_bool(properties.animated, true);
+    }
+    if has(ABSOLUTE) {
+        out.prop_bool(properties.absolute, true);
     }
     if has(FIXED) {
         out.prop_number(properties.shrink, 0.0);

@@ -558,6 +558,7 @@ static void RouteSlider(UIView *view, NSString *identifier)
 
 static void Route(UIView *view)
 {
+    AstralTrackOverflowAction(view);
     BOOL routedGuestTap = NO;
     UIView *candidate = view;
     for (NSUInteger depth = 0; candidate && depth < 5; depth++, candidate = candidate.superview) {

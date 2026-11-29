@@ -98,7 +98,7 @@
         <h2><span class="dot"></span>Fixed and verified</h2>
         <ul>
           <li>The astral category and Plugins page stayed available through an off and on cycle for Chat Bubbles on the SE.</li>
-          <li>Plugin API is 0.1.3; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
+          <li>Plugin API is 0.1.4; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
           <li>Port descriptions match their source add-ons. Unsuppress Embeds only restores embeds because Discord already supplies the remove action.</li>
@@ -106,10 +106,10 @@
           <li>Closing Raw Message Data returns to the stock message menu. On the SE, the menu dismissed normally and View Raw reopened on the same message.</li>
           <li>View Raw has its icon again. The channel sheet from a message and the guild sheet from a server long press were verified on the SE.</li>
           <li>GIF Paste drops the optimistic picker message and preserves the draft reply. GitHub Actions uses local mr-boxington caches, and the old remote snapshots were removed.</li>
-          <li>Declutter hides only the microphone. The wire regression verifies Send stays visible when Discord reuses that control.</li>
+          <li>Declutter hides only the microphone. A typed draft and a sticker-only draft both showed Send on the SE with the microphone hidden.</li>
           <li>Manual update checks show loading and a completion toast. Tapping the row was verified on the iPhone SE.</li>
           <li>Cold-start author rows now retry decoration when the plugin host is busy. A regression test reproduces the missing retry and verifies the fix.</li>
-          <li>Sticker preview placement, composer send control, GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
+          <li>The sticker preview floats to the right above the composer without moving the chat rows. On the SE, tapping it removed the preview and cleared the sticker-only Send control. GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
           <li>Chat Bubbles defaults to a solid black fill, respects opacity when no custom color is set, and was visually checked on the SE with a padded rounded bubble around animated media.</li>
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
@@ -126,7 +126,7 @@
           <li>Picture in Picture playback needs a playable Discord video attachment.</li>
           <li>The command completion change needs a live /debug check.</li>
           <li>The View Raw profile entry point has automated coverage and still needs a live check.</li>
-          <li>Sticker picker send flow needs a safe post-fix live recheck.</li>
+          <li>Sticker staging, the Send control, and removal were checked with a local SE fixture. Posting a real sticker and checking a channel with slowmode remain unverified.</li>
           <li>Under-display camera behavior needs a device with that hardware.</li>
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
           <li>The reply-name-only row, APPL tag blip, and continuation grouping reports need a reproducible channel or recording.</li>

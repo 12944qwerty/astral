@@ -10,6 +10,43 @@
 
 static void (*gOriginalSendEvent)(UIWindow *, SEL, UIEvent *);
 static NSArray<NSString *> *gMessagePrefixes;
+static UIView *(*gOriginalHitTest)(UIWindow *, SEL, CGPoint, UIEvent *);
+static NSHashTable<UIView *> *gOverflowActions;
+static NSString *const kOverflowActionPrefix = @"astral.tap.overflow.";
+
+void AstralTrackOverflowAction(UIView *view)
+{
+    if (![view.accessibilityIdentifier hasPrefix:kOverflowActionPrefix]) return;
+    if (!gOverflowActions) gOverflowActions = [NSHashTable weakObjectsHashTable];
+    [gOverflowActions addObject:view];
+}
+
+static BOOL VisibleAtPoint(UIView *view, UIWindow *window, CGPoint point)
+{
+    for (UIView *ancestor = view; ancestor && ancestor != window; ancestor = ancestor.superview) {
+        if (ancestor.hidden || ancestor.alpha < 0.01 || !ancestor.userInteractionEnabled) return NO;
+        if (ancestor != view && ancestor.clipsToBounds &&
+            !CGRectContainsPoint(ancestor.bounds, [ancestor convertPoint:point fromView:window]))
+            return NO;
+    }
+    return YES;
+}
+
+static UIView *HitTest(UIWindow *window, SEL selector, CGPoint point, UIEvent *event)
+{
+    if (event.type == UIEventTypeTouches && gOverflowActions.count && window.isKeyWindow) {
+        UIViewController *active = window.rootViewController;
+        while (active.presentedViewController) active = active.presentedViewController;
+        for (UIView *view in gOverflowActions) {
+            if (view.window != window || ![view.accessibilityIdentifier hasPrefix:kOverflowActionPrefix]) continue;
+            if (![view isDescendantOfView:active.view] || !VisibleAtPoint(view, window, point)) continue;
+            CGPoint local = [view convertPoint:point fromView:window];
+            UIView *hit = [view hitTest:local withEvent:event];
+            if (hit) return hit;
+        }
+    }
+    return gOriginalHitTest(window, selector, point, event);
+}
 
 static uint64_t MessageIn(UIView *view, int depth)
 {
@@ -97,6 +134,10 @@ void AstralInstallMessageMenu(void)
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         gMessagePrefixes = @[ @"message.content:", @"message.author:", @"message.avatar:", @"message.timestamp:" ];
+        SEL hitTest = @selector(hitTest:withEvent:);
+        Method hitTestMethod = class_getInstanceMethod(UIWindow.class, hitTest);
+        gOriginalHitTest = (UIView * (*)(UIWindow *, SEL, CGPoint, UIEvent *)) method_getImplementation(hitTestMethod);
+        class_replaceMethod(UIWindow.class, hitTest, (IMP)HitTest, method_getTypeEncoding(hitTestMethod));
         Method method = class_getInstanceMethod(UIWindow.class, @selector(sendEvent:));
         gOriginalSendEvent = (void (*)(UIWindow *, SEL, UIEvent *))method_setImplementation(method, (IMP)SendEvent);
     });

@@ -7,6 +7,7 @@ extern "C" {
 #endif
 
 #define ASTRAL_WIRE_PROPERTIES(X)                                                                                                          \
+    X(absolute, 0)                                                                                                                         \
     X(cacheKey, 113)                                                                                                                       \
     X(resizeMode, 402)                                                                                                                     \
     X(font, 205)                                                                                                                           \

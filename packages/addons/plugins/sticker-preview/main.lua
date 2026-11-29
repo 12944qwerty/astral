@@ -1,6 +1,7 @@
 local SEND_PLACEHOLDER = "\u{200B}"
 local SEND_BUTTON_DELAY_MS = 150
 local PREVIEW_SIZE = 80
+local PREVIEW_LIFT = 64
 local STICKER_SIZE = 76
 local FRAME_RADIUS = 12
 local STICKER_RADIUS = 8
@@ -158,7 +159,7 @@ astral.net.intercept({
 	end,
 })
 
-astral.ui.insert({ id = "composer.attachments^" }, function(node)
+astral.ui.insert({ id = "composer-floating" }, function(node)
 	local stickers = node.channel_id and staged[node.channel_id] or nil
 	if not stickers or #stickers == 0 then
 		return nil
@@ -194,8 +195,9 @@ astral.ui.insert({ id = "composer.attachments^" }, function(node)
 		row = true,
 		fill = true,
 		justify = astral.Justify.End,
-		padding = { 16, 0, 16, 8 },
-		margin = { -PREVIEW_SIZE - 32, 0, 0, 0 },
+		absolute = true,
+		padding = { 16, 0, 16, 0 },
+		margin = { 0, -PREVIEW_LIFT, 0, 0 },
 		position = astral.InsertPosition.Start,
 		children = previews,
 	}
