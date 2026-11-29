@@ -106,6 +106,8 @@
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
           <li>Format, lint, 187 Rust tests, the Phoenix wire harness, all Lua plugin tests, the iOS package build, and the Android debug APK build pass.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
+          <li>Alpha 135 completed successfully against the pinned Discord 357.0 build 125068. The IPA contains Discord build 125068 and astral.dylib; its SHA-256 matches the published release metadata.</li>
+          <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
         </ul>
       </section>
       <section class="panel" data-status="validation">
@@ -117,19 +119,17 @@
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
           <li>The reply-name-only row, APPL tag blip, and continuation grouping reports need a reproducible channel or recording.</li>
           <li>Several bubble edge cases have structural tests; the current SE capture shows the first row's decorations, but it is not a matching reproduction of every reported bubble screenshot.</li>
-          <li>The current Alpha build against Discord 357.0 build 125068 needs a fresh run after these changes are pushed.</li>
         </ul>
       </section>
       <section class="panel" data-status="open">
         <h2><span class="dot"></span>Still open</h2>
         <ul>
           <li>Declutter’s Server Themes needs a supported Phoenix module-export hook or equivalent API; the current generic cache does not expose the active theme.</li>
-          <li>Crash reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> are from astral 0.0.1 on Discord 357.0 build 124961 and lack the binary UUID and source commit needed for exact symbolication. New reports include the source commit, build identifiers, image UUIDs, plugin versions, and frame UUIDs.</li>
-          <li>Past Alpha failures were traced: the Android Gradle tasks raced on shared Cargo output; old workflows bypassed mbx target management; one iOS run compiled APIs missing from its SDK; and several release jobs received GitHub's 403 until a later run succeeded. The matching fixes are in place, and the local Android build now passes.</li>
+          <li>Crash reports <a href="https://github.com/astral-app/astral/issues/326">#326</a> and <a href="https://github.com/astral-app/astral/issues/327">#327</a> are from astral 0.0.1 on Discord 357.0 build 124961 and lack a source commit and binary UUID. Candidate Alpha 132 symbols map frames into diagnostics, Rustls, and ring code, but without the report UUID the match is not conclusive. New reports include the source commit, build identifiers, image UUIDs, plugin versions, and frame UUIDs.</li>
         </ul>
       </section>
     </div>
-    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. The latest pinned Discord build is 357.0 build 125068; the current Alpha action will verify it after this work is pushed.</p>
+    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. Alpha 135 is published from <a href="https://github.com/astral-app/astral/commit/d60eefffc0c856b9737190574af66d1a251ee262">d60eeff</a>, built against the pinned Discord 357.0 build 125068 from dkrypt, with its IPA available in the <a href="https://github.com/astral-app/astral/releases/tag/v0.0.1-alpha.135">Alpha 135 release</a>.</p>
   </main>
   <script>
     document.querySelectorAll('input[name="filter"]').forEach((input) => {
