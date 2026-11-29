@@ -15,6 +15,7 @@
 #import "EnvironmentReport.h"
 #import "HostRequests.h"
 #import "ImageAssets.h"
+#import "ImageIdentity.h"
 #import "FontPacks.h"
 #import "LuaComposer.h"
 #import "MessageMenu.h"
@@ -22,8 +23,6 @@
 #import "PhoenixAccessGate.h"
 #import "PhoenixImage.h"
 #import "PhoenixSettings.h"
-#import "SettingsEntry.h"
-#import "SettingsPages.h"
 #import "Tooltips.h"
 #import "VirtualCamera.h"
 #import "VirtualSession.h"
@@ -108,9 +107,14 @@ static NSString *DiscordVersion(void)
 static NSData *LaunchEnvironment(void)
 {
     UIDevice *device = UIDevice.currentDevice;
+    Dl_info image = {0};
+    dladdr((const void *)LaunchEnvironment, &image);
     NSDictionary *environment = @{
+        @"package_version" : @ASTRAL_PACKAGE_VERSION,
+        @"binary_uuid" : AstralImageUUIDForPath(image.dli_fname),
+        @"phoenix_uuid" : AstralPhoenixUUID(),
         @"install_mode" : [AstralResourceDirectory().lastPathComponent isEqualToString:@"astral.bundle"] ? @"sideload" : @"package",
-        @"device" : device.model ?: @"",
+        @"device" : AstralDeviceModel(),
         @"architecture" : Architecture(),
         @"system" : [NSString stringWithFormat:@"%@ %@", device.systemName, device.systemVersion],
         @"locale" : NSLocale.preferredLanguages.firstObject ?: @"",
@@ -137,16 +141,6 @@ static void Prepare(void)
     astral_ios_prepare(&launch);
 }
 
-static NSDictionary *FallbackModel(void)
-{
-    return AstralSettingsPageModel(@"plugins");
-}
-
-static void FallbackAction(NSString *key)
-{
-    AstralSettingsPageAction(@"plugins", [key hasPrefix:@"plugin."] ? [@"switch." stringByAppendingString:key] : key);
-}
-
 static BOOL InstallSettings(void)
 {
     if (settingsIntegration) return YES;
@@ -156,9 +150,7 @@ static BOOL InstallSettings(void)
         return YES;
     }
     settingsRefusal = refusal;
-    if (!AstralInstallSettingsEntry(FallbackModel, FallbackAction)) return NO;
-    settingsIntegration = @"uikit-fallback";
-    return YES;
+    return NO;
 }
 
 static void StartPlugins(void)

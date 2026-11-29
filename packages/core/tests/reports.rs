@@ -16,7 +16,7 @@ fn reports_dedupe_cap_and_render() {
     let loaded = list();
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0]["detail"], "token: [redacted]");
-    let environment = json!({"platform": "ios", "device": "iPhone", "plugins": ["astral.a"]});
+    let environment = json!({"platform": "ios", "device": "iPhone", "plugins": ["astral.a"], "commit": "2e2f2c756", "package_version": "0.0.1~alpha.130", "binary_uuid": "807a912d-798a-3702-8889-a57158664190"});
     assert!(plugin_failure("astral.a", "A", "boom", &environment.clone()));
     assert!(!plugin_failure("astral.a", "A", "boom", &environment.clone()));
     assert!(unexpected_exit("astral.b", environment.clone(), json!(["astral.b"])));
@@ -27,6 +27,9 @@ fn reports_dedupe_cap_and_render() {
     assert_eq!(reports[0]["title"], "Discord stopped responding while astral.c was running");
     assert_eq!(reports[1]["environment"]["plugins"], json!(["astral.b"]));
     assert_eq!(reports[2]["title"], "A stopped after errors");
+    assert_eq!(reports[2]["environment"]["commit"], "2e2f2c756");
+    assert_eq!(reports[2]["environment"]["package_version"], "0.0.1~alpha.130");
+    assert_eq!(reports[2]["environment"]["binary_uuid"], "807a912d-798a-3702-8889-a57158664190");
     for index in 0..30 {
         add(&json!({"kind": "crash", "title": format!("crash {index}"), "detail": "x"}));
     }

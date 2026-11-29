@@ -19,6 +19,7 @@ fn diagnostic(binary: &str) -> serde_json::Value {
                     "callStackRootFrames": [{
                         "address": 4096,
                         "binaryName": binary,
+                        "binaryUUID": "807a912d-798a-3702-8889-a57158664190",
                         "offsetIntoBinaryTextSegment": 255,
                         "subFrames": [{ "address": 8192 }]
                     }]
@@ -33,7 +34,7 @@ fn formats_the_attributed_thread() {
     let text = crash_stack(&diagnostic("Discord")).expect("stack");
     assert_eq!(
         text,
-        "Signal SIGSEGV\nException 1 code 0\nTermination Namespace SIGNAL\n#0 0x1000 Discord + 0xff\n#1 0x2000\n"
+        "Signal SIGSEGV\nException 1 code 0\nTermination Namespace SIGNAL\n#0 0x1000 Discord + 0xff UUID 807a912d-798a-3702-8889-a57158664190\n#1 0x2000\n"
     );
     assert!(
         hang_stack(&diagnostic("Discord"))

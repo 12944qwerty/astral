@@ -9,7 +9,10 @@ use crate::lua::host as lua_host;
 use crate::plugins::trace::AstralPreviousSession;
 use crate::support::bridge::AstralRustString;
 
-const ENVIRONMENT_KEYS: [&str; 9] = [
+const ENVIRONMENT_KEYS: [&str; 12] = [
+    "package_version",
+    "binary_uuid",
+    "phoenix_uuid",
     "device",
     "architecture",
     "abi",
@@ -105,6 +108,15 @@ pub fn report_environment() -> Value {
         environment["install_mode"] = json!(current.platform.install_mode());
     }
     environment["plugins"] = Value::Array(running_plugins());
+    environment["plugin_versions"] = Value::Array(
+        lua_host::plugins_json()
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|plugin| json!(format!("{}@{}", text(plugin, "id"), text(plugin, "version"))))
+            .collect(),
+    );
+    environment["commit"] = json!(current.commit);
     environment
 }
 

@@ -114,7 +114,7 @@ Click the diagram to open it on Excalidraw.
 
 ### Acknowledgements
 
-astral follows [Unbound](https://github.com/marioparaschiv/unbound) closely. [docs/unbound-parity.md](docs/unbound-parity.md) tracks the gap.
+The [plugin parity tracker](docs/unbound-parity.md) tracks remaining capabilities.
 
 <div align="center">
 

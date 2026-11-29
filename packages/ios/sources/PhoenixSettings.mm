@@ -186,7 +186,7 @@ static NSString *HooksPath(void)
 
 static NSString *DisabledKey(void)
 {
-    return [NSString stringWithFormat:@"rewriteDisabled.%@.%s", AstralPhoenixUUID(), ASTRAL_VERSION];
+    return [NSString stringWithFormat:@"rewriteDisabled.%@.%s", AstralPhoenixUUID(), ASTRAL_COMMIT];
 }
 
 static BOOL RewriteDisabledForBuild(void)

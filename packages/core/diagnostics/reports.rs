@@ -12,7 +12,11 @@ const MAX_REPORTS: usize = 20;
 const MAX_ISSUE_BODY: usize = 6000;
 const ISSUE_URL: &str = "https://github.com/astral-app/astral/issues/new";
 const KINDS: [&str; 3] = ["plugin", "crash", "hang"];
-const ENVIRONMENT_KEYS: [&str; 9] = [
+const ENVIRONMENT_KEYS: [&str; 13] = [
+    "commit",
+    "package_version",
+    "binary_uuid",
+    "phoenix_uuid",
     "device",
     "architecture",
     "abi",
@@ -55,11 +59,13 @@ fn environment(source: Option<&Value>) -> Value {
             result.insert(key.into(), json!(value));
         }
     }
-    if let Some(plugins) = field("plugins").and_then(Value::as_array) {
-        result.insert(
-            "plugins".into(),
-            Value::Array(plugins.iter().filter_map(|plugin| clean(Some(plugin))).map(Value::String).collect()),
-        );
+    for key in ["plugins", "plugin_versions"] {
+        if let Some(plugins) = field(key).and_then(Value::as_array) {
+            result.insert(
+                key.into(),
+                Value::Array(plugins.iter().filter_map(|plugin| clean(Some(plugin))).map(Value::String).collect()),
+            );
+        }
     }
     Value::Object(result)
 }

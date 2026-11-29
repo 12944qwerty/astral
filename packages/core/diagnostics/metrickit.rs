@@ -79,6 +79,10 @@ fn frame_line(index: usize, frame: &Value) -> String {
     if !binary.is_empty() {
         line.push_str(&format!(" {binary} + {:#x}", unsigned_member(frame, "offsetIntoBinaryTextSegment")));
     }
+    let uuid = text_member(frame, "binaryUUID");
+    if !uuid.is_empty() {
+        line.push_str(&format!(" UUID {uuid}"));
+    }
     line.push('\n');
     line
 }
@@ -120,6 +124,12 @@ pub fn crash_stack(crash: &Value) -> Option<String> {
     let reason = text_member(&metadata, "terminationReason");
     if !reason.is_empty() {
         text.push_str(&format!("Termination {reason}\n"));
+    }
+    for key in ["appVersion", "appBuildVersion", "osVersion", "deviceType", "platformArchitecture"] {
+        let value = text_member(&metadata, key);
+        if !value.is_empty() {
+            text.push_str(&format!("{key}: {value}\n"));
+        }
     }
     Some(text + &frames)
 }

@@ -1,7 +1,7 @@
 id = "astral.translate"
 name = "Translate"
-description = "Translates a message from its long-press menu with Unbound Translate, Google or MyMemory, into a toast or under the message."
-version = "0.0.3"
+description = "Translates a message from its long-press menu into a toast or under the message."
+version = "0.0.4"
 icon = "LanguageIcon"
 main = "main.lua"
 permissions = [

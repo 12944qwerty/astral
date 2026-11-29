@@ -93,6 +93,14 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          name: astral-ios-symbols
+          path: packages/ios/.theos/obj/arm64/astral.dylib.dSYM
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
           name: astral-cli-macos
           path: target/debug/astral
           retention-days: 1

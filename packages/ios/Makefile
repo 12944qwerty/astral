@@ -24,6 +24,7 @@ astral_FILES := $(wildcard sources/*.mm sources/*.m sources/*.c sources/*.S sour
 ASTRAL_COMMIT ?= $(shell git -C $(ROOT) rev-parse --short=9 HEAD 2>/dev/null || echo unknown)
 astral_CFLAGS := -fobjc-arc -flto=thin -Isources -I$(CORE)/wire -I$(GENERATED) -I$(LUA) -DLUA_USE_POSIX -DASTRAL_VERSION=\"$(ASTRAL_VERSION)\" -DASTRAL_COMMIT=\"$(ASTRAL_COMMIT)\" -DASTRAL_SIGNING_KEY=\"$(SIGNING_KEY)\"
 astral_CCFLAGS := -std=c++20 -fno-cxx-modules
+astral_CFLAGS += -DASTRAL_PACKAGE_VERSION=\"$(PACKAGE_VERSION)\"
 astral_LDFLAGS := -flto=thin $(RUST_LIBRARY)
 astral_FRAMEWORKS := Foundation UIKit Photos UserNotifications AVFoundation AVKit Security MetricKit UniformTypeIdentifiers ImageIO AuthenticationServices SafariServices WebKit
 
