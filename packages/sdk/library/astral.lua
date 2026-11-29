@@ -551,6 +551,7 @@ astral.state = {}
 
 ---@param previous table<string, any>
 function astral.on_reload(previous) end
+function astral.on_stop() end
 
 astral.settings = {}
 ---@type table<string, astral.SettingValue>
@@ -642,6 +643,9 @@ function astral.base64.encode(text) end
 ---@param text string
 ---@return string?
 function astral.base64.decode(text) end
+
+astral.protobuf = {}
+function astral.protobuf.set_bool_path(text, path) end
 astral.snowflake = {}
 ---Milliseconds since 1970 for Discord's epoch (2015-01-01).
 astral.snowflake.EPOCH = 1420070400000

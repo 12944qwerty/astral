@@ -1,3 +1,5 @@
+mod support;
+
 use core::ffi::{c_char, c_int};
 
 use astral_core::wire::format::{MAX_SPANS, Span, wire_scan};
@@ -8,6 +10,7 @@ use astral_core::wire::images::{astral_wire_refresh_images, wire_track_images};
 use astral_core::wire::insert::profile_user_of;
 use astral_core::wire::out::{AstralWireBuffer, Out};
 use astral_core::wire::properties::current;
+use astral_core::wire::rewrite::astral_settings_rewrite;
 use astral_core::wire::tag::Tag;
 use astral_core::wire::tween::{astral_wire_tween_frame, astral_wire_tweens_active, wire_tween_in};
 
@@ -88,6 +91,25 @@ fn rewrites_https_strings_in_host_calls() {
         };
         assert_eq!(unsafe { astral_host_call_rewrite(frame.as_ptr(), cut, &mut buffer) }, 0);
     }
+}
+
+#[test]
+fn settings_category_uses_an_available_root_settings_row() {
+    let mut overview = support::batch::Batch::overview().0;
+    let account = b"settings.row.account";
+    let profile = b"settings.row.profile";
+    let offset = overview.windows(account.len()).position(|window| window == account).unwrap();
+    overview[offset..offset + account.len()].copy_from_slice(profile);
+    let mut buffer = AstralWireBuffer {
+        bytes: core::ptr::null_mut(),
+        length: 0,
+    };
+    assert_eq!(
+        unsafe { astral_settings_rewrite(overview.as_ptr(), overview.len(), &mut buffer) },
+        1
+    );
+    let rewritten = take(&buffer);
+    assert!(contains(&rewritten, b"settings.row.astral"));
 }
 
 #[test]

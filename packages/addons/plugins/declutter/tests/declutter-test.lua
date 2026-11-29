@@ -1,4 +1,5 @@
 local patches, gateway, intercepts = {}, nil, {}
+package.loaded["lib.server-themes"] = true
 local values = {}
 astral = {
 	i18n = {

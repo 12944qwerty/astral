@@ -760,6 +760,7 @@ pub fn intercept_request(request: &mut HttpRequest) -> HttpDecision {
     {
         return handled;
     }
+    let generation = host::plugin_generation();
     for plugin in host::plugins() {
         let hooks = unsafe { (*plugin).http_hooks.len() };
         for index in 0..hooks {
@@ -818,6 +819,9 @@ pub fn intercept_request(request: &mut HttpRequest) -> HttpDecision {
                     let guard = pending.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     (guard.changes.clone(), guard.response.clone())
                 });
+                if generation != host::plugin_generation() {
+                    return decision;
+                }
                 changes = outcome.0;
                 if let Some(response) = outcome.1 {
                     decision.response = Some(response);

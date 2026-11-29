@@ -38,6 +38,12 @@ jobs:
 
       - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
 
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+        with:
+          version: "1.31.0"
+          github-cache-mode: objects
+          cache-key-suffix: astral
+
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
@@ -45,7 +51,7 @@ jobs:
 
       - name: Build the astral CLI
         run: |
-          cargo build --quiet -p astral-tools
+          mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
 
       - name: Fuzz the rewriter
@@ -74,9 +80,15 @@ jobs:
           submodules: true
           persist-credentials: false
 
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+        with:
+          version: "1.31.0"
+          github-cache-mode: objects
+          cache-key-suffix: astral
+
       - name: Build the astral CLI
         run: |
-          cargo build --quiet -p astral-tools
+          mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -97,7 +109,7 @@ jobs:
         run: |
           gnubin="$(brew --prefix make)/libexec/gnubin"
           export PATH="$gnubin:$PATH"
-          make -C packages/ios package FINALPACKAGE=1
+          mbx exec make -C packages/ios package FINALPACKAGE=1
 
       - name: Record provenance
         env:

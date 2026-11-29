@@ -67,16 +67,20 @@ Outside this repository, `astral sdk install` adds the API types to lua-language
 
 ### Developing astral
 
-Requirements: Rust. Theos for iOS, JDK 21 and the Android SDK for Android.
+Requirements: Rust and [mr-boxington](https://mr-boxington.jdx.dev/). Theos for iOS, JDK 21 and the Android SDK for Android.
 
 ```bash
 git submodule update --init
+cargo install mbx --locked --version 1.31.0
+mbx setup --yes
 git config core.hooksPath .githooks
-cargo astral test
-make -C packages/ios package FINALPACKAGE=1
+mbx astral test
+mbx exec make -C packages/ios package FINALPACKAGE=1
 ```
 
 `cargo astral` builds the `astral` CLI; run it with no arguments to list every command.
+
+Add the Cargo shim directory printed by `mbx setup` to your shell's `PATH` so plain Cargo and editor builds share the cache. The CLI, commit hook, native package builds and CI use mbx directly. Run `mbx doctor` to inspect setup and `mbx stats` to inspect reuse.
 
 ### Architecture
 
@@ -114,7 +118,7 @@ Click the diagram to open it on Excalidraw.
 
 ### Acknowledgements
 
-The [plugin parity tracker](docs/unbound-parity.md) tracks remaining capabilities.
+The [plugin parity tracker](docs/plugin-parity.md) tracks remaining capabilities.
 
 <div align="center">
 

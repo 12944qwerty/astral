@@ -2,6 +2,7 @@ pub mod api;
 pub mod enums;
 pub mod host;
 pub mod json;
+pub mod protobuf;
 pub mod sandbox;
 
-pub const API_VERSION: crate::plugins::package::ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 0);
+pub const API_VERSION: crate::plugins::package::ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 2);

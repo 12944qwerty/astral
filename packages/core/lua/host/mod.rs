@@ -37,6 +37,11 @@ pub const MAX_DISPLAYED_TEXTS: usize = 512;
 pub const MAX_DISPLAYED_TEXT: usize = 8000;
 
 static LOCK: Mutex<()> = Mutex::new(());
+static PLUGIN_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn plugin_generation() -> u64 {
+    PLUGIN_GENERATION.load(Ordering::Relaxed)
+}
 
 thread_local! {
     static HELD: RefCell<Option<MutexGuard<'static, ()>>> = const { RefCell::new(None) };
@@ -543,6 +548,25 @@ fn release_all(state: *mut LuaState, references: impl IntoIterator<Item = c_int>
 }
 
 pub(crate) fn stop_plugin(plugin: *mut Plugin) {
+    PLUGIN_GENERATION.fetch_add(1, Ordering::Relaxed);
+    let state = unsafe { (*plugin).state() };
+    if !state.is_null() {
+        let top = unsafe { lua::lua_gettop(state) };
+        unsafe {
+            lua::lua_getglobal(state, c"astral".as_ptr());
+        }
+        if unsafe { lua::is_table(state, -1) } {
+            unsafe { lua::get_field(state, -1, "on_stop") };
+            if unsafe { lua::is_function(state, -1) } {
+                unsafe {
+                    lua::lua_pushnil(state);
+                    lua::set_field(state, -3, "on_stop");
+                }
+                call(plugin, 0, 0, "on_stop");
+            }
+        }
+        unsafe { lua::lua_settop(state, top) };
+    }
     let plugin_ref = unsafe { &mut *plugin };
     let state = plugin_ref.state();
     let timers = core::mem::take(&mut plugin_ref.timers);

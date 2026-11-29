@@ -339,10 +339,10 @@ fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis
             "install Rust with rustup",
         ),
         diagnosis(
-            "blaze",
-            false,
-            check_tool("blaze", &["--version"]),
-            "optional: faster host builds with ASTRAL_BLAZE=1; install from https://ix.dev/blaze",
+            "mbx",
+            true,
+            check_tool("mbx", &["--version"]),
+            "install mr-boxington 1.31.0 and run mbx setup --yes",
         ),
         diagnosis(
             "cranelift",
@@ -361,12 +361,6 @@ fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis
             false,
             check_tool("cargo-nextest", &["--version"]),
             "optional: faster test runs; brew install cargo-nextest",
-        ),
-        diagnosis(
-            "sccache",
-            false,
-            check_tool("sccache", &["--version"]),
-            "optional: shared compile cache; brew install sccache",
         ),
         diagnosis(
             "luacheck",

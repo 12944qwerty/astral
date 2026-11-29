@@ -127,7 +127,7 @@ authors = [
 [[plugins]]
 id = "astral.declutter"
 name = "Declutter"
-version = "0.0.7"
+version = "0.0.9"
 description = "Hides buttons, upsells and profile decorations you never use, including boost goals and DM activity cards."
 icon = "EyeSlashIcon"
 base = "plugins/astral.declutter/"

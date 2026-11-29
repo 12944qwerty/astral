@@ -30,9 +30,15 @@ jobs:
 
       - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
 
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+        with:
+          version: "1.31.0"
+          github-cache-mode: objects
+          cache-key-suffix: astral
+
       - name: Build the astral CLI
         run: |
-          cargo build --quiet -p astral-tools
+          mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
 
       - uses: ./.github/actions/site

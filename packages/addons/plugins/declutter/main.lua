@@ -1,4 +1,5 @@
 local t = astral.i18n.t
+require("lib.server-themes")
 
 local BUTTONS = {
 	{ key = "gift", label = "GIFT", default = true, ids = { "composer.gift" } },

@@ -895,3 +895,64 @@ lua_function!(astral_lua_ui_composer_text, ui_composer_text);
 lua_function!(astral_lua_ui_refresh, ui_refresh);
 lua_function!(astral_lua_diagnostics_environment, diagnostics_environment);
 lua_function!(astral_lua_code_highlight, code_highlight);
+pub unsafe fn base64_encode(state: *mut LuaState) -> Outcome {
+    let bytes = unsafe { check_bytes(state, 1) }?;
+    if bytes.len() > super::MEMORY_LIMIT / 4 {
+        return Err("astral.base64.encode: input exceeds 2 MB".into());
+    }
+    let encoded = super::install::encode_base64(bytes);
+    unsafe { lua::push_str(state, &encoded) };
+    Ok(1)
+}
+
+pub unsafe fn base64_decode(state: *mut LuaState) -> Outcome {
+    let bytes = unsafe { check_bytes(state, 1) }?;
+    if bytes.len() > super::MEMORY_LIMIT / 4 {
+        return Err("astral.base64.decode: input exceeds 2 MB".into());
+    }
+    let decoded = core::str::from_utf8(bytes).ok().and_then(super::install::decode_base64);
+    match decoded {
+        Some(decoded) => unsafe { lua::push_bytes(state, &decoded) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
+pub unsafe fn protobuf_set_bool_path(state: *mut LuaState) -> Outcome {
+    let bytes = unsafe { check_bytes(state, 1) }?;
+    if bytes.len() > super::MEMORY_LIMIT / 4 {
+        return Err("astral.protobuf.set_bool_path: input exceeds 2 MB".into());
+    }
+    unsafe { check_type(state, 2, lua::TTABLE) }?;
+    let count = unsafe { lua::luaL_len(state, 2) };
+    if !(1..=16).contains(&count) {
+        return Err("astral.protobuf.set_bool_path: path must contain 1 to 16 fields".into());
+    }
+    let mut path = Vec::with_capacity(count as usize);
+    for index in 1..=count {
+        unsafe { lua::lua_rawgeti(state, 2, index) };
+        if unsafe { lua::lua_isinteger(state, -1) } == 0 {
+            unsafe { lua::pop(state, 1) };
+            return Err("astral.protobuf.set_bool_path: field numbers must be integers".into());
+        }
+        let field = unsafe { lua::to_integer(state, -1) };
+        unsafe { lua::pop(state, 1) };
+        if !(1..=((1 << 29) - 1)).contains(&field) {
+            return Err("astral.protobuf.set_bool_path: field number is out of range".into());
+        }
+        path.push(field as u32);
+    }
+    match crate::lua::protobuf::set_bool_path_bytes(bytes, &path) {
+        Some((updated, changed, found)) => unsafe {
+            lua::push_bytes(state, &updated);
+            lua::lua_pushboolean(state, c_int::from(changed));
+            lua::lua_pushboolean(state, c_int::from(found));
+        },
+        None => unsafe {
+            lua::lua_pushnil(state);
+            lua::lua_pushboolean(state, 0);
+            lua::lua_pushboolean(state, 0);
+        },
+    }
+    Ok(3)
+}

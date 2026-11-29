@@ -166,6 +166,8 @@ pub fn check_readiness(compatibility: &str) -> Readiness {
 mod tests {
     use super::*;
 
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
     fn reset() {
         *LAUNCH.lock().unwrap() = Some(Launch {
             run_id: run_id(),
@@ -175,6 +177,7 @@ mod tests {
 
     #[test]
     fn readiness_retries_only_retryable_states_and_reports_ends() {
+        let _guard = TEST_LOCK.lock().unwrap();
         reset();
         let first = check_readiness("phoenix-root-inactive");
         assert_eq!((first.action, first.report), (READINESS_RETRY, true));
@@ -191,6 +194,7 @@ mod tests {
 
     #[test]
     fn starts_once_and_reports_the_run() {
+        let _guard = TEST_LOCK.lock().unwrap();
         reset();
         assert!(claim_start());
         assert!(!claim_start());

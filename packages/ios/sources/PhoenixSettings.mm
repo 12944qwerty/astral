@@ -658,7 +658,8 @@ static void PhoenixImageAdded(const struct mach_header *header, intptr_t slide)
     if (!dladdr(header, &info) || !info.dli_fname || !strstr(info.dli_fname, "/PhoenixFatClient.framework/PhoenixFatClient")) return;
     RecordTiming(@"phoenixLoadedMs", @(Rounded(MillisecondsSinceLaunch())));
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
-        if (!AstralStartPhoenixRoute() && gRouteStarted) dispatch_async(dispatch_get_main_queue(), gRouteStarted);
+        AstralStartPhoenixRoute();
+        if (gRouteStarted) dispatch_async(dispatch_get_main_queue(), gRouteStarted);
     });
 }
 

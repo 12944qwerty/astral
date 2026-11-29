@@ -176,11 +176,9 @@ static void CheckReadiness(void)
     NSString *compatibility = AstralPhoenixCompatibility();
     AstralReadiness readiness = astral_ios_check_readiness(AstralTextOf(compatibility));
     if (readiness.action == kReadinessStart) {
-        if (!InstallSettings()) {
-            Status(@"settings-hook-refused");
-            return;
-        }
+        BOOL settingsInstalled = InstallSettings();
         StartPlugins();
+        if (!settingsInstalled) Status(@"settings-hook-refused");
         astral_ios_emit_lifecycle(AstralLifecycle_Foreground);
         return;
     }

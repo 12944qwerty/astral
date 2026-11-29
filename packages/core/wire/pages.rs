@@ -14,6 +14,8 @@ use super::properties::{self, AstralWireProperties};
 const LOGO_ICON: &[u8] = b"res://astral_logo";
 const TITLE_DEPTH: c_int = 4;
 const ANCHOR: &[u8] = b"settings.row.account";
+const SETTINGS_ROW_PREFIX: &[u8] = b"settings.row.";
+const ASTRAL_ROW_PREFIX: &[u8] = b"settings.row.astral";
 const MAX_CATEGORY_NODES: usize = 128;
 const MAX_CATEGORY_ROWS: usize = 8;
 const CATEGORY_TEXT: usize = 96;
@@ -625,6 +627,24 @@ fn create_category(out: &mut Out, state: &mut State, batch: &Batch, row: i32) ->
     state.category_active = true;
     put_list_with_astral(out, state, batch, list);
     true
+}
+
+fn is_settings_row_identifier(identifier: &[u8]) -> bool {
+    let Some(suffix) = identifier.strip_prefix(SETTINGS_ROW_PREFIX) else {
+        return false;
+    };
+    !suffix.is_empty() && !identifier.starts_with(ASTRAL_ROW_PREFIX)
+}
+
+fn settings_category_anchor<'a>(batch: &Batch<'a>, accessibility: u16) -> Option<&'a Span> {
+    let candidate = |span: &&Span| {
+        span.op == Op::Create && find_string(batch_of(batch.bytes, span), span, accessibility).is_some_and(is_settings_row_identifier)
+    };
+    batch
+        .spans
+        .iter()
+        .find(|span| span.op == Op::Create && find_string(batch_of(batch.bytes, span), span, accessibility) == Some(ANCHOR))
+        .or_else(|| batch.spans.iter().find(candidate))
 }
 
 fn store_template(state: &mut State, batch: &Batch, role: Role, id: i32) -> bool {
@@ -1764,11 +1784,7 @@ pub unsafe extern "C" fn wire_rewrite_pages(
             }
             return;
         }
-        let Some(anchor) = batch
-            .spans
-            .iter()
-            .find(|span| span.op == Op::Create && find_string(batch_of(bytes, span), span, accessibility) == Some(ANCHOR))
-        else {
+        let Some(anchor) = settings_category_anchor(&batch, accessibility) else {
             return;
         };
         let mut category = Out::default();
@@ -1781,6 +1797,9 @@ pub unsafe extern "C" fn wire_rewrite_pages(
             *changed = 1;
         } else {
             state.category_active = false;
+            if state.template_failure.is_empty() {
+                state.template_failure = "settings category row could not be cloned".into();
+            }
         }
         category.discard();
     });
@@ -1804,4 +1823,18 @@ pub extern "C" fn astral_page_template_status() -> *const c_char {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_page_navigator_count() -> u32 {
     with_state(|state| state.navigators.len() as u32).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_category_accepts_other_root_rows_but_skips_its_own_row() {
+        assert!(is_settings_row_identifier(ANCHOR));
+        assert!(is_settings_row_identifier(b"settings.row.profile"));
+        assert!(!is_settings_row_identifier(b"settings.row.astral"));
+        assert!(!is_settings_row_identifier(b"settings.row.astral.plugins"));
+        assert!(!is_settings_row_identifier(b"settings.profile"));
+    }
 }

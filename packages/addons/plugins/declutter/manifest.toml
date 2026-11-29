@@ -1,11 +1,11 @@
 id = "astral.declutter"
 name = "Declutter"
 description = "Hides buttons, upsells and profile decorations you never use, including boost goals and DM activity cards."
-version = "0.0.7"
-min_api_version = "0.1.0"
+version = "0.0.9"
+min_api_version = "0.1.2"
 icon = "EyeSlashIcon"
 main = "main.lua"
-permissions = ["ui.patch", "events.gateway", "net.discord"]
+permissions = ["ui.patch", "events.gateway", "net.discord", "discord.api", "messages.local"]
 
 [[authors]]
 name = "Benjii"

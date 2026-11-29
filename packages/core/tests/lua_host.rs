@@ -310,19 +310,112 @@ fn live_markdown_instruction_budget(work: &Path) {
     stop_host();
 }
 
+fn protobuf_varint(output: &mut Vec<u8>, mut value: u64) {
+    while value >= 128 {
+        output.push((value as u8) | 128);
+        value >>= 7;
+    }
+    output.push(value as u8);
+}
+
+fn protobuf_bytes(output: &mut Vec<u8>, field: u64, value: &[u8]) {
+    protobuf_varint(output, field << 3 | 2);
+    protobuf_varint(output, value.len() as u64);
+    output.extend_from_slice(value);
+}
+
+fn base64_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut output = Vec::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let first = chunk[0];
+        let second = chunk.get(1).copied().unwrap_or(0);
+        let third = chunk.get(2).copied().unwrap_or(0);
+        output.push(TABLE[(first >> 2) as usize]);
+        output.push(TABLE[(((first & 3) << 4) | (second >> 4)) as usize]);
+        output.push(if chunk.len() > 1 {
+            TABLE[(((second & 15) << 2) | (third >> 6)) as usize]
+        } else {
+            b'='
+        });
+        output.push(if chunk.len() > 2 { TABLE[(third & 63) as usize] } else { b'=' });
+    }
+    String::from_utf8(output).expect("base64 is utf-8")
+}
+
+fn declutter_server_themes_instruction_budget(work: &Path) {
+    let root = work.join("declutter-budget-host");
+    let source = support::repository().join("packages/addons/plugins/declutter");
+    let destination = root.join("plugins/astral.declutter");
+    for relative in ["manifest.toml", "main.lua", "lib/preferences.lua", "lib/server-themes.lua"] {
+        let target = destination.join(relative);
+        std::fs::create_dir_all(target.parent().expect("plugin file parent")).expect("plugin folder");
+        std::fs::copy(source.join(relative), target).expect("plugin source");
+    }
+    let requests = recorder::<(u64, Value)>();
+    let record = requests.clone();
+    on("discordRequest", move |arguments| {
+        push(&record, (arguments[0].as_u64().unwrap_or(0), arguments[1].clone()));
+        Value::Null
+    });
+    start_host(&root, developer_settings(&root), None);
+    ui::set_switch("astral.declutter", "serverThemes", true);
+    let (request_id, options) = last(&requests).expect("server settings request");
+    assert_eq!(options["path"], "/users/@me/settings-proto/1");
+    let mut guilds = Vec::new();
+    for _ in 0..48 {
+        let mut settings = Vec::new();
+        for field in 1..=64 {
+            protobuf_varint(&mut settings, field << 3);
+            protobuf_varint(&mut settings, 1);
+        }
+        let mut entry = Vec::new();
+        protobuf_bytes(&mut entry, 2, &settings);
+        protobuf_bytes(&mut guilds, 1, &entry);
+    }
+    let mut personal_settings = Vec::new();
+    protobuf_bytes(&mut personal_settings, 3, &guilds);
+    let response_body = json!({"settings": base64_encode(&personal_settings)}).to_string();
+    lua_host::complete_network_request(request_id, &json!({"status": 200, "ok": true, "body": response_body}));
+    let plugin = lua_host::plugins_json()
+        .as_array()
+        .and_then(|plugins| plugins.iter().find(|plugin| plugin["id"] == "astral.declutter"))
+        .cloned()
+        .expect("declutter plugin");
+    assert!(plugin["running"].as_bool().unwrap_or(false), "{plugin}");
+    assert_eq!(plugin["error"], "");
+    stop_host();
+}
+
 fn plugin_api_compatibility(work: &Path) {
     let root = work.join("plugin-api-host");
-    let supported = format!("{}min_api_version = '0.1.0'\n", manifest("astral.api-supported", &[]));
+    let supported = format!(
+        "{}min_api_version = '0.1.0'\n",
+        manifest("astral.api-supported", &["messages.local"])
+    );
     let future = format!("{}min_api_version = '0.2.0'\n", manifest("astral.api-future", &[]));
     plugin(
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.0' and astral.Shape.Bars == 'bars')\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.2' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
+    let cleanup = recorder::<String>();
+    let recorded_cleanup = cleanup.clone();
+    on("dispatchGateway", move |arguments| {
+        push(&recorded_cleanup, arguments[0].as_str().unwrap_or_default().to_owned());
+        json!(true)
+    });
     start_host(&root, developer_settings(&root), None);
+    assert_eq!(
+        eval(
+            "astral.api-supported",
+            "local value = string.rep('a', 16384) return astral.base64.decode(astral.base64.encode(value)) == value"
+        ),
+        "true"
+    );
     let plugins = lua_host::plugins_json();
     let find = |identifier: &str| {
         plugins
@@ -332,7 +425,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.0");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.2");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -356,6 +449,8 @@ fn plugin_api_compatibility(work: &Path) {
     assert_eq!(tags[0].gradient_count, 3);
     assert_eq!(tags[0].gradient, [0xFFF0_B232, 0xFFF0_B232, 0xFF94_9BA4]);
     stop_host();
+    assert_eq!(recorded(&cleanup).len(), 1);
+    assert!(recorded(&cleanup)[0].contains("ASTRAL_CLEANUP"));
 }
 
 fn message_background(work: &Path) {
@@ -1180,8 +1275,10 @@ fn gateway_and_http_intercepts(work: &Path) {
         push(&record, text_at(arguments, 0));
         json!(true)
     });
+    assert!(!astral_core::app::network::wants_uncompressed_gateway());
     start_host(&root, developer_settings(&root), None);
     assert!(events::needs_gateway_events());
+    assert!(astral_core::app::network::wants_uncompressed_gateway());
     assert_eq!(eval("astral.intercept", "return dispatched"), "true");
     let messages = recorded(&dispatched);
     let first: Value = serde_json::from_str(&messages[0]).expect("dispatched");
@@ -1263,8 +1360,23 @@ fn gateway_and_http_intercepts(work: &Path) {
     let held = http::intercept_request(&mut sticker);
     releaser.join().expect("releaser");
     assert!(held.changed && sticker.body == b"released");
+    eval("astral.intercept", "held = nil");
+    let stopper = std::thread::spawn(|| {
+        for _ in 0..HOLD_ATTEMPTS {
+            std::thread::sleep(HOLD_POLL);
+            if eval("astral.intercept", "return tostring(held)") != "nil" {
+                lua_host::stop();
+                return;
+            }
+        }
+        panic!("held request did not start");
+    });
+    let cancelled = http::intercept_request(&mut sticker);
+    stopper.join().expect("stopper");
+    assert!(!cancelled.changed && cancelled.response.is_none());
     stop_host();
     assert!(!events::needs_gateway_events());
+    assert!(!astral_core::app::network::wants_uncompressed_gateway());
 }
 
 fn commands(work: &Path) {
@@ -1480,6 +1592,7 @@ fn lua_host_scenarios() {
     outgoing_message_transforms(&work);
     composer_styles(&work);
     live_markdown_instruction_budget(&work);
+    declutter_server_themes_instruction_budget(&work);
     plugin_api_compatibility(&work);
     message_background(&work);
     node_patch(&work);

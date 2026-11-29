@@ -1002,22 +1002,20 @@ fn is_sticker_node(batch: &Batch, span: &Span) -> bool {
 fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Option<i32> {
     let properties = properties::current();
     let mut child = id;
-    let mut nearest_view = None;
     for _ in 0..STICKER_DEPTH {
-        let parent = *links.get(&child)?;
-        let creation = batch.creation(parent)?;
-        if type_is(batch.bytes, creation, b"view") {
-            if is_media_block(batch, creation) {
-                return None;
-            }
-            nearest_view.get_or_insert(parent);
+        let Some(parent) = links.get(&child).copied() else {
+            return Some(id);
+        };
+        let Some(creation) = batch.creation(parent) else { return Some(id) };
+        if type_is(batch.bytes, creation, b"view") && is_media_block(batch, creation) {
+            return None;
         }
         child = parent;
         if find_string(batch.bytes, creation, properties.accessibility_id).is_some_and(|value| value.starts_with(CONTENT_PREFIX)) {
             return Some(parent);
         }
     }
-    nearest_view
+    Some(id)
 }
 
 fn add_block(state: &mut Row, id: i32, media: bool) -> Option<usize> {
@@ -1961,12 +1959,53 @@ fn release_reused_blocks(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut
     }
 }
 
-fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds) {
+fn clear_bubble_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, changed: &mut c_int) {
+    if state.bubble || state.merged {
+        write_bubble_update(out, state, false, false, 0, 0.0);
+        write_inner_padding(out, state);
+    }
+    if state.avatar_shifted {
+        write_avatar_shift(out, state, false);
+    }
+    write_background_update(out, state.id, state.original_color, state.original_radius);
+    track_inside(inside, state, false);
+    *changed = 1;
+}
+
+fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
+    let properties = properties::current();
     for span in batch.spans.iter().filter(|span| span.op == Op::Remove) {
         for position in 0..span.child_count {
             let id = batch.child(span, position);
-            if backgrounds.rows.remove(&id).is_some() {
+            if batch.creation(id).is_some() {
+                continue;
+            }
+            if let Some(mut state) = backgrounds.rows.remove(&id) {
+                clear_bubble_style(out, &mut state, &mut backgrounds.inside, changed);
                 untrack_inside(&mut backgrounds.inside, id);
+            }
+            for state in backgrounds.rows.values_mut() {
+                let Some(index) = state.blocks.iter().position(|block| block.id == id) else {
+                    continue;
+                };
+                state.blocks.remove(index);
+                state.shown_blocks = state.shown_blocks.min(state.blocks.len());
+                put_original_once(out, batch.bytes, changed);
+                out.update(id, 9);
+                for property in [
+                    properties.background,
+                    properties.radius,
+                    properties.padding,
+                    properties.margin,
+                    properties.width,
+                    properties.radius_top_left,
+                    properties.radius_top_right,
+                    properties.radius_bottom_left,
+                    properties.radius_bottom_right,
+                ] {
+                    out.prop_unset(property);
+                }
+                *changed = 1;
             }
         }
     }
@@ -2067,7 +2106,7 @@ fn finish_backgrounds(
     bubble_late_blocks(batch, links, backgrounds, blocks.stickers, LateBlockKind::Sticker, out, changed);
     keep_quotes_inside(batch, backgrounds, out, changed);
     group_rows(batch, &mut backgrounds.rows, out, changed);
-    forget_removed_rows(batch, backgrounds);
+    forget_removed_rows(batch, backgrounds, out, changed);
     let mut retimed = refresh_time_texts(batch, backgrounds);
     for message in publish_times(backgrounds) {
         if !retimed.contains(&message) {
@@ -2213,6 +2252,9 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             }
             let Some(state) = row_state(rows, row.id) else { continue };
             if let Some(creation) = creation {
+                if state.has_original {
+                    clear_bubble_style(out, state, inside, changed);
+                }
                 capture_original(batch, Some(creation), state);
                 reset_bubble_nodes(state, inside);
                 remember_reply(batch, state, row.id);
@@ -2933,6 +2975,87 @@ mod tests {
         let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
         assert!(is_sticker_node(&batch, spans.iter().find(|span| span.id == 4).unwrap()));
         assert_eq!(sticker_bubble_block(&batch, &links, 4), Some(2));
+    }
+
+    #[test]
+    fn unwrapped_stickers_keep_their_bubble_on_the_media_node() {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message-row");
+        out.create(2, b"view", 0);
+        out.create(3, b"image", 1);
+        out.prop_string(properties.uri, b"https://media.discordapp.net/stickers/77.webp");
+        out.put_children(1, &[2]);
+        out.put_children(2, &[3]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let links = HashMap::from([(2, 1), (3, 2)]);
+
+        assert_eq!(sticker_bubble_block(&batch, &links, 3), Some(3));
+    }
+
+    #[test]
+    fn removed_rows_reset_their_bubble_column_before_reuse() {
+        let mut removal = Out::batch();
+        removal.remove(&[1]);
+        let bytes = unsafe { core::slice::from_raw_parts(removal.bytes, removal.length) }.to_vec();
+        removal.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let row = Row {
+            id: 1,
+            original_color: 0xFF11_2233,
+            original_radius: 16.0,
+            bubble: true,
+            merged: true,
+            column: 3,
+            column_flex: Some(1.0),
+            column_fill: Some(false),
+            blocks: vec![
+                Block { id: 2, ..Block::default() },
+                Block {
+                    id: 4,
+                    media: true,
+                    ..Block::default()
+                },
+            ],
+            ..Row::default()
+        };
+        let mut backgrounds = super::Backgrounds {
+            rows: HashMap::from([(1, row)]),
+            ..super::Backgrounds::default()
+        };
+        let mut out = Out::batch();
+        let mut changed = 0;
+
+        super::forget_removed_rows(&batch, &mut backgrounds, &mut out, &mut changed);
+
+        assert_eq!(changed, 1);
+        assert!(!backgrounds.rows.contains_key(&1));
+        let output = unsafe { core::slice::from_raw_parts(out.bytes, out.length) };
+        let mut output_spans = vec![Span::default(); MAX_SPANS];
+        let mut output_count = 0;
+        assert_eq!(
+            unsafe { wire_scan(output.as_ptr(), output.len(), output_spans.as_mut_ptr(), &mut output_count) },
+            0
+        );
+        assert!(output_spans[..output_count].iter().any(|span| span.op == 2 && span.id == 3));
+        out.discard();
     }
 
     #[test]

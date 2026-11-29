@@ -34,6 +34,7 @@ concurrency:
 
 env:
   ASTRAL_RUST_PROFILE: release
+  CARGO_PROFILE_RELEASE_DEBUG: "1"
   LSPATCH_VERSION: v1.2
   LSPATCH_JAR: lspatch-v1.2-487-release.jar
   LSPATCH_SHA256: d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165
@@ -43,24 +44,21 @@ jobs:
   deb:
     name: Build the iOS tweak
     runs-on: macos-latest
-    env:
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: true
           persist-credentials: false
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
-          shared-key: release-ios
-
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba
+          version: "1.31.0"
+          github-cache-mode: objects
+          cache-key-suffix: release-ios
 
       - name: Build the astral CLI
         run: |
-          cargo build --quiet -p astral-tools
+          mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -83,7 +81,7 @@ jobs:
         run: |
           gnubin="$(brew --prefix make)/libexec/gnubin"
           export PATH="$gnubin:$PATH"
-          make -C packages/ios package FINALPACKAGE=1 PACKAGE_VERSION="$(cat version.txt)${PACKAGE_SUFFIX}"
+          mbx exec make -C packages/ios package FINALPACKAGE=1 PACKAGE_VERSION="$(cat version.txt)${PACKAGE_SUFFIX}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -164,8 +162,7 @@ jobs:
     timeout-minutes: 60
     env:
       CHANNEL: ${{ inputs.android_channel || 'alpha' }}
-      RUSTC_WRAPPER: sccache
-      SCCACHE_GHA_ENABLED: "true"
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -174,15 +171,15 @@ jobs:
 
       - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
-          shared-key: release-android
-
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba
+          version: "1.31.0"
+          github-cache-mode: objects
+          cache-key-suffix: release-android
 
       - name: Build the astral CLI
         run: |
-          cargo build --quiet -p astral-tools
+          mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
 
       - name: Select Java 21

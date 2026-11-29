@@ -64,10 +64,15 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     let mut bytes = Vec::with_capacity(text.len() / 4 * 3);
     let (mut buffer, mut bits) = (0u32, 0);
     for character in text.bytes() {
-        if character == b'=' {
-            break;
-        }
-        let value = BASE64.iter().position(|&candidate| candidate == character)? as u32;
+        let value = match character {
+            b'A'..=b'Z' => u32::from(character - b'A'),
+            b'a'..=b'z' => u32::from(character - b'a') + 26,
+            b'0'..=b'9' => u32::from(character - b'0') + 52,
+            b'+' | b'-' => 62,
+            b'/' | b'_' => 63,
+            b'=' | b'\n' | b'\r' => continue,
+            _ => return None,
+        };
         buffer = (buffer << 6) | value;
         bits += 6;
         if bits >= 8 {
@@ -89,6 +94,9 @@ macro_rules! entries {
 }
 
 entries! {
+    base64_encode => api::base64_encode,
+    base64_decode => api::base64_decode,
+    protobuf_set_bool_path => api::protobuf_set_bool_path,
     log => ui::log,
     translate => ui::translate,
     settings_switch => ui::settings_switch,
@@ -236,6 +244,8 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("iso", api::astral_lua_time_iso),
             ],
         );
+        group(state, plugin, "base64", &[("encode", base64_encode), ("decode", base64_decode)]);
+        group(state, plugin, "protobuf", &[("set_bool_path", protobuf_set_bool_path)]);
         group(
             state,
             plugin,

@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
 
 pub const PACK_KINDS: [&str; 3] = ["icon-packs", "emoji-packs", "font-packs"];
 
@@ -49,22 +48,6 @@ pub fn strings<S: AsRef<str>>(arguments: &[S]) -> Vec<String> {
         .collect()
 }
 
-const BLAZE_SUBCOMMANDS: [&str; 3] = ["check", "run", "test"];
-
-fn blaze_opt_in() -> bool {
-    static AVAILABLE: OnceLock<bool> = OnceLock::new();
-    *AVAILABLE.get_or_init(|| {
-        std::env::var_os("ASTRAL_BLAZE").is_some()
-            && Command::new("blaze")
-                .arg("--version")
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .map(|status| status.success())
-                .unwrap_or(false)
-    })
-}
-
 pub fn has_command(name: &str) -> bool {
     Command::new(name)
         .arg("--version")
@@ -80,11 +63,20 @@ pub fn rust_profile() -> String {
         .unwrap_or_else(|| "device".to_owned())
 }
 
-pub fn rust(directory: &Path, subcommand: &str, cargo_arguments: &[&str]) -> Result<(), String> {
-    if blaze_opt_in() && BLAZE_SUBCOMMANDS.contains(&subcommand) {
-        return run(directory, "blaze", &strings(&[subcommand, "."]));
+fn cached_command(name: &str) -> Command {
+    match name {
+        "cargo" => {
+            let mut command = Command::new("mbx");
+            command.env_remove("CARGO");
+            command
+        }
+        "clang" | "clang++" | "cc" | "c++" | "make" | "gmake" | "cmake" => {
+            let mut command = Command::new("mbx");
+            command.args(["exec", name]);
+            command
+        }
+        _ => Command::new(name),
     }
-    run(directory, "cargo", &strings(cargo_arguments))
 }
 
 pub fn run(directory: &Path, name: &str, arguments: &[String]) -> Result<(), String> {
@@ -97,7 +89,7 @@ pub fn run_with_env(
     name: &str,
     arguments: &[String],
 ) -> Result<(), String> {
-    let status = Command::new(name)
+    let status = cached_command(name)
         .args(arguments)
         .current_dir(directory)
         .envs(environment.iter().copied())
@@ -111,7 +103,7 @@ pub fn run_with_env(
 }
 
 pub fn output(directory: &Path, name: &str, arguments: &[String]) -> Result<String, String> {
-    let result = Command::new(name)
+    let result = cached_command(name)
         .args(arguments)
         .current_dir(directory)
         .stdin(Stdio::null())

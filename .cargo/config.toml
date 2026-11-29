@@ -1,2 +1,5 @@
 [alias]
 astral = "run --quiet -p astral-tools --"
+
+[build]
+rustc-wrapper = ""
