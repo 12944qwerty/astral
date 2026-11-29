@@ -24,6 +24,8 @@ const PATCHED_CAPACITY: usize = 512;
 const SEEN_CAPACITY: usize = 4096;
 const RAW_CAPACITY: usize = 40;
 const PATCH_PROPS: usize = Slot::ALL.len();
+const VOICE_MESSAGE: &[u8] = b"Record Voice Message";
+const COMPOSER_SEND: &[u8] = b"send";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Slot {
@@ -538,10 +540,7 @@ fn remember_seen(state: &mut State, seen_in: (*const u8, &[Span]), span: &Span, 
 }
 
 fn capture_originals(bytes: &[u8], span: &Span, patched: &mut Patched, properties: &AstralWireProperties) {
-    let mut cursor = Cursor::new(bytes, span.start + 5);
-    let type_length = cursor.read16() as usize;
-    cursor.skip(type_length);
-    let count = cursor.read16();
+    let (mut cursor, count) = super::format::property_cursor(bytes, span);
     for _ in 0..count {
         if cursor.failed() {
             break;
@@ -949,6 +948,28 @@ fn relabel_after_child_update(
     write_labels(out, &mut state.labeled, owner, &patch, true);
 }
 
+fn retarget_composer_control(state: &mut State, span: &Span, data: &[u8], out: &mut Out) -> bool {
+    let properties = properties::current();
+    let Some(identifier) = super::format::find_string(data, span, properties.accessibility_id) else {
+        return false;
+    };
+    let Some(patched) = state.patched.get_mut(&span.id) else {
+        return false;
+    };
+    if !matches!(patched.identifier.as_slice(), VOICE_MESSAGE | COMPOSER_SEND) || identifier == patched.identifier {
+        return false;
+    }
+    patched.identifier = identifier.to_vec();
+    capture_originals(data, span, patched, &properties);
+    let mut patch = AstralNodePatch::default();
+    if let Some(prefix) = key_offset(&state.prefixes, identifier)
+        && call_patcher(prefix, span.id, patched, &mut patch) < 0
+    {
+        wire_mark_refresh_busy();
+    }
+    write_patch(out, span.id, patched, &patch)
+}
+
 fn reapply_after_update(state: &mut State, id: i32, bytes: *const u8, length: usize, out: &mut Out, changed: &mut c_int) {
     let Some(patched) = state.patched.get_mut(&id) else { return };
     let Some(patch) = patched.written.take() else { return };
@@ -993,6 +1014,14 @@ pub unsafe extern "C" fn wire_patch_nodes(
             }
             if span.op == Op::Update {
                 state.seen.remove(&span.id);
+                let mut retargeted = Out::default();
+                if retarget_composer_control(state, span, data, &mut retargeted) {
+                    begin_output(out, changed, bytes, length);
+                    out.put(unsafe { core::slice::from_raw_parts(retargeted.bytes, retargeted.length) });
+                    retargeted.discard();
+                    continue;
+                }
+                retargeted.discard();
                 let checked = checked_in(data, span);
                 let flipped =
                     checked.is_some_and(|checked| state.patched.get(&span.id).is_some_and(|patched| patched.checked != Some(checked)));
@@ -1010,7 +1039,12 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 continue;
             };
             let identifier = identifier.as_slice();
-            let Some(prefix) = key_offset(&state.prefixes, identifier) else {
+            let prefix = key_offset(&state.prefixes, identifier).or_else(|| {
+                (identifier == COMPOSER_SEND)
+                    .then(|| key_offset(&state.prefixes, VOICE_MESSAGE))
+                    .flatten()
+            });
+            let Some(prefix) = prefix else {
                 remember_seen(state, (bytes, spans), span, identifier, kind);
                 continue;
             };
@@ -1031,9 +1065,11 @@ pub unsafe extern "C" fn wire_patch_nodes(
             }
             collect_texts(&mut state.scaled, bytes, spans, span.id);
             collect_labels(&mut state.labeled, bytes, spans, span.id);
-            let wrappers = collect_wrappers(bytes, spans, span.id, &properties);
-            if !wrappers.is_empty() {
-                state.wrappers.insert(span.id, wrappers);
+            if !matches!(identifier, VOICE_MESSAGE | COMPOSER_SEND) {
+                let wrappers = collect_wrappers(bytes, spans, span.id, &properties);
+                if !wrappers.is_empty() {
+                    state.wrappers.insert(span.id, wrappers);
+                }
             }
             let mut patch = AstralNodePatch::default();
             let result = call_patcher(prefix, span.id, &patched, &mut patch);

@@ -915,6 +915,48 @@ static int hideLateCard(const AstralPatchTarget *target, AstralNodePatch *patch)
     return 1;
 }
 
+static int hideVoiceMessage(const AstralPatchTarget *target, AstralNodePatch *patch)
+{
+    if (strcmp(target->identifier, "Record Voice Message") != 0) return 0;
+    patch->fields = AstralPatchHidden;
+    return 1;
+}
+
+static void composerSendPatchTest(void)
+{
+    const char *prefixes[] = {"Record Voice Message"};
+    astral_wire_set_patch_prefixes(prefixes, 1);
+    astral_wire_set_node_patcher(hideVoiceMessage);
+    AstralWireBuffer out;
+    Batch batch = {.length = 0};
+    b8(&batch, 1);
+    create(&batch, 730, "view", 0);
+    create(&batch, 731, "view", 1);
+    b16(&batch, 9);
+    b8(&batch, 6);
+    bstr(&batch, "Record Voice Message");
+    children(&batch, 730, 1, (int[]){731});
+    assert(astral_settings_rewrite(batch.bytes, batch.length, &out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[236,2,true]") && !strstr(line, "[2,730,"));
+    astral_wire_buffer_free(&out);
+
+    batch.length = 0;
+    b8(&batch, 1);
+    b8(&batch, 2);
+    b32(&batch, 731);
+    b16(&batch, 1);
+    b16(&batch, 9);
+    b8(&batch, 6);
+    bstr(&batch, "send");
+    assert(astral_settings_rewrite(batch.bytes, batch.length, &out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[236,0,null]") && !strstr(line, "[236,2,true]"));
+    astral_wire_buffer_free(&out);
+    astral_wire_set_node_patcher(NULL);
+    astral_wire_set_patch_prefixes(NULL, 0);
+}
+
 static int selectBio(const AstralPatchTarget *target, AstralNodePatch *patch)
 {
     if (strcmp(target->identifier, "bio.scroll") != 0) return 0;
@@ -1086,6 +1128,7 @@ int main(void)
     childEditsTest();
     messageBackgroundTest();
     nodePatchTest();
+    composerSendPatchTest();
     latePrefixPatchTest();
     lateTextSelectableTest();
     decorationTest();
