@@ -2608,14 +2608,23 @@ fn author_in(children: &[i32]) -> Option<u64> {
     })
 }
 
-fn keep_tags(batch: &Batch, out: &mut Out, changed: &mut c_int, parent: i32, children: &[i32], message: u64) {
+fn defer_author_tags(batch: &Batch, out: &mut Out, changed: &mut c_int, parent: i32, children: &[i32], message: u64) {
     with_decorated(|decorated| {
-        let Some(slot) = decorated.get_mut(&parent) else { return };
-        if slot.message != message || (slot.roots.is_empty() && slot.trailing.is_empty()) {
+        let Some(slot) = decorated_slot(decorated, parent) else { return };
+        if slot.message == message {
+            if !(slot.roots.is_empty() && slot.trailing.is_empty()) {
+                put_original_once(out, batch.bytes, changed);
+                put_tagged_children(out, parent, children, slot);
+            }
             return;
         }
-        put_original_once(out, batch.bytes, changed);
-        put_tagged_children(out, parent, children, slot);
+        slot.message = message;
+        slot.signature = tag_signature(&[]);
+        if !slot.nodes.is_empty() {
+            put_original_once(out, batch.bytes, changed);
+            remove_tags(out, slot);
+            out.put_children(parent, children);
+        }
     });
 }
 
@@ -2681,7 +2690,7 @@ fn apply_author_tags(
 ) {
     let children = &without_moved_times(parent, children);
     let Some((tags, count)) = decorate_author(decorator, message) else {
-        keep_tags(batch, out, changed, parent, children, message);
+        defer_author_tags(batch, out, changed, parent, children, message);
         return;
     };
     let tags = &tags[..count];

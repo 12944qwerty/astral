@@ -13,6 +13,7 @@ use super::properties::{self, AstralWireProperties};
 
 const LOGO_ICON: &[u8] = b"res://astral_logo";
 const TITLE_DEPTH: c_int = 4;
+const SETTINGS_ANCESTOR_LIMIT: usize = 8;
 const ANCHOR: &[u8] = b"settings.row.account";
 const SETTINGS_ROW_PREFIX: &[u8] = b"settings.row.";
 const ASTRAL_ROW_PREFIX: &[u8] = b"settings.row.astral";
@@ -737,16 +738,27 @@ fn capture_templates(state: &mut State, batch: &Batch, row: i32) {
     set(&mut ids, Role::RowTrailing, value);
     let value = first(&ids, Role::RowTrailing);
     set(&mut ids, Role::RowChevron, value);
-    let navigator = batch.parent(get(&ids, Role::Root));
-    if navigator == 0 || state.navigator(navigator).is_none() {
-        state.template_failure = if navigator != 0 {
-            "the settings root's parent is not a known navigator"
+    let mut ancestor = get(&ids, Role::Root);
+    let mut navigator = None;
+    for _ in 0..SETTINGS_ANCESTOR_LIMIT {
+        let parent = batch.parent(ancestor);
+        ancestor = if parent == 0 {
+            super::children::wire_discord_parent(ancestor)
         } else {
-            "the settings root has no parent"
+            parent
+        };
+        if ancestor == 0 {
+            break;
         }
-        .into();
-        return;
+        if state.navigators.iter().any(|navigator| navigator.id == ancestor) {
+            navigator = Some(ancestor);
+            break;
+        }
     }
+    let Some(navigator) = navigator else {
+        state.template_failure = "the settings root has no known navigator ancestor".into();
+        return;
+    };
     for (index, id) in ids.iter().enumerate() {
         if (index == Role::HeaderLeftPad as usize && !has_pad) || (index == Role::TitleInner as usize && !has_inner) {
             continue;

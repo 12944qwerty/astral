@@ -221,15 +221,16 @@ fn run_gateway_subscribers(envelope: &mut Value) -> Verdict {
 
 pub fn needs_gateway_events() -> bool {
     let _held = host::lock();
-    host::plugins().into_iter().any(|plugin| {
-        let plugin = unsafe { &*plugin };
-        plugin.running()
-            && (plugin
-                .event_callbacks
-                .values()
-                .any(|callback| matches!(callback.event, Event::Gateway | Event::MessageCreate | Event::MessageFilter))
-                || plugin.permissions.contains(&Capability::MessagesLocal))
-    })
+    super::http::has_commands()
+        || host::plugins().into_iter().any(|plugin| {
+            let plugin = unsafe { &*plugin };
+            plugin.running()
+                && (plugin
+                    .event_callbacks
+                    .values()
+                    .any(|callback| matches!(callback.event, Event::Gateway | Event::MessageCreate | Event::MessageFilter))
+                    || plugin.permissions.contains(&Capability::MessagesLocal))
+        })
 }
 
 fn known_gateway_events(envelope: &mut Value) -> Option<String> {

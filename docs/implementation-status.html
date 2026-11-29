@@ -82,7 +82,7 @@
       </article>
       <aside class="panel metrics" aria-label="Current status counts">
         <div class="metric"><b>9 / 9</b><span>installed plugins running</span></div>
-        <div class="metric"><b>189</b><span>Rust tests passed</span></div>
+        <div class="metric"><b>190</b><span>Rust tests passed</span></div>
         <div class="metric"><b>0</b><span>lint findings</span></div>
         <div class="metric"><b>0</b><span>open crash reports</span></div>
       </aside>
@@ -101,12 +101,17 @@
           <li>Plugin API is 0.1.2; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
+          <li>Port descriptions match their source add-ons. Unsuppress Embeds only restores embeds because Discord already supplies the remove action.</li>
+          <li>Message Logger displays the cleared count. List edits stay in View Edit History so the current list keeps its native layout.</li>
+          <li>View Raw has its icon again and covers messages, channels, guilds, and user profiles. The icon and channel entry in the message menu were verified on the SE.</li>
+          <li>Manual update checks show loading and a completion toast. Tapping the row was verified on the iPhone SE.</li>
+          <li>Cold-start author rows now retry decoration when the plugin host is busy. A regression test reproduces the missing retry and verifies the fix.</li>
           <li>Sticker preview placement, composer send control, GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
           <li>Chat Bubbles defaults to a solid black fill, respects opacity when no custom color is set, and was visually checked on the SE with a padded rounded bubble around animated media.</li>
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
           <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
-          <li>Format, lint, 189 Rust tests, the Phoenix wire harness, all Lua plugin tests, the iOS package build, and the Android debug APK build pass.</li>
+          <li>Format, lint, 190 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
           <li>Alpha 136 completed successfully against the pinned Discord 357.0 build 125068. The IPA contains Discord build 125068 and astral.dylib; its SHA-256 matches the published release metadata.</li>
           <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
@@ -116,6 +121,8 @@
         <h2><span class="dot"></span>Needs a matching live fixture</h2>
         <ul>
           <li>Picture in Picture playback needs a playable Discord video attachment.</li>
+          <li>Settings tiles with the updated navigator lookup need a live tablet check. The command completion change needs a live /debug check.</li>
+          <li>View Raw guild and profile entry points have automated coverage and still need a live check.</li>
           <li>Sticker picker send flow needs a safe post-fix live recheck.</li>
           <li>Under-display camera behavior needs a device with that hardware.</li>
           <li>Boost-goal and Happening Now cards need matching server and DM examples.</li>
@@ -127,6 +134,9 @@
       <section class="panel" data-status="open">
         <h2><span class="dot"></span>Still open</h2>
         <ul>
+          <li>On the iPhone SE, the same message can stop responding to long presses after dismissing View Raw. A different message still opens its menu.</li>
+          <li>Full message preview rendering and its composer button timing need more work.</li>
+          <li>Discord sent the stale APPL tag in captured reply-preview spans. The authoritative tag and You bar avatar decoration updates still need an end-to-end trace.</li>
           <li>Declutter’s Server Themes needs a supported Phoenix module-export hook or equivalent API; the current generic cache does not expose the active theme.</li>
         </ul>
       </section>

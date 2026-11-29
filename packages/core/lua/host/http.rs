@@ -313,7 +313,7 @@ fn command_id(plugin: &str, name: &str) -> String {
     ((hash >> 2) | (1 << 60)).to_string()
 }
 
-fn has_commands() -> bool {
+pub(super) fn has_commands() -> bool {
     !NATIVE_COMMANDS.read().unwrap_or_else(|poisoned| poisoned.into_inner()).is_empty()
         || host::plugins()
             .into_iter()
