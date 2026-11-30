@@ -61,8 +61,9 @@ static Class gGuestTap;
 static void (*originalSetIdentifier)(UIView *, SEL, NSString *);
 static BOOL (*originalShouldReceive)(id, SEL, UIGestureRecognizer *, UITouch *);
 static const char gRoutedKey = 0;
-static const char gStickerTapKey = 0;
+static const char gExpressionTapKey = 0;
 static NSString *const kStickerIdentifierPrefix = @"expression.sticker:";
+static NSString *const kGifIdentifierPrefix = @"expression.gif:";
 static const char gFallbackTapKey = 0;
 static NSString *gCaptureDirectory;
 static dispatch_queue_t gCaptureQueue;
@@ -454,7 +455,7 @@ static void Navigate(void (^work)(void))
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer
 {
     if ([recognizer isKindOfClass:UITapGestureRecognizer.class]) {
-        return astral_ios_pick_sticker(AstralTextOf(recognizer.view.accessibilityIdentifier));
+        return astral_ios_pick_expression(AstralTextOf(recognizer.view.accessibilityIdentifier));
     }
     if (astral_page_depth() == 0 || ![recognizer isKindOfClass:UIPanGestureRecognizer.class]) return NO;
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)recognizer;
@@ -561,16 +562,16 @@ static void RouteSlider(UIView *view, NSString *identifier)
     [slider addTarget:gSliderTarget action:@selector(changed:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
 }
 
-static void RouteStickerTap(UIView *view)
+static void RouteExpressionTap(UIView *view)
 {
-    if (objc_getAssociatedObject(view, &gStickerTapKey)) return;
+    if (objc_getAssociatedObject(view, &gExpressionTapKey)) return;
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:gTarget action:@selector(tapped:)];
     tap.delegate = gTarget;
     [view addGestureRecognizer:tap];
     for (UIGestureRecognizer *stock in view.gestureRecognizers) {
         if ([stock isKindOfClass:gGuestTap]) [stock requireGestureRecognizerToFail:tap];
     }
-    objc_setAssociatedObject(view, &gStickerTapKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(view, &gExpressionTapKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 static void Route(UIView *view)
@@ -610,14 +611,14 @@ static void SetIdentifier(UIView *view, SEL selector, NSString *identifier)
         });
         return;
     }
-    BOOL sticker = [identifier hasPrefix:kStickerIdentifierPrefix];
-    if (pressable == AstralPressable_Ignored && !sticker) return;
+    BOOL expression = [identifier hasPrefix:kStickerIdentifierPrefix] || [identifier hasPrefix:kGifIdentifierPrefix];
+    if (pressable == AstralPressable_Ignored && !expression) return;
     __weak UIView *weakView = view;
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *strongView = weakView;
         if (!strongView || ![strongView.accessibilityIdentifier isEqualToString:identifier]) return;
-        if (sticker) {
-            RouteStickerTap(strongView);
+        if (expression) {
+            RouteExpressionTap(strongView);
         } else {
             Route(strongView);
         }

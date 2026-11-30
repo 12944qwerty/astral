@@ -1,8 +1,8 @@
 id = "astral.gif-paste"
 name = "GIF Paste"
 description = "Makes GIF picker selections paste a link into the chat box instead of sending immediately."
-version = "0.0.3"
-min_api_version = "0.1.0"
+version = "0.0.4"
+min_api_version = "0.1.8"
 icon = "GifIcon"
 main = "main.lua"
 permissions = [
@@ -12,6 +12,7 @@ permissions = [
 	"discord.messages",
 	"discord.messages.content",
 	"ui.composer",
+	"ui.navigate",
 ]
 
 [[authors]]

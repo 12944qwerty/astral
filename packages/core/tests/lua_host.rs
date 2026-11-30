@@ -257,18 +257,18 @@ fn composer_styles(work: &Path) {
     assert_eq!(eval("astral.composer-restricted", "return astral.storage.get('allowed')"), "false");
     astral_core::wire::ids::wire_set_current_channel(200_000_000_000_000_007);
     let sticker = "expression.sticker:200000000000000011";
-    assert!(events::pick_sticker(sticker));
-    assert!(!events::pick_sticker("expression.sticker:not-a-snowflake"));
+    assert!(events::pick_expression(sticker));
+    assert!(!events::pick_expression("expression.sticker:not-a-snowflake"));
     assert_eq!(
         eval("astral.composer-test", "return astral.state.last_sticker"),
         "200000000000000007:200000000000000011"
     );
     eval("astral.composer-test", "astral.state.fail_sticker = true");
-    assert!(events::pick_sticker(sticker));
-    assert!(!events::pick_sticker(sticker));
+    assert!(events::pick_expression(sticker));
+    assert!(!events::pick_expression(sticker));
     lua_host::set_enabled("astral.composer-test", false);
     assert_eq!(events::composer_styles("éx".as_bytes()), json!([]));
-    assert!(!events::pick_sticker(sticker));
+    assert!(!events::pick_expression(sticker));
     astral_core::wire::ids::wire_set_current_channel(0);
     stop_host();
 }
@@ -411,7 +411,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.7' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.8' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -438,7 +438,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.7");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.8");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(

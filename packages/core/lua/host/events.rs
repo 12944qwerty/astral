@@ -39,13 +39,17 @@ fn reference_of(plugin: *mut Plugin, subscription: u64) -> Option<c_int> {
     plugin.event_callbacks.get(&subscription).map(|callback| callback.reference)
 }
 
-pub fn pick_sticker(identifier: &str) -> bool {
-    let Some(sticker) = identifier
+pub fn pick_expression(identifier: &str) -> bool {
+    if let Some(sticker) = identifier
         .strip_prefix("expression.sticker:")
         .filter(|sticker| is_snowflake(sticker))
-    else {
-        return false;
-    };
+    {
+        return pick_expression_value(Event::StickerPick, "sticker_id", sticker);
+    }
+    crate::wire::insert::gif_pick_url(identifier).is_some_and(|url| pick_expression_value(Event::GifPick, "url", &url))
+}
+
+fn pick_expression_value(event: Event, field: &str, value: &str) -> bool {
     let channel = crate::wire::ids::current_channel();
     if channel == 0 {
         return false;
@@ -53,7 +57,7 @@ pub fn pick_sticker(identifier: &str) -> bool {
     let channel = channel.to_string();
     let _held = host::lock();
     for plugin in host::plugins() {
-        for subscription in subscriptions(plugin, |callback| callback.event == Event::StickerPick) {
+        for subscription in subscriptions(plugin, |callback| callback.event == event) {
             let Some(reference) = reference_of(plugin, subscription) else {
                 continue;
             };
@@ -62,9 +66,9 @@ pub fn pick_sticker(identifier: &str) -> bool {
                 lua::push_reference(state, reference);
                 lua::lua_createtable(state, 0, 2);
                 set_text(state, "channel_id", &channel);
-                set_text(state, "sticker_id", sticker);
+                set_text(state, field, value);
             }
-            if !host::call_or_stop(plugin, 1, 1, Event::StickerPick.value()) {
+            if !host::call_or_stop(plugin, 1, 1, event.value()) {
                 return true;
             }
             let handled = unsafe { lua::lua_type(state, -1) == lua::TBOOLEAN && lua::lua_toboolean(state, -1) != 0 };

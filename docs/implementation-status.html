@@ -98,7 +98,7 @@
         <h2><span class="dot"></span>Fixed and verified</h2>
         <ul>
           <li>The astral category and Plugins page stayed available through an off and on cycle for Chat Bubbles on the SE.</li>
-          <li>Plugin API is 0.1.7; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
+          <li>Plugin API is 0.1.8; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
           <li>Port descriptions match their source add-ons. Unsuppress Embeds only restores embeds because Discord already supplies the remove action.</li>
@@ -118,8 +118,9 @@
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
           <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
-          <li>Format, lint, 191 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
+          <li>Format, lint, 192 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
+          <li>The latest published IPA at this check was alpha 151. Its SHA-256 matches the release metadata, and the IPA contains astral.dylib and pinned Discord 358.0 build 125070.151. Alpha 147 is the last published IPA launched on the vphone in these checks.</li>
           <li>Alpha 147 completed successfully against Discord 358.0 build 125070. The released IPA contains the pinned Discord build and astral.dylib, and its SHA-256 matches the release metadata. The vphone launched into chat with the restored login on 125070.147 after the VM installer re-signed the app and stripped its extensions.</li>
           <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
         </ul>
@@ -127,6 +128,7 @@
       <section class="panel" data-status="validation">
         <h2><span class="dot"></span>Needs a matching live fixture</h2>
         <ul>
+          <li>GIF Paste handles picker results with a known link before Discord can start sending. Live validation is pending for stock, alternate-provider, and favorite results.</li>
           <li>Picker Video Previews needs a live playback check with a playable video in the picker.</li>
           <li>Picture in Picture playback needs a playable Discord video attachment.</li>
           <li>The command completion change needs a live /debug check.</li>
@@ -144,7 +146,7 @@
       <section class="panel" data-status="open">
         <h2><span class="dot"></span>Still open</h2>
         <ul>
-          <li>GIF Paste still leaves a failed optimistic message when Discord submits a GIF before astral intercepts it.</li>
+          <li>GIF Picker results that lack a known link still use the network fallback and can leave a failed optimistic row.</li>
           <li>Move the View Raw channel action from the message menu to the dedicated channel long-press sheet.</li>
           <li>Message Preview still needs Discord-style role colors, decorations, rich text, and media rendering.</li>
           <li>Discord sent the stale APPL tag in captured reply-preview spans. The authoritative tag and You bar avatar decoration updates still need an end-to-end trace.</li>

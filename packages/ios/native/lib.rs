@@ -168,8 +168,8 @@ pub extern "C" fn astral_ios_open_link(url: AstralText) -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_pick_sticker(identifier: AstralText) -> bool {
-    astral_core::lua::host::events::pick_sticker(&identifier.text())
+pub extern "C" fn astral_ios_pick_expression(identifier: AstralText) -> bool {
+    astral_core::lua::host::events::pick_expression(&identifier.text())
 }
 
 #[unsafe(no_mangle)]

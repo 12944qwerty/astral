@@ -9,7 +9,7 @@ use super::properties;
 
 const MAX_IDENTIFIERS: usize = 2048;
 const MAX_IDENTIFIER: usize = 112;
-const ROUTABLE: [&[u8]; 2] = [b"astral.", b"settings.row.astral"];
+const ROUTABLE: [&[u8]; 4] = [b"astral.", b"settings.row.astral", b"expression.sticker:", b"expression.gif:"];
 
 static NAMED: Mutex<Option<HashMap<i32, Vec<u8>>>> = Mutex::new(None);
 

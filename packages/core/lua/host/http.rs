@@ -734,11 +734,32 @@ fn handle_interaction(request: &mut HttpRequest) -> Option<HttpDecision> {
     Some(decision)
 }
 
+fn gif_results(method: &str, path: &str) -> bool {
+    if method != "GET" {
+        return false;
+    }
+    let mut parts = path.split('/');
+    matches!(
+        (parts.next(), parts.next(), parts.next(), parts.next(), parts.next(), parts.next()),
+        (Some(""), Some("api"), Some(version), Some("gifs"), Some("search" | "trending-gifs" | "favorites"), None)
+            if version.strip_prefix('v').is_some_and(|number| !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()))
+    )
+}
+
+fn cache_gif_results(request: &HttpRequest, response: &HttpResponse) {
+    if response.status == crate::network::status::OK && gif_results(&request.method, &request.path) {
+        crate::wire::insert::remember_gif_results(&response.body);
+    }
+}
+
 pub fn wants_http(method: &str, host_name: &str, path: &str) -> bool {
     if !crate::network::policy::is_discord_host(host_name) {
         return false;
     }
     crate::wire::insert::note_profile_request(method, path);
+    if gif_results(method, path) {
+        return true;
+    }
     let _held = host::lock();
     if (is_command_index(method, path) || is_interaction(method, path)) && has_commands() {
         return true;
@@ -824,13 +845,16 @@ pub fn intercept_request(request: &mut HttpRequest) -> HttpDecision {
                 }
                 changes = outcome.0;
                 if let Some(response) = outcome.1 {
+                    cache_gif_results(request, &response);
                     decision.response = Some(response);
                     return decision;
                 }
             }
             let Some(changes) = changes else { continue };
             if changes.get("status").is_some() {
-                decision.response = Some(response_from_json(&changes));
+                let response = response_from_json(&changes);
+                cache_gif_results(request, &response);
+                decision.response = Some(response);
                 return decision;
             }
             apply_request_changes(request, &changes);
@@ -844,6 +868,7 @@ pub fn intercept_response(request: &HttpRequest, response: &mut HttpResponse) ->
     if response.body.len() > MAXIMUM_HTTP_BODY {
         return false;
     }
+    cache_gif_results(request, response);
     let _held = host::lock();
     complete_pending_interaction(request);
     let mut changed = false;

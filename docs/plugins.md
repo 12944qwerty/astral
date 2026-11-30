@@ -100,6 +100,7 @@ Each plugin gets its own `lua_State` with `base`, `table`, `string`, `math`, `ut
 | `astral.ui.press(identifier)` | Presses the Discord control whose `accessibilityId` is `identifier` (or starts with it, when it ends in `*`), the way an accessibility tool would; needs `ui.press` |
 | `astral.background.keep_alive(on)` | Keeps Discord connected while it is in the background (a silent audio session on iOS); returns `false` where it isn't needed or available; needs `background` |
 | `astral.events.on(astral.Event.StickerPick, fn)` | Calls `fn({channel_id, sticker_id})` before Discord handles a sticker picker tap. Return true to handle the tap in the plugin. Requires `ui.composer` and API 0.1.5. |
+| `astral.events.on(astral.Event.GifPick, fn)` | Calls `fn({channel_id, url})` before Discord handles a GIF picker result with a known link. Return true to handle the tap in the plugin. Requires `ui.composer` and API 0.1.8. |
 | `astral.ui.insert("picker-image:picked://", build)` | Matches an image in the media picker’s long-press preview sheet. It skips the picker grid, staged attachments, and chat. Requires API 0.1.7. |
 | `astral.ui.can_send_staged()` | Checks whether an empty composer can show a Send control for staged content. Discord retains control of drafts with text, native attachments, or a detected pending reply. Requires `ui.composer` and API 0.1.6. |
 | `astral.ui.composer_text()` | The text in the chat input right now; needs `ui.composer` |

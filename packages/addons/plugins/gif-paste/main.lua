@@ -1,5 +1,11 @@
 local GIF_LOCATION = "gif_reply"
 
+astral.events.on(astral.Event.GifPick, function(pick)
+	astral.ui.insert_text(pick.url .. " ")
+	pcall(astral.ui.focus_composer)
+	return true
+end)
+
 local function header(request, name)
 	for key, value in pairs(request.headers or {}) do
 		if type(key) == "string" and key:lower() == name then

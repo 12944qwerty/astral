@@ -1,8 +1,12 @@
-local interceptor, inserted, dispatched
+local interceptor, inserted, dispatched, pick, focused
 local timers = {}
 astral = {
 	log = function() end,
-	settings = {},
+	events = {
+		on = function(_, callback)
+			pick = callback
+		end,
+	},
 	net = {
 		intercept = function(spec)
 			interceptor = spec
@@ -33,6 +37,9 @@ astral = {
 		end,
 	},
 	ui = {
+		focus_composer = function()
+			focused = true
+		end,
 		insert_text = function(text)
 			inserted = text
 		end,
@@ -63,6 +70,9 @@ astral = {
 	},
 }
 dofile(arg[1])
+assert(pick({ channel_id = "5", url = "https://klipy.com/gifs/a" }))
+assert(inserted == "https://klipy.com/gifs/a " and focused)
+assert(dispatched == nil and #timers == 0)
 
 assert(interceptor.request({ path = "/api/v9/channels/5/messages", headers = {}, body = "body" }) == nil)
 assert(interceptor.request({
