@@ -82,7 +82,7 @@
       </article>
       <aside class="panel metrics" aria-label="Current status counts">
         <div class="metric"><b>9 / 9</b><span>installed plugins running</span></div>
-        <div class="metric"><b>191</b><span>Rust tests passed</span></div>
+        <div class="metric"><b>192</b><span>Rust tests passed</span></div>
         <div class="metric"><b>0</b><span>lint findings</span></div>
         <div class="metric"><b>0</b><span>open crash reports</span></div>
       </aside>
@@ -120,7 +120,7 @@
           <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
           <li>Format, lint, 192 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
-          <li>The latest published IPA at this check was alpha 151. Its SHA-256 matches the release metadata, and the IPA contains astral.dylib and pinned Discord 358.0 build 125070.151. Alpha 147 is the last published IPA launched on the vphone in these checks.</li>
+          <li>The latest published IPA at this check was alpha 151. Its SHA-256 matches the release metadata, and the IPA contains astral.dylib and pinned Discord 358.0 build 125070.151. Alpha 151 launched into development on the vphone. That launch reproduced missing reply bodies and stray bubble backgrounds.</li>
           <li>Alpha 147 completed successfully against Discord 358.0 build 125070. The released IPA contains the pinned Discord build and astral.dylib, and its SHA-256 matches the release metadata. The vphone launched into chat with the restored login on 125070.147 after the VM installer re-signed the app and stripped its extensions.</li>
           <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
         </ul>
@@ -128,6 +128,7 @@
       <section class="panel" data-status="validation">
         <h2><span class="dot"></span>Needs a matching live fixture</h2>
         <ul>
+          <li>Message Preview uses the server nickname and highest colored role. Plugin tests cover guild and DM layouts; a live comparison is pending.</li>
           <li>GIF Paste handles picker results with a known link before Discord can start sending. Live validation is pending for stock, alternate-provider, and favorite results.</li>
           <li>Picker Video Previews needs a live playback check with a playable video in the picker.</li>
           <li>Picture in Picture playback needs a playable Discord video attachment.</li>
@@ -148,7 +149,7 @@
         <ul>
           <li>GIF Picker results that lack a known link still use the network fallback and can leave a failed optimistic row.</li>
           <li>Move the View Raw channel action from the message menu to the dedicated channel long-press sheet.</li>
-          <li>Message Preview still needs Discord-style role colors, decorations, rich text, and media rendering.</li>
+          <li>Message Preview still needs Discord-style decorations, rich text, and media rendering.</li>
           <li>Discord sent the stale APPL tag in captured reply-preview spans. The authoritative tag and You bar avatar decoration updates still need an end-to-end trace.</li>
           <li>Declutter’s Server Themes needs a supported Phoenix module-export hook or equivalent API; the current generic cache does not expose the active theme.</li>
         </ul>

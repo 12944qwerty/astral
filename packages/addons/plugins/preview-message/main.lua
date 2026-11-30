@@ -18,11 +18,44 @@ local function avatar_url(user)
 	return string.format("%s/embed/avatars/%d.png", CDN, (number >> 22) % DEFAULT_AVATARS)
 end
 
-local function preview_items(text)
+local function guild_author(channel, id)
+	local guild_id = channel and astral.discord.channel_guild(channel)
+	if not guild_id then
+		return nil, nil
+	end
+	local guild = astral.discord.guild(guild_id)
+	local member = guild and astral.discord.member(guild_id, id)
+	return guild, member
+end
+
+local function highest_role_color(guild, member)
+	local roles = guild and guild.roles or {}
+	local best_position, best_color = -1, nil
+	for _, id in ipairs(member and member.roles or {}) do
+		local role = roles[id]
+		local color = role and tonumber(role.colors and role.colors.primary_color) or 0
+		if color == 0 and role then
+			color = tonumber(role.color) or 0
+		end
+		local position = role and tonumber(role.position) or -1
+		if color > 0 and position > best_position then
+			best_position, best_color = position, color
+		end
+	end
+	return best_color
+end
+
+local function preview_items(text, channel)
 	local id = astral.discord.me() or current_user
-	local user = id and astral.discord.user(id) or nil
-	local name = user and (user.global_name or user.username) or "You"
-	local header = { type = astral.SheetItemType.Text, text = name, bold = true }
+	local user = id and astral.discord.user(id)
+	local guild, member
+	if id then
+		guild, member = guild_author(channel, id)
+	end
+	local nickname = member and member.nick
+	local name = nickname and nickname ~= "" and nickname or (user and (user.global_name or user.username)) or "You"
+	local header =
+		{ type = astral.SheetItemType.Text, text = name, bold = true, color = highest_role_color(guild, member) }
 	local body = {
 		type = astral.SheetItemType.Column,
 		spacing = 2,
@@ -37,7 +70,7 @@ local function preview_items(text)
 	return { row }
 end
 
-local function show_preview()
+local function show_preview(channel)
 	local text = astral.ui.composer_text()
 	if text:match("^%s*$") then
 		return
@@ -45,11 +78,14 @@ local function show_preview()
 	if open_sheet then
 		open_sheet:close()
 	end
-	open_sheet = astral.ui.sheet({ title = t("MESSAGE_PREVIEW"), items = preview_items(text) }, function(action)
-		if action == "closed" then
-			open_sheet = nil
+	open_sheet = astral.ui.sheet(
+		{ title = t("MESSAGE_PREVIEW"), items = preview_items(text, channel) },
+		function(action)
+			if action == "closed" then
+				open_sheet = nil
+			end
 		end
-	end)
+	)
 end
 
 astral.ui.composer(function(text)
@@ -103,8 +139,8 @@ astral.ui.insert({ id = "composer.expressions", path = "^" }, function()
 			},
 		},
 	}
-end, function()
-	show_preview()
+end, function(node)
+	show_preview(node.channel_id)
 end)
 
 astral.events.on(astral.Event.Gateway, function(event)
