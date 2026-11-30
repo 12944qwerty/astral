@@ -1,5 +1,6 @@
 local SEND_PLACEHOLDER = "\u{200B}"
 local SEND_BUTTON_DELAY_MS = 150
+local OPTIMISTIC_ROW_DELAY_MS = 150
 local PREVIEW_SIZE = 80
 local PREVIEW_LIFT = 64
 local STICKER_SIZE = 76
@@ -98,20 +99,14 @@ local function unstage(channel_id, index)
 end
 
 local function cancel_picker_send(message, channel_id)
-	if type(message.nonce) == "string" then
-		astral.time.after(0, function()
-			astral.gateway.dispatch("MESSAGE_DELETE", { id = message.nonce, channel_id = channel_id })
+	local nonce = type(message.nonce) == "string" and message.nonce
+		or (math.type(message.nonce) == "integer" and tostring(message.nonce) or nil)
+	if nonce then
+		astral.time.after(OPTIMISTIC_ROW_DELAY_MS, function()
+			astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
 		end)
 	end
-	return {
-		status = 200,
-		body = astral.json.encode({
-			id = message.nonce or "0",
-			channel_id = channel_id,
-			content = "",
-			nonce = message.nonce,
-		}),
-	}
+	return { status = 204 }
 end
 
 local function attach_staged(request, message, channel_id)
