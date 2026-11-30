@@ -119,6 +119,7 @@ lua_enums! {
         MessageFilter = "message.filter",
         Gateway = "gateway",
         NotificationReply = "notification.reply",
+        StickerPick = "picker.sticker",
         PictureInPictureStart = "picture_in_picture.start",
         PictureInPictureStop = "picture_in_picture.stop",
     }

@@ -335,6 +335,9 @@ fn identifier_of(node: i32) -> Option<String> {
 
 pub fn press(node: i32) -> Option<pressable::Pressable> {
     let identifier = identifier_of(node)?;
+    if crate::lua::host::events::pick_sticker(&identifier) {
+        return Some(pressable::Pressable::Inserted);
+    }
     pressable::press(&identifier).then(|| pressable::pressable(&identifier))
 }
 

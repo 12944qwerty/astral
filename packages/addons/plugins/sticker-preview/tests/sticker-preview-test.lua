@@ -1,8 +1,14 @@
 local interceptor, inserter, presser, composer, dispatched = nil, nil, nil, "", nil
-local sticker_reply
+local sticker_reply, on_pick
 local delayed = {}
 astral = {
 	log = function() end,
+	events = {
+		on = function(event, fn)
+			assert(event == astral.Event.StickerPick)
+			on_pick = fn
+		end,
+	},
 	net = {
 		intercept = function(spec)
 			interceptor = spec
@@ -59,6 +65,7 @@ astral = {
 		insert_text = function(text, options)
 			composer = (options and options.replace) and text or composer .. text
 		end,
+		focus_composer = function() end,
 		refresh = function() end,
 		insert = function(selector, build, press)
 			inserter = { selector = selector, build = build }
@@ -115,4 +122,11 @@ assert(fallback.status == 204 and fallback.body == nil)
 delayed[#delayed]()
 assert(dispatched.data.id == "7")
 assert(#inserter.build({ channel_id = "9" }).children == 1)
+composer = "existing text"
+assert(on_pick({ channel_id = "10", sticker_id = "79" }))
+delayed[#delayed]()
+assert(composer == "existing text")
+assert(
+	inserter.build({ channel_id = "10" }).children[1].children[1].children[1].icon:find("/stickers/79.webp", 1, true)
+)
 print("sticker-preview ok")

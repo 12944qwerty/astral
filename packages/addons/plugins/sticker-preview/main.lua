@@ -129,6 +129,12 @@ local function attach_staged(request, message, channel_id)
 	return { body = astral.json.encode(message) }
 end
 
+astral.events.on(astral.Event.StickerPick, function(pick)
+	stage(pick.channel_id, { pick.sticker_id })
+	pcall(astral.ui.focus_composer)
+	return true
+end)
+
 astral.net.intercept({
 	method = "POST",
 	path = "^/api/v%d+/channels/%d+/messages$",

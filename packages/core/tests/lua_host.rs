@@ -234,7 +234,7 @@ fn composer_styles(work: &Path) {
         &root,
         "formatter",
         &manifest("astral.composer-test", &["ui.composer"]),
-        "astral.ui.composer(function(text)\n  return {{start = 1, length = 2, style = 'bold'}, {start = 2, length = 1, style = 'italic'}, {start = 1, length = #text, style = 'spoiler'}, {start = 3, length = 1, style = 'underline'}, {start = 1, length = 1, style = 'unknown'}, {start = 3, length = 1, style = 'image', image = 'https://cdn.discordapp.com/emojis/1.png'}, {start = 3, length = 1, style = 'image', image = 'https://example.com/1.png'}}\nend)\n",
+        "astral.ui.composer(function(text)\n  return {{start = 1, length = 2, style = 'bold'}, {start = 2, length = 1, style = 'italic'}, {start = 1, length = #text, style = 'spoiler'}, {start = 3, length = 1, style = 'underline'}, {start = 1, length = 1, style = 'unknown'}, {start = 3, length = 1, style = 'image', image = 'https://cdn.discordapp.com/emojis/1.png'}, {start = 3, length = 1, style = 'image', image = 'https://example.com/1.png'}}\nend)\nastral.events.on(astral.Event.StickerPick, function(pick) if astral.state.fail_sticker then error('picker fixture') end; astral.state.last_sticker = pick.channel_id .. ':' .. pick.sticker_id; return true end)\n",
     );
     plugin(
         &root,
@@ -255,8 +255,21 @@ fn composer_styles(work: &Path) {
     );
     assert_eq!(events::composer_styles("x".repeat(COMPOSER_LIMIT).as_bytes()), json!([]));
     assert_eq!(eval("astral.composer-restricted", "return astral.storage.get('allowed')"), "false");
+    astral_core::wire::ids::wire_set_current_channel(200_000_000_000_000_007);
+    let sticker = "expression.sticker:200000000000000011";
+    assert!(events::pick_sticker(sticker));
+    assert!(!events::pick_sticker("expression.sticker:not-a-snowflake"));
+    assert_eq!(
+        eval("astral.composer-test", "return astral.state.last_sticker"),
+        "200000000000000007:200000000000000011"
+    );
+    eval("astral.composer-test", "astral.state.fail_sticker = true");
+    assert!(events::pick_sticker(sticker));
+    assert!(!events::pick_sticker(sticker));
     lua_host::set_enabled("astral.composer-test", false);
     assert_eq!(events::composer_styles("éx".as_bytes()), json!([]));
+    assert!(!events::pick_sticker(sticker));
+    astral_core::wire::ids::wire_set_current_channel(0);
     stop_host();
 }
 
@@ -398,7 +411,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.4' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.5' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -425,7 +438,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.4");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.5");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(

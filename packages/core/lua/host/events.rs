@@ -39,6 +39,44 @@ fn reference_of(plugin: *mut Plugin, subscription: u64) -> Option<c_int> {
     plugin.event_callbacks.get(&subscription).map(|callback| callback.reference)
 }
 
+pub fn pick_sticker(identifier: &str) -> bool {
+    let Some(sticker) = identifier
+        .strip_prefix("expression.sticker:")
+        .filter(|sticker| is_snowflake(sticker))
+    else {
+        return false;
+    };
+    let channel = crate::wire::ids::current_channel();
+    if channel == 0 {
+        return false;
+    }
+    let channel = channel.to_string();
+    let _held = host::lock();
+    for plugin in host::plugins() {
+        for subscription in subscriptions(plugin, |callback| callback.event == Event::StickerPick) {
+            let Some(reference) = reference_of(plugin, subscription) else {
+                continue;
+            };
+            let state = unsafe { (*plugin).state() };
+            unsafe {
+                lua::push_reference(state, reference);
+                lua::lua_createtable(state, 0, 2);
+                set_text(state, "channel_id", &channel);
+                set_text(state, "sticker_id", sticker);
+            }
+            if !host::call_or_stop(plugin, 1, 1, Event::StickerPick.value()) {
+                return true;
+            }
+            let handled = unsafe { lua::lua_type(state, -1) == lua::TBOOLEAN && lua::lua_toboolean(state, -1) != 0 };
+            unsafe { lua::pop(state, 1) };
+            if handled {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 unsafe fn set_text(state: *mut LuaState, key: &str, value: &str) {
     unsafe {
         lua::push_str(state, value);

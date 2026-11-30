@@ -98,7 +98,7 @@
         <h2><span class="dot"></span>Fixed and verified</h2>
         <ul>
           <li>The astral category and Plugins page stayed available through an off and on cycle for Chat Bubbles on the SE.</li>
-          <li>Plugin API is 0.1.4; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
+          <li>Plugin API is 0.1.5; plugins can declare a minimum API, with the unreleased compatibility floor kept below 1.0.</li>
           <li>Declutter server-theme parsing no longer burns the Lua instruction budget; v0.0.9 runs on device.</li>
           <li>Message Latency uses the matching three-bar icon and tooltip, with a clean plugin description.</li>
           <li>Port descriptions match their source add-ons. Unsuppress Embeds only restores embeds because Discord already supplies the remove action.</li>
@@ -128,6 +128,7 @@
           <li>Picture in Picture playback needs a playable Discord video attachment.</li>
           <li>The command completion change needs a live /debug check.</li>
           <li>The View Raw profile entry point has automated coverage and still needs a live check.</li>
+          <li>Sticker Preview can handle a picker tap before Discord submits it. The SE staging fixture preserved the typed draft and stock Send with zero message requests. The corrected native picker sequence still needs a live recheck.</li>
           <li>Sticker selection now returns an empty local response and removes the optimistic picker row. Lua coverage includes string and numeric nonces. The picker flow still needs a live recheck.</li>
           <li>Sticker staging, the Send control, and removal were checked with a local SE fixture. Posting a real sticker and checking a channel with slowmode remain unverified.</li>
           <li>Under-display camera behavior needs a device with that hardware.</li>
@@ -140,7 +141,7 @@
       <section class="panel" data-status="open">
         <h2><span class="dot"></span>Still open</h2>
         <ul>
-          <li>Sticker staging still needs to preserve existing text and keep the stock composer Send control available without a placeholder.</li>
+          <li>Sticker-only drafts still need the stock composer Send control without inserting a placeholder or losing Send on Backspace.</li>
           <li>Move the View Raw channel action from the message menu to the dedicated channel long-press sheet.</li>
           <li>Message Preview still needs Discord-style role colors, decorations, rich text, and media rendering.</li>
           <li>Discord sent the stale APPL tag in captured reply-preview spans. The authoritative tag and You bar avatar decoration updates still need an end-to-end trace.</li>

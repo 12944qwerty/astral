@@ -1,11 +1,11 @@
 id = "astral.sticker-preview"
 name = "Sticker Preview"
 description = "Displays a preview of a selected sticker instead of sending it immediately."
-version = "0.0.8"
-min_api_version = "0.1.4"
+version = "0.0.9"
+min_api_version = "0.1.5"
 icon = "StickerIcon"
 main = "main.lua"
-permissions = ["net.discord", "messages.local", "ui.insert", "ui.composer", "discord.api"]
+permissions = ["net.discord", "messages.local", "ui.insert", "ui.composer", "ui.navigate", "discord.api"]
 
 [[authors]]
 name = "Im_Banana"
