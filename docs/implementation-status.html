@@ -82,7 +82,7 @@
       </article>
       <aside class="panel metrics" aria-label="Current status counts">
         <div class="metric"><b>9 / 9</b><span>installed plugins running</span></div>
-        <div class="metric"><b>192</b><span>Rust tests passed</span></div>
+        <div class="metric"><b>193</b><span>Rust tests passed</span></div>
         <div class="metric"><b>0</b><span>lint findings</span></div>
         <div class="metric"><b>0</b><span>open crash reports</span></div>
       </aside>
@@ -113,12 +113,13 @@
           <li>Manual update checks show loading and a completion toast. Tapping the row was verified on the iPhone SE.</li>
           <li>Cold-start author rows now retry decoration when the plugin host is busy. A regression test reproduces the missing retry and verifies the fix.</li>
           <li>The sticker preview floats to the right above the composer without moving the chat rows. On the SE, tapping it removed the preview and cleared the sticker-only Send control. GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
+          <li>Chat Bubbles keeps the text and attachment column separate from the reply preview, avatar gutter, and outer row. Replaying the alpha 151 capture keeps the previously missing reply and invite bodies in the layout.</li>
           <li>A reply preview without a width change no longer invalidates the entire chat layout batch. The original capture replays successfully, and bubbles now appear on cold launch into chat on the SE.</li>
           <li>Chat Bubbles defaults to a solid black fill, respects opacity when no custom color is set, and was visually checked on the SE with a padded rounded bubble around animated media.</li>
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
           <li>Semantic palette is readable TOML. Local builds, CI, and Gradle Cargo commands use mr-boxington.</li>
           <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
-          <li>Format, lint, 192 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
+          <li>Format, lint, 193 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
           <li>The latest published IPA at this check was alpha 151. Its SHA-256 matches the release metadata, and the IPA contains astral.dylib and pinned Discord 358.0 build 125070.151. Alpha 151 launched into development on the vphone. That launch reproduced missing reply bodies and stray bubble backgrounds.</li>
           <li>Alpha 147 completed successfully against Discord 358.0 build 125070. The released IPA contains the pinned Discord build and astral.dylib, and its SHA-256 matches the release metadata. The vphone launched into chat with the restored login on 125070.147 after the VM installer re-signed the app and stripped its extensions.</li>

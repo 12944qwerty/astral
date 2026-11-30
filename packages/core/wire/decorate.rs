@@ -1543,6 +1543,7 @@ fn remember_header(batch: &Batch, links: &HashMap<i32, i32>, authors: &[i32], st
     if column_children.is_empty() {
         return;
     }
+    let text = text_block(state).map_or(0, |block| block.id);
     for author in authors {
         let mut node = *author;
         let mut parent = known_parent(links, node);
@@ -1553,7 +1554,7 @@ fn remember_header(batch: &Batch, links: &HashMap<i32, i32>, authors: &[i32], st
             node = parent;
             parent = known_parent(links, node);
         }
-        if parent != state.column {
+        if parent != state.column || has_ancestor(links, text, node) {
             continue;
         }
         state.header = node;
@@ -1671,11 +1672,7 @@ fn has_ancestor(links: &HashMap<i32, i32>, id: i32, ancestor: i32) -> bool {
     false
 }
 
-fn block_column(batch: &Batch, links: &HashMap<i32, i32>, state: &Row, id: i32) -> i32 {
-    let body = reply_body(batch, state.id);
-    if body != 0 && has_ancestor(links, id, body) {
-        return body;
-    }
+fn block_column(links: &HashMap<i32, i32>, state: &Row, id: i32) -> i32 {
     if state.column != 0 && has_ancestor(links, id, state.column) {
         return state.column;
     }
@@ -1683,6 +1680,10 @@ fn block_column(batch: &Batch, links: &HashMap<i32, i32>, state: &Row, id: i32) 
 }
 
 fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id: i32, media: bool) {
+    let text = text_block(state);
+    if media && text.as_ref().is_some_and(|block| has_ancestor(links, block.id, id)) {
+        return;
+    }
     let Some(index) = add_block(state, id, media) else { return };
     let properties = properties::current();
     if media
@@ -1700,13 +1701,23 @@ fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id:
         state.blocks[index].margin = quad;
     }
     remember_block_children(batch, &mut state.blocks[index]);
-    let column = block_column(batch, links, state, id);
+    let primary = !media && text.is_none_or(|block| block.id == id);
+    let column = if primary {
+        known_parent_of(links, id)
+    } else {
+        block_column(links, state, id)
+    };
     state.blocks[index].parent = column;
-    if column != 0 {
+    if column != 0 && (state.column == 0 || primary || state.column == column) {
         if column != state.column {
             state.column = column;
             state.column_flex = None;
             state.column_fill = None;
+            for block in &mut state.blocks {
+                if has_ancestor(links, block.id, column) {
+                    block.parent = column;
+                }
+            }
         }
         if let Some(creation) = batch.creation(column) {
             state.column_flex = number_property(batch.bytes, creation, properties.flex);
@@ -3250,6 +3261,56 @@ mod tests {
     }
 
     #[test]
+    fn reply_quote_and_avatar_do_not_replace_the_message_column() {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(101, b"view", 0);
+        out.create(102, b"view", 1);
+        out.prop_string(properties.direction, b"column");
+        out.create(103, b"view", 0);
+        out.create(104, b"view", 0);
+        out.create(105, b"view", 0);
+        out.create(106, b"view", 0);
+        out.create(107, b"view", 0);
+        out.create(108, b"view", 0);
+        out.create(109, b"player", 0);
+        out.put_children(101, &[102]);
+        out.put_children(102, &[103, 104]);
+        out.put_children(104, &[105, 106]);
+        out.put_children(106, &[107, 108]);
+        out.put_children(108, &[109]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans[..count],
+        };
+        let links = HashMap::from([
+            (102, 101),
+            (103, 102),
+            (104, 102),
+            (105, 104),
+            (106, 104),
+            (107, 106),
+            (108, 106),
+            (109, 108),
+        ]);
+        let mut row = Row { id: 101, ..Row::default() };
+
+        remember_block(&batch, &links, &mut row, 107, false);
+        remember_block(&batch, &links, &mut row, 104, true);
+        remember_block(&batch, &links, &mut row, 108, true);
+        assert_eq!(row.column, 106);
+        assert_eq!(
+            row.blocks.iter().map(|block| (block.id, block.parent)).collect::<Vec<_>>(),
+            [(107, 106), (108, 106)]
+        );
+    }
+
+    #[test]
     fn nested_media_merges_into_the_wrapping_message_column() {
         let (bytes, spans, links) = nested_column_batch();
         let batch = Batch {
@@ -3257,7 +3318,7 @@ mod tests {
             spans: &spans,
         };
         let mut row = Row { id: 1, ..Row::default() };
-        assert_eq!(block_column(&batch, &links, &row, 4), 3);
+        assert_eq!(block_column(&links, &row, 4), 3);
         remember_block(&batch, &links, &mut row, 4, false);
         remember_block(&batch, &links, &mut row, 5, true);
         assert_eq!(row.column, 3);
