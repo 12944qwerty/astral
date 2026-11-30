@@ -33,7 +33,7 @@ astral = {
 	},
 	ui = {
 		insert = function(selector, fn)
-			assert(selector == "image:picked://")
+			assert(selector == "picker-image:picked://")
 			build = fn
 		end,
 		refresh = function()
@@ -44,19 +44,12 @@ astral = {
 dofile(arg[1])
 
 local player =
-	build({ id = "image:picked://p2", key = "p2", type = astral.PatchNodeType.Image, channel_id = "channel-2" })
+	build({ id = "picker-image:picked://p2", key = "p2", type = astral.PatchNodeType.Image, channel_id = "channel-2" })
 assert(player.type == astral.InsertNodeType.Player and player.uri == urls["picked://p2"] and player.muted == true)
 assert(player.fill and player.fill_height)
-assert(build({ id = "image:picked://p1", key = "p1", type = astral.PatchNodeType.Image }) == nil)
-assert(build({ id = "image:picked://p3", key = "p3", type = astral.PatchNodeType.Image }) == nil)
-assert(
-	build({ id = "image:picked://p2", key = "p2", type = astral.PatchNodeType.Image, parent_id = "media-tile-2" })
-		== nil
-)
-assert(
-	build({ id = "image:picked://p2", key = "p2", type = astral.PatchNodeType.Image, message_id = "message-2" }) == nil
-)
+assert(build({ id = "picker-image:picked://p1", key = "p1", type = astral.PatchNodeType.Image }) == nil)
+assert(build({ id = "picker-image:picked://p3", key = "p3", type = astral.PatchNodeType.Image }) == nil)
 values.sound = true
 changes.sound()
 assert(refreshed == 1)
-assert(build({ id = "image:picked://p2", key = "p2", type = astral.PatchNodeType.Image }).muted == false)
+assert(build({ id = "picker-image:picked://p2", key = "p2", type = astral.PatchNodeType.Image }).muted == false)

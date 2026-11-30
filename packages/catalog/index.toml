@@ -525,7 +525,7 @@ authors = [
 [[plugins]]
 id = "astral.picker-video-previews"
 name = "Picker Video Previews"
-version = "0.0.2"
+version = "0.0.3"
 description = "Plays videos when you long-press them in the media picker, instead of showing a still frame."
 icon = "VideoIcon"
 base = "plugins/astral.picker-video-previews/"

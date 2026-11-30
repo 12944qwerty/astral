@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::abi::{AstralPatchTarget, Callback, current_channel, wire_message_author};
 use super::children::{wire_discord_children, wire_discord_parent};
 use super::decorate::{TRACK_AVATAR_IMAGE, tracked_value, wire_allocate_node, wire_write_host_layout};
-use super::format::{Span, batch_of, child, find_flag, find_string, spans_of, wire_child_list, wire_creation, wire_parent_of};
+use super::format::{Span, batch_of, child, find_flag, find_string, spans_of, type_is, wire_child_list, wire_creation, wire_parent_of};
 use super::out::{AstralWireBuffer, Out};
 use super::patch::{c_strings, message_of_identifier, read_identifier, wire_mark_refresh_busy};
 use super::properties;
@@ -44,6 +44,8 @@ const ANIMATED: u32 = 1 << 19;
 const ABSOLUTE: u32 = 1 << 20;
 
 const IMAGE_SELECTOR: &[u8] = b"image:";
+const PICKER_IMAGE_SELECTOR: &[u8] = b"picker-image:";
+const PICKER_ANCESTORS: usize = 16;
 
 const MAX_PREFIXES: usize = 32;
 const MAX_PREFIX_LENGTH: usize = 96;
@@ -119,6 +121,7 @@ struct Target {
     kind: Vec<u8>,
     children: Vec<i32>,
     inserted: Vec<i32>,
+    players: Vec<i32>,
     top_level: usize,
     at_start: bool,
     user: u64,
@@ -142,6 +145,7 @@ struct State {
     clock: u64,
     seen: HashMap<i32, Vec<u8>>,
     orphans: Vec<i32>,
+    orphaned_players: Vec<i32>,
 }
 
 impl State {
@@ -158,6 +162,10 @@ impl State {
 
     fn discard(&mut self, id: i32) {
         if let Some(target) = self.targets.remove(&id) {
+            if !target.players.is_empty() {
+                self.orphans.extend(target.inserted.iter().copied());
+                self.orphaned_players.extend(target.players);
+            }
             for inserted in &target.inserted {
                 super::tween::wire_tween_forget(*inserted);
             }
@@ -565,7 +573,16 @@ fn put_children(out: &mut Out, parent: i32, children: &[i32]) {
     }
 }
 
+fn stop_players(out: &mut Out, players: &mut Vec<i32>) {
+    let playing = properties::current().playing;
+    for player in players.drain(..) {
+        out.update(player, 1);
+        out.prop_bool(playing, false);
+    }
+}
+
 fn remove_inserted(out: &mut Out, target: &mut Target) {
+    stop_players(out, &mut target.players);
     if target.inserted.is_empty() {
         return;
     }
@@ -613,6 +630,9 @@ fn build_nodes(out: &mut Out, target: &mut Target, nodes: &[AstralInsertNode]) {
     let ids: Vec<i32> = nodes.iter().map(|_| wire_allocate_node()).collect();
     for (id, node) in ids.iter().zip(nodes) {
         put_node(out, *id, node);
+        if node.kind == INSERT_PLAYER {
+            target.players.push(*id);
+        }
     }
     let top: Vec<i32> = nodes
         .iter()
@@ -812,11 +832,41 @@ fn remember_state(target: &mut Target, data: &[u8], span: &Span) {
         .unwrap_or_default();
 }
 
-fn image_selector(prefixes: &[Vec<u8>], uri: &[u8]) -> bool {
+fn image_selector(prefixes: &[Vec<u8>], namespace: &[u8], uri: &[u8]) -> bool {
     prefixes
         .iter()
-        .filter_map(|prefix| prefix.strip_prefix(IMAGE_SELECTOR))
+        .filter_map(|prefix| prefix.strip_prefix(namespace))
         .any(|selector| !selector.is_empty() && uri.starts_with(selector))
+}
+
+fn image_parent(bytes: *const u8, spans: &[Span], node: i32) -> i32 {
+    let parent = unsafe { wire_parent_of(bytes, spans.as_ptr(), spans.len(), node) };
+    if parent > 0 { parent } else { wire_discord_parent(node) }
+}
+
+fn containing_sheet(bytes: *const u8, spans: &[Span], mut node: i32) -> Option<i32> {
+    for _ in 0..PICKER_ANCESTORS {
+        if node <= 0 {
+            break;
+        }
+        if let Some(creation) = unsafe { wire_creation(spans.as_ptr(), spans.len(), node).as_ref() }
+            && type_is(batch_of(bytes, creation), creation, b"sheet")
+        {
+            return Some(node);
+        }
+        node = image_parent(bytes, spans, node);
+    }
+    None
+}
+
+fn in_picker_preview(bytes: *const u8, spans: &[Span], node: i32) -> bool {
+    let Some(sheet) = containing_sheet(bytes, spans, node) else {
+        return false;
+    };
+    spans.iter().filter(|span| span.op == Op::Create).any(|span| {
+        super::identifiers::accessibility_id(batch_of(bytes, span), span).is_some_and(|name| name.starts_with(b"draft-sheet-add-"))
+            && containing_sheet(bytes, spans, span.id) == Some(sheet)
+    })
 }
 
 fn insert_at_image(state: &mut State, bytes: *const u8, spans: &[Span], span: &Span, writer: &mut Writer) {
@@ -825,11 +875,14 @@ fn insert_at_image(state: &mut State, bytes: *const u8, spans: &[Span], span: &S
     let Some(uri) = find_string(data, span, properties.uri) else {
         return;
     };
-    if !image_selector(&state.prefixes, uri) {
+    let namespace = if image_selector(&state.prefixes, PICKER_IMAGE_SELECTOR, uri) && in_picker_preview(bytes, spans, span.id) {
+        PICKER_IMAGE_SELECTOR
+    } else if image_selector(&state.prefixes, IMAGE_SELECTOR, uri) {
+        IMAGE_SELECTOR
+    } else {
         return;
-    }
-    let parent = unsafe { wire_parent_of(bytes, spans.as_ptr(), spans.len(), span.id) };
-    let parent = if parent > 0 { parent } else { wire_discord_parent(span.id) };
+    };
+    let parent = image_parent(bytes, spans, span.id);
     if parent <= 0 || state.targets.contains_key(&parent) || !state.has_room_for(parent) {
         return;
     }
@@ -838,7 +891,7 @@ fn insert_at_image(state: &mut State, bytes: *const u8, spans: &[Span], span: &S
         .and_then(|creation| read_identifier(batch_of(bytes, creation), creation))
         .map(|(identifier, _)| identifier.to_vec())
         .unwrap_or_default();
-    let mut identifier = IMAGE_SELECTOR.to_vec();
+    let mut identifier = namespace.to_vec();
     identifier.extend_from_slice(uri);
     let mut target = Target {
         identifier,
@@ -863,6 +916,7 @@ fn remove_orphans(state: &mut State, writer: &mut Writer) {
         return;
     }
     let mut staged = Out::default();
+    stop_players(&mut staged, &mut state.orphaned_players);
     staged.put_op(Op::Remove);
     staged.put32(state.orphans.len() as u32);
     for id in state.orphans.drain(..) {
@@ -902,7 +956,7 @@ fn note_base(state: &mut State, node: i32, identifier: &[u8], user: u64) {
     if let Some(stale) = state.bases.iter().find(|base| base.node == node).map(|base| base.resolved)
         && stale > 0
     {
-        if let Some(target) = state.targets.get(&stale) {
+        if let Some(target) = state.targets.get(&stale).filter(|target| target.players.is_empty()) {
             state.orphans.extend(target.inserted.iter().copied());
         }
         state.discard(stale);
@@ -1072,6 +1126,7 @@ pub unsafe extern "C" fn astral_wire_refresh_node_inserts(buffer: *mut AstralWir
             original: &[],
         };
         resolve_paths(state, core::ptr::null(), &[], &mut writer);
+        remove_orphans(state, &mut writer);
         any || changed != 0
     })
     .unwrap_or(false);

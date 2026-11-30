@@ -1100,6 +1100,66 @@ static void nodeInsertTest(void)
     astral_wire_set_insert_prefixes(NULL, 0);
 }
 
+static int pickerPreviewNodes(const AstralPatchTarget *target, AstralInsertNode *nodes, size_t capacity, int *atStart)
+{
+    if (strcmp(target->identifier, "picker-image:picked://p7") != 0) return 0;
+    assert(target->node == 6101 && capacity > 0);
+    *atStart = 0;
+    nodes[0] = (AstralInsertNode){.kind = AstralInsertPlayer, .parent = -1};
+    strcpy(nodes[0].uri, "https://media.discordapp.net/test.mp4");
+    return 1;
+}
+
+static void pickerPreviewInsertTest(void)
+{
+    const char *prefixes[] = {"picker-image:picked://"};
+    AstralWireBuffer out;
+    Batch batch = {.length = 0};
+    astral_wire_set_insert_prefixes(prefixes, 1);
+    astral_wire_set_node_inserter(pickerPreviewNodes);
+    b8(&batch, 1);
+    create(&batch, 6100, "sheet", 0);
+    create(&batch, 6101, "stack", 0);
+    create(&batch, 6102, "image", 1);
+    b16(&batch, 542);
+    b8(&batch, 6);
+    bstr(&batch, "picked://p7");
+    create(&batch, 6103, "view", 1);
+    b16(&batch, 9);
+    b8(&batch, 6);
+    bstr(&batch, "draft-sheet-add-0");
+    create(&batch, 6111, "stack", 0);
+    create(&batch, 6112, "image", 1);
+    b16(&batch, 542);
+    b8(&batch, 6);
+    bstr(&batch, "picked://p7");
+    children(&batch, 6101, 1, (int[]){6102});
+    children(&batch, 6100, 2, (int[]){6101, 6103});
+    children(&batch, 6111, 1, (int[]){6112});
+    assert(astral_settings_rewrite(batch.bytes, batch.length, &out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    int32_t player = 0;
+    char *list = strstr(line, "[3,6101,[6102,");
+    assert(list && sscanf(list, "[3,6101,[6102,%d]]", &player) == 1 && player > 0);
+    astral_wire_buffer_free(&out);
+
+    batch.length = 0;
+    b8(&batch, 1);
+    b8(&batch, 4);
+    b32(&batch, 4);
+    for (int i = 6100; i < 6104; i++) b32(&batch, i);
+    assert(astral_settings_rewrite(batch.bytes, batch.length, &out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    char stopped[64];
+    snprintf(stopped, sizeof(stopped), "[2,%d,[[361,1,false]]]", player);
+    assert(strstr(line, stopped));
+    snprintf(stopped, sizeof(stopped), "[4,[%d]]", player);
+    assert(strstr(line, stopped));
+    astral_wire_buffer_free(&out);
+    astral_wire_set_node_inserter(NULL);
+    astral_wire_set_insert_prefixes(NULL, 0);
+}
+
 static void childEdit(Batch *batch, int parent, int keep, int drop, int added, const int *ids)
 {
     b8(batch, 10);
@@ -1309,6 +1369,7 @@ int main(void)
     gradientThemeTest();
     assert(astral_wire_rewrite_failures() == 0);
     nodeInsertTest();
+    pickerPreviewInsertTest();
     unsupportedVersionTest();
     puts("ok");
     return 0;
