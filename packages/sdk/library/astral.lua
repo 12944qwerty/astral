@@ -821,6 +821,7 @@ function astral.ui.press(identifier) end
 ---The text in the chat input right now.
 ---@return string
 function astral.ui.composer_text() end
+function astral.ui.can_send_staged() end
 ---Runs every decoration, patch, insert and text transform again on what is on screen.
 function astral.ui.refresh() end
 ---Types text into the chat input at the cursor, or replaces all of it.

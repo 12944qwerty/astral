@@ -1,4 +1,6 @@
-local interceptor, inserter, presser, composer, dispatched = nil, nil, nil, "", nil
+local interceptor, composer, dispatched, path, send_reply, send_body = nil, "", nil, nil, nil, nil
+local inserts = {}
+local can_send = true
 local sticker_reply, on_pick
 local delayed = {}
 astral = {
@@ -26,7 +28,7 @@ astral = {
 			elseif text == "picker_without_context" then
 				return { content = "", nonce = 7, sticker_ids = { "78" } }
 			elseif text == "typed" then
-				return { content = "\u{200B}hi", nonce = "6" }
+				return { content = "hi", nonce = "6" }
 			elseif text == '{"format_type":4}' then
 				return { format_type = 4 }
 			end
@@ -40,11 +42,23 @@ astral = {
 		end,
 	},
 	discord = {
-		request = function(_, fn)
-			sticker_reply = fn
+		request = function(options, fn)
+			if options.method == "POST" then
+				path, send_body, send_reply = options.path, options.body, fn
+			else
+				sticker_reply = fn
+			end
+		end,
+	},
+	i18n = {
+		t = function(key)
+			return key
 		end,
 	},
 	time = {
+		now_ms = function()
+			return 1800000000000
+		end,
 		after = function(delay, fn)
 			if delay == 0 then
 				fn()
@@ -62,20 +76,25 @@ astral = {
 		composer_text = function()
 			return composer
 		end,
-		insert_text = function(text, options)
-			composer = (options and options.replace) and text or composer .. text
+		can_send_staged = function()
+			return can_send and composer == ""
 		end,
+		patch = function() end,
+		toast = function() end,
 		focus_composer = function() end,
 		refresh = function() end,
 		insert = function(selector, build, press)
-			inserter = { selector = selector, build = build }
-			presser = press
+			inserts[selector.id] = { selector = selector, build = build, press = press }
 		end,
 	},
 }
 dofile(arg[1])
 
-assert(inserter.selector.id == "composer-floating")
+local inserter = inserts["composer-floating"]
+local presser = inserter.press
+local send = inserts["composer.expressions"]
+local channel = { channel_id = "9" }
+assert(send.build(channel) == nil)
 local answer = interceptor.request({
 	id = 1,
 	path = "/api/v9/channels/9/messages",
@@ -84,11 +103,10 @@ local answer = interceptor.request({
 })
 assert(answer.status == 204 and answer.body == nil and dispatched == nil)
 assert(composer == "")
-assert(#delayed == 2)
+assert(#delayed == 1)
 delayed[1]()
-delayed[2]()
 assert(dispatched.data.id == "5")
-assert(composer == "\u{200B}")
+assert(composer == "" and send.build(channel).action == "send_9")
 local preview = inserter.build({ channel_id = "9" })
 assert(preview.justify == astral.Justify.End and preview.children[1].action == "remove_1")
 assert(preview.absolute and preview.margin[1] == 0 and preview.margin[2] == -64)
@@ -106,8 +124,7 @@ assert(inserter.build({ channel_id = "9" }) == nil)
 composer = ""
 interceptor.response({ id = 2 }, { status = 500 })
 assert(#inserter.build({ channel_id = "9" }).children == 1)
-delayed[#delayed]()
-assert(composer == "\u{200B}")
+assert(composer == "" and send.build(channel).action == "send_9")
 
 presser({ channel_id = "9" }, "remove_1")
 assert(inserter.build({ channel_id = "9" }) == nil and composer == "")
@@ -122,6 +139,19 @@ assert(fallback.status == 204 and fallback.body == nil)
 delayed[#delayed]()
 assert(dispatched.data.id == "7")
 assert(#inserter.build({ channel_id = "9" }).children == 1)
+can_send = false
+assert(send.build(channel) == nil)
+send.press(channel, "send_9")
+assert(send_body == nil)
+can_send = true
+send.press(channel, "send_9")
+assert(path == "/channels/9/messages" and send_body.content == "" and send_body.sticker_ids[1] == "78")
+assert(send_body.enforce_nonce and send.build(channel) == nil)
+send_reply({ ok = false })
+assert(send.build(channel).action == "send_9")
+send.press(channel, "send_9")
+send_reply({ ok = true })
+assert(send.build(channel) == nil and composer == "")
 composer = "existing text"
 assert(on_pick({ channel_id = "10", sticker_id = "79" }))
 delayed[#delayed]()

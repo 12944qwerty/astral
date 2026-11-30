@@ -2,10 +2,10 @@ use super::tag::Op;
 use core::ffi::{CStr, c_char, c_int};
 use std::ffi::CString;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use super::cursor::Cursor;
-use super::format::{Span, batch_of, find_string, spans_of};
+use super::format::{Span, batch_of, child, find_string, spans_of};
 use super::out::{AstralWireBuffer, Out};
 use super::properties;
 
@@ -34,11 +34,13 @@ struct ComposerText {
 struct Composer {
     typed: ComposerText,
     send_node: i32,
+    reply_mention_node: i32,
     input_node: i32,
     value: Vec<u8>,
 }
 
 static COMPOSER: Mutex<Option<Composer>> = Mutex::new(None);
+static CONTROLS_CHANGED: AtomicBool = AtomicBool::new(false);
 static TRANSFORM: AtomicUsize = AtomicUsize::new(0);
 
 fn with_composer<T>(work: impl FnOnce(&mut Composer) -> T) -> Option<T> {
@@ -67,14 +69,38 @@ fn note_value(composer: &mut Composer, bytes: &[u8], span: &Span) {
 pub unsafe extern "C" fn wire_track_composer(bytes: *const u8, pointer: *const Span, count: usize) {
     let accessibility = properties::current().accessibility_id;
     with_composer(|composer| {
-        for span in spans_of(pointer, count)
-            .iter()
-            .filter(|span| span.op == Op::Create || span.op == Op::Update)
-        {
+        let previous = (composer.send_node, composer.reply_mention_node, composer.value.is_empty());
+        for span in spans_of(pointer, count) {
             let data = batch_of(bytes, span);
+            if span.op == Op::Remove {
+                for index in 0..span.child_count {
+                    let removed = child(data, span, index);
+                    if composer.send_node == removed {
+                        composer.send_node = 0;
+                    }
+                    if composer.reply_mention_node == removed {
+                        composer.reply_mention_node = 0;
+                    }
+                    if composer.input_node == removed {
+                        composer.input_node = 0;
+                        composer.value.clear();
+                    }
+                }
+                continue;
+            }
+            if span.op != Op::Create && span.op != Op::Update {
+                continue;
+            }
             let identifier = find_string(data, span, accessibility);
             if identifier == Some(b"send") {
                 composer.send_node = span.id;
+            } else if identifier.is_some() && composer.send_node == span.id {
+                composer.send_node = 0;
+            }
+            if identifier == Some(b"composer.reply_mention") {
+                composer.reply_mention_node = span.id;
+            } else if identifier.is_some() && composer.reply_mention_node == span.id {
+                composer.reply_mention_node = 0;
             }
             if span.op == Op::Create && identifier == Some(b"composer") {
                 composer.input_node = span.id;
@@ -83,6 +109,10 @@ pub unsafe extern "C" fn wire_track_composer(bytes: *const u8, pointer: *const S
             if span.id == composer.input_node {
                 note_value(composer, data, span);
             }
+        }
+        if previous != (composer.send_node, composer.reply_mention_node, composer.value.is_empty()) {
+            CONTROLS_CHANGED.store(true, Ordering::Relaxed);
+            super::patch::wire_mark_refresh_busy();
         }
     });
 }
@@ -206,6 +236,17 @@ pub unsafe extern "C" fn astral_wire_composer_event(event: *const u8, length: us
         Some(out) => c_int::from(out.finish(before)),
         None => 0,
     }
+}
+
+pub fn take_controls_changed() -> bool {
+    CONTROLS_CHANGED.swap(false, Ordering::Relaxed)
+}
+
+pub fn can_send_staged() -> bool {
+    with_composer(|composer| {
+        composer.input_node != 0 && composer.send_node == 0 && composer.reply_mention_node == 0 && composer.value.is_empty()
+    })
+    .unwrap_or(false)
 }
 
 #[unsafe(export_name = "wireComposerNode")]

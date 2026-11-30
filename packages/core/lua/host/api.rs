@@ -806,6 +806,11 @@ unsafe fn ui_composer_text(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+unsafe fn ui_can_send_staged(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::UiComposer) }?;
+    unsafe { push_flag(state, crate::wire::composer::can_send_staged()) }
+}
+
 unsafe fn ui_refresh(_state: *mut LuaState) -> Outcome {
     platform_call("refreshDecorations", &serde_json::json!([]));
     Ok(0)
@@ -892,6 +897,7 @@ lua_function!(astral_lua_ui_dismiss, ui_dismiss);
 lua_function!(astral_lua_ui_picture_in_picture, ui_picture_in_picture);
 lua_function!(astral_lua_ui_insert_text, ui_insert_text);
 lua_function!(astral_lua_ui_composer_text, ui_composer_text);
+lua_function!(astral_lua_ui_can_send_staged, ui_can_send_staged);
 lua_function!(astral_lua_ui_refresh, ui_refresh);
 lua_function!(astral_lua_diagnostics_environment, diagnostics_environment);
 lua_function!(astral_lua_code_highlight, code_highlight);

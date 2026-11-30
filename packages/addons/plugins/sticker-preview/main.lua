@@ -1,5 +1,3 @@
-local SEND_PLACEHOLDER = "\u{200B}"
-local SEND_BUTTON_DELAY_MS = 150
 local OPTIMISTIC_ROW_DELAY_MS = 150
 local PREVIEW_SIZE = 80
 local PREVIEW_LIFT = 64
@@ -14,6 +12,10 @@ local FORMAT_APNG, FORMAT_LOTTIE, FORMAT_GIF = 2, 3, 4
 local formats = {}
 
 local staged = {}
+local sending = {}
+local direct_nonces = {}
+local retries = {}
+local sequence = 0
 local pending = {}
 
 local function learn_format(id)
@@ -57,18 +59,6 @@ local function stickers_in(channel_id)
 	return staged[channel_id]
 end
 
-local function show_send_button()
-	if astral.ui.composer_text() == "" then
-		astral.ui.insert_text(SEND_PLACEHOLDER)
-	end
-end
-
-local function hide_send_button()
-	if astral.ui.composer_text() == SEND_PLACEHOLDER then
-		astral.ui.insert_text("", { replace = true })
-	end
-end
-
 local function stage(channel_id, sticker_ids)
 	local stickers = stickers_in(channel_id)
 	for _, id in ipairs(sticker_ids) do
@@ -80,21 +70,12 @@ local function stage(channel_id, sticker_ids)
 			stickers[#stickers + 1] = id
 		end
 	end
-	astral.time.after(SEND_BUTTON_DELAY_MS, function()
-		if #stickers_in(channel_id) == 0 then
-			return
-		end
-		show_send_button()
-		astral.ui.refresh()
-	end)
+	astral.ui.refresh()
 end
 
 local function unstage(channel_id, index)
 	local stickers = stickers_in(channel_id)
 	table.remove(stickers, index)
-	if #stickers == 0 then
-		hide_send_button()
-	end
 	astral.ui.refresh()
 end
 
@@ -122,7 +103,6 @@ local function attach_staged(request, message, channel_id)
 		ids[#ids + 1] = id
 	end
 	message.sticker_ids = ids
-	message.content = tostring(message.content or ""):gsub(SEND_PLACEHOLDER, "")
 	pending[request.id] = { channel_id = channel_id, stickers = stickers }
 	staged[channel_id] = {}
 	astral.ui.refresh()
@@ -144,6 +124,9 @@ astral.net.intercept({
 		if not channel_id or type(message) ~= "table" then
 			return nil
 		end
+		if direct_nonces[message.nonce] then
+			return nil
+		end
 		if type(message.sticker_ids) == "table" and #message.sticker_ids > 0 then
 			stage(channel_id, message.sticker_ids)
 			return cancel_picker_send(message, channel_id)
@@ -153,12 +136,101 @@ astral.net.intercept({
 	response = function(request, response)
 		local sent = pending[request.id]
 		pending[request.id] = nil
-		if sent and (response.status or 0) >= 400 then
+		if sent and ((response.status or 0) < 200 or response.status >= 300) then
 			stage(sent.channel_id, sent.stickers)
 		end
 		return nil
 	end,
 })
+
+local function show_staged_send(channel_id)
+	local stickers = channel_id and staged[channel_id]
+	return stickers and #stickers > 0 and astral.ui.can_send_staged()
+end
+
+local function next_nonce()
+	sequence = (sequence + 1) % 4096
+	return tostring(((astral.time.now_ms() - 1420070400000) << 22) | sequence)
+end
+
+local function send_stickers(channel_id)
+	if not show_staged_send(channel_id) or sending[channel_id] then
+		return
+	end
+	local stickers = staged[channel_id]
+	local ids = astral.json.array()
+	for index, id in ipairs(stickers) do
+		ids[index] = id
+	end
+	local key = table.concat(ids, ",")
+	local retry = retries[channel_id]
+	local nonce = next_nonce()
+	if retry and retry.key == key then
+		nonce = retry.nonce
+	end
+	direct_nonces[nonce], sending[channel_id] = true, true
+	staged[channel_id] = {}
+	astral.ui.refresh()
+	local function finished(response)
+		direct_nonces[nonce], sending[channel_id] = nil, nil
+		if not response or not response.ok then
+			retries[channel_id] = { key = key, nonce = nonce }
+			stage(channel_id, stickers)
+			astral.ui.toast(astral.i18n.t("STICKER_SEND_FAILED"))
+		else
+			retries[channel_id] = nil
+			astral.ui.refresh()
+		end
+	end
+	local ok = pcall(function()
+		astral.discord.request({
+			method = "POST",
+			path = "/channels/" .. channel_id .. "/messages",
+			body = { content = "", sticker_ids = ids, nonce = nonce, enforce_nonce = true },
+		}, finished)
+	end)
+	if not ok then
+		finished()
+	end
+end
+
+astral.ui.patch("Record Voice Message", function(node)
+	if show_staged_send(node.channel_id) then
+		return { hidden = true }
+	end
+end)
+
+astral.ui.insert({ id = "composer.expressions", path = "^^^" }, function(node)
+	if not show_staged_send(node.channel_id) then
+		return nil
+	end
+	return {
+		type = astral.InsertNodeType.View,
+		text = astral.i18n.t("SEND_STICKER"),
+		width = 36,
+		height = 36,
+		radius = 8,
+		fixed = true,
+		row = true,
+		justify = astral.Justify.Center,
+		align = astral.Align.Center,
+		background = 0xFF5865F2,
+		action = "send_" .. node.channel_id,
+		children = {
+			{
+				type = astral.InsertNodeType.Image,
+				icon = "res://ic_mana_send_message",
+				width = 20,
+				height = 20,
+				color = 0xFFFFFFFF,
+			},
+		},
+	}
+end, function(node, action)
+	if node.channel_id and action == "send_" .. node.channel_id then
+		send_stickers(node.channel_id)
+	end
+end)
 
 astral.ui.insert({ id = "composer-floating" }, function(node)
 	local stickers = node.channel_id and staged[node.channel_id] or nil
@@ -169,6 +241,7 @@ astral.ui.insert({ id = "composer-floating" }, function(node)
 	for index, id in ipairs(stickers) do
 		previews[#previews + 1] = {
 			type = astral.InsertNodeType.View,
+			text = astral.i18n.t("REMOVE_STICKER_PREVIEW"),
 			background = FRAME_BORDER,
 			radius = FRAME_RADIUS,
 			padding = 1,

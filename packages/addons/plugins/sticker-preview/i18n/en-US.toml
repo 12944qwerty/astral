@@ -1,1 +1,3 @@
 REMOVE_STICKER_PREVIEW = "Remove sticker preview"
+SEND_STICKER = "Send"
+STICKER_SEND_FAILED = "Couldn’t send the sticker. Try again."

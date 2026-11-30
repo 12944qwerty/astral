@@ -18,10 +18,9 @@ use crate::support::bridge::AstralRustString;
 use crate::wire::abi::{AstralMentionDecoration, AstralNameContext, AstralNodePatch, AstralPatchTarget, NAME_TYPING};
 use crate::wire::code_blocks::AstralCodeBlockContext;
 use crate::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
-use crate::wire::insert::{AstralInsertNode, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_TEXT};
+use crate::wire::insert::{AstralInsertNode, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_TEXT, INSERT_VIEW};
 use crate::wire::message_menu::AstralMenuEntry;
 
-const INSERT_VIEW: c_int = 2;
 const INSERT_COLOR: u32 = 1 << 0;
 const INSERT_BACKGROUND: u32 = 1 << 1;
 const INSERT_RADIUS: u32 = 1 << 2;

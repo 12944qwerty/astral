@@ -14,6 +14,7 @@ use super::out::{AstralWireBuffer, Out};
 use super::patch::{c_strings, message_of_identifier, read_identifier, wire_mark_refresh_busy};
 use super::properties;
 
+pub const INSERT_VIEW: c_int = 2;
 pub const INSERT_TEXT: c_int = 1;
 pub const INSERT_IMAGE: c_int = 3;
 pub const INSERT_PLAYER: c_int = 4;
@@ -331,6 +332,7 @@ fn property_count(node: &AstralInsertNode) -> u16 {
     count += 2 * u16::from(node.kind == INSERT_LOTTIE && !text_of(&node.uri).is_empty());
     if !text_of(&node.tap).is_empty() {
         count += 2;
+        count += 2 * u16::from(node.kind == INSERT_VIEW && !text_of(&node.text).is_empty());
     }
     count
 }
@@ -542,6 +544,10 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
     }
     if !tap.is_empty() {
         out.prop_string(properties.accessibility_id, tap);
+        if node.kind == INSERT_VIEW && !text.is_empty() {
+            out.prop_string(properties.accessibility_label, text);
+            out.prop_string(properties.role, b"button");
+        }
         out.put16(properties.on);
         out.put_tag(Tag::Array);
         out.put32(1);
@@ -954,6 +960,7 @@ pub unsafe extern "C" fn wire_insert_nodes(
     length: usize,
 ) {
     let spans = spans_of(pointer, count);
+    let composer_changed = super::composer::take_controls_changed();
     with_state(|state| state.note_seen(bytes, spans));
     if INSERTER.get::<NodeInserter>().is_none() {
         return;
@@ -1027,6 +1034,17 @@ pub unsafe extern "C" fn wire_insert_nodes(
         note_bases(state, bytes, spans);
         remove_orphans(state, &mut writer);
         resolve_paths(state, bytes, spans, &mut writer);
+        if composer_changed {
+            let mut staged = Out::default();
+            for (id, target) in &mut state.targets {
+                if target.identifier.starts_with(b"composer") && evaluate(&mut staged, &prefixes, *id, target, true) {
+                    writer.append(&staged);
+                    staged.discard();
+                    staged = Out::default();
+                }
+            }
+            staged.discard();
+        }
     });
 }
 
