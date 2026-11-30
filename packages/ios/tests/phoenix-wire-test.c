@@ -1027,7 +1027,11 @@ static void latePrefixPatchTest(void)
 static int insertNodes(const AstralPatchTarget *target, AstralInsertNode *nodes, size_t capacity, int *atStart)
 {
     assert(capacity >= 2);
-    if (strcmp(target->identifier, "demo.slot:1") != 0) return 0;
+    if (strcmp(target->identifier, "demo.late:1") == 0) {
+        assert(target->node == 953 && strcmp(target->type, "^") == 0);
+    } else if (strcmp(target->identifier, "demo.slot:1") != 0) {
+        return 0;
+    }
     *atStart = 0;
     nodes[0] = (AstralInsertNode){
         .kind = AstralInsertView, .parent = -1, .fields = AstralInsertRow | AstralInsertBackground, .background = 0xFF202020};
@@ -1071,6 +1075,26 @@ static void nodeInsertTest(void)
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
     snprintf(needle, sizeof(needle), "[3,950,[951,952,%d]]", inserted);
     assert(strstr(line, needle));
+    astral_wire_buffer_free(&out);
+    astral_wire_set_insert_prefixes(NULL, 0);
+    batch.length = 0;
+    b8(&batch, 1);
+    create(&batch, 953, "view", 0);
+    create(&batch, 954, "view", 1);
+    b16(&batch, 9);
+    b8(&batch, 6);
+    bstr(&batch, "demo.late:1");
+    children(&batch, 953, 1, (int[]){954});
+    astral_settings_rewrite(batch.bytes, batch.length, &out);
+    astral_wire_buffer_free(&out);
+
+    const char *latePrefixes[] = {"demo.late:"
+                                  "\x1f"
+                                  "^"};
+    astral_wire_set_insert_prefixes(latePrefixes, 1);
+    assert(astral_wire_refresh_node_inserts(&out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[3,953,[954,"));
     astral_wire_buffer_free(&out);
     astral_wire_set_node_inserter(NULL);
     astral_wire_set_insert_prefixes(NULL, 0);

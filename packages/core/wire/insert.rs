@@ -787,6 +787,17 @@ fn insert_at_paths(state: &mut State, bytes: *const u8, spans: &[Span], base: &m
     }
 }
 
+fn resolve_paths(state: &mut State, bytes: *const u8, spans: &[Span], writer: &mut Writer) {
+    let mut bases = core::mem::take(&mut state.bases);
+    for base in &mut bases {
+        if base.resolved != 0 && state.targets.contains_key(&base.resolved) {
+            continue;
+        }
+        insert_at_paths(state, bytes, spans, base, writer);
+    }
+    state.bases = bases;
+}
+
 fn remember_state(target: &mut Target, data: &[u8], span: &Span) {
     let properties = properties::current();
     target.checked = find_flag(data, span, properties.accessibility_checked);
@@ -1015,14 +1026,7 @@ pub unsafe extern "C" fn wire_insert_nodes(
         }
         note_bases(state, bytes, spans);
         remove_orphans(state, &mut writer);
-        let mut bases = core::mem::take(&mut state.bases);
-        for base in bases.iter_mut() {
-            if base.resolved != 0 && state.targets.contains_key(&base.resolved) {
-                continue;
-            }
-            insert_at_paths(state, bytes, spans, base, &mut writer);
-        }
-        state.bases = bases;
+        resolve_paths(state, bytes, spans, &mut writer);
     });
 }
 
@@ -1043,7 +1047,14 @@ pub unsafe extern "C" fn astral_wire_refresh_node_inserts(buffer: *mut AstralWir
         for (id, target) in state.targets.iter_mut() {
             any |= evaluate(&mut out, &prefixes, *id, target, true);
         }
-        any
+        let mut changed = 0;
+        let mut writer = Writer {
+            out: &mut out,
+            changed: &mut changed,
+            original: &[],
+        };
+        resolve_paths(state, core::ptr::null(), &[], &mut writer);
+        any || changed != 0
     })
     .unwrap_or(false);
     if !any {

@@ -107,6 +107,7 @@
           <li>View Raw has its icon again. The channel sheet from a message and the guild sheet from a server long press were verified on the SE.</li>
           <li>GIF Paste drops the optimistic picker message and preserves the draft reply. GitHub Actions uses local mr-boxington caches, and the old remote snapshots were removed.</li>
           <li>Declutter hides only the microphone. A typed draft and a sticker-only draft both showed Send on the SE with the microphone hidden.</li>
+          <li>The Message Preview button appears with Send on the first typed character after the add-on is enabled in an open chat. Verified on the SE.</li>
           <li>Manual update checks show loading and a completion toast. Tapping the row was verified on the iPhone SE.</li>
           <li>Cold-start author rows now retry decoration when the plugin host is busy. A regression test reproduces the missing retry and verifies the fix.</li>
           <li>The sticker preview floats to the right above the composer without moving the chat rows. On the SE, tapping it removed the preview and cleared the sticker-only Send control. GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
@@ -116,7 +117,7 @@
           <li>Crash reports now show the source commit, package version, Astral and Phoenix UUIDs, platform, device and plugin versions. The vphone crash CLI checks dSYM UUID and architecture before symbolication.</li>
           <li>Format, lint, 190 Rust tests, the Phoenix wire harness, and all Lua plugin tests pass. The iOS package and Android debug APK also passed their build checks.</li>
           <li>Gradle now runs resource staging before Android native compilation. The local build produced arm64 and x86_64 libraries and assembled the debug APK successfully.</li>
-          <li>Alpha 136 completed successfully against the pinned Discord 357.0 build 125068. The IPA contains Discord build 125068 and astral.dylib; its SHA-256 matches the published release metadata.</li>
+          <li>Alpha 147 completed successfully against Discord 358.0 build 125070. The released IPA contains the pinned Discord build and astral.dylib, and its SHA-256 matches the release metadata.</li>
           <li>Historical Alpha failures are accounted for: Android Gradle tasks raced on shared Cargo output; older workflows bypassed mbx target management; one iOS run used declarations missing from its SDK; Kotlin plugin resolution recovered on the next run; and GitHub publishing permissions were corrected before a successful release.</li>
         </ul>
       </section>
@@ -138,13 +139,13 @@
         <h2><span class="dot"></span>Still open</h2>
         <ul>
           <li>Move the View Raw channel action from the message menu to the dedicated channel long-press sheet.</li>
-          <li>Full message preview rendering and its composer button timing need more work.</li>
+          <li>Message Preview still needs Discord-style role colors, decorations, rich text, and media rendering.</li>
           <li>Discord sent the stale APPL tag in captured reply-preview spans. The authoritative tag and You bar avatar decoration updates still need an end-to-end trace.</li>
           <li>Declutter’s Server Themes needs a supported Phoenix module-export hook or equivalent API; the current generic cache does not expose the active theme.</li>
         </ul>
       </section>
     </div>
-    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. Alpha builds use the pinned Discord 357.0 build 125068 from dkrypt. Find the published IPA in the <a href="https://github.com/astral-app/astral/releases">Alpha releases</a> list.</p>
+    <p class="panel footer">This tracker separates implemented fixes from checks that still need unavailable hardware or account fixtures. Alpha builds use the pinned Discord 358.0 build 125070 from dkrypt. Find the published IPA in the <a href="https://github.com/astral-app/astral/releases">Alpha releases</a> list.</p>
   </main>
   <script>
     document.querySelectorAll('input[name="filter"]').forEach((input) => {
