@@ -217,14 +217,26 @@ void AstralCancelPluginFile(uint64_t request)
 
 void AstralShowAlert(NSString *title, NSString *message)
 {
+    AstralShowAlertWithPresentation(title, message, nil);
+}
+
+void AstralShowAlertWithPresentation(NSString *title, NSString *message, void (^completion)(BOOL))
+{
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *top = TopController();
-        if (!top) return;
+        if (!top) {
+            if (completion) completion(NO);
+            return;
+        }
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
                                                                        message:message
                                                                 preferredStyle:UIAlertControllerStyleAlert];
         [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-        [top presentViewController:alert animated:YES completion:nil];
+        [top presentViewController:alert
+                          animated:YES
+                        completion:^{
+                            if (completion) completion(YES);
+                        }];
     });
 }
 

@@ -43,47 +43,45 @@ NSArray<NSString *> *AstralMissingAppExtensions(void)
     return missing;
 }
 
-static NSString *FeatureName(NSString *extension)
+static NSDictionary<NSString *, id> *InstallIdentity(NSBundle *bundle)
 {
-    NSDictionary<NSString *, NSString *> *features = @{
-        @"OpenInAstral.appex" : @"Open in astral from Safari",
-        @"Share.appex" : @"sharing to Discord from other apps",
-        @"NotificationService.appex" : @"notification previews",
-        @"AstralExtensions.json" : @"astral's extension list",
+    NSString *executable = bundle.executablePath ?: bundle.bundlePath;
+    NSDictionary *file = [NSFileManager.defaultManager attributesOfItemAtPath:executable error:nil];
+    return @{
+        @"path" : bundle.bundlePath,
+        @"build" : bundle.infoDictionary[@"CFBundleVersion"] ?: @"",
+        @"inode" : file[NSFileSystemFileNumber] ?: @0,
+        @"created" : file[NSFileCreationDate] ?: [NSDate dateWithTimeIntervalSince1970:0],
     };
-    return features[extension] ?: extension.stringByDeletingPathExtension;
-}
-
-static NSString *FeatureList(NSArray<NSString *> *missing)
-{
-    NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:missing.count];
-    for (NSString *extension in missing) [names addObject:FeatureName(extension)];
-    if (names.count == 1) return names.firstObject;
-    NSString *head = [[names subarrayWithRange:NSMakeRange(0, names.count - 1)] componentsJoinedByString:@", "];
-    return [NSString stringWithFormat:@"%@ and %@", head, names.lastObject];
 }
 
 static NSString *MissingExtensionsMessage(NSArray<NSString *> *missing)
 {
-    return [NSString stringWithFormat:@"The app you installed astral with removed %@. Sideloaders do this with a free Apple ID, which can "
-                                      @"only sign a few app extensions, or when their \"remove extensions\" option is on.\n\nastral "
-                                      @"works without them. To get them back, reinstall the IPA with extensions kept: use a paid "
-                                      @"developer account or a signing service that keeps them, or turn that option off.",
-                                      FeatureList(missing)];
+    if ([missing containsObject:@"AstralExtensions.json"]) {
+        return @"This installation has an unreadable app extension list. Reinstall the IPA with extensions enabled.";
+    }
+    NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:missing.count];
+    for (NSString *extension in missing) [names addObject:extension.stringByDeletingPathExtension];
+    return [NSString stringWithFormat:@"This installation is missing the following app extensions.\n\n%@\n\nTo restore them, reinstall the "
+                                      @"IPA with extensions enabled.",
+                                      [names componentsJoinedByString:@"\n"]];
 }
 
 void AstralReportMissingAppExtensions(void)
 {
     NSArray<NSString *> *missing = AstralMissingAppExtensions();
-    NSString *bundleID = NSBundle.mainBundle.bundleIdentifier ?: @"unknown";
-    NSString *key = [NSString stringWithFormat:@"app.astral.missing-extensions.%@", bundleID];
-    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    if (missing.count == 0) {
-        [defaults removeObjectForKey:key];
-        return;
-    }
-    if ([[defaults objectForKey:key] isEqualToArray:missing]) return;
-    [defaults setObject:missing forKey:key];
-
-    AstralShowAlert(@"Your installer removed some features", MissingExtensionsMessage(missing));
+    if (missing.count == 0) return;
+    NSBundle *bundle = NSBundle.mainBundle;
+    NSString *key = [NSString stringWithFormat:@"app.astral.missing-extensions.%@", bundle.bundleIdentifier ?: @"unknown"];
+    NSDictionary *install = InstallIdentity(bundle);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static BOOL presenting;
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        if (presenting || [[defaults dictionaryForKey:key] isEqualToDictionary:install]) return;
+        presenting = YES;
+        AstralShowAlertWithPresentation(@"Your installer removed some features", MissingExtensionsMessage(missing), ^(BOOL shown) {
+            if (shown) [defaults setObject:install forKey:key];
+            presenting = NO;
+        });
+    });
 }
