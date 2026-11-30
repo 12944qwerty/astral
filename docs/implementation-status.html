@@ -108,12 +108,12 @@
           <li>GitHub Actions uses local mr-boxington caches, and the old remote snapshots were removed.</li>
           <li>Declutter hides only the microphone. A typed draft and a sticker-only draft both showed Send on the SE with the microphone hidden.</li>
           <li>The Message Preview button appears with Send on the first typed character after the add-on is enabled in an open chat. Verified on the SE.</li>
-          <li>The installer notice lists extension names consistently and appears once per installed executable. A local app-bundle fixture verified relaunch and replacement.</li>
+          <li>The installer notice lists extension names consistently and appears once per installed executable. The vphone showed it after installing the replacement and skipped it on the next cold launch.</li>
           <li>Picker Video Previews attaches playback to the picker preview sheet and removes the player when that sheet closes. The wire harness checks that the same media in the composer or chat cannot start a player.</li>
           <li>Manual update checks show loading and a completion toast. Tapping the row was verified on the iPhone SE.</li>
           <li>Cold-start author rows now retry decoration when the plugin host is busy. A regression test reproduces the missing retry and verifies the fix.</li>
           <li>The sticker preview floats to the right above the composer without moving the chat rows. On the SE, tapping it removed the preview and cleared the sticker-only Send control. GIF reply preservation, sticker bubbles, and merged media bubble geometry have regression coverage.</li>
-          <li>Chat Bubbles keeps the text and attachment column separate from the reply preview, avatar gutter, and outer row. Replaying the alpha 151 capture keeps the previously missing reply and invite bodies in the layout.</li>
+          <li>Chat Bubbles keeps the text and attachment column separate from the reply preview, avatar gutter, and outer row. Replaying the alpha 151 capture keeps the previously missing reply and invite bodies in the layout. A cold launch with the repaired binary showed the author decoration, owner crown, and body in #development.</li>
           <li>A reply preview without a width change no longer invalidates the entire chat layout batch. The original capture replays successfully, and bubbles now appear on cold launch into chat on the SE.</li>
           <li>Chat Bubbles defaults to a solid black fill, respects opacity when no custom color is set, and was visually checked on the SE with a padded rounded bubble around animated media.</li>
           <li>Cold launch decorations and the Settings category are visible on the SE without switching channels; the plugin list remains present after settings navigation.</li>
