@@ -769,7 +769,7 @@ fn write_bubble_update(out: &mut Out, state: &mut Row, shown: bool, merged: bool
 fn write_preview_style(out: &mut Out, state: &Row, mode: ReplyPlacement, color: u32) {
     let properties = properties::current();
     let bubble = mode == ReplyPlacement::Bubble;
-    out.update(state.reply, 4);
+    out.update(state.reply, 3 + u16::from(state.reply_width_fill));
     out.prop_long(properties.background, if bubble { i64::from(color) } else { 0 });
     out.prop_number(properties.radius, if bubble { REPLY_RADIUS } else { 0.0 });
     out.prop_quad(properties.padding, if bubble { REPLY_PADDING } else { NO_PADDING });
@@ -2969,6 +2969,26 @@ mod tests {
         assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
         spans.truncate(count);
         (bytes, spans, HashMap::from([(2, 1), (3, 1), (4, 3), (5, 3), (6, 5)]))
+    }
+
+    #[test]
+    fn reply_preview_without_fill_leaves_the_following_bubble_update_valid() {
+        for reply_width_fill in [false, true] {
+            let state = Row {
+                reply: 93,
+                reply_width_fill,
+                ..Row::default()
+            };
+            let mut out = Out::batch();
+            super::write_preview_style(&mut out, &state, super::ReplyPlacement::Inside, 0xFF00_0000);
+            super::write_background_update(&mut out, 84, 0xFF00_0000, 16.0);
+            let mut spans = vec![Span::default(); MAX_SPANS];
+            let mut count = 0;
+            assert_eq!(unsafe { wire_scan(out.bytes, out.length, spans.as_mut_ptr(), &mut count) }, 0);
+            assert_eq!(count, 2);
+            assert_eq!((spans[0].id, spans[1].id), (93, 84));
+            out.discard();
+        }
     }
 
     #[test]
