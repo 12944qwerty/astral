@@ -62,8 +62,8 @@ jobs:
             curl -fsSL https://github.com/google/yamlfmt/releases/download/v0.21.0/yamlfmt_0.21.0_Linux_x86_64.tar.gz | tar -xz -C "$tools/bin" yamlfmt
             curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz -C "$tools/bin" actionlint
           fi
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lua-check clang libclang-rt-dev libsqlite3-dev libssl-dev
+          sudo apt-get -o Acquire::Retries=5 update -qq
+          sudo apt-get -o Acquire::Retries=5 install -y -qq lua-check clang libclang-rt-dev libsqlite3-dev libssl-dev
 
       - name: Install Rust lint tools
         run: rustup component add clippy rustfmt
