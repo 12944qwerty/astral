@@ -7,8 +7,14 @@ local function forget_injection(encoded)
 	injected[encoded] = remaining > 0 and remaining or nil
 end
 
+local APPLIED = "serverThemesApplied"
+
 local function enabled()
 	return astral.settings.get("serverThemes", false) == true
+end
+
+local function applied()
+	return astral.settings.get(APPLIED, false) == true
 end
 
 local function transform(encoded)
@@ -21,6 +27,9 @@ local function transform(encoded)
 	end
 	local bytes = astral.base64.decode(encoded)
 	local changed = bytes and preferences.personal_theme(bytes)
+	if changed and not applied() then
+		astral.settings.set(APPLIED, true)
+	end
 	return changed and astral.base64.encode(changed) or nil
 end
 
@@ -40,7 +49,10 @@ end
 local function refresh()
 	if original then
 		dispatch(enabled() and (transform(original) or original) or original)
-	elseif enabled() and not requesting then
+		if not enabled() then
+			astral.settings.set(APPLIED, false)
+		end
+	elseif (enabled() or applied()) and not requesting then
 		requesting = true
 		astral.discord.request({ path = "/users/@me/settings-proto/1" }, function(response)
 			requesting = false
@@ -51,6 +63,9 @@ local function refresh()
 			local changed = type(body) == "table" and transform(body.settings)
 			if type(body) == "table" and type(body.settings) == "string" then
 				dispatch(changed or body.settings)
+				if not enabled() then
+					astral.settings.set(APPLIED, false)
+				end
 			end
 		end)
 	end

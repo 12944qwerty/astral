@@ -1,5 +1,6 @@
 package.path = arg[1]:match("^(.*)/[^/]+$") .. "/?.lua;" .. package.path
 local receive, change, setting, dispatched, requested
+local stored = {}
 local timers = {}
 local original = string.char(106, 4, 8, 2, 112, 2)
 local transformed = string.char(106, 4, 8, 2, 112, 1)
@@ -18,8 +19,14 @@ astral = {
 		end,
 	},
 	settings = {
-		get = function()
-			return setting
+		get = function(key)
+			if key == "serverThemes" then
+				return setting
+			end
+			return stored[key]
+		end,
+		set = function(key, value)
+			stored[key] = value
 		end,
 		section = function()
 			return { switch = function() end }
@@ -88,4 +95,13 @@ assert(requested)
 setting = false
 requested({ status = 200, body = { settings = original } })
 assert(dispatched.settings.proto == original)
+assert(stored.serverThemesApplied == false)
+stored.serverThemesApplied = true
+requested = nil
+package.loaded["lib.server-themes"] = nil
+require("lib.server-themes")
+timers[#timers]()
+assert(requested)
+requested({ status = 200, body = { settings = original } })
+assert(dispatched.settings.proto == original and stored.serverThemesApplied == false)
 print("server-themes ok")
