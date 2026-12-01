@@ -1706,7 +1706,14 @@ fn block_column(links: &HashMap<i32, i32>, state: &Row, id: i32) -> i32 {
     known_parent_of(links, id)
 }
 
+fn inside_reply(links: &HashMap<i32, i32>, state: &Row, id: i32) -> bool {
+    state.reply_bar != 0 && (has_ancestor(links, id, state.reply_bar) || has_ancestor(links, state.reply_bar, id))
+}
+
 fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id: i32, media: bool) {
+    if inside_reply(links, state, id) {
+        return;
+    }
     let text = text_block(state);
     if media && text.as_ref().is_some_and(|block| has_ancestor(links, block.id, id)) {
         return;
