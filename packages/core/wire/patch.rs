@@ -149,6 +149,7 @@ struct State {
     scaled: HashMap<i32, ScaledText>,
     labeled: HashMap<i32, Labeled>,
     wrappers: HashMap<i32, Vec<(i32, Patched)>>,
+    orphaned: HashMap<i32, Patched>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -1019,6 +1020,43 @@ fn write_wrappers(out: &mut Out, wrappers: Option<&mut Vec<(i32, Patched)>>, pat
     wrote
 }
 
+const MAX_ORPHANED: usize = 64;
+
+fn orphan_wrappers(state: &mut State, removed: i32) {
+    let Some(wrappers) = state.wrappers.remove(&removed) else { return };
+    if state.orphaned.len() >= MAX_ORPHANED {
+        state.orphaned.clear();
+    }
+    for (id, patched) in wrappers.into_iter().filter(|(_, patched)| patched.applied != 0) {
+        state.orphaned.insert(id, patched);
+    }
+}
+
+fn take_hidden_wrapper(state: &mut State, id: i32) -> Option<Patched> {
+    if let Some(orphan) = state.orphaned.remove(&id) {
+        return Some(orphan);
+    }
+    for wrappers in state.wrappers.values_mut() {
+        if let Some(position) = wrappers
+            .iter()
+            .position(|(wrapper, patched)| *wrapper == id && patched.applied != 0)
+        {
+            return Some(wrappers.remove(position).1);
+        }
+    }
+    None
+}
+
+fn restore_orphans(state: &mut State, wrappers: &[(i32, Patched)], out: &mut Out, changed: &mut c_int, bytes: *const u8, length: usize) {
+    for (id, _) in wrappers {
+        let Some(mut hidden) = take_hidden_wrapper(state, *id) else {
+            continue;
+        };
+        begin_output(out, changed, bytes, length);
+        write_patch(out, *id, &mut hidden, &AstralNodePatch::default());
+    }
+}
+
 fn begin_output(out: &mut Out, changed: &mut c_int, bytes: *const u8, length: usize) {
     if *changed == 0 {
         out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
@@ -1086,7 +1124,8 @@ fn retarget_composer_control(state: &mut State, span: &Span, data: &[u8], out: &
     {
         wire_mark_refresh_busy();
     }
-    write_patch(out, span.id, patched, &patch)
+    let wrote = write_patch(out, span.id, patched, &patch);
+    write_wrappers(out, state.wrappers.get_mut(&span.id), &patch) || wrote
 }
 
 fn reapply_after_update(state: &mut State, id: i32, bytes: *const u8, length: usize, out: &mut Out, changed: &mut c_int) {
@@ -1127,7 +1166,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                     state.seen.remove(&removed);
                     state.scaled.remove(&removed);
                     state.labeled.remove(&removed);
-                    state.wrappers.remove(&removed);
+                    orphan_wrappers(state, removed);
                 }
                 continue;
             }
@@ -1191,11 +1230,10 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 }
             }
             collect_labels(&mut state.labeled, bytes, spans, span.id);
-            if !matches!(identifier, VOICE_MESSAGE | COMPOSER_SEND) {
-                let wrappers = collect_wrappers(bytes, spans, span.id, &properties);
-                if !wrappers.is_empty() {
-                    state.wrappers.insert(span.id, wrappers);
-                }
+            let wrappers = collect_wrappers(bytes, spans, span.id, &properties);
+            restore_orphans(state, &wrappers, out, changed, bytes, length);
+            if !wrappers.is_empty() {
+                state.wrappers.insert(span.id, wrappers);
             }
             let mut patch = AstralNodePatch::default();
             let result = call_patcher(prefix, span.id, &patched, &mut patch);
