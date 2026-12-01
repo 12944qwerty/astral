@@ -12,7 +12,7 @@ static UIWindow *gWindow;
 static BOOL gInitialized;
 static id gHingeInteraction;
 static UIWindow *gHingeWindow;
-static BOOL gUnderDisplayCameraObserved;
+static NSMutableSet<NSValue *> *gUnderDisplayCameraScreens;
 
 typedef NSArray *(*ReservedRegionQuery)(id, SEL, id, NSUInteger);
 typedef void (^HingeUpdateHandler)(id, id);
@@ -28,6 +28,11 @@ static void RemoveOverlay(void)
     [gOverlay removeFromSuperview];
     gOverlay = nil;
     gWindow = nil;
+}
+
+static NSValue *ScreenKey(UIWindow *window)
+{
+    return [NSValue valueWithCGSize:window.screen.bounds.size];
 }
 
 static BOOL OverlayAllowed(UIWindow *window, CGRect frame)
@@ -50,22 +55,25 @@ static BOOL OverlayAllowed(UIWindow *window, CGRect frame)
     for (id region in regions) {
         if (![region respondsToSelector:frameSelector] || ![region respondsToSelector:activeSelector]) {
             hasInactiveOcclusion = YES;
-            gUnderDisplayCameraObserved = YES;
             continue;
         }
 
-        CGRect regionFrame = ((CGRect (*)(id, SEL))objc_msgSend)(region, frameSelector);
-        if (!CGRectIntersectsRect(frame, regionFrame)) continue;
         BOOL active = ((BOOL (*)(id, SEL))objc_msgSend)(region, activeSelector);
-        if (active) {
-            hasActiveOcclusion = YES;
-        } else {
+        if (!active) {
             hasInactiveOcclusion = YES;
-            gUnderDisplayCameraObserved = YES;
+            continue;
         }
+        CGRect regionFrame = ((CGRect (*)(id, SEL))objc_msgSend)(region, frameSelector);
+        if (CGRectIntersectsRect(frame, regionFrame)) hasActiveOcclusion = YES;
     }
 
-    return astral_ios_cutout_overlay_allowed(hasActiveOcclusion, hasInactiveOcclusion, gUnderDisplayCameraObserved) != 0;
+    NSValue *screen = ScreenKey(window);
+    if (hasInactiveOcclusion) {
+        if (!gUnderDisplayCameraScreens) gUnderDisplayCameraScreens = [NSMutableSet set];
+        [gUnderDisplayCameraScreens addObject:screen];
+    }
+    BOOL previouslyInactive = [gUnderDisplayCameraScreens containsObject:screen];
+    return astral_ios_cutout_overlay_allowed(hasActiveOcclusion, hasInactiveOcclusion, previouslyInactive) != 0;
 }
 
 static void UpdateOverlayForReservedRegions(void)
@@ -96,12 +104,13 @@ static void ObserveHinge(UIWindow *window)
     if (gHingeInteraction) [window addInteraction:gHingeInteraction];
 }
 
-static CGRect SystemCutout(void)
+static CGRect SystemCutout(UIWindow *window)
 {
-    if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) return CGRectNull;
+    if (window.traitCollection.userInterfaceIdiom != UIUserInterfaceIdiomPhone) return CGRectNull;
+    UIScreen *screen = window.screen;
     SEL exclusionArea = NSSelectorFromString(@"_exclusionArea");
-    if (![UIScreen.mainScreen respondsToSelector:exclusionArea]) return CGRectNull;
-    id shape = ((id (*)(id, SEL))objc_msgSend)(UIScreen.mainScreen, exclusionArea);
+    if (![screen respondsToSelector:exclusionArea]) return CGRectNull;
+    id shape = ((id (*)(id, SEL))objc_msgSend)(screen, exclusionArea);
     SEL rectSelector = NSSelectorFromString(@"rect");
     if (![shape respondsToSelector:rectSelector]) return CGRectNull;
     return ((CGRect (*)(id, SEL))objc_msgSend)(shape, rectSelector);
@@ -119,9 +128,10 @@ static UIWindow *KeyWindow(void)
 
 static void CreateOverlay(void)
 {
-    CGRect frame = SystemCutout();
     UIWindow *window = KeyWindow();
-    if (CGRectIsNull(frame) || !window) return;
+    if (!window) return;
+    CGRect frame = SystemCutout(window);
+    if (CGRectIsNull(frame)) return;
     ObserveHinge(window);
     if (!OverlayAllowed(window, frame)) {
         RemoveOverlay();
@@ -182,7 +192,8 @@ void AstralInitializeDynamicCutout(void)
 {
     if (gInitialized) return;
     gInitialized = YES;
-    if (CGRectIsNull(SystemCutout())) return;
+    UIWindow *window = KeyWindow();
+    if (window && CGRectIsNull(SystemCutout(window))) return;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserverForName:UIApplicationDidBecomeActiveNotification
                         object:nil
