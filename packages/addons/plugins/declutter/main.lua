@@ -13,12 +13,6 @@ local BUTTONS = {
 		default = false,
 		ids = { "guild.action:premium_progress_bar", "guild-premium-progress-bar" },
 	},
-	{
-		key = "dmActivityCards",
-		label = "DM_ACTIVITY_CARDS",
-		default = false,
-		ids = { "happening-now" },
-	},
 	{ key = "quests", label = "QUESTS", default = false, labels = { "Quests" } },
 	{ key = "shop", label = "SHOP", default = false, labels = { "Shop" } },
 	{ key = "nitroButton", label = "NITRO_BUTTON", default = false, labels = { "Nitro" } },

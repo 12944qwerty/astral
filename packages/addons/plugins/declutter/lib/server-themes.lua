@@ -12,13 +12,11 @@ local APPLIED = "serverThemesApplied"
 local function wanted()
 	return {
 		themes = astral.settings.get("serverThemes", false) == true,
-		cards = astral.settings.get("dmActivityCards", false) == true,
 	}
 end
 
 local function enabled()
-	local options = wanted()
-	return options.themes or options.cards
+	return wanted().themes
 end
 
 local function applied()
@@ -113,7 +111,6 @@ astral.events.on(astral.Event.Gateway, function(event)
 end, { "READY", "USER_SETTINGS_PROTO_UPDATE" })
 
 astral.settings.on_change("serverThemes", refresh)
-astral.settings.on_change("dmActivityCards", refresh)
 rawset(astral, "on_stop", function()
 	if original then
 		dispatch(original)
