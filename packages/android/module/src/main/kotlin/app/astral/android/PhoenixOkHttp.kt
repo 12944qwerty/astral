@@ -30,7 +30,7 @@ object PhoenixOkHttp {
         val interceptorType = loader.loadClass(PhoenixClasses.OKHTTP_INTERCEPTOR)
         val proxy = java.lang.reflect.Proxy.newProxyInstance(loader, arrayOf(interceptorType)) { instance, method, arguments ->
             when (method.name) {
-                "a" -> intercept(arguments?.getOrNull(0), loader)
+                "a" -> interceptCarryingFailures(arguments?.getOrNull(0), loader)
                 "equals" -> instance === arguments?.getOrNull(0)
                 "hashCode" -> System.identityHashCode(instance)
                 "toString" -> "astral Phoenix network interceptor"
@@ -38,6 +38,7 @@ object PhoenixOkHttp {
             }
         }
         interceptor = proxy
+        unwrapCarriedFailures(module, loader)
         val builderInterceptors = field(builderType, "c")
         val constructor = clientType.getDeclaredConstructor(builderType)
         module.hook(constructor)
@@ -55,6 +56,32 @@ object PhoenixOkHttp {
                 chain.proceed()
             }
         Log.info("Hooked Phoenix's shaded OkHttp client")
+    }
+
+    private class CarriedFailure(val failure: Throwable) : RuntimeException(failure)
+
+    private fun interceptCarryingFailures(chain: Any?, loader: ClassLoader): Any? = try {
+        intercept(chain, loader)
+    } catch (error: RuntimeException) {
+        throw error
+    } catch (error: Error) {
+        throw error
+    } catch (error: Throwable) {
+        throw CarriedFailure(error)
+    }
+
+    private fun unwrapCarriedFailures(module: XposedModule, loader: ClassLoader) {
+        val chainType = loader.loadClass(PhoenixClasses.OKHTTP_CHAIN)
+        val requestType = loader.loadClass(PhoenixClasses.OKHTTP_REQUEST)
+        module.hook(chainType.getMethod("b", requestType))
+            .setExceptionMode(ExceptionMode.PASSTHROUGH)
+            .intercept { chain ->
+                try {
+                    chain.proceed()
+                } catch (carried: CarriedFailure) {
+                    throw carried.failure
+                }
+            }
     }
 
     private fun intercept(chain: Any?, loader: ClassLoader): Any? {
