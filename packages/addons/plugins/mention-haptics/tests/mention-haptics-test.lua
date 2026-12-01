@@ -39,6 +39,14 @@ astral = {
 			haptics[#haptics + 1] = strength
 		end,
 	},
+	discord = {
+		muted = function(channel)
+			return channel == "muted"
+		end,
+		ignored = function(author)
+			return author == "ignored"
+		end,
+	},
 	events = {
 		on = function(event, handler)
 			assert(event == "message.create")
@@ -73,6 +81,11 @@ callback({ message_id = "m8", from_me = false, mentioned = false, everyone = tru
 assert(#haptics == 5)
 callback({ message_id = "m9", from_me = false, role_mentioned = true, direct = false, open = false })
 assert(#haptics == 6)
+callback({ message_id = "m10", channel_id = "muted", mentioned = true, direct = false, open = false })
+callback({ message_id = "m11", author_id = "ignored", mentioned = true, direct = false, open = false })
+assert(#haptics == 6)
+callback({ message_id = "m10", channel_id = "other", mentioned = true, direct = false, open = false })
+assert(#haptics == 7)
 
 changes.strength("heavy")
 assert(haptics[#haptics] == "heavy")

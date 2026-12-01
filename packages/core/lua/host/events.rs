@@ -323,7 +323,11 @@ fn known_gateway_events(envelope: &mut Value) -> Option<String> {
                 .any(|mention| mention.get("id").and_then(Value::as_str) == Some(current_user.as_str()))
         });
     }
-    let guild_id = data.get("guild_id").and_then(Value::as_str).map(str::to_owned);
+    let guild_id = data
+        .get("guild_id")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| crate::discord::cache::channel_guild(&channel_id));
     let direct = guild_id.is_none();
     let guild_id = guild_id.unwrap_or_default();
     mentions.everyone = data.get("mention_everyone").and_then(Value::as_bool).unwrap_or(false);

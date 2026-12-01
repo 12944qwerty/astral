@@ -297,7 +297,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.mention-haptics"
 name = "Mention Haptics"
-version = "0.0.4"
+version = "0.0.5"
 description = "Taps your phone when a new message mentions you or arrives in a DM while Discord is open."
 icon = "BellIcon"
 base = "plugins/astral.mention-haptics/"

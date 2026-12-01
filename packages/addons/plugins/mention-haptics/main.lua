@@ -39,7 +39,10 @@ astral.events.on(astral.Event.MessageCreate, function(message)
 	if not message or message.from_me or (message.open and not values.openChannel) then
 		return
 	end
-	if not pings_me(message, values) or not remember(message.message_id) then
+	if not pings_me(message, values) or astral.discord.muted(message.channel_id) then
+		return
+	end
+	if astral.discord.ignored(message.author_id) or not remember(message.message_id) then
 		return
 	end
 	astral.ui.haptic(values.strength or "medium")
