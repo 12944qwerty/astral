@@ -119,6 +119,43 @@ pub fn run(name: &str, command: &str, root: bool) -> Result<String, String> {
     ))
 }
 
+pub fn copy(name: &str, local: &std::path::Path, remote: &str) -> Result<(), String> {
+    let (host, port) = address(name)?;
+    let result = Command::new("scp")
+        .env("SSH_ASKPASS", askpass()?)
+        .env("SSH_ASKPASS_REQUIRE", "force")
+        .env("DISPLAY", ":0")
+        .stdin(Stdio::null())
+        .args(["-P", &port])
+        .args([
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "UserKnownHostsFile=/dev/null",
+            "-o",
+            "LogLevel=ERROR",
+        ])
+        .args([
+            "-o",
+            "PubkeyAuthentication=no",
+            "-o",
+            "PreferredAuthentications=password,keyboard-interactive",
+        ])
+        .arg(local)
+        .arg(format!("{USER}@{host}:{remote}"))
+        .output()
+        .map_err(|error| error.to_string())?;
+    if result.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "scp {}: {}",
+            local.display(),
+            String::from_utf8_lossy(&result.stderr).trim()
+        ))
+    }
+}
+
 pub struct Forward(Child);
 
 impl Drop for Forward {
