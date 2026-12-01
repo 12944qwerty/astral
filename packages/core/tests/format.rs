@@ -123,3 +123,21 @@ fn writes_gradients() {
     assert_eq!(bytes[3], 8);
     assert_eq!(u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]), 3);
 }
+
+#[test]
+fn set_children_drops_repeated_children() {
+    let children = [313, 313, 323, 313];
+    let bytes = batch(|out| {
+        create(out, 322, "view", |_| 0);
+        unsafe { wire_put_children(out, 322, children.as_ptr(), children.len() as u32) };
+    });
+    let spans = spans(&bytes);
+    assert_eq!(unsafe { wire_child(bytes.as_ptr(), &spans[1], 0) }, 313);
+    assert_eq!(unsafe { wire_child(bytes.as_ptr(), &spans[1], 1) }, 323);
+    assert_eq!(unsafe { wire_child(bytes.as_ptr(), &spans[1], 2) }, 0);
+    let mut direct = empty();
+    direct.put_children(322, &children);
+    let written = unsafe { core::slice::from_raw_parts(direct.bytes, direct.length) }.to_vec();
+    unsafe { free(direct.bytes.cast()) };
+    assert_eq!(&written[5..9], &2u32.to_le_bytes());
+}

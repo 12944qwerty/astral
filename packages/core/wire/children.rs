@@ -116,12 +116,7 @@ fn note(lists: &mut Lists, bytes: &[u8], span: &Span) -> Option<Vec<i32>> {
 }
 
 fn put_children(out: &mut Out, parent: i32, children: &[i32]) {
-    out.put_op(Op::SetChildren);
-    out.put(&parent.to_le_bytes());
-    out.put32(children.len() as u32);
-    for id in children {
-        out.put(&id.to_le_bytes());
-    }
+    out.put_children(parent, children);
 }
 
 #[unsafe(export_name = "wireExpandChildEdits")]

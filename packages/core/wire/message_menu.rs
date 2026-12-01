@@ -340,12 +340,7 @@ fn clone_node(out: &mut Out, batch: &Batch, source: i32, changes: &[Change]) -> 
 }
 
 fn put_children(out: &mut Out, parent: i32, children: &[i32]) {
-    out.put_op(Op::SetChildren);
-    out.put(&parent.to_le_bytes());
-    out.put32(children.len() as u32);
-    for id in children {
-        out.put(&id.to_le_bytes());
-    }
+    out.put_children(parent, children);
 }
 
 fn clone_tree(out: &mut Out, batch: &Batch, source: i32, depth: u32) -> i32 {

@@ -139,10 +139,12 @@ impl Out {
     }
 
     pub fn put_children(&mut self, parent: i32, children: &[i32]) {
+        let mut seen = std::collections::HashSet::with_capacity(children.len());
+        let unique: Vec<i32> = children.iter().copied().filter(|child| seen.insert(*child)).collect();
         self.put_op(Op::SetChildren);
         self.put(&parent.to_le_bytes());
-        self.put32(children.len() as u32);
-        for child in children {
+        self.put32(unique.len() as u32);
+        for child in unique {
             self.put(&child.to_le_bytes());
         }
     }
@@ -350,19 +352,18 @@ pub unsafe extern "C" fn wire_prop_events(pointer: *mut Out, id: u16, event: *co
 #[unsafe(export_name = "wirePutChildren")]
 pub unsafe extern "C" fn wire_put_children(pointer: *mut Out, parent: i32, children: *const i32, count: u32) {
     let Some(out) = out(pointer) else { return };
-    out.put_op(Op::SetChildren);
-    out.put(&parent.to_le_bytes());
-    out.put32(count);
     if count == 0 {
+        out.put_children(parent, &[]);
         return;
     }
     if children.is_null() {
+        out.put_op(Op::SetChildren);
+        out.put(&parent.to_le_bytes());
+        out.put32(count);
         out.failed = 1;
         return;
     }
-    for child in unsafe { core::slice::from_raw_parts(children, count as usize) } {
-        out.put(&child.to_le_bytes());
-    }
+    out.put_children(parent, unsafe { core::slice::from_raw_parts(children, count as usize) });
 }
 
 #[unsafe(export_name = "wirePropGradient")]
