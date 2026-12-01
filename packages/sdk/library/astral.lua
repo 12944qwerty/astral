@@ -1167,6 +1167,17 @@ function astral.discord.permissions(guild, user, channel) end
 ---@param callback fun(response: { ok: boolean, status: integer, body: string, error?: string })
 ---@return integer request
 function astral.discord.request(options, callback) end
+
+---Makes one of Discord's own user settings read as `value` on this device, by rewriting the settings protobuf at `path` (field numbers, wrapper field included). Overrides from every plugin apply together and end when the plugin stops. Needs `discord.settings`.
+---@param path integer[] such as `{ 6, 11, 1 }` for text and images → GIF autoplay
+---@param value boolean|integer
+---@return boolean changed
+function astral.discord.override_setting(path, value) end
+
+---Removes this plugin's override at `path`, so Discord's own value shows again. Needs `discord.settings`.
+---@param path integer[]
+---@return boolean changed
+function astral.discord.clear_setting(path) end
 ---The signed-in account's user ID.
 ---@return astral.Snowflake?
 function astral.discord.me() end

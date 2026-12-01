@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "Pakeičia žinutės tekstą prieš i�
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "Skaito narių leidimus"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "Skaito jūsų draugus, blokavimus ir jų slapyvardžius"
 ASTRAL_PERMISSION_DISCORD_USERS = "Skaito naudotojų profilius"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "Keičia Discord nustatymus šiame įrenginyje"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Skaito ir keičia Discord tiesioginius įvykius"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "Gauna programos perėjimo į priekinį planą ir foną įvykius"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Gauna naujų žinučių metaduomenis, kol Discord atidarytas"

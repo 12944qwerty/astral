@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "แปลงข้อความก�
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "อ่านสิทธิ์ของสมาชิก"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "อ่านเพื่อน การบล็อก และชื่อเล่นของพวกเขา"
 ASTRAL_PERMISSION_DISCORD_USERS = "อ่านโปรไฟล์ผู้ใช้"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "เปลี่ยนการตั้งค่าของ Discord บนอุปกรณ์นี้"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "อ่านและเปลี่ยนเหตุการณ์สดของ Discord"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "รับเหตุการณ์เมื่อแอปไปอยู่เบื้องหน้าหรือเบื้องหลัง"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "รับข้อมูลเมตาของข้อความใหม่ขณะเปิด Discord"

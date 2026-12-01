@@ -591,6 +591,9 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
         platform("closeSheet", &json!([sheet]));
         unsafe { lua::release(state, reference) };
     }
+    if crate::discord::settings_override::clear_plugin(plugin_ref.identifier()) {
+        crate::discord::settings_override::redispatch();
+    }
     for (toast, reference) in core::mem::take(&mut plugin_ref.toasts) {
         platform("closeToast", &json!([toast]));
         unsafe { lua::release(state, reference) };

@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "भेजने से पहले �
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "सदस्यों की अनुमतियाँ पढ़ता है"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "आपके दोस्त, ब्लॉक और उनके उपनाम पढ़ता है"
 ASTRAL_PERMISSION_DISCORD_USERS = "यूज़र प्रोफ़ाइल पढ़ता है"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "इस डिवाइस पर Discord की सेटिंग बदलता है"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Discord के लाइव इवेंट पढ़ता और बदलता है"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "ऐप के फ़ोरग्राउंड और बैकग्राउंड में जाने के इवेंट पाता है"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Discord खुला रहने पर नए संदेशों का मेटाडेटा पाता है"

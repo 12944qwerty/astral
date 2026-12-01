@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "Μετατρέπει το κείμε�
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "Διαβάζει τις άδειες των μελών"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "Διαβάζει τους φίλους σου, τους αποκλεισμούς και τα ψευδώνυμά τους"
 ASTRAL_PERMISSION_DISCORD_USERS = "Διαβάζει προφίλ χρηστών"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "Αλλάζει τις ρυθμίσεις του Discord σε αυτή τη συσκευή"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Διαβάζει και αλλάζει τα ζωντανά συμβάντα του Discord"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "Λαμβάνει τη μετάβαση της εφαρμογής στο προσκήνιο και στο παρασκήνιο"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Λαμβάνει μεταδεδομένα νέων μηνυμάτων όσο το Discord είναι ανοιχτό"

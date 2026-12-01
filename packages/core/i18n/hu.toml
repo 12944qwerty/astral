@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "Küldés előtt átalakítja az üzen
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "Olvassa a tagok engedélyeit"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "Olvassa a barátaidat, a letiltásokat és a beceneveiket"
 ASTRAL_PERMISSION_DISCORD_USERS = "Olvassa a felhasználói profilokat"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "Módosítja a Discord beállításait ezen az eszközön"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Olvassa és módosítja a Discord élő eseményeit"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "Értesül, amikor az alkalmazás előtérbe vagy háttérbe kerül"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Megkapja az új üzenetek metaadatait, amíg a Discord nyitva van"

@@ -84,12 +84,12 @@ fn write_varint(output: &mut Vec<u8>, mut value: u64) {
     output.push(value as u8);
 }
 
-fn write_bool(output: &mut Vec<u8>, field: u32) {
+fn write_varint_field(output: &mut Vec<u8>, field: u32, value: u64) {
     write_varint(output, u64::from(field) << 3);
-    output.push(1);
+    write_varint(output, value);
 }
 
-fn set_bool(bytes: &[u8], number: u32) -> Option<(Vec<u8>, bool, bool)> {
+fn set_varint(bytes: &[u8], number: u32, value: u64) -> Option<(Vec<u8>, bool, bool)> {
     let mut output = Vec::with_capacity(bytes.len() + 5);
     let mut position = 0;
     let mut found = false;
@@ -98,10 +98,10 @@ fn set_bool(bytes: &[u8], number: u32) -> Option<(Vec<u8>, bool, bool)> {
         let field = read_field(bytes, position)?;
         if field.number == number {
             found = true;
-            if field.wire == 0 && field.value == 1 {
+            if field.wire == 0 && field.value == value {
                 output.extend_from_slice(&bytes[field.start..field.end]);
             } else {
-                write_bool(&mut output, number);
+                write_varint_field(&mut output, number, value);
                 changed = true;
             }
         } else {
@@ -110,7 +110,7 @@ fn set_bool(bytes: &[u8], number: u32) -> Option<(Vec<u8>, bool, bool)> {
         position = field.end;
     }
     if !found {
-        write_bool(&mut output, number);
+        write_varint_field(&mut output, number, value);
         changed = true;
     }
     Some((output, changed, true))
@@ -122,13 +122,13 @@ fn write_message(output: &mut Vec<u8>, field: u32, payload: &[u8]) {
     output.extend_from_slice(payload);
 }
 
-fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize, create: bool) -> Option<(Vec<u8>, bool, bool)> {
+fn set_varint_path(bytes: &[u8], path: &[u32], depth: usize, create: bool, value: u64) -> Option<(Vec<u8>, bool, bool)> {
     let (number, children) = path.split_first()?;
     if depth >= MAX_PATH_DEPTH {
         return None;
     }
     if children.is_empty() {
-        return set_bool(bytes, *number);
+        return set_varint(bytes, *number, value);
     }
     let mut output = Vec::with_capacity(bytes.len() + 16);
     let mut position = 0;
@@ -139,7 +139,7 @@ fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize, create: bool) -> Opti
         if field.number == *number && field.wire == 2 {
             found = true;
             let payload = &bytes[field.payload_start..field.payload_end];
-            let (updated, child_changed, _) = set_bool_path(payload, children, depth + 1, create)?;
+            let (updated, child_changed, _) = set_varint_path(payload, children, depth + 1, create, value)?;
             if child_changed {
                 write_varint(&mut output, (u64::from(*number) << 3) | 2);
                 write_varint(&mut output, updated.len() as u64);
@@ -154,7 +154,7 @@ fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize, create: bool) -> Opti
         position = field.end;
     }
     if !found && create {
-        let (created, _, _) = set_bool_path(&[], children, depth + 1, create)?;
+        let (created, _, _) = set_varint_path(&[], children, depth + 1, create, value)?;
         write_message(&mut output, *number, &created);
         return Some((output, true, true));
     }
@@ -162,19 +162,26 @@ fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize, create: bool) -> Opti
 }
 
 pub fn set_bool_path_bytes(bytes: &[u8], path: &[u32]) -> Option<(Vec<u8>, bool, bool)> {
-    set_bool_path_checked(bytes, path, false)
+    set_varint_path_checked(bytes, path, false, 1)
 }
 
 pub fn set_bool_path_created(bytes: &[u8], path: &[u32]) -> Option<(Vec<u8>, bool, bool)> {
-    set_bool_path_checked(bytes, path, true)
+    set_varint_path_checked(bytes, path, true, 1)
 }
 
-fn set_bool_path_checked(bytes: &[u8], path: &[u32], create: bool) -> Option<(Vec<u8>, bool, bool)> {
-    if path.is_empty() || path.len() > MAX_PATH_DEPTH || path.contains(&0) || path.iter().any(|field| u64::from(*field) > MAX_FIELD_NUMBER)
-    {
+pub fn set_varint_path_created(bytes: &[u8], path: &[u32], value: u64) -> Option<(Vec<u8>, bool, bool)> {
+    set_varint_path_checked(bytes, path, true, value)
+}
+
+pub fn valid_path(path: &[u32]) -> bool {
+    !path.is_empty() && path.len() <= MAX_PATH_DEPTH && !path.contains(&0) && path.iter().all(|field| u64::from(*field) <= MAX_FIELD_NUMBER)
+}
+
+fn set_varint_path_checked(bytes: &[u8], path: &[u32], create: bool, value: u64) -> Option<(Vec<u8>, bool, bool)> {
+    if !valid_path(path) {
         return None;
     }
-    set_bool_path(bytes, path, 0, create)
+    set_varint_path(bytes, path, 0, create, value)
 }
 
 #[cfg(test)]
@@ -224,7 +231,7 @@ mod tests {
         assert!(changed);
         assert!(found);
         let mut expected_first_settings = vec![8, 0];
-        write_bool(&mut expected_first_settings, 13);
+        write_varint_field(&mut expected_first_settings, 13, 1);
         let mut expected_first_entry = Vec::new();
         bytes_field(&mut expected_first_entry, 2, &expected_first_settings);
         let mut expected_second_entry = Vec::new();

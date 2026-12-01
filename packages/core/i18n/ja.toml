@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "送信前にメッセージ本文を�
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "メンバーの権限を読み取ります"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "フレンド、ブロック、そのニックネームを読み取ります"
 ASTRAL_PERMISSION_DISCORD_USERS = "ユーザープロフィールを読み取ります"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "このデバイスでDiscordの設定を変更します"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Discordのライブイベントを読み取り、変更します"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "アプリのフォアグラウンドとバックグラウンドのイベントを受け取ります"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Discordを開いている間、新しいメッセージのメタデータを受け取ります"

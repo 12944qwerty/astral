@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "Past berichttekst aan voor het verzen
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "Leest de rechten van leden"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "Leest je vrienden, blokkades en hun bijnamen"
 ASTRAL_PERMISSION_DISCORD_USERS = "Leest gebruikersprofielen"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "Wijzigt de instellingen van Discord op dit apparaat"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Leest en wijzigt de live gebeurtenissen van Discord"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "Ontvangt wanneer de app naar de voor- of achtergrond gaat"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Ontvangt metadata van nieuwe berichten terwijl Discord open is"

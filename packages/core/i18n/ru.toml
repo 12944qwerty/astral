@@ -79,6 +79,7 @@ ASTRAL_PERMISSION_DISCORD_MESSAGES_SEND = "Изменяет текст сооб�
 ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "Читает права участников"
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "Читает ваших друзей, блокировки и их никнеймы"
 ASTRAL_PERMISSION_DISCORD_USERS = "Читает профили пользователей"
+ASTRAL_PERMISSION_DISCORD_SETTINGS = "Меняет настройки Discord на этом устройстве"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Читает и изменяет события Discord в реальном времени"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "Получает события перехода приложения на передний план и в фон"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Получает метаданные новых сообщений, пока Discord открыт"

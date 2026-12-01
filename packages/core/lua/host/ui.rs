@@ -1776,3 +1776,53 @@ pub unsafe fn require(state: *mut LuaState) -> Outcome {
     }
     Ok(1)
 }
+
+unsafe fn setting_path(state: *mut LuaState, function: &str) -> Result<Vec<u32>, String> {
+    unsafe { check_type(state, 1, lua::TTABLE) }?;
+    let count = unsafe { lua::luaL_len(state, 1) };
+    if !(1..=16).contains(&count) {
+        return Err(format!("{function}: a path has 1 to 16 field numbers"));
+    }
+    let mut path = Vec::with_capacity(count as usize);
+    for index in 1..=count {
+        unsafe { lua::lua_rawgeti(state, 1, index) };
+        let valid = unsafe { lua::lua_isinteger(state, -1) } != 0;
+        let field = unsafe { lua::to_integer(state, -1) };
+        unsafe { lua::pop(state, 1) };
+        if !valid || !(1..=((1 << 29) - 1)).contains(&field) {
+            return Err(format!("{function}: field numbers are integers from 1 to 536870911"));
+        }
+        path.push(field as u32);
+    }
+    Ok(path)
+}
+
+pub unsafe fn override_setting(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::DiscordSettings) }?;
+    let path = unsafe { setting_path(state, "astral.discord.override_setting") }?;
+    let value = match unsafe { lua::lua_type(state, 2) } {
+        lua::TBOOLEAN => u64::from(unsafe { lua::lua_toboolean(state, 2) } != 0),
+        _ if unsafe { lua::lua_isinteger(state, 2) } != 0 && unsafe { lua::to_integer(state, 2) } >= 0 => {
+            (unsafe { lua::to_integer(state, 2) }) as u64
+        }
+        _ => return Err("astral.discord.override_setting: the value is a boolean or a non-negative integer".into()),
+    };
+    let plugin = me(state).identifier().to_owned();
+    let changed = crate::discord::settings_override::set(&plugin, path, value)
+        .map_err(|error| format!("astral.discord.override_setting: {error}"))?;
+    if changed {
+        crate::discord::settings_override::redispatch();
+    }
+    unsafe { push_flag(state, changed) }
+}
+
+pub unsafe fn clear_setting(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::DiscordSettings) }?;
+    let path = unsafe { setting_path(state, "astral.discord.clear_setting") }?;
+    let plugin = me(state).identifier().to_owned();
+    let changed = crate::discord::settings_override::clear(&plugin, &path);
+    if changed {
+        crate::discord::settings_override::redispatch();
+    }
+    unsafe { push_flag(state, changed) }
+}

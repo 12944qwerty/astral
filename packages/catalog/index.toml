@@ -47,7 +47,7 @@ authors = [
 [[plugins]]
 id = "astral.always-animate"
 name = "Always Animate"
-version = "0.0.4"
+version = "0.0.5"
 description = "Animates anything that can be animated: avatars, decorations, nameplates, profile effects, server icons, emojis, stickers and GIFs."
 icon = "ReactionIcon"
 base = "plugins/astral.always-animate/"

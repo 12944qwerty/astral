@@ -265,6 +265,7 @@ fn run_gateway_subscribers(envelope: &mut Value) -> Verdict {
 pub fn needs_gateway_events() -> bool {
     let _held = host::lock();
     super::http::has_commands()
+        || crate::discord::settings_override::active()
         || host::plugins().into_iter().any(|plugin| {
             let plugin = unsafe { &*plugin };
             plugin.running()
@@ -416,10 +417,18 @@ pub fn process_gateway_message(message: &[u8]) -> Option<String> {
         return Some(envelope.to_string());
     }
     let refreshed = refresh_own_identity(&mut envelope);
+    let overridden = override_settings(&mut envelope);
     if let Some(known) = known_gateway_events(&mut envelope) {
         return Some(known);
     }
-    (verdict == Verdict::Changed || refreshed).then(|| envelope.to_string())
+    (verdict == Verdict::Changed || refreshed || overridden).then(|| envelope.to_string())
+}
+
+fn override_settings(envelope: &mut Value) -> bool {
+    let kind = envelope.get("t").and_then(Value::as_str).unwrap_or_default().to_owned();
+    envelope
+        .get_mut("d")
+        .is_some_and(|data| crate::discord::settings_override::rewrite_event(&kind, data))
 }
 
 fn refresh_own_identity(envelope: &mut Value) -> bool {

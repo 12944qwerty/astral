@@ -154,6 +154,8 @@ entries! {
     release_held => http::release_held,
     respond_held => http::respond_held,
     discord_request => ui::discord_request,
+    override_setting => ui::override_setting,
+    clear_setting => ui::clear_setting,
     require => ui::require,
 }
 
@@ -383,6 +385,8 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             ("message", api::astral_lua_discord_message),
             ("raw_message", api::astral_lua_discord_raw_message),
             ("request", discord_request),
+            ("override_setting", override_setting),
+            ("clear_setting", clear_setting),
             ("user", api::astral_lua_discord_user),
             ("nickname", api::astral_lua_discord_nickname),
             ("relationship", api::astral_lua_discord_relationship),
