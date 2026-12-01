@@ -89,6 +89,17 @@ local function hides_loaded(node)
 	return astral.settings.values.replies and hidden_user(referenced_author(message)) or false
 end
 
+local function hide_blocked_group()
+	if astral.settings.values.blocked then
+		return { hidden = true }
+	end
+	return nil
+end
+
+for _, suffix in ipairs({ " blocked message", " blocked messages", " ignored message", " ignored messages" }) do
+	astral.ui.patch({ text_suffix = suffix, path = "^^" }, hide_blocked_group)
+end
+
 astral.ui.patch("message-row", function(node)
 	if hides_loaded(node) then
 		return { hidden = true }

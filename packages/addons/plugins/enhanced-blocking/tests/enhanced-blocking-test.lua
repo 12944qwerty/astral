@@ -23,6 +23,12 @@ astral = {
 	},
 	ui = {
 		patch = function(selector, patcher)
+			if type(selector) == "table" then
+				assert(selector.path == "^^" and selector.text_suffix:find("message"))
+				callbacks.groups = (callbacks.groups or 0) + 1
+				callbacks.group = patcher
+				return
+			end
 			assert(selector == "message-row")
 			callbacks.patch = patcher
 		end,
@@ -87,4 +93,9 @@ values.replies = true
 assert(patch({ message_id = "m2", channel_id = "c" }).hidden)
 assert(patch({ channel_id = "c" }) == nil)
 
+assert(callbacks.groups == 4)
+values.blocked = true
+assert(callbacks.group({}).hidden)
+values.blocked = false
+assert(callbacks.group({}) == nil)
 print("enhanced-blocking ok")

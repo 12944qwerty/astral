@@ -192,6 +192,10 @@ pub unsafe fn c_strings(list: *const *const c_char, count: usize, limit: usize, 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn astral_wire_set_patch_prefixes(prefixes: *const *const c_char, count: usize) {
     let prefixes = unsafe { c_strings(prefixes, count, MAX_PREFIXES, MAX_PREFIX_LENGTH) };
+    TEXT_SUFFIXES.store(
+        prefixes.iter().any(|prefix| prefix.starts_with(TEXT_SUFFIX_PREFIX)),
+        core::sync::atomic::Ordering::Relaxed,
+    );
     let promoted = with_state(|state| {
         state.prefixes = prefixes;
         promote_seen(state)
@@ -279,6 +283,14 @@ pub fn read_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(&'a [u8], &'
 }
 
 pub const LABEL_PREFIX: &[u8] = b"label:";
+pub const TEXT_SUFFIX_PREFIX: &[u8] = b"text<:";
+
+static TEXT_SUFFIXES: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+fn reversed_text_identifier(text: &[u8]) -> Option<Vec<u8>> {
+    (text.len() + TEXT_SUFFIX_PREFIX.len() < IDENTIFIER_LENGTH)
+        .then(|| TEXT_SUFFIX_PREFIX.iter().copied().chain(text.iter().rev().copied()).collect())
+}
 pub const LABEL_END: u8 = 0x1f;
 
 fn patch_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(Vec<u8>, &'a [u8])> {
@@ -291,12 +303,19 @@ fn patch_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(Vec<u8>, &'a [u
     let kind = cursor.take(type_length)?;
     let count = cursor.read16();
     let mut label = None;
+    let mut text = None;
+    let wants_text = kind == b"text" && TEXT_SUFFIXES.load(core::sync::atomic::Ordering::Relaxed);
     for _ in 0..count {
         if cursor.failed() {
             break;
         }
         let property = cursor.read16();
         let tag = cursor.read8();
+        if wants_text && tag == Tag::String && property == properties.text {
+            let length = cursor.read32() as usize;
+            text = Some(cursor.take(length)?);
+            continue;
+        }
         if tag == Tag::String && (property == properties.accessibility_id || property == properties.accessibility_label) {
             let length = cursor.read32() as usize;
             let text = cursor.take(length)?;
@@ -308,8 +327,10 @@ fn patch_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(Vec<u8>, &'a [u
         }
         cursor.skip_value(tag, 0);
     }
-    let label = label.filter(|label| label.len() + LABEL_PREFIX.len() + 1 < IDENTIFIER_LENGTH)?;
-    Some(([LABEL_PREFIX, label, &[LABEL_END]].concat(), kind))
+    if let Some(label) = label.filter(|label| label.len() + LABEL_PREFIX.len() + 1 < IDENTIFIER_LENGTH) {
+        return Some(([LABEL_PREFIX, label, &[LABEL_END]].concat(), kind));
+    }
+    reversed_text_identifier(text?).map(|identifier| (identifier, kind))
 }
 
 fn copy_c(text: &[u8], out: *mut c_char, capacity: usize) {
