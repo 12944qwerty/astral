@@ -65,7 +65,11 @@ pub fn resolve_channel(channel_id: u64, message: &str) -> String {
         *last = found.clone();
         return found;
     }
-    if channel.is_empty() { last.clone() } else { channel }
+    if !channel.is_empty() {
+        return channel;
+    }
+    let open = snowflake(crate::wire::ids::astral_wire_current_channel());
+    if open.is_empty() { last.clone() } else { open }
 }
 
 pub fn message_author(channel: &str, message: &str) -> String {
