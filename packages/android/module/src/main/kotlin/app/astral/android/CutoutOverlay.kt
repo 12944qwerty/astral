@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
@@ -11,24 +12,32 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.DisplayCutout
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.libxposed.api.XposedInterface.ExceptionMode
 import io.github.libxposed.api.XposedModule
 import java.io.File
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import kotlin.math.min
 
 object CutoutOverlay {
     private const val REVEAL_DELAY_MS = 1000L
     private const val REVEAL_MS = 200L
+    private const val SETTLE_MS = 800L
     private const val LOGO_ASPECT = 1.0
     private val main = Handler(Looper.getMainLooper())
+    private val SETTLE_TOKEN = Any()
     private var active = WeakReference<Activity>(null)
     private var owner = WeakReference<Activity>(null)
     private var overlay: View? = null
+    private var overlayManager: WindowManager? = null
+    private var shownRect: Rect? = null
+    private val watchedDecors = WeakHashMap<View, Boolean>()
     private lateinit var logo: File
 
     fun install(module: XposedModule, resources: File) {
@@ -53,8 +62,15 @@ object CutoutOverlay {
     private fun show(activity: Activity) {
         if (active.get() !== activity || activity.isFinishing || Build.VERSION.SDK_INT < 28) return
         val decor = activity.window.decorView as? ViewGroup ?: return
-        val cutout = decor.rootWindowInsets?.displayCutout ?: return
-        val rect = cutoutShape(cutout) ?: cutout.boundingRects.firstOrNull { it.width() > 0 && it.height() > 0 } ?: return
+        watchCutout(activity, decor)
+        val rect = cutoutRect(decor)
+        if (rect == null) {
+            shownRect = null
+            hide(activity)
+            return
+        }
+        val reshaped = shownRect != rect
+        shownRect = rect
         val width = rect.width().toFloat()
         val height = rect.height().toFloat()
         val island = width > height && rect.top > 0
@@ -67,9 +83,11 @@ object CutoutOverlay {
         val logoHeight = min(width, height) * if (notch || island) 0.8f else 0.6f
         val logoWidth = min(logoHeight * LOGO_ASPECT.toFloat(), width)
         val logoFrame = FrameLayout.LayoutParams(logoWidth.toInt().coerceAtLeast(1), (logoWidth / LOGO_ASPECT).toInt().coerceAtLeast(1), android.view.Gravity.CENTER)
-        val container = if (owner.get() === activity) overlay as? FrameLayout else null
-        if (container == null || container.parent !== decor) {
-            (overlay?.parent as? ViewGroup)?.removeView(overlay)
+        val token = decor.windowToken ?: return
+        val params = panelParams(rect, token)
+        val container = if (owner.get() === activity) overlay else null
+        if (container == null || reshaped) {
+            removeOverlay()
             val root = FrameLayout(activity)
             root.isClickable = false
             root.isFocusable = false
@@ -88,25 +106,64 @@ object CutoutOverlay {
             }
             root.addView(image, logoFrame)
             root.alpha = 0f
-            decor.addView(root, FrameLayout.LayoutParams(rect.width(), rect.height()).apply {
-                leftMargin = rect.left
-                topMargin = rect.top
-            })
+            val manager = activity.windowManager
+            val added = runCatching { manager.addView(root, params) }
+            if (added.isFailure) {
+                Log.error("Failed to add the display cutout overlay", added.exceptionOrNull())
+                return
+            }
             owner = WeakReference(activity)
             overlay = root
+            overlayManager = manager
+        } else {
+            runCatching { activity.windowManager.updateViewLayout(container, params) }
         }
         val current = overlay ?: return
-        (current.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
-            params.width = rect.width()
-            params.height = rect.height()
-            params.leftMargin = rect.left
-            params.topMargin = rect.top
-            current.layoutParams = params
-        }
         current.visibility = View.VISIBLE
-        current.bringToFront()
         current.animate().cancel()
         current.animate().alpha(1f).setDuration(REVEAL_MS).start()
+    }
+
+    private fun panelParams(rect: Rect, token: android.os.IBinder) = WindowManager.LayoutParams(
+        rect.width(),
+        rect.height(),
+        WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        x = rect.left
+        y = rect.top
+        this.token = token
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        title = "astral cutout"
+    }
+
+    private fun removeOverlay() {
+        val current = overlay ?: return
+        val manager = overlayManager
+        overlay = null
+        overlayManager = null
+        owner.clear()
+        if (manager != null) runCatching { manager.removeViewImmediate(current) }
+    }
+
+    private fun watchCutout(activity: Activity, decor: View) {
+        if (watchedDecors.put(decor, true) != null) return
+        decor.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (active.get() !== activity || cutoutRect(decor) == shownRect) return@addOnLayoutChangeListener
+            main.removeCallbacksAndMessages(SETTLE_TOKEN)
+            main.postAtTime({ show(activity) }, SETTLE_TOKEN, android.os.SystemClock.uptimeMillis() + SETTLE_MS)
+        }
+    }
+
+    private fun cutoutRect(decor: View): Rect? {
+        if (Build.VERSION.SDK_INT < 28) return null
+        val cutout = decor.rootWindowInsets?.displayCutout ?: return null
+        return cutoutShape(cutout) ?: cutout.boundingRects.firstOrNull { it.width() > 0 && it.height() > 0 }
     }
 
     private fun cutoutShape(cutout: DisplayCutout): Rect? {
