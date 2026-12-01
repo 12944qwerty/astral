@@ -16,7 +16,7 @@ import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
 
 object Tooltips {
-    private const val VISIBLE_MS = 2500L
+    private const val VISIBLE_MS = 3000L
     private const val GAP_DP = 18f
     private const val BACKGROUND = 0xFA121214.toInt()
     private val main = Handler(Looper.getMainLooper())
