@@ -152,6 +152,10 @@ local function role_stops(role)
 	return stops
 end
 
+local function holographic(role)
+	return settings.useEnhancedRoleColors and role ~= nil and ((role.colors or {}).tertiary_color or 0) ~= 0
+end
+
 local function top_colored_role(node)
 	local guild, member = node:guild(), node:member()
 	if not guild or not member then
@@ -180,10 +184,10 @@ local function tag_colors(tag, node)
 		local role = top_colored_role(node)
 		local stops = role and role_stops(role) or {}
 		if #stops > 0 then
-			return stops
+			return stops, holographic(role)
 		end
 	end
-	return settings.coloredTags and { tag.color } or {}
+	return settings.coloredTags and { tag.color } or {}, false
 end
 
 local function role_name_pill(node)
@@ -191,7 +195,7 @@ local function role_name_pill(node)
 		return nil
 	end
 	local role = top_colored_role(node)
-	return role and Pill(role.name):gradient(role_stops(role)) or nil
+	return role and Pill(role.name):gradient(role_stops(role)):sheen(holographic(role)) or nil
 end
 
 astral.ui.decorate(astral.Target.MessageAuthor, function(node)
@@ -201,8 +205,9 @@ astral.ui.decorate(astral.Target.MessageAuthor, function(node)
 	local pills = {}
 	local tag = resolve_tag(node)
 	if tag then
+		local colors, shines = tag_colors(tag, node)
 		pills[#pills + 1] =
-			Pill(tag.text):gradient(tag_colors(tag, node)):shaped(settings.useOpTagStyle and Shape.Op or Shape.Pill)
+			Pill(tag.text):gradient(colors):shaped(settings.useOpTagStyle and Shape.Op or Shape.Pill):sheen(shines)
 	end
 	pills[#pills + 1] = role_name_pill(node)
 	return pills

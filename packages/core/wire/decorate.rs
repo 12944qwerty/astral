@@ -89,6 +89,7 @@ pub struct AstralTag {
     pub shape: c_int,
     pub icon: [c_char; 512],
     pub tint: u32,
+    pub sheen: u32,
 }
 
 impl AstralTag {
@@ -103,6 +104,7 @@ impl AstralTag {
             shape: 0,
             icon: [0; 512],
             tint: 0,
+            sheen: 0,
         }
     }
 }
@@ -110,7 +112,7 @@ impl AstralTag {
 #[repr(C)]
 pub struct Decorated {
     pub parent: i32,
-    pub tags: [i32; MAX_TAGS * 2],
+    pub tags: [i32; MAX_TAGS * 4],
     pub count: u32,
     pub roots: [i32; MAX_TAGS],
     pub root_count: u32,
@@ -585,6 +587,7 @@ fn remove_tags(out: &mut Out, slot: &mut Tags) {
         return;
     }
     out.remove(&slot.nodes);
+    slot.nodes.iter().for_each(|node| super::tween::wire_tween_forget(*node));
     slot.nodes.clear();
     slot.roots.clear();
     slot.trailing.clear();
@@ -2549,8 +2552,10 @@ fn build_tag(out: &mut Out, tag: &AstralTag, nodes: &mut Vec<i32>) -> i32 {
     let plain = tag.shape == TAG_TEXT;
     let action = field(&tag.action_id);
     let text = field(&tag.text);
+    let sheen = tag.sheen != 0 && tag.gradient_count >= 2 && !plain;
     let pill = tag_id();
-    out.create(pill, b"view", if action.is_empty() { 6 } else { 9 });
+    let pill_properties = if action.is_empty() { 6 } else { 9 } + u16::from(sheen);
+    out.create(pill, b"view", pill_properties);
     out.prop_string(properties.align, b"center");
     if tag.gradient_count >= 2 && !plain {
         let count = tag.gradient_count.min(3) as usize;
@@ -2569,6 +2574,9 @@ fn build_tag(out: &mut Out, tag: &AstralTag, nodes: &mut Vec<i32>) -> i32 {
     };
     out.prop_quad(properties.padding, [inset, 0.0, inset, 0.0]);
     out.prop_number(properties.radius, if original_poster { 8.0 } else { 4.0 });
+    if sheen {
+        out.prop_bool(properties.clip, true);
+    }
     if !action.is_empty() {
         out.prop_string(properties.accessibility_id, action);
         out.prop_string(properties.accessibility_label, text);
@@ -2595,10 +2603,39 @@ fn build_tag(out: &mut Out, tag: &AstralTag, nodes: &mut Vec<i32>) -> i32 {
     if original_poster {
         out.prop_string(properties.text_transform, b"uppercase");
     }
-    out.put_children(pill, &[label]);
     nodes.push(pill);
     nodes.push(label);
+    if sheen {
+        let font_size = if original_poster { 10.0 } else { 12.0 };
+        let band = build_sheen(out, nodes);
+        out.put_children(pill, &[label, band]);
+        super::tween::wire_tween_sweep(band, estimated_width(text, font_size, f64::from(inset)), SHEEN_WIDTH);
+    } else {
+        out.put_children(pill, &[label]);
+    }
     pill
+}
+
+const SHEEN_WIDTH: f64 = 18.0;
+const SHEEN_STOPS: [u32; 3] = [0x00FF_FFFF, 0x66FF_FFFF, 0x00FF_FFFF];
+const GLYPH_WIDTH_RATIO: f64 = 0.62;
+
+fn estimated_width(text: &[u8], font_size: f64, inset: f64) -> f64 {
+    let glyphs = String::from_utf8_lossy(text).chars().count() as f64;
+    glyphs * font_size * GLYPH_WIDTH_RATIO + inset * 2.0
+}
+
+fn build_sheen(out: &mut Out, nodes: &mut Vec<i32>) -> i32 {
+    let properties = properties::current();
+    let band = tag_id();
+    out.create(band, b"view", 5);
+    out.prop_bool(properties.absolute, true);
+    out.prop_number(properties.width, SHEEN_WIDTH);
+    out.prop_string(properties.height, b"fill");
+    out.prop_gradient(properties.background_gradient, 90.0, &SHEEN_STOPS);
+    out.prop_number(properties.translate_x, -SHEEN_WIDTH);
+    nodes.push(band);
+    band
 }
 
 #[unsafe(export_name = "wireBuildTag")]

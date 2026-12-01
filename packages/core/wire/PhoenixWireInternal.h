@@ -75,7 +75,7 @@ enum { kMaxTags = 4 };
 
 typedef struct {
     int32_t parent;
-    int32_t tags[kMaxTags * 2];
+    int32_t tags[kMaxTags * 4];
     uint32_t count;
     int32_t roots[kMaxTags];
     uint32_t rootCount;

@@ -117,6 +117,7 @@ typedef struct {
     AstralTagShape shape;
     char icon[512];
     uint32_t tint;
+    uint32_t sheen;
 } AstralTag;
 
 typedef size_t (*AstralDecorator)(const AstralDecorationContext *context, AstralTag *tags, size_t capacity);

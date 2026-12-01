@@ -239,6 +239,7 @@ function Pill:init(text, options)
 		self.stops[#self.stops + 1] = Color.from(stop)
 	end
 	self.text_color = options.text_color and Color.from(options.text_color) or nil
+	self.shines = options.sheen == true
 end
 
 function Pill:color(color)
@@ -261,6 +262,11 @@ end
 
 function Pill:shaped(shape)
 	self.shape = shape
+	return self
+end
+
+function Pill:sheen(enabled)
+	self.shines = enabled ~= false
 	return self
 end
 
@@ -293,6 +299,7 @@ function Pill:build()
 		text_color = (self.text_color or Color.contrasting(stops)).value,
 		shape = self.shape,
 		action = self.action,
+		sheen = self.shines or nil,
 	}
 	if #stops >= 2 then
 		built.colors = {}

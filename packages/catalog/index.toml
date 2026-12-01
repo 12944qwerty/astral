@@ -342,7 +342,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.more-user-tags"
 name = "More User Tags"
-version = "0.0.4"
+version = "0.0.5"
 description = "Adds tags for webhooks and moderative roles."
 base = "plugins/astral.more-user-tags/"
 authors = [

@@ -157,7 +157,7 @@ astral runs a prelude (`packages/core/lua/prelude.lua`, compiled into astral) be
 | --- | --- |
 | `astral.Target`, `NodeKind`, `Shape`, `MessageType`, `Permission` | Read-only enums; reading a member that does not exist is an error |
 | `astral.Color` | `Color.hex("#5865F2")`, `Color.rgb(r, g, b, a)`, `Color.from(value)`, `:opaque()`, `:with_alpha(a)`, `:luminance()`, `Color.contrasting(backgrounds)`, `Color.Black/White/Blurple` |
-| `astral.Pill` | `Pill("Mod"):color("#4E7FFF")`, `:gradient(colors)`, `:shaped(Shape.Op)`, `:text_colored(color)`; the text colour defaults to the best contrast |
+| `astral.Pill` | `Pill("Mod"):color("#4E7FFF")`, `:gradient(colors)`, `:shaped(Shape.Op)`, `:text_colored(color)`, `:sheen()` (a light band sweeping across a gradient pill, API 0.1.11); the text colour defaults to the best contrast |
 | `astral.class(name, parent)`, `astral.enum(name, members)` | Classes with `.new`/call construction, `init`, `is` and inheritance; frozen enums |
 | `astral.list.map/filter/find/contains/push_unique` | List helpers |
 

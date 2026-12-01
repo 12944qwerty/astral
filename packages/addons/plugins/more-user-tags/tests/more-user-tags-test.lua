@@ -132,11 +132,12 @@ local function expect(label, pills, wanted)
 		assert(pill.color == want.color, label .. ": colour " .. string.format("%08X", pill.color))
 		assert(pill.shape == want.shape, label .. ": shape " .. tostring(pill.shape))
 		assert((pill.colors and #pill.colors or 0) == (want.stops or 0), label .. ": gradient stops")
+		assert((pill.sheen == true) == (want.sheen == true), label .. ": sheen")
 	end
 end
 
 expect("owner", decorator(node("owner")), { { text = "Owner", color = 0xFF2D7FD0, shape = "pill" } })
-expect("mod", decorator(node("mod")), { { text = "Mod", color = 0xFFA9C9FF, shape = "pill", stops = 3 } })
+expect("mod", decorator(node("mod")), { { text = "Mod", color = 0xFFA9C9FF, shape = "pill", stops = 3, sheen = true } })
 expect("member", decorator(node("member")), {})
 astral.on_setting("showRoleName", true)
 expect("owner with role", decorator(node("owner")), {
@@ -145,13 +146,13 @@ expect("owner with role", decorator(node("owner")), {
 })
 astral.on_setting("useOpTagStyle", true)
 expect("mod as original poster", decorator(node("mod")), {
-	{ text = "Mod", color = 0xFFA9C9FF, shape = "op", stops = 3 },
-	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3 },
+	{ text = "Mod", color = 0xFFA9C9FF, shape = "op", stops = 3, sheen = true },
+	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3, sheen = true },
 })
 astral.on_setting("useRoleColor", false)
 expect("tag colour without role colour", decorator(node("mod")), {
 	{ text = "Mod", color = 0xFF4E7FFF, shape = "op" },
-	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3 },
+	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3, sheen = true },
 })
 astral.on_setting("OWNER", false)
 expect("owner with the owner tag off", decorator(node("owner")), {
@@ -159,7 +160,7 @@ expect("owner with the owner tag off", decorator(node("owner")), {
 })
 expect("mod unaffected", decorator(node("mod")), {
 	{ text = "Mod", color = 0xFF4E7FFF, shape = "op" },
-	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3 },
+	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3, sheen = true },
 })
 assert(gateway_callback ~= nil)
 assert(#gateway_types == 1 and gateway_types[1] == "READY")

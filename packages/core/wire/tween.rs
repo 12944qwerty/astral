@@ -9,6 +9,7 @@ const TWEEN_MS: f64 = 220.0;
 const PULSE_FLOOR: f64 = 0.3;
 const MIN_PULSE_MS: f64 = 200.0;
 const MAX_PULSE_MS: f64 = 10_000.0;
+const SWEEP_MS: f64 = 3200.0;
 
 #[derive(Clone, Copy)]
 struct Slide {
@@ -28,6 +29,7 @@ struct Tween {
     fade_only: bool,
     pulse: Option<(f64, f64)>,
     slide: Option<Slide>,
+    sweep: Option<(f64, f64)>,
 }
 
 static TWEENS: Mutex<Vec<Tween>> = Mutex::new(Vec::new());
@@ -100,6 +102,7 @@ pub extern "C" fn wire_tween_in(node: i32, width: f64, inset: f64) {
         fade_only: false,
         pulse: None,
         slide: None,
+        sweep: None,
     });
 }
 
@@ -114,6 +117,7 @@ pub extern "C" fn wire_tween_fade(node: i32) {
         fade_only: true,
         pulse: None,
         slide: None,
+        sweep: None,
     });
 }
 
@@ -133,6 +137,7 @@ pub fn wire_tween_slide(thumb: i32, track: i32, from: (f64, u32), to: (f64, u32)
             from_color: from.1,
             to_color: to.1,
         }),
+        sweep: None,
     });
 }
 
@@ -146,7 +151,28 @@ pub fn wire_tween_pulse(node: i32, period: f64, delay: f64) {
         fade_only: true,
         pulse: Some((period.clamp(MIN_PULSE_MS, MAX_PULSE_MS), delay.clamp(0.0, MAX_PULSE_MS))),
         slide: None,
+        sweep: None,
     });
+}
+
+pub fn wire_tween_sweep(node: i32, distance: f64, band: f64) {
+    forget(node);
+    start(Tween {
+        node,
+        width: 0.0,
+        inset: 0.0,
+        started: None,
+        fade_only: false,
+        pulse: None,
+        slide: None,
+        sweep: Some((distance, band)),
+    });
+}
+
+fn sweep_offset(elapsed: f64, distance: f64, band: f64) -> f64 {
+    let phase = (elapsed / SWEEP_MS).rem_euclid(1.0);
+    let wave = 0.5 - 0.5 * (phase * core::f64::consts::TAU).cos();
+    -band + (distance + band) * wave
 }
 
 pub fn forget_pulse(node: i32) {
@@ -179,6 +205,11 @@ pub unsafe extern "C" fn astral_wire_tween_frame(buffer: *mut AstralWireBuffer, 
     let mut out = Out::batch();
     tweens.retain_mut(|tween| {
         let started = *tween.started.get_or_insert(now);
+        if let Some((distance, band)) = tween.sweep {
+            out.update(tween.node, 1);
+            out.prop_number(properties::current().translate_x, sweep_offset(now - started, distance, band));
+            return true;
+        }
         if let Some((period, delay)) = tween.pulse {
             put_frame(&mut out, tween, pulse_opacity(now - started, period, delay));
             return true;
@@ -203,6 +234,16 @@ mod tests {
         let tweens = TWEENS.lock().unwrap();
         assert!(!tweens.iter().any(|tween| tween.node == 901));
         assert!(tweens.iter().any(|tween| tween.node == 902 && tween.pulse.is_none()));
+    }
+
+    #[test]
+    fn sweeps_run_from_before_the_band_to_past_the_pill_and_back() {
+        assert!((sweep_offset(0.0, 60.0, 18.0) + 18.0).abs() < 1e-9);
+        assert!((sweep_offset(SWEEP_MS / 2.0, 60.0, 18.0) - 60.0).abs() < 1e-9);
+        assert!((sweep_offset(SWEEP_MS, 60.0, 18.0) + 18.0).abs() < 1e-9);
+        wire_tween_sweep(903, 60.0, 18.0);
+        wire_tween_forget(903);
+        assert!(!TWEENS.lock().unwrap().iter().any(|tween| tween.node == 903));
     }
 
     #[test]

@@ -396,6 +396,7 @@ function Color:luminance() end
 ---@field shape? astral.Shape
 ---@field icon? string
 ---@field tint? astral.ColorLike
+---@field sheen? boolean
 
 ---@class astral.BuiltPill
 ---@field text string
@@ -405,6 +406,7 @@ function Color:luminance() end
 ---@field shape astral.Shape
 ---@field icon? string
 ---@field tint? astral.Argb
+---@field sheen? boolean
 
 ---@class astral.Pill
 ---@field text string
@@ -432,6 +434,10 @@ function Pill:text_colored(color) end
 ---@param shape astral.Shape
 ---@return astral.Pill
 function Pill:shaped(shape) end
+---Sweeps a light band across a gradient pill, like Discord's holographic role colors.
+---@param enabled? boolean
+---@return astral.Pill
+function Pill:sheen(enabled) end
 ---Makes the pill tappable; the decorator's `on_press(node, action)` receives `action`.
 ---@param action string
 ---@return astral.Pill
