@@ -5,13 +5,26 @@
 
 #import "AstralCore.h"
 
+static const NSTimeInterval kResumeDelay = 0.3;
+
 @interface AstralPictureInPictureDelegate : NSObject <AVPictureInPictureControllerDelegate>
+@property (nonatomic, weak) AVPlayer *player;
 @end
 
 @implementation AstralPictureInPictureDelegate
 
+- (void)resume
+{
+    AVPlayer *player = self.player;
+    if (player && player.rate == 0) [player play];
+}
+
 - (void)pictureInPictureControllerDidStartPictureInPicture:(__unused AVPictureInPictureController *)controller
 {
+    [self resume];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kResumeDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [self resume];
+    });
     astral_ios_picture_in_picture_changed(true);
 }
 
@@ -84,8 +97,13 @@ BOOL AstralStartPictureInPicture(__unused CGFloat width, __unused CGFloat height
         }
         [session setActive:YES error:nil];
         if (gController.isPictureInPictureActive) [gController stopPictureInPicture];
-        gController = [[AVPictureInPictureController alloc] initWithPlayerLayer:layer];
+        if (gController.playerLayer != layer) {
+            gController.delegate = nil;
+            gController = nil;
+            gController = [[AVPictureInPictureController alloc] initWithPlayerLayer:layer];
+        }
         gDelegate = gDelegate ?: [AstralPictureInPictureDelegate new];
+        gDelegate.player = layer.player;
         gController.delegate = gDelegate;
         StartWhenPossible(gController, kStartAttempts);
         started = YES;
