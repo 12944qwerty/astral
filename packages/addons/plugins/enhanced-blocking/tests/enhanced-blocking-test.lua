@@ -21,14 +21,24 @@ astral = {
 			return 1
 		end,
 	},
+	net = {
+		intercept = function(spec)
+			callbacks.intercept = spec
+		end,
+	},
+	json = {
+		decode = function(value)
+			return value
+		end,
+		encode = function(value)
+			return value
+		end,
+		array = function()
+			return {}
+		end,
+	},
 	ui = {
 		patch = function(selector, patcher)
-			if type(selector) == "table" then
-				assert(selector.path == "^^" and selector.text_suffix:find("message"))
-				callbacks.groups = (callbacks.groups or 0) + 1
-				callbacks.group = patcher
-				return
-			end
 			assert(selector == "message-row")
 			callbacks.patch = patcher
 		end,
@@ -93,9 +103,14 @@ values.replies = true
 assert(patch({ message_id = "m2", channel_id = "c" }).hidden)
 assert(patch({ channel_id = "c" }) == nil)
 
-assert(callbacks.groups == 4)
 values.blocked = true
-assert(callbacks.group({}).hidden)
-values.blocked = false
-assert(callbacks.group({}) == nil)
+local fetched = callbacks.intercept.response({}, {
+	status = 200,
+	body = {
+		{ id = "1", author = { id = "345678901234567890" }, content = "hi" },
+		{ id = "2", author = { id = "111111111111111111" }, content = "kept" },
+	},
+})
+assert(#fetched.body == 1 and fetched.body[1].id == "2")
+assert(callbacks.intercept.response({}, { status = 500, body = {} }) == nil)
 print("enhanced-blocking ok")

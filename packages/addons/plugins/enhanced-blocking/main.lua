@@ -89,17 +89,6 @@ local function hides_loaded(node)
 	return astral.settings.values.replies and hidden_user(referenced_author(message)) or false
 end
 
-local function hide_blocked_group()
-	if astral.settings.values.blocked then
-		return { hidden = true }
-	end
-	return nil
-end
-
-for _, suffix in ipairs({ " blocked message", " blocked messages", " ignored message", " ignored messages" }) do
-	astral.ui.patch({ text_suffix = suffix, path = "^^" }, hide_blocked_group)
-end
-
 astral.ui.patch("message-row", function(node)
 	if hides_loaded(node) then
 		return { hidden = true }
@@ -117,3 +106,39 @@ astral.events.on(astral.Event.MessageFilter, function(message)
 	end
 	return astral.settings.values.replies and hidden_user(message.referenced_author_id) or false
 end)
+
+local function hides_fetched(message)
+	if type(message) ~= "table" or type(message.author) ~= "table" then
+		return false
+	end
+	if hidden_user(message.author.id) or (type(message.content) == "string" and hides_content(message.content)) then
+		return true
+	end
+	local referenced = type(message.referenced_message) == "table" and message.referenced_message.author
+	return astral.settings.values.replies and type(referenced) == "table" and hidden_user(referenced.id) or false
+end
+
+astral.net.intercept({
+	method = "GET",
+	path = "^/api/v%d+/channels/%d+/messages$",
+	response = function(_, response)
+		if response.status ~= 200 then
+			return nil
+		end
+		local messages = astral.json.decode(response.body)
+		if type(messages) ~= "table" then
+			return nil
+		end
+		refresh_rules()
+		local kept = astral.json.array()
+		for _, message in ipairs(messages) do
+			if not hides_fetched(message) then
+				kept[#kept + 1] = message
+			end
+		end
+		if #kept == #messages then
+			return nil
+		end
+		return { body = astral.json.encode(kept) }
+	end,
+})
