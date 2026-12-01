@@ -33,9 +33,30 @@ fn clang_format(arguments: &[&str]) -> Result<(), String> {
     repo::run(&repo::path(&[]), "clang-format", &all)
 }
 
+const BLAZE_INCOMPLETE: i32 = 3;
+
+fn blaze_check(root: &std::path::Path) -> Result<(), String> {
+    let status = std::process::Command::new("blaze")
+        .args(["check", "."])
+        .current_dir(root)
+        .status()
+        .map_err(|error| format!("Failed to run blaze check: {error}"))?;
+    match status.code() {
+        Some(0 | BLAZE_INCOMPLETE) => Ok(()),
+        _ => Err(format!("blaze check failed: {status}")),
+    }
+}
+
+pub fn blaze_ready() -> bool {
+    std::env::var("ASTRAL_BLAZE").as_deref() != Ok("0") && repo::has_command("blaze")
+}
+
 pub fn lint_rust() -> Result<(), String> {
     let root = repo::path(&[]);
     repo::run(&root, "cargo", &strings(&["fmt", "--all", "--check"]))?;
+    if blaze_ready() {
+        blaze_check(&root)?;
+    }
     repo::run(
         &root,
         "cargo",

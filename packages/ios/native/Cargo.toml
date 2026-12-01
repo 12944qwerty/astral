@@ -3,7 +3,6 @@ name = "astral-ios"
 version = "0.0.1"
 edition = "2024"
 publish = false
-build = "build.rs"
 
 [lib]
 name = "astral_ios"
@@ -14,9 +13,6 @@ crate-type = ["staticlib"]
 astral-core = { path = "../../core" }
 libc = "0.2"
 serde_json = "1"
-
-[build-dependencies]
-cbindgen = { version = "0.29", default-features = false }
 
 [lints.rust]
 nonstandard_style = "deny"

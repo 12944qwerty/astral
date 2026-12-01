@@ -33,6 +33,7 @@ include $(THEOS_MAKE_PATH)/tweak.mk
 $(THEOS_OBJ_DIR)/$(TWEAK_NAME).dylib: $(RUST_LIBRARY)
 
 before-all::
+	cd $(ROOT) && mbx run --quiet -p astral-tools -- headers
 	IPHONEOS_DEPLOYMENT_TARGET=18.0 mbx build --profile $(ASTRAL_RUST_PROFILE) --quiet --target $(RUST_TARGET) -p astral-ios --manifest-path "$(ROOT)/Cargo.toml"
 
 before-package::

@@ -2,7 +2,8 @@ use std::process::ExitCode;
 
 use astral_tools::{
     android, android_compat, apt_repo, avd, check, compat, create, dev, device, doctor, feed, fuzz,
-    i18n, ipa, lint, palette, readme, release_notes, sideload, signing, stage, test, theos, vphone,
+    headers, i18n, ipa, lint, palette, readme, release_notes, sideload, signing, stage, test,
+    theos, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -102,6 +103,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         "sideload --ipa <IPA> --bundle-id <id> [--device <udid>] [--profile <mobileprovision>]",
         sideload::run,
     ),
+    ("headers", "headers", headers::run),
     ("sign", "sign [--key <pem>]", signing::run),
     ("stage", "stage [--catalog] <directory>", stage::run),
     ("test", "test [--phoenix <PhoenixFatClient>]", test::run),

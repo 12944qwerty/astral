@@ -67,12 +67,13 @@ Outside this repository, `astral sdk install` adds the API types to lua-language
 
 ### Developing astral
 
-Requirements: Rust and [mr-boxington](https://mr-boxington.jdx.dev/). Theos for iOS, JDK 21 and the Android SDK for Android.
+Requirements: Rust and [mr-boxington](https://mr-boxington.jdx.dev/). Theos and cbindgen 0.29.4 for iOS, JDK 21 and the Android SDK for Android. With [blaze](https://github.com/indexable-inc/blaze) installed, `astral lint` type-checks the workspace with it first for sub-second errors (`ASTRAL_BLAZE=0` skips it).
 
 ```bash
 git submodule update --init
 cargo install mbx --locked --version 1.31.0
 mbx setup --yes
+cargo install cbindgen --version 0.29.4 --locked
 git config core.hooksPath .githooks
 mbx astral test
 mbx exec make -C packages/ios package FINALPACKAGE=1
