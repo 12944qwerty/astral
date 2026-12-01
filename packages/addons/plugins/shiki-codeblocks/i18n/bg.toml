@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Показвай иконите на езиците �
 ICONS_DISABLED = "Изключени"
 ICONS_GREYSCALE = "Черно-бели"
 ICONS_COLORED = "Цветни"
+LONG_LINES = "Дълги редове"
+LONG_LINES_SUBTITLE = "Избери между пренасяне на кода и хоризонтално превъртане."
+LONG_LINES_WRAP = "Пренасяне"
+LONG_LINES_SCROLL = "Хоризонтално превъртане"

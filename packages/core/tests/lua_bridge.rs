@@ -74,7 +74,7 @@ fn json_round_trips_through_lua() {
     assert!(run(sandbox, "return {[true] = 1}").is_none());
     assert!(unsafe { to_json(state, -1, 0) }.is_none());
     unsafe { lua::pop(state, 1) };
-    let deep = CString::new("local t = {} local c = t for i = 1, 20 do c.x = {} c = c.x end return t").unwrap();
+    let deep = CString::new("local t = {} local c = t for i = 1, 40 do c.x = {} c = c.x end return t").unwrap();
     assert!(run(sandbox, deep.to_str().unwrap()).is_none());
     assert!(unsafe { to_json(state, -1, 0) }.is_none());
     unsafe { astral_lua_sandbox_free(sandbox) };

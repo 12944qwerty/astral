@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Kod bloğu başlığında Devicon dil simgelerini gö
 ICONS_DISABLED = "Devre dışı"
 ICONS_GREYSCALE = "Gri tonlamalı"
 ICONS_COLORED = "Renkli"
+LONG_LINES = "Uzun satırlar"
+LONG_LINES_SUBTITLE = "Kodu alt satıra kaydırma ile yatay kaydırma arasında seçim yap."
+LONG_LINES_WRAP = "Satır kaydır"
+LONG_LINES_SCROLL = "Yatay kaydırma"

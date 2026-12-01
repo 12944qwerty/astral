@@ -10,7 +10,7 @@ local section = {
 
 astral = {
 	TextStyle = { Bold = 1, Italic = 2, Underline = 4 },
-	InsertNodeType = { View = "view", Text = "text", Image = "image" },
+	InsertNodeType = { View = "view", Text = "text", Image = "image", Hscroll = "hscroll" },
 	Align = { Start = "start" },
 	i18n = {
 		t = function(key)
@@ -84,6 +84,13 @@ assert(cells[1].runs[1].text == " 1 " and cells[1].font == "monospace")
 assert(cells[2].runs[1].text == "local" and cells[2].runs[1].bold and cells[2].runs[1].color == 0xFF569CD6)
 assert(cells[2].runs[2].color == 0xFFD4D4D4 and cells[2].grow)
 assert(body.children[2].children[2].runs[1].text == " ")
+
+astral.settings.values.lineOverflow = "scroll"
+local scrolled = build(block).children[2]
+assert(#scrolled.children == 1 and scrolled.children[1].type == astral.InsertNodeType.Hscroll)
+local scrolled_cells = scrolled.children[1].children[1].children[1].children
+assert(scrolled_cells[2].runs[1].text == "local" and not scrolled_cells[2].grow)
+astral.settings.values.lineOverflow = nil
 
 press(block, "copy")
 assert(copied == "local x = 1\n" and toast == "CODE_COPIED")

@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Показывать значки языков Devico
 ICONS_DISABLED = "Выкл."
 ICONS_GREYSCALE = "Серые"
 ICONS_COLORED = "Цветные"
+LONG_LINES = "Длинные строки"
+LONG_LINES_SUBTITLE = "Переносить код или прокручивать его по горизонтали."
+LONG_LINES_WRAP = "Переносить"
+LONG_LINES_SCROLL = "Прокрутка по горизонтали"

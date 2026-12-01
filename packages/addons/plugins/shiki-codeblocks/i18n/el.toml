@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Εμφάνιση των σημάτων γλώσσας
 ICONS_DISABLED = "Ανενεργά"
 ICONS_GREYSCALE = "Ασπρόμαυρα"
 ICONS_COLORED = "Έγχρωμα"
+LONG_LINES = "Μεγάλες γραμμές"
+LONG_LINES_SUBTITLE = "Επίλεξε ανάμεσα σε αναδίπλωση του κώδικα και οριζόντια κύλιση."
+LONG_LINES_WRAP = "Αναδίπλωση"
+LONG_LINES_SCROLL = "Οριζόντια κύλιση"

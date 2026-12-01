@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Hiện biểu tượng ngôn ngữ Devicon ở đầu
 ICONS_DISABLED = "Tắt"
 ICONS_GREYSCALE = "Thang xám"
 ICONS_COLORED = "Có màu"
+LONG_LINES = "Dòng dài"
+LONG_LINES_SUBTITLE = "Chọn giữa xuống dòng mã và cuộn ngang."
+LONG_LINES_WRAP = "Xuống dòng"
+LONG_LINES_SCROLL = "Cuộn ngang"

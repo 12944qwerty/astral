@@ -179,6 +179,7 @@ lua_enums! {
         Image = "image",
         Player = "player",
         Lottie = "lottie",
+        Hscroll = "hscroll",
     }
     InsertPosition {
         Start = "start",

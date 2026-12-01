@@ -5,7 +5,8 @@ use serde_json::{Map, Number, Value};
 use crate::lua::api::{self as lua, LuaState};
 use crate::support::bridge::{AstralRustString, bytes};
 
-pub const MAXIMUM_TABLE_DEPTH: i32 = 8;
+pub const MAXIMUM_TABLE_DEPTH: i32 = 32;
+const SLOTS_PER_LEVEL: c_int = 6;
 const ARRAY_MARKER: &[u8] = b"astral.json.array\0";
 
 pub unsafe fn push_array_metatable(state: *mut LuaState) {
@@ -57,7 +58,7 @@ pub unsafe fn to_json(state: *mut LuaState, index: c_int, depth: i32) -> Option<
             lua::TNUMBER => Some(Number::from_f64(lua::to_number(state, index)).map_or(Value::Null, Value::Number)),
             lua::TSTRING => lua::to_bytes(state, index).map(|text| Value::String(String::from_utf8_lossy(text).into_owned())),
             lua::TTABLE => {
-                if depth > MAXIMUM_TABLE_DEPTH {
+                if depth > MAXIMUM_TABLE_DEPTH || lua::lua_checkstack(state, SLOTS_PER_LEVEL) == 0 {
                     return None;
                 }
                 let length = lua::lua_rawlen(state, index) as lua::Integer;
@@ -96,7 +97,7 @@ pub unsafe fn to_json(state: *mut LuaState, index: c_int, depth: i32) -> Option<
 pub unsafe fn push_json(state: *mut LuaState, value: &Value, depth: i32) {
     unsafe {
         match value {
-            _ if depth > MAXIMUM_TABLE_DEPTH => lua::lua_pushnil(state),
+            _ if depth > MAXIMUM_TABLE_DEPTH || lua::lua_checkstack(state, SLOTS_PER_LEVEL) == 0 => lua::lua_pushnil(state),
             Value::Null => lua::lua_pushnil(state),
             Value::Bool(flag) => lua::lua_pushboolean(state, c_int::from(*flag)),
             Value::Number(number) => match number.as_i64() {

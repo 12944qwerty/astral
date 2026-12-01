@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Rodyti Devicon kalbų ženklus kodo bloko antraštėj
 ICONS_DISABLED = "Išjungta"
 ICONS_GREYSCALE = "Pilkos"
 ICONS_COLORED = "Spalvotos"
+LONG_LINES = "Ilgos eilutės"
+LONG_LINES_SUBTITLE = "Pasirinkite, ar kodą laužyti, ar slinkti horizontaliai."
+LONG_LINES_WRAP = "Laužyti"
+LONG_LINES_SCROLL = "Horizontalus slinkimas"

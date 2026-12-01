@@ -33,6 +33,7 @@ unsafe extern "C" {
     pub fn lua_isinteger(state: *mut LuaState, index: c_int) -> c_int;
     pub fn lua_tolstring(state: *mut LuaState, index: c_int, length: *mut usize) -> *const c_char;
     pub fn lua_rawlen(state: *mut LuaState, index: c_int) -> u64;
+    pub fn lua_checkstack(state: *mut LuaState, slots: c_int) -> c_int;
     pub fn lua_getmetatable(state: *mut LuaState, index: c_int) -> c_int;
     pub fn lua_setmetatable(state: *mut LuaState, index: c_int) -> c_int;
     pub fn lua_getfield(state: *mut LuaState, index: c_int, key: *const c_char) -> c_int;

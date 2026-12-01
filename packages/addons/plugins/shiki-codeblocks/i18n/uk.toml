@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Показувати значки мов Devicon у �
 ICONS_DISABLED = "Вимкнено"
 ICONS_GREYSCALE = "Сірі"
 ICONS_COLORED = "Кольорові"
+LONG_LINES = "Довгі рядки"
+LONG_LINES_SUBTITLE = "Вибери між перенесенням коду та горизонтальним прокручуванням."
+LONG_LINES_WRAP = "Переносити"
+LONG_LINES_SCROLL = "Горизонтальне прокручування"

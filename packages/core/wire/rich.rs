@@ -244,6 +244,7 @@ fn put_node(out: &mut Out, created: &mut Vec<i32>, spec: &Value, depth: usize) -
     let kind: &[u8] = match text(spec, "type").unwrap_or("view") {
         "text" => b"text",
         "image" => b"image",
+        "hscroll" => b"hscroll",
         _ => b"view",
     };
     let mut props = Vec::new();

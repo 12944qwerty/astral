@@ -18,7 +18,7 @@ use crate::support::bridge::AstralRustString;
 use crate::wire::abi::{AstralMentionDecoration, AstralNameContext, AstralNodePatch, AstralPatchTarget, NAME_TYPING};
 use crate::wire::code_blocks::AstralCodeBlockContext;
 use crate::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
-use crate::wire::insert::{AstralInsertNode, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_TEXT, INSERT_VIEW};
+use crate::wire::insert::{AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_TEXT, INSERT_VIEW};
 use crate::wire::message_menu::AstralMenuEntry;
 
 const INSERT_COLOR: u32 = 1 << 0;
@@ -335,6 +335,7 @@ unsafe fn read_insert_node(
         Some(InsertNodeType::Image) => INSERT_IMAGE,
         Some(InsertNodeType::Player) => INSERT_PLAYER,
         Some(InsertNodeType::Lottie) => INSERT_LOTTIE,
+        Some(InsertNodeType::Hscroll) => INSERT_HSCROLL,
         Some(InsertNodeType::View) | None => INSERT_VIEW,
     };
     node.parent = parent;

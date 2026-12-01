@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "在代码块标题栏中显示 Devicon 语言图标�
 ICONS_DISABLED = "已禁用"
 ICONS_GREYSCALE = "灰度"
 ICONS_COLORED = "彩色"
+LONG_LINES = "长行"
+LONG_LINES_SUBTITLE = "选择自动换行或水平滚动。"
+LONG_LINES_WRAP = "自动换行"
+LONG_LINES_SCROLL = "水平滚动"

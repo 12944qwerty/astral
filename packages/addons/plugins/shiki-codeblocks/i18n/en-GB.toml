@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Show Devicon language marks in the code-block header.
 ICONS_DISABLED = "Disabled"
 ICONS_GREYSCALE = "Greyscale"
 ICONS_COLORED = "Coloured"
+LONG_LINES = "Long lines"
+LONG_LINES_SUBTITLE = "Choose between wrapping code and scrolling horizontally."
+LONG_LINES_WRAP = "Wrap"
+LONG_LINES_SCROLL = "Horizontal scroll"

@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Afficher les logos de langage Devicon dans l’en-tê
 ICONS_DISABLED = "Désactivées"
 ICONS_GREYSCALE = "En niveaux de gris"
 ICONS_COLORED = "En couleur"
+LONG_LINES = "Lignes longues"
+LONG_LINES_SUBTITLE = "Choisissez entre le retour à la ligne et le défilement horizontal."
+LONG_LINES_WRAP = "Retour à la ligne"
+LONG_LINES_SCROLL = "Défilement horizontal"

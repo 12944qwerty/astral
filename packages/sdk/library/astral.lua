@@ -186,6 +186,7 @@ local InsertNodeType = {
 	Image = "image",
 	Player = "player",
 	Lottie = "lottie",
+	Hscroll = "hscroll",
 }
 
 ---@enum astral.InsertPosition

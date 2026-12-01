@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "แสดงสัญลักษณ์ภาษา�
 ICONS_DISABLED = "ปิดใช้งาน"
 ICONS_GREYSCALE = "ขาวดำ"
 ICONS_COLORED = "มีสี"
+LONG_LINES = "บรรทัดยาว"
+LONG_LINES_SUBTITLE = "เลือกระหว่างตัดบรรทัดโค้ดหรือเลื่อนในแนวนอน"
+LONG_LINES_WRAP = "ตัดบรรทัด"
+LONG_LINES_SCROLL = "เลื่อนแนวนอน"

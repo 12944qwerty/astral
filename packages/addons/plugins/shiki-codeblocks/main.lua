@@ -67,6 +67,10 @@ appearance:choice("useDevIcon", t("LANGUAGE_ICONS"), {
 	astral.settings.option("colored", t("ICONS_COLORED")),
 }, "greyscale", t("LANGUAGE_ICONS_SUBTITLE"))
 appearance:text("customTheme", t("CUSTOM_THEME_URL"), "", t("CUSTOM_THEME_URL_SUBTITLE"))
+appearance:choice("lineOverflow", t("LONG_LINES"), {
+	astral.settings.option("wrap", t("LONG_LINES_WRAP")),
+	astral.settings.option("scroll", t("LONG_LINES_SCROLL")),
+}, "wrap", t("LONG_LINES_SUBTITLE"))
 
 local card = astral.settings.section(t("CARD"))
 card:number("bgOpacity", t("BACKGROUND_OPACITY"), { min = 0, max = 100, step = 5, default = 100 })
@@ -199,10 +203,20 @@ local function code_text(runs, foreground, grow)
 		line_height = CODE_LINE_HEIGHT,
 		color = foreground,
 		grow = grow,
+		fixed = not grow,
+	}
+end
+
+local function scrolled(rows)
+	return {
+		type = astral.InsertNodeType.Hscroll,
+		fill = true,
+		children = { { type = astral.InsertNodeType.View, children = rows } },
 	}
 end
 
 local function body(lines, background, foreground, numbers)
+	local wrap = (astral.settings.values.lineOverflow or "wrap") == "wrap"
 	local width = math.max(#tostring(#lines), 2)
 	local rows = {}
 	for index, line in ipairs(lines) do
@@ -210,7 +224,7 @@ local function body(lines, background, foreground, numbers)
 		if numbers then
 			cells[1] = code_text({ { text = string.format("%" .. width .. "d ", index), color = numbers } }, foreground)
 		end
-		cells[#cells + 1] = code_text(runs_of(line, foreground), foreground, true)
+		cells[#cells + 1] = code_text(runs_of(line, foreground), foreground, wrap)
 		rows[index] = { type = astral.InsertNodeType.View, row = true, align = astral.Align.Start, children = cells }
 	end
 	return {
@@ -219,7 +233,7 @@ local function body(lines, background, foreground, numbers)
 		padding = { SIDE, 8, SIDE, 10 },
 		radius = { 0, 0, CORNER, CORNER },
 		fill = true,
-		children = rows,
+		children = wrap and rows or { scrolled(rows) },
 	}
 end
 
@@ -313,7 +327,7 @@ end
 
 astral.ui.insert("code:", render, on_press)
 
-for _, key in ipairs({ "theme", "customTheme", "bgOpacity", "useDevIcon" }) do
+for _, key in ipairs({ "theme", "customTheme", "bgOpacity", "useDevIcon", "lineOverflow" }) do
 	astral.settings.on_change(key, function()
 		astral.ui.refresh()
 	end)

@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Afișează siglele Devicon ale limbajului în antetul
 ICONS_DISABLED = "Dezactivate"
 ICONS_GREYSCALE = "Alb-negru"
 ICONS_COLORED = "Colorate"
+LONG_LINES = "Rânduri lungi"
+LONG_LINES_SUBTITLE = "Alege între încadrarea codului și derularea pe orizontală."
+LONG_LINES_WRAP = "Încadrare"
+LONG_LINES_SCROLL = "Derulare orizontală"

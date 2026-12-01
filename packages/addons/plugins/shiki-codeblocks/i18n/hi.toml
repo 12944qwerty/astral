@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "कोड ब्लॉक के हेडर मे�
 ICONS_DISABLED = "बंद"
 ICONS_GREYSCALE = "ग्रेस्केल"
 ICONS_COLORED = "रंगीन"
+LONG_LINES = "लंबी लाइनें"
+LONG_LINES_SUBTITLE = "कोड को रैप करने या क्षैतिज रूप से स्क्रॉल करने में से चुनें।"
+LONG_LINES_WRAP = "रैप करें"
+LONG_LINES_SCROLL = "क्षैतिज स्क्रॉल"

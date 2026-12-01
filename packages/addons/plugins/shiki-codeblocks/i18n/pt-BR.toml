@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Mostra os ícones de linguagem do Devicon no cabeçal
 ICONS_DISABLED = "Desativados"
 ICONS_GREYSCALE = "Em tons de cinza"
 ICONS_COLORED = "Coloridos"
+LONG_LINES = "Linhas longas"
+LONG_LINES_SUBTITLE = "Escolha entre quebrar o código em linhas ou rolar na horizontal."
+LONG_LINES_WRAP = "Quebrar linhas"
+LONG_LINES_SCROLL = "Rolagem horizontal"

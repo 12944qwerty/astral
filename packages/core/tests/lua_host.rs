@@ -1300,6 +1300,13 @@ fn gateway_and_http_intercepts(work: &Path) {
     let first: Value = serde_json::from_str(&messages[0]).expect("dispatched");
     assert!(first["t"] == "MESSAGE_CREATE" && first["d"]["mentions"].is_array());
     assert_eq!(eval("astral.intercept", "return roundtrip"), r#"{"a":[],"b":{}}"#);
+    assert_eq!(
+        eval(
+            "astral.intercept",
+            "local node = {v = 1} for _ = 1, 14 do node = {children = {node}} end return #astral.json.encode(node)"
+        ),
+        "217"
+    );
     let local: Value = serde_json::from_str(messages.last().expect("local")).expect("local");
     assert!(local["d"]["content"] == "hi" && local["d"]["flags"] == 64 && local["d"]["mentions"].is_array());
     assert_eq!(local["d"]["embeds"][0]["title"], "x");

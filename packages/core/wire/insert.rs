@@ -63,6 +63,7 @@ pub const INSERT_TEXT: c_int = 1;
 pub const INSERT_IMAGE: c_int = 3;
 pub const INSERT_PLAYER: c_int = 4;
 pub const INSERT_LOTTIE: c_int = 5;
+pub const INSERT_HSCROLL: c_int = 6;
 pub const INSERT_CAPACITY: usize = 32;
 
 const COLOR: u32 = 1 << 0;
@@ -496,6 +497,7 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         INSERT_IMAGE => b"image",
         INSERT_PLAYER => b"player",
         INSERT_LOTTIE => b"lottie",
+        INSERT_HSCROLL => b"hscroll",
         _ => b"view",
     };
     out.put_op(Op::Create);

@@ -15,3 +15,7 @@ LANGUAGE_ICONS_SUBTITLE = "Zeigt Devicon-Sprachsymbole in der Kopfzeile des Code
 ICONS_DISABLED = "Deaktiviert"
 ICONS_GREYSCALE = "Graustufen"
 ICONS_COLORED = "Farbig"
+LONG_LINES = "Lange Zeilen"
+LONG_LINES_SUBTITLE = "Wähle zwischen Zeilenumbruch und horizontalem Scrollen."
+LONG_LINES_WRAP = "Umbrechen"
+LONG_LINES_SCROLL = "Horizontal scrollen"
