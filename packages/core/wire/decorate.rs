@@ -220,6 +220,7 @@ struct Row {
     reply_width_fill: bool,
     quoted_in: i32,
     quote_box: i32,
+    media_host: i32,
     header: i32,
     timestamp: i32,
     time_parent: i32,
@@ -1275,10 +1276,50 @@ fn write_column_layout(out: &mut Out, state: &Row) {
     let children: Vec<i32> = state
         .column_children
         .iter()
-        .copied()
-        .filter(|node| !(state.name_shown && *node == state.header))
+        .filter_map(|node| match *node {
+            node if state.name_shown && node == state.header => (state.media_host != 0).then_some(state.media_host),
+            node => Some(node),
+        })
         .collect();
     put_safe_children(out, state.column, &children);
+}
+
+fn wants_media_host(state: &Row, bubble: bool, name_inside: bool) -> bool {
+    bubble
+        && name_inside
+        && state.header != 0
+        && state.column != 0
+        && state.column_children.contains(&state.header)
+        && !state.blocks.is_empty()
+        && state.blocks.iter().all(|block| block.media || block.id == state.media_host)
+}
+
+fn create_media_host(out: &mut Out, state: &mut Row) {
+    let properties = properties::current();
+    let node = tag_id();
+    out.create(node, b"view", 2);
+    out.prop_string(properties.direction, b"column");
+    out.prop_string(properties.width, b"fill");
+    let Some(index) = add_block(state, node, false) else {
+        out.remove(&[node]);
+        return;
+    };
+    state.blocks[index].parent = state.column;
+    state.media_host = node;
+}
+
+fn detach_media_host(state: &mut Row) -> i32 {
+    let host = state.media_host;
+    state.media_host = 0;
+    state.blocks.retain(|block| block.id != host);
+    host
+}
+
+fn remove_media_host(out: &mut Out, host: i32) {
+    if host != 0 {
+        out.put_children(host, &[]);
+        out.remove(&[host]);
+    }
 }
 
 fn write_quote_move(out: &mut Out, state: &mut Row, text: &Block, inside: bool, radius: f64) {
@@ -1672,6 +1713,7 @@ fn reset_bubble_nodes(state: &mut Row, inside: &mut Vec<i32>) {
     state.reply_bar = 0;
     state.quoted_in = 0;
     state.quote_box = 0;
+    state.media_host = 0;
     state.header = 0;
     state.timestamp = 0;
     state.time_parent = 0;
@@ -1852,6 +1894,15 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
     let Some((result, style)) = background_style(state) else { return };
     let active = result > 0 && valid_style(&style);
     let bubble = active && style.bubble != 0 && has_block_content(state);
+    let hosted = wants_media_host(state, bubble, style.name_inside != 0);
+    if hosted && state.media_host == 0 {
+        match original {
+            Some(original) => put_original_once(out, original, changed),
+            None => *changed = 1,
+        }
+        create_media_host(out, state);
+    }
+    let stale_host = if hosted { 0 } else { detach_media_host(state) };
     let text = text_block(state);
     let mut reply = if bubble && state.reply != 0 {
         style.reply
@@ -1872,7 +1923,8 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
     }
     let color = if active { style.color } else { state.original_color };
     let radius = if active { style.radius } else { state.original_radius };
-    if active == state.active
+    if stale_host == 0
+        && active == state.active
         && bubble == state.bubble
         && reply == state.reply_shown
         && name == state.name_shown
@@ -1927,6 +1979,7 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
         state.applied_radius = radius;
     }
     state.active = active;
+    remove_media_host(out, stale_host);
 }
 
 #[unsafe(no_mangle)]
@@ -2903,10 +2956,10 @@ pub unsafe extern "C" fn wire_observe(bytes: *const u8, pointer: *const Span, co
 #[cfg(test)]
 mod tests {
     use super::{
-        Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, embedded_media_blocks, has_block_content,
-        has_media_wrapper_ancestor, is_embedded_media_block, is_media_block, is_sticker_node, mergeable, merged_media_margin,
-        remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block, string_is,
-        write_column_bubble, write_preview_style,
+        Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, create_media_host, detach_media_host, embedded_media_blocks,
+        has_block_content, has_media_wrapper_ancestor, is_embedded_media_block, is_media_block, is_sticker_node, mergeable,
+        merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block,
+        string_is, wants_media_host, write_column_bubble, write_preview_style,
     };
     use crate::lua::enums::ReplyPlacement;
     use crate::wire::format::{MAX_SPANS, Span, wire_scan};
@@ -3343,6 +3396,33 @@ mod tests {
             row.blocks.iter().map(|block| (block.id, block.parent)).collect::<Vec<_>>(),
             [(107, 106), (108, 106)]
         );
+    }
+
+    #[test]
+    fn media_only_rows_host_the_name_inside_the_column() {
+        let mut row = Row {
+            id: 1,
+            column: 3,
+            header: 4,
+            column_children: vec![4, 5],
+            blocks: vec![Block {
+                id: 5,
+                media: true,
+                parent: 3,
+                ..Block::default()
+            }],
+            ..Row::default()
+        };
+        assert!(wants_media_host(&row, true, true));
+        assert!(!wants_media_host(&row, false, true));
+        let mut out = Out::batch();
+        create_media_host(&mut out, &mut row);
+        out.discard();
+        let host = row.media_host;
+        assert!(host != 0 && row.blocks.iter().any(|block| block.id == host && !block.media && block.parent == 3));
+        assert!(wants_media_host(&row, true, true));
+        assert_eq!(detach_media_host(&mut row), host);
+        assert_eq!((row.media_host, row.blocks.len()), (0, 1));
     }
 
     #[test]
