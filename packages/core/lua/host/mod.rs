@@ -328,6 +328,7 @@ pub struct Host {
     pub menu_channel: u64,
     pub menu_message: u64,
     pub popover_title: String,
+    pub popover_channel: String,
     pub popover_guild: String,
     pub current_user_id: String,
     pub code_block_code: HashMap<String, String>,

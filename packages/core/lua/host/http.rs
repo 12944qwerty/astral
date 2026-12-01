@@ -14,6 +14,7 @@ pub const HOLD_REQUEST: &str = "hold";
 pub const MAXIMUM_HTTP_BODY: usize = 4 << 20;
 const MAXIMUM_HOLD: Duration = Duration::from_secs(600);
 pub const COMMAND_APPLICATION: &str = "1000000000000000001";
+pub const COMMAND_APPLICATION_ICON: &str = "astral";
 
 #[derive(Clone, Default)]
 pub struct HttpRequest {
@@ -345,7 +346,7 @@ fn inject_commands(body: &mut Vec<u8>) -> bool {
     if let Some(applications) = index["applications"].as_array_mut() {
         applications.push(json!({
             "id": COMMAND_APPLICATION, "name": "astral", "description": "Commands from astral plugins",
-            "icon": null, "bot_id": COMMAND_APPLICATION, "flags": "0",
+            "icon": COMMAND_APPLICATION_ICON, "bot_id": COMMAND_APPLICATION, "flags": "0",
         }));
     }
     for (name, description, options, _) in native_commands() {

@@ -813,7 +813,7 @@ astral.ui.menu_action(t("SERVER_REVIEWS"), function(menu)
 end, {
 	icon = "res://ic_mana_star",
 	when = function(menu)
-		return menu.guild_id ~= nil
+		return menu.guild_id ~= nil and menu.channel_id == nil
 	end,
 })
 

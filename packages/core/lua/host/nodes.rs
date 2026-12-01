@@ -1050,12 +1050,21 @@ fn popover_guild(title: &str) -> String {
     if matches.len() == 1 { matches[0].to_owned() } else { String::new() }
 }
 
+fn channel_sheet_target(title: &str) -> Option<(String, Option<String>)> {
+    let rest = title.strip_prefix("channel:")?;
+    let mut parts = rest.split(':');
+    let channel = parts.next().filter(|id| crate::discord::cache::snowflake(id))?.to_owned();
+    let guild = parts.next().filter(|id| crate::discord::cache::snowflake(id)).map(str::to_owned);
+    Some((channel, guild))
+}
+
 unsafe fn push_popover(state: *mut LuaState) {
     let host = host::host();
     unsafe {
-        lua::lua_createtable(state, 0, 2);
+        lua::lua_createtable(state, 0, 3);
         set_text(state, "title", &host.popover_title);
         set_optional(state, "guild_id", &host.popover_guild);
+        set_optional(state, "channel_id", &host.popover_channel);
     }
 }
 
@@ -1085,10 +1094,16 @@ pub unsafe extern "C" fn astral_lua_popover_menu(title: *const c_char, entries: 
     }
     let Some(_held) = host::try_lock() else { return busy(0) };
     let title = unsafe { c_text(title) };
-    let guild = popover_guild(&title);
     let host = host::host();
-    host.popover_title = title;
-    host.popover_guild = guild;
+    if let Some((channel, guild)) = channel_sheet_target(&title) {
+        host.popover_title = crate::discord::cache::channel_name(&channel).unwrap_or_default();
+        host.popover_guild = guild.unwrap_or_else(|| crate::discord::cache::channel_guild(&channel).unwrap_or_default());
+        host.popover_channel = channel;
+    } else {
+        host.popover_guild = popover_guild(&title);
+        host.popover_title = title;
+        host.popover_channel = String::new();
+    }
     let entries = unsafe { core::slice::from_raw_parts_mut(entries, capacity) };
     let mut count = 0;
     for plugin in running_plugins() {

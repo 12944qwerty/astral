@@ -183,6 +183,7 @@ void astral_wire_forget_colors(void);
 unsigned astral_wire_colors_dropped(void);
 AstralWireStats astral_wire_stats(void);
 uint64_t astral_wire_current_channel(void);
+void astral_wire_note_pressed_identifier(const uint8_t *text, size_t length);
 
 typedef struct {
     uint64_t message_id;

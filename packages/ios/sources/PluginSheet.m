@@ -1,6 +1,9 @@
 #import "PluginSheet.h"
 
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
+#import <AVFoundation/AVFoundation.h>
+#import <ImageIO/ImageIO.h>
 
 #import "PhoenixImage.h"
 
@@ -11,6 +14,95 @@ static const NSUInteger kMaximumInput = 4000;
 
 static NSMutableDictionary<NSNumber *, id> *gSheets;
 static NSCache<NSString *, UIImage *> *gImages;
+
+static UIImage *PreviewImage(NSData *data)
+{
+    if (data.length > 10 * 1024 * 1024) return [UIImage imageWithData:data];
+    CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+    if (!source) return [UIImage imageWithData:data];
+    size_t count = CGImageSourceGetCount(source);
+    if (count < 2 || count > 100) {
+        CFRelease(source);
+        return [UIImage imageWithData:data];
+    }
+
+    NSMutableArray<UIImage *> *frames = [NSMutableArray arrayWithCapacity:count];
+    NSTimeInterval duration = 0;
+    for (size_t index = 0; index < count; index++) {
+        CGImageRef frame = CGImageSourceCreateImageAtIndex(source, index, NULL);
+        if (!frame) continue;
+        [frames addObject:[UIImage imageWithCGImage:frame]];
+        CGImageRelease(frame);
+        NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, index, NULL));
+        NSDictionary *gif = properties[(__bridge NSString *)kCGImagePropertyGIFDictionary];
+        NSNumber *delay =
+            gif[(__bridge NSString *)kCGImagePropertyGIFUnclampedDelayTime] ?: gif[(__bridge NSString *)kCGImagePropertyGIFDelayTime];
+        duration += MAX(delay.doubleValue, 0.02);
+    }
+    CFRelease(source);
+    if (frames.count < 2) return [UIImage imageWithData:data];
+    return [UIImage animatedImageWithImages:frames duration:duration] ?: frames.firstObject;
+}
+
+@interface AstralSheetVideoView : UIView
+@property (nonatomic) AVPlayer *player;
+@property (nonatomic) id endObserver;
+- (instancetype)initWithAddress:(NSString *)address;
+@end
+
+@implementation AstralSheetVideoView
+
++ (Class)layerClass
+{
+    return AVPlayerLayer.class;
+}
+
+- (instancetype)initWithAddress:(NSString *)address
+{
+    self = [super initWithFrame:CGRectZero];
+    if (!self) return nil;
+    NSURL *url = [address hasPrefix:@"https://"] ? [NSURL URLWithString:address] : nil;
+    if (!url) return self;
+    self.player = [AVPlayer playerWithURL:url];
+    self.player.muted = YES;
+    AVPlayerLayer *layer = (AVPlayerLayer *)self.layer;
+    layer.player = self.player;
+    layer.videoGravity = AVLayerVideoGravityResizeAspect;
+    __weak AstralSheetVideoView *weakView = self;
+    self.endObserver = [NSNotificationCenter.defaultCenter addObserverForName:AVPlayerItemDidPlayToEndTimeNotification
+                                                                       object:self.player.currentItem
+                                                                        queue:NSOperationQueue.mainQueue
+                                                                   usingBlock:^(__unused NSNotification *notification) {
+                                                                       [weakView.player seekToTime:kCMTimeZero
+                                                                                 completionHandler:^(__unused BOOL finished) {
+                                                                                     [weakView.player play];
+                                                                                 }];
+                                                                   }];
+    [self.player play];
+    return self;
+}
+
+- (void)dealloc
+{
+    if (self.endObserver) [NSNotificationCenter.defaultCenter removeObserver:self.endObserver];
+    [self.player pause];
+}
+
+@end
+
+static char kBaseFontKey;
+
+static NSRange UTF8Range(NSString *text, NSInteger start, NSInteger length)
+{
+    NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
+    NSUInteger offset = start > 0 ? (NSUInteger)start - 1 : NSUIntegerMax;
+    if (offset >= data.length || length <= 0 || (NSUInteger)length > data.length - offset) return NSMakeRange(NSNotFound, 0);
+    NSString *prefix = [[NSString alloc] initWithData:[data subdataWithRange:NSMakeRange(0, offset)] encoding:NSUTF8StringEncoding];
+    NSString *segment = [[NSString alloc] initWithData:[data subdataWithRange:NSMakeRange(offset, (NSUInteger)length)]
+                                              encoding:NSUTF8StringEncoding];
+    if (!prefix || !segment) return NSMakeRange(NSNotFound, 0);
+    return NSMakeRange(prefix.length, segment.length);
+}
 
 static UIFont *DiscordFont(CGFloat size, UIFontWeight weight)
 {
@@ -246,8 +338,8 @@ static NSArray<NSDictionary *> *ItemList(id value)
     [labels enumerateObjectsUsingBlock:^(NSDictionary *item, NSUInteger index, __unused BOOL *stop) {
         UILabel *label = self.itemLabels[index];
         BOOL heading = [TextValue(item, @"type") isEqualToString:@"heading"];
-        label.text = TextValue(item, @"text");
         label.textColor = ColorValue(item[@"color"], heading ? MutedText() : PrimaryText());
+        label.attributedText = [self richText:item label:label];
     }];
     return YES;
 }
@@ -386,10 +478,16 @@ static NSArray<NSDictionary *> *ItemList(id value)
                     weight:[item[@"bold"] boolValue] ? UIFontWeightSemibold : UIFontWeightRegular
                      color:PrimaryText()];
         [self.itemLabels addObject:(UILabel *)view];
-    } else if ([type isEqualToString:@"code"])
+    } else if ([type isEqualToString:@"message"])
+        view = [self message:item];
+    else if ([type isEqualToString:@"attachment"])
+        view = [self attachment:item];
+    else if ([type isEqualToString:@"code"])
         view = [self code:item];
     else if ([type isEqualToString:@"image"])
         view = [self image:item];
+    else if ([type isEqualToString:@"video"])
+        view = [self video:item];
     else if ([type isEqualToString:@"icon"])
         view = [self icon:item];
     else if ([type isEqualToString:@"row"] || [type isEqualToString:@"column"])
@@ -404,6 +502,7 @@ static NSArray<NSDictionary *> *ItemList(id value)
         view = [self spacer:NumberValue(item, @"size", 8)];
     if (!view) return nil;
     if (item[@"background"]) view = [self card:view item:item];
+    view.translatesAutoresizingMaskIntoConstraints = NO;
     if (![type isEqualToString:@"buttons"] && ![type isEqualToString:@"input"]) [self attachAction:item toView:view];
     if (item[@"opacity"]) view.alpha = NumberValue(item, @"opacity", 1);
     return view;
@@ -412,9 +511,10 @@ static NSArray<NSDictionary *> *ItemList(id value)
 - (UILabel *)label:(NSDictionary *)item size:(CGFloat)size weight:(UIFontWeight)weight color:(UIColor *)fallback
 {
     UILabel *label = [UILabel new];
-    label.text = TextValue(item, @"text");
     label.font = [item[@"mono"] boolValue] ? [UIFont monospacedSystemFontOfSize:size weight:weight] : DiscordFont(size, weight);
+    objc_setAssociatedObject(label, &kBaseFontKey, label.font, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     label.textColor = ColorValue(item[@"color"], fallback);
+    label.attributedText = [self richText:item label:label];
     label.numberOfLines = (NSInteger)NumberValue(item, @"lines", 0);
     NSString *align = TextValue(item, @"align");
     label.textAlignment = [align isEqualToString:@"center"]
@@ -422,6 +522,162 @@ static NSArray<NSDictionary *> *ItemList(id value)
                               : ([align isEqualToString:@"end"] ? NSTextAlignmentRight : NSTextAlignmentNatural);
     [label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
     return label;
+}
+
+- (UIView *)message:(NSDictionary *)item
+{
+    NSDictionary *author = [item[@"author"] isKindOfClass:NSDictionary.class] ? item[@"author"] : @{};
+    NSMutableArray<NSDictionary *> *authorItems = [NSMutableArray array];
+    NSMutableDictionary *name = [@{
+        @"type" : @"text",
+        @"text" : TextValue(author, @"name"),
+        @"bold" : @YES,
+    } mutableCopy];
+    if (author[@"color"]) name[@"color"] = author[@"color"];
+    [authorItems addObject:name];
+    NSString *badge = TextValue(author, @"guild_badge_url");
+    NSString *tag = TextValue(author, @"guild_tag");
+    if (badge.length && tag.length) [authorItems addObject:@{@"type" : @"image", @"url" : badge, @"size" : @16, @"alt" : tag}];
+    if (tag.length) [authorItems addObject:@{@"type" : @"text", @"text" : tag, @"size" : @12, @"color" : @"muted"}];
+
+    NSMutableArray<NSDictionary *> *bodyItems = [NSMutableArray arrayWithObject:@{
+        @"type" : @"row",
+        @"spacing" : @4,
+        @"align" : @"center",
+        @"items" : authorItems,
+    }];
+    NSString *content = TextValue(item, @"content");
+    if (content.length || [item[@"runs"] isKindOfClass:NSArray.class]) {
+        NSMutableDictionary *text = [@{@"type" : @"text", @"text" : content} mutableCopy];
+        if (item[@"runs"]) text[@"runs"] = item[@"runs"];
+        [bodyItems addObject:text];
+    }
+    [bodyItems addObjectsFromArray:ItemList(item[@"attachments"])];
+    NSDictionary *body = @{@"type" : @"column", @"spacing" : @6, @"items" : bodyItems};
+
+    NSMutableArray<NSDictionary *> *rowItems = [NSMutableArray array];
+    NSString *avatarURL = TextValue(author, @"avatar_url");
+    if (avatarURL.length) {
+        NSMutableDictionary *avatar = [@{@"type" : @"image", @"url" : avatarURL, @"round" : @YES, @"size" : @40} mutableCopy];
+        NSString *decoration = TextValue(author, @"decoration_url");
+        if (decoration.length) avatar[@"decoration_url"] = decoration;
+        [rowItems addObject:avatar];
+    }
+    [rowItems addObject:body];
+    return [self group:@{@"type" : @"row", @"spacing" : @12, @"align" : @"top", @"items" : rowItems} horizontal:YES];
+}
+
+- (UIView *)attachment:(NSDictionary *)item
+{
+    NSString *filename = TextValue(item, @"filename");
+    if (!filename.length) filename = TextValue(item, @"url");
+    UIView *icon = [self icon:@{@"name" : @"file", @"size" : @18, @"color" : @"muted"}];
+    UILabel *label = [self label:@{@"text" : filename, @"size" : @14, @"bold" : @YES}
+                            size:14
+                          weight:UIFontWeightSemibold
+                           color:PrimaryText()];
+    UIStackView *row = [UIStackView new];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.spacing = 10;
+    [row addArrangedSubview:icon];
+    [row addArrangedSubview:label];
+    [label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    return [self card:row item:@{@"padding" : @10, @"radius" : @8}];
+}
+
+- (void)loadImage:(NSString *)address completion:(void (^)(UIImage *))completion
+{
+    UIImage *cached = [gImages objectForKey:address];
+    if (cached) {
+        completion(cached);
+        return;
+    }
+    NSURL *url = [address hasPrefix:@"https://"] ? [NSURL URLWithString:address] : nil;
+    if (!url) return;
+    [[NSURLSession.sharedSession dataTaskWithURL:url
+                               completionHandler:^(NSData *data, __unused NSURLResponse *response, __unused NSError *error) {
+                                   UIImage *image = data ? PreviewImage(data) : nil;
+                                   if (!image) return;
+                                   [gImages setObject:image forKey:address];
+                                   dispatch_async(dispatch_get_main_queue(), ^{
+                                       completion(image);
+                                   });
+                               }] resume];
+}
+
+- (NSAttributedString *)richText:(NSDictionary *)item label:(UILabel *)label
+{
+    NSString *text = TextValue(item, @"text");
+    UIColor *color = ColorValue(item[@"color"], label.textColor ?: PrimaryText());
+    UIFont *base = objc_getAssociatedObject(label, &kBaseFontKey) ?: label.font;
+    objc_setAssociatedObject(label, &kBaseFontKey, base, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSMutableAttributedString *result =
+        [[NSMutableAttributedString alloc] initWithString:text
+                                               attributes:@{NSFontAttributeName : base, NSForegroundColorAttributeName : color}];
+    NSArray<NSDictionary *> *runs = [item[@"runs"] isKindOfClass:NSArray.class] ? item[@"runs"] : @[];
+    runs = [runs sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *first, NSDictionary *second) {
+        return [second[@"start"] compare:first[@"start"]];
+    }];
+    __weak UILabel *weakLabel = label;
+    NSMutableArray<NSDictionary *> *replacements = [NSMutableArray array];
+    for (NSDictionary *run in runs) {
+        NSRange range = UTF8Range(text, NumberValue(run, @"start", 0), NumberValue(run, @"length", 0));
+        if (range.location == NSNotFound || NSMaxRange(range) > result.length) continue;
+        NSString *style = TextValue(run, @"style");
+        UIFont *font = base;
+        UIFontDescriptorSymbolicTraits traits = font.fontDescriptor.symbolicTraits;
+        if ([style isEqualToString:@"bold"] || [style hasPrefix:@"heading"]) traits |= UIFontDescriptorTraitBold;
+        if ([style isEqualToString:@"italic"]) traits |= UIFontDescriptorTraitItalic;
+        if (([style isEqualToString:@"bold"] || [style isEqualToString:@"italic"] || [style hasPrefix:@"heading"]) &&
+            [font.fontDescriptor fontDescriptorWithSymbolicTraits:traits])
+            [result addAttribute:NSFontAttributeName
+                           value:[UIFont fontWithDescriptor:[font.fontDescriptor fontDescriptorWithSymbolicTraits:traits]
+                                                       size:font.pointSize]
+                           range:range];
+        if ([style isEqualToString:@"spoiler"])
+            [result addAttribute:NSForegroundColorAttributeName value:UIColor.clearColor range:range];
+        else if ([style isEqualToString:@"quote"] || [style isEqualToString:@"subtext"])
+            [result addAttribute:NSForegroundColorAttributeName value:MutedText() range:range];
+        if ([style isEqualToString:@"underline"])
+            [result addAttribute:NSUnderlineStyleAttributeName value:@(NSUnderlineStyleSingle) range:range];
+        if ([style isEqualToString:@"strike"])
+            [result addAttribute:NSStrikethroughStyleAttributeName value:@(NSUnderlineStyleSingle) range:range];
+        if ([style isEqualToString:@"spoiler"]) [result addAttribute:NSBackgroundColorAttributeName value:MutedText() range:range];
+        if ([style isEqualToString:@"code"]) {
+            [result addAttribute:NSFontAttributeName value:DiscordMonoFont(font.pointSize) range:range];
+            [result addAttribute:NSBackgroundColorAttributeName value:CodeBackground() range:range];
+        }
+        if ([style isEqualToString:@"subtext"])
+            [result addAttribute:NSFontAttributeName value:DiscordFont(font.pointSize * 0.85, UIFontWeightRegular) range:range];
+        if ([style isEqualToString:@"heading1"] || [style isEqualToString:@"heading2"] || [style isEqualToString:@"heading3"]) {
+            CGFloat factor = [style isEqualToString:@"heading1"] ? 1.3 : [style isEqualToString:@"heading2"] ? 1.15 : 1.05;
+            [result addAttribute:NSFontAttributeName value:DiscordFont(font.pointSize * factor, UIFontWeightBold) range:range];
+        }
+        if ([style isEqualToString:@"marker"] || [style isEqualToString:@"image"]) [replacements addObject:run];
+    }
+    for (NSDictionary *run in replacements) {
+        NSRange range = UTF8Range(text, NumberValue(run, @"start", 0), NumberValue(run, @"length", 0));
+        if (range.location == NSNotFound || NSMaxRange(range) > result.length) continue;
+        if ([TextValue(run, @"style") isEqualToString:@"marker"]) {
+            [result deleteCharactersInRange:range];
+            continue;
+        }
+        NSString *address = TextValue(run, @"image");
+        UIImage *image = [gImages objectForKey:address];
+        NSTextAttachment *attachment = [NSTextAttachment new];
+        attachment.image = image;
+        attachment.bounds = CGRectMake(0, -3, 18, 18);
+        [result replaceCharactersInRange:range withAttributedString:[NSAttributedString attributedStringWithAttachment:attachment]];
+        if (!image) {
+            [self loadImage:address
+                 completion:^(__unused UIImage *loaded) {
+                     UILabel *target = weakLabel;
+                     if (target) target.attributedText = [self richText:item label:target];
+                 }];
+        }
+    }
+    return result;
 }
 
 - (UIView *)code:(NSDictionary *)item
@@ -450,33 +706,62 @@ static NSArray<NSDictionary *> *ItemList(id value)
 
 - (UIView *)image:(NSDictionary *)item
 {
+    CGFloat size = NumberValue(item, @"size", 40);
+    CGFloat width = NumberValue(item, @"width", size), height = NumberValue(item, @"height", size);
+    NSString *address = TextValue(item, @"url");
+    NSString *decorationAddress = TextValue(item, @"decoration_url");
     UIImageView *view = [UIImageView new];
+    view.translatesAutoresizingMaskIntoConstraints = NO;
     view.contentMode =
         [TextValue(item, @"fit") isEqualToString:@"cover"] ? UIViewContentModeScaleAspectFill : UIViewContentModeScaleAspectFit;
     view.clipsToBounds = YES;
-    CGFloat size = NumberValue(item, @"size", 40);
-    CGFloat width = NumberValue(item, @"width", size), height = NumberValue(item, @"height", size);
-    [view.widthAnchor constraintEqualToConstant:width].active = YES;
-    [view.heightAnchor constraintEqualToConstant:height].active = YES;
     view.layer.cornerRadius = [item[@"round"] boolValue] ? MIN(width, height) / 2 : NumberValue(item, @"radius", 0);
-    NSString *address = TextValue(item, @"url");
-    UIImage *cached = [gImages objectForKey:address];
-    if (cached) {
-        view.image = cached;
+    [self loadImage:address
+         completion:^(UIImage *image) {
+             view.image = image;
+         }];
+    if (!decorationAddress.length) {
+        [view.widthAnchor constraintEqualToConstant:width].active = YES;
+        [view.heightAnchor constraintEqualToConstant:height].active = YES;
         return view;
     }
-    NSURL *url = [address hasPrefix:@"https://"] ? [NSURL URLWithString:address] : nil;
-    if (!url) return view;
-    __weak UIImageView *weakView = view;
-    [[NSURLSession.sharedSession dataTaskWithURL:url
-                               completionHandler:^(NSData *data, __unused NSURLResponse *response, __unused NSError *error) {
-                                   UIImage *image = data ? [UIImage imageWithData:data] : nil;
-                                   if (!image) return;
-                                   [gImages setObject:image forKey:address];
-                                   dispatch_async(dispatch_get_main_queue(), ^{
-                                       weakView.image = image;
-                                   });
-                               }] resume];
+    UIView *container = [UIView new];
+    container.translatesAutoresizingMaskIntoConstraints = NO;
+    [container.widthAnchor constraintEqualToConstant:width].active = YES;
+    [container.heightAnchor constraintEqualToConstant:height].active = YES;
+    [container addSubview:view];
+    CGFloat avatarWidth = width * 0.78, avatarHeight = height * 0.78;
+    [NSLayoutConstraint activateConstraints:@[
+        [view.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [view.centerYAnchor constraintEqualToAnchor:container.centerYAnchor],
+        [view.widthAnchor constraintEqualToConstant:avatarWidth],
+        [view.heightAnchor constraintEqualToConstant:avatarHeight],
+    ]];
+    UIImageView *decoration = [UIImageView new];
+    decoration.translatesAutoresizingMaskIntoConstraints = NO;
+    decoration.contentMode = UIViewContentModeScaleAspectFit;
+    [container addSubview:decoration];
+    [NSLayoutConstraint activateConstraints:@[
+        [decoration.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [decoration.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [decoration.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [decoration.bottomAnchor constraintEqualToAnchor:container.bottomAnchor],
+    ]];
+    [self loadImage:decorationAddress
+         completion:^(UIImage *image) {
+             decoration.image = image;
+         }];
+    return container;
+}
+
+- (UIView *)video:(NSDictionary *)item
+{
+    AstralSheetVideoView *view = [[AstralSheetVideoView alloc] initWithAddress:TextValue(item, @"url")];
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [view.widthAnchor constraintEqualToConstant:NumberValue(item, @"width", 240)].active = YES;
+    [view.heightAnchor constraintEqualToConstant:NumberValue(item, @"height", 160)].active = YES;
+    view.layer.cornerRadius = NumberValue(item, @"radius", 8);
+    view.clipsToBounds = YES;
     return view;
 }
 
@@ -495,6 +780,7 @@ static NSArray<NSDictionary *> *ItemList(id value)
             @"trash" : @"trash.fill",
             @"info" : @"info.circle.fill",
             @"link" : @"link",
+            @"file" : @"doc.fill",
         };
     });
     CGFloat size = NumberValue(item, @"size", 16);

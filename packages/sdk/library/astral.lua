@@ -30,6 +30,8 @@
 ---@field global_name? string
 ---@field bot? boolean
 ---@field avatar? string
+---@field avatar_decoration_data? { asset: string }
+---@field primary_guild? { identity_guild_id: astral.Snowflake, identity_enabled: boolean, tag: string, badge: string }
 
 ---@class astral.MessageReference
 ---@field channel_id astral.Snowflake
@@ -119,7 +121,10 @@ local SheetItemType = {
 	Heading = "heading",
 	Text = "text",
 	Code = "code",
+	Message = "message",
 	Image = "image",
+	Video = "video",
+	Attachment = "attachment",
 	Row = "row",
 	Column = "column",
 	Buttons = "buttons",
@@ -697,6 +702,12 @@ function astral.ui.confirm(spec, callback) end
 ---@field type astral.SheetItemType
 ---@field text? string
 ---@field url? string https image for `image`
+---@field decoration_url? string https image overlaid on `image`
+---@field runs? { start: integer, length: integer, style: string, image?: string }[] styled byte ranges in `text`; `image` style uses an https image
+---@field author? { name: string, color?: astral.ColorLike, avatar_url?: string, decoration_url?: string, guild_tag?: string, guild_badge_url?: string } author displayed by a `message`
+---@field content? string message body for `message`
+---@field attachments? astral.SheetItem[] media and files displayed below a `message`
+---@field filename? string file name displayed by an `attachment`
 ---@field items? astral.SheetItem[] children of `row` and `column`
 ---@field buttons? { label: string, action: string, style: astral.ButtonStyle? }[]
 ---@field direction? astral.Direction how `buttons` are laid out
@@ -704,6 +715,8 @@ function astral.ui.confirm(spec, callback) end
 ---@field color? astral.SheetColor|astral.Argb|string text or icon colour
 ---@field name? string Discord icon name for `icon`
 ---@field size? number font, icon, image or spacer size
+---@field width? number fixed width for `image` or `video`
+---@field fit? "cover" | "contain" image or video scaling mode
 ---@field bold? boolean
 ---@field round? boolean a circular `image`
 ---@field spacing? number gap between the children of `row` and `column`
@@ -711,7 +724,7 @@ function astral.ui.confirm(spec, callback) end
 ---@field action? string sent to the handler when the item is tapped or the input is submitted; an `input` without it has no send button
 ---@field change_action? string sent with the input's text on every edit
 ---@field key? string an `input` keeps its typed text and focus across `update` while its key stays the same
----@field height? number fixed height of a scrolling `code` block, or its minimum with `fill`
+---@field height? number fixed height for `image` or `video`, or height of a scrolling `code` block (minimum with `fill`)
 ---@field fill? boolean a `code` block grows into the sheet's free space and scrolls inside it
 ---@class astral.Sheet
 ---@field title string
@@ -965,12 +978,13 @@ function astral.ui.message_background(decorator) end
 function astral.ui.message_action(label, callback, options) end
 ---@class astral.Menu : astral.Node
 ---@field title string the menu's title, such as a server or folder name
----@field guild_id? astral.Snowflake the server the menu is for, when its title names exactly one cached server
+---@field guild_id? astral.Snowflake the server the menu is for: the long-pressed server, or the channel's server
+---@field channel_id? astral.Snowflake set when the menu is a long-pressed channel's sheet
 ---@class astral.MenuActionOptions
 ---@field icon? string
 ---@field danger? boolean
 ---@field when? fun(menu: astral.Menu): boolean shows the action only in menus it returns true for
----Adds a row to Discord's popover menus, such as the one a long-pressed server opens. Needs `ui.message_actions`.
+---Adds a row to Discord's popover menus: a long-pressed server's popover, or a long-pressed channel's sheet, after Copy Channel ID. Needs `ui.message_actions`.
 ---@param label string
 ---@param callback fun(menu: astral.Menu)
 ---@param options? astral.MenuActionOptions

@@ -12,6 +12,7 @@ local FORMAT_APNG, FORMAT_LOTTIE, FORMAT_GIF = 2, 3, 4
 local formats = {}
 
 local staged = {}
+local staged_replies = {}
 local sending = {}
 local direct_nonces = {}
 local retries = {}
@@ -76,6 +77,9 @@ end
 local function unstage(channel_id, index)
 	local stickers = stickers_in(channel_id)
 	table.remove(stickers, index)
+	if #stickers == 0 then
+		staged_replies[channel_id] = nil
+	end
 	astral.ui.refresh()
 end
 
@@ -128,6 +132,15 @@ astral.net.intercept({
 			return nil
 		end
 		if type(message.sticker_ids) == "table" and #message.sticker_ids > 0 then
+			local reference = message.message_reference
+			if type(reference) == "table" then
+				staged_replies[channel_id] = {
+					message_reference = reference,
+					allowed_mentions = type(message.allowed_mentions) == "table" and message.allowed_mentions or nil,
+				}
+			else
+				staged_replies[channel_id] = nil
+			end
 			stage(channel_id, message.sticker_ids)
 			return cancel_picker_send(message, channel_id)
 		end
@@ -179,14 +192,21 @@ local function send_stickers(channel_id)
 			astral.ui.toast(astral.i18n.t("STICKER_SEND_FAILED"))
 		else
 			retries[channel_id] = nil
+			staged_replies[channel_id] = nil
 			astral.ui.refresh()
 		end
 	end
 	local ok = pcall(function()
+		local reply = staged_replies[channel_id]
+		local body = { content = "", sticker_ids = ids, nonce = nonce, enforce_nonce = true }
+		if reply then
+			body.message_reference = reply.message_reference
+			body.allowed_mentions = reply.allowed_mentions
+		end
 		astral.discord.request({
 			method = "POST",
 			path = "/channels/" .. channel_id .. "/messages",
-			body = { content = "", sticker_ids = ids, nonce = nonce, enforce_nonce = true },
+			body = body,
 		}, finished)
 	end)
 	if not ok then

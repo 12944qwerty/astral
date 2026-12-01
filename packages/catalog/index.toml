@@ -34,7 +34,7 @@ authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "2
 [[plugins]]
 id = "astral.reviewdb"
 name = "ReviewDB"
-version = "0.0.5"
+version = "0.0.6"
 description = "Leave reviews on other users' profiles and see what others think of you."
 icon = "StarIcon"
 base = "plugins/astral.reviewdb/"
@@ -65,7 +65,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.preview-message"
 name = "Preview Message"
-version = "0.0.5"
+version = "0.0.6"
 description = "Preview a message before sending it."
 icon = "ChatDotsIcon"
 base = "plugins/astral.preview-message/"
@@ -218,7 +218,7 @@ authors = [
 [[plugins]]
 id = "astral.view-raw"
 name = "View Raw"
-version = "0.0.4"
+version = "0.0.5"
 description = "View and copy raw data for messages, channels, guilds, and user profiles."
 icon = "TextIcon"
 base = "plugins/astral.view-raw/"
@@ -342,7 +342,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.more-user-tags"
 name = "More User Tags"
-version = "0.0.3"
+version = "0.0.4"
 description = "Adds tags for webhooks and moderative roles."
 base = "plugins/astral.more-user-tags/"
 authors = [

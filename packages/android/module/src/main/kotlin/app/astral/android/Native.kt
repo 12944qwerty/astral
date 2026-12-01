@@ -49,6 +49,7 @@ object Native {
     @JvmStatic external fun completeConfirm(id: Long, accepted: Boolean)
     @JvmStatic external fun sheetEvent(id: Long, action: String, value: String, closed: Boolean)
     @JvmStatic external fun fontFaces(): String
+    @JvmStatic external fun notePressedIdentifier(identifier: String)
     @JvmStatic external fun notificationReply(plugin: String, channel: String, message: String, text: String)
     @JvmStatic external fun completeWebAuth(id: Long, url: String?, cookies: String?, error: String?)
 

@@ -52,6 +52,27 @@ fn tweak_files(tweaks: &str, resources: &str) -> Vec<(PathBuf, String)> {
     files
 }
 
+fn embedded_files(staged: &Path, bundle: &str) -> Vec<(PathBuf, String)> {
+    let bundle = strip_private(bundle);
+    let libraries = staged.join("Library/MobileSubstrate/DynamicLibraries");
+    let mut files = vec![(
+        libraries.join("astral.dylib"),
+        format!("{bundle}/Frameworks/astral.dylib"),
+    )];
+    let local = staged.join("usr/lib/astral");
+    files::walk(&local, &|_| false, &mut |file| {
+        let relative = file
+            .strip_prefix(&local)
+            .map(repo::text)
+            .unwrap_or_default();
+        files.push((
+            file.to_path_buf(),
+            format!("{bundle}/astral.bundle/{relative}"),
+        ));
+    });
+    files
+}
+
 const NATIVE_INPUTS: [&[&str]; 6] = [
     &["packages", "core"],
     &["packages", "ios", "sources"],
@@ -210,14 +231,6 @@ fn sync(
 pub fn deploy(client: &Client) -> Result<(), String> {
     let started = Instant::now();
     let root = jailbreak_root(client)?;
-    let tweaks = format!("{root}/usr/lib/TweakInject");
-    let resources = format!("{root}/usr/lib/astral");
-    if !client.exists(&format!("{root}/usr/lib"), "TweakLoader.dylib") {
-        return Err(
-            "ElleKit is not installed on the vphone; see the vphone section of the vphone skill"
-                .into(),
-        );
-    }
     let bundle = client
         .app_info(DISCORD_BUNDLE_ID)
         .map_err(|error| format!("Discord is not installed on the vphone; run astral vphone discord --ipa <decrypted Discord.ipa>: {error}"))?
@@ -225,9 +238,25 @@ pub fn deploy(client: &Client) -> Result<(), String> {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
-    if client.exists(&format!("{bundle}/Frameworks"), "astral.dylib") {
-        return Err("the installed Discord has astral built in; reinstall it stock with astral vphone discord --ipa <decrypted Discord.ipa>".into());
-    }
+    let bundle = strip_private(&bundle);
+    let embedded = client.exists(&format!("{bundle}/Frameworks"), "astral.dylib");
+    let (tweaks, resources, files) = if embedded {
+        let frameworks = format!("{bundle}/Frameworks");
+        let resources = format!("{bundle}/astral.bundle");
+        let files = embedded_files(&staged(), &bundle);
+        (frameworks, resources, files)
+    } else {
+        if !client.exists(&format!("{root}/usr/lib"), "TweakLoader.dylib") {
+            return Err(
+                "ElleKit is not installed on the vphone; see the vphone section of the vphone skill"
+                    .into(),
+            );
+        }
+        let tweaks = format!("{root}/usr/lib/TweakInject");
+        let resources = format!("{root}/usr/lib/astral");
+        let files = tweak_files(&tweaks, &resources);
+        (tweaks, resources, files)
+    };
     let fingerprint = native_fingerprint();
     let built = staged().join("Library/MobileSubstrate/DynamicLibraries/astral.dylib");
     if built.exists() && last_native_fingerprint() == Some(fingerprint.clone()) {
@@ -237,7 +266,6 @@ pub fn deploy(client: &Client) -> Result<(), String> {
         device::build_package()?;
         remember_native_fingerprint(&fingerprint);
     }
-    let files = tweak_files(&tweaks, &resources);
     let (pushed, removed, binary_changed) = sync(client, &files, &resources, &tweaks)?;
     let seconds = || started.elapsed().as_secs_f64();
     if pushed + removed > 0
@@ -267,4 +295,46 @@ pub fn deploy(client: &Client) -> Result<(), String> {
         seconds()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::embedded_files;
+
+    #[test]
+    fn embedded_deployment_targets_the_app_framework_and_resource_bundle() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!(
+            "astral-vphone-deploy-{}-{nonce}",
+            std::process::id()
+        ));
+        let staged = root.join("stage");
+        let dylib = staged.join("Library/MobileSubstrate/DynamicLibraries/astral.dylib");
+        let asset = staged.join("usr/lib/astral/assets/logo.svg");
+        std::fs::create_dir_all(dylib.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(asset.parent().unwrap()).unwrap();
+        std::fs::write(&dylib, b"dylib").unwrap();
+        std::fs::write(&asset, b"asset").unwrap();
+
+        assert_eq!(
+            embedded_files(&staged, "/private/Applications/Discord.app"),
+            vec![
+                (
+                    dylib,
+                    "/Applications/Discord.app/Frameworks/astral.dylib".into()
+                ),
+                (
+                    asset,
+                    "/Applications/Discord.app/astral.bundle/assets/logo.svg".into()
+                ),
+            ]
+        );
+
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

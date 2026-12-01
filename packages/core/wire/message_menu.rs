@@ -38,6 +38,9 @@ const POPOVER_TITLE: &[u8] = b"menu-title";
 const POPOVER_ROW_PREFIX: &[u8] = b"menu-row-";
 const POPOVER_FIRST_ROW: &[u8] = b"menu-row-0";
 const POPOVER_MIDDLE_ROW: &[u8] = b"menu-row-1";
+const CHANNEL_SHEET_ANCHOR: &[u8] = b"Copy Channel ID";
+const CHANNEL_SHEET_TITLE_PREFIX: &[u8] = b"channel:";
+const ROW_CLONE_DEPTH: u32 = 4;
 const SKIPPED_ACTIONS: [&[u8]; 3] = [b"quick_reaction", b"add_reaction", b"root"];
 const MESSAGE_PREFIXES: [&CStr; 4] = [c"message.content:", c"message.author:", c"message.avatar:", c"message.timestamp:"];
 
@@ -251,6 +254,10 @@ impl Batch<'_> {
     fn identifier(&self, id: i32) -> Option<&[u8]> {
         let (creation, data) = self.creation(id)?;
         find_string(data, creation, properties::current().accessibility_id)
+    }
+
+    fn is_type(&self, id: i32, kind: &[u8]) -> bool {
+        self.creation(id).is_some_and(|(creation, data)| type_is(data, creation, kind))
     }
 }
 
@@ -574,6 +581,169 @@ pub unsafe extern "C" fn wire_popover_menu(
     ordered.extend(rows);
     ordered.extend_from_slice(&children[first_row..]);
     put_children(&mut update, list, &ordered);
+    if *changed == 0 {
+        out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
+    }
+    *changed = 1;
+    out.put(unsafe { core::slice::from_raw_parts(update.bytes, update.length) });
+    update.discard();
+}
+
+fn clone_row_tree(out: &mut Out, batch: &Batch, node: i32, entry: &AstralMenuEntry, extra: &[Change], depth: u32) -> i32 {
+    let properties = properties::current();
+    let (action, title, image) = (entry_text(&entry.action_id), entry_text(&entry.label), entry_text(&entry.icon));
+    let mut changes = Vec::new();
+    if depth == 0 {
+        changes.extend_from_slice(extra);
+    }
+    if batch.identifier(node).is_some() {
+        changes.push(Change::text(properties.accessibility_id, &action));
+        changes.push(Change::text(properties.accessibility_label, &title));
+    }
+    if batch.is_type(node, b"text") {
+        changes.push(Change::text(properties.text, &title));
+    }
+    if batch.is_type(node, b"image") && !image.is_empty() {
+        changes.push(Change::text(properties.uri, &image));
+    }
+    let cloned = clone_node(out, batch, node, &changes);
+    if cloned == 0 || depth >= ROW_CLONE_DEPTH {
+        return cloned;
+    }
+    let children: Vec<i32> = batch
+        .children(node)
+        .iter()
+        .map(|child| clone_row_tree(out, batch, *child, entry, &[], depth + 1))
+        .collect();
+    if children.contains(&0) {
+        return 0;
+    }
+    if !children.is_empty() {
+        put_children(out, cloned, &children);
+    }
+    cloned
+}
+
+fn channel_sheet_title(channel: u64, guild: &[u8]) -> Vec<u8> {
+    let mut title = CHANNEL_SHEET_TITLE_PREFIX.to_vec();
+    title.extend_from_slice(channel.to_string().as_bytes());
+    if !guild.is_empty() {
+        title.push(b':');
+        title.extend_from_slice(guild);
+    }
+    title
+}
+
+fn sheet_guild(batch: &Batch) -> Vec<u8> {
+    let properties = properties::current();
+    batch
+        .spans
+        .iter()
+        .filter(|span| span.op == Op::Create)
+        .find_map(|span| {
+            let uri = find_string(batch_of(batch.bytes, span), span, properties.uri)?;
+            let rest = uri.split(|byte| *byte == b'?').next()?;
+            let start = rest.windows(7).position(|window| window == b"/icons/")? + 7;
+            let id: Vec<u8> = rest[start..].iter().copied().take_while(u8::is_ascii_digit).collect();
+            (!id.is_empty()).then_some(id)
+        })
+        .unwrap_or_default()
+}
+
+fn bottom_corners(batch: &Batch, row: i32) -> Vec<(u16, f64)> {
+    let properties = properties::current();
+    let Some((creation, data)) = batch.creation(row) else {
+        return Vec::new();
+    };
+    [properties.radius_bottom_left, properties.radius_bottom_right]
+        .into_iter()
+        .filter_map(|property| number_at(data, creation, property).map(|value| (property, value as f64)))
+        .collect()
+}
+
+#[unsafe(export_name = "wireChannelSheet")]
+pub unsafe extern "C" fn wire_channel_sheet(
+    bytes: *const u8,
+    pointer: *const Span,
+    count: usize,
+    out: *mut Out,
+    changed: *mut c_int,
+    length: usize,
+) {
+    if POPOVER_PROVIDER.get::<PopoverProvider>().is_none() {
+        return;
+    }
+    let (Some(out), Some(changed)) = (unsafe { out.as_mut() }, unsafe { changed.as_mut() }) else {
+        return;
+    };
+    let batch = Batch {
+        bytes,
+        spans: spans_of(pointer, count),
+    };
+    let properties = properties::current();
+    let Some(anchor) = batch.spans.iter().find(|span| {
+        span.op == Op::Create && find_string(batch_of(bytes, span), span, properties.accessibility_id) == Some(CHANNEL_SHEET_ANCHOR)
+    }) else {
+        return;
+    };
+    let channel = super::ids::pressed_channel();
+    if channel == 0 {
+        return;
+    }
+    let group = batch.parent(anchor.id);
+    let children = batch.children(group);
+    let Some(position) = children.iter().position(|id| *id == anchor.id) else {
+        return;
+    };
+    let entries = popover_entries(&channel_sheet_title(channel, &sheet_guild(&batch)));
+    if entries.is_empty() {
+        return;
+    }
+    let separator = position
+        .checked_sub(1)
+        .map(|index| children[index])
+        .filter(|id| batch.identifier(*id).is_none());
+    let corners = bottom_corners(&batch, anchor.id);
+    let squared: Vec<Change> = corners.iter().map(|(property, _)| Change::drop(*property)).collect();
+    let rounded: Vec<Change> = corners.iter().map(|(property, value)| Change::number(*property, *value)).collect();
+    let mut update = Out::default();
+    let mut rows = Vec::new();
+    for (index, entry) in entries.iter().enumerate() {
+        if let Some(separator) = separator {
+            let line = clone_node(&mut update, &batch, separator, &[]);
+            let inner: Vec<i32> = batch
+                .children(separator)
+                .iter()
+                .map(|child| clone_node(&mut update, &batch, *child, &[]))
+                .collect();
+            if line != 0 && !inner.contains(&0) {
+                if !inner.is_empty() {
+                    put_children(&mut update, line, &inner);
+                }
+                rows.push(line);
+            }
+        }
+        let last = index + 1 == entries.len();
+        let row = clone_row_tree(&mut update, &batch, anchor.id, entry, if last { &rounded } else { &squared }, 0);
+        if row == 0 {
+            break;
+        }
+        rows.push(row);
+    }
+    if update.failed != 0 || rows.is_empty() {
+        update.discard();
+        return;
+    }
+    if !corners.is_empty() {
+        update.update(anchor.id, corners.len() as u16);
+        for (property, _) in &corners {
+            update.prop_unset(*property);
+        }
+    }
+    let mut ordered = children[..=position].to_vec();
+    ordered.extend(rows);
+    ordered.extend_from_slice(&children[position + 1..]);
+    put_children(&mut update, group, &ordered);
     if *changed == 0 {
         out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
     }

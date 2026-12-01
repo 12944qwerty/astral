@@ -32,6 +32,8 @@ astral = {
 					message_reference = { channel_id = "5", message_id = "6", guild_id = "7" },
 					allowed_mentions = { replied_user = false },
 				}
+			elseif text == "missing_link" then
+				return { nonce = "79" }
 			end
 			return nil
 		end,
@@ -104,4 +106,15 @@ assert(dispatched.kind == "CREATE_PENDING_REPLY")
 assert(dispatched.data.channel.id == "5" and dispatched.data.channel.guild_id == "7")
 assert(dispatched.data.message.id == "6")
 assert(dispatched.data.shouldMention == false and dispatched.data.showMentionToggle == true)
+local previous_inserted = inserted
+local missing = interceptor.request({
+	path = "/api/v9/channels/5/messages",
+	headers = { ["X-Context-Properties"] = "gif" },
+	body = "missing_link",
+})
+assert(missing.status == 204 and missing.body == nil and inserted == previous_inserted)
+assert(timers[4].delay == 150)
+timers[4].run()
+assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "79" and dispatched.data.channel_id == "5")
+assert(pick({ channel_id = "5" }) and inserted == previous_inserted)
 print("gif-paste ok")

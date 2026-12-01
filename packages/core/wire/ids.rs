@@ -5,6 +5,7 @@ const MIN_SNOWFLAKE_DIGITS: usize = 15;
 const AVATAR_MARKERS: [&[u8]; 2] = [b"/avatars/", b"/users/"];
 
 static CURRENT_CHANNEL: AtomicU64 = AtomicU64::new(0);
+static PRESSED_CHANNEL: AtomicU64 = AtomicU64::new(0);
 
 pub fn parse_id(text: &[u8]) -> u64 {
     let digits = text.iter().take_while(|byte| byte.is_ascii_digit()).count();
@@ -45,6 +46,21 @@ pub fn current_channel() -> u64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_current_channel() -> u64 {
     current_channel()
+}
+
+pub fn pressed_channel() -> u64 {
+    PRESSED_CHANNEL.load(Ordering::Relaxed)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astral_wire_note_pressed_identifier(text: *const u8, length: usize) {
+    if text.is_null() {
+        return;
+    }
+    let identifier = unsafe { core::slice::from_raw_parts(text, length) };
+    if let Some(channel) = identifier.strip_prefix(b"navigation.channel:").map(parse_id).filter(|id| *id != 0) {
+        PRESSED_CHANNEL.store(channel, Ordering::Relaxed);
+    }
 }
 
 #[unsafe(export_name = "wireSetCurrentChannel")]

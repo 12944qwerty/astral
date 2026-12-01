@@ -283,8 +283,11 @@ fn known_gateway_events(envelope: &mut Value) -> Option<String> {
         if !is_snowflake(current) {
             return None;
         }
-        let _held = host::lock();
-        host::host().current_user_id = current.to_owned();
+        {
+            let _held = host::lock();
+            host::host().current_user_id = current.to_owned();
+        }
+        crate::discord::cache::set_current_user(current);
         return None;
     }
     let edited = kind == "MESSAGE_UPDATE";

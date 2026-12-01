@@ -1,5 +1,6 @@
 local actions, opened, handler, copied, closed = {}, nil, nil, nil, false
-local request, guild_action, profile
+local request, menu_actions, profile
+menu_actions = {}
 local strings = {
 	VIEW_RAW = "View Raw",
 	RAW_TITLE = "Raw {type} Data",
@@ -45,7 +46,7 @@ astral = {
 			actions[title] = { fn = fn, options = options }
 		end,
 		menu_action = function(_, fn, options)
-			guild_action = { fn = fn, options = options }
+			menu_actions[_] = { fn = fn, options = options }
 		end,
 		insert = function(_, build, press)
 			profile = { build = build, press = press }
@@ -79,10 +80,15 @@ handler("copy_content", "")
 assert(copied == "**hi**")
 handler("close", "")
 assert(closed)
-actions.VIEW_RAW_CHANNEL.fn({ channel_id = "9" })
+local channel_action = menu_actions.VIEW_RAW_CHANNEL
+assert(channel_action and not actions.VIEW_RAW_CHANNEL)
+assert(not channel_action.options.when({}) and channel_action.options.when({ channel_id = "9" }))
+channel_action.fn({ channel_id = "9" })
 assert(request == "/channels/9" and opened.title == "Raw Channel Data")
 assert(#opened.items[2].buttons == 2)
+local guild_action = menu_actions["View Raw"]
 assert(not guild_action.options.when({}) and guild_action.options.when({ guild_id = "9" }))
+assert(not guild_action.options.when({ guild_id = "9", channel_id = "8" }))
 guild_action.fn({ guild_id = "9" })
 assert(request == "/guilds/9" and opened.title == "Raw Guild Data")
 assert(profile.build({}) == nil)

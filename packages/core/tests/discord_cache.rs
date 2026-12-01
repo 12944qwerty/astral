@@ -5,6 +5,7 @@ use serde_json::json;
 const GUILD: &str = "100000000000000001";
 const OWNER: &str = "200000000000000001";
 const USER: &str = "200000000000000002";
+const OTHER_ACCOUNT: &str = "200000000000000003";
 const ROLE: &str = "300000000000000001";
 const CHANNEL: &str = "400000000000000001";
 const MESSAGE: &str = "500000000000000001";
@@ -63,7 +64,13 @@ fn build_store() {
         &database,
         "users",
         &padded(USER),
-        &json!({"username": "tester", "global_name": "Test", "email": "x"}),
+        &json!({
+            "username": "tester",
+            "global_name": "Test",
+            "email": "x",
+            "avatar_decoration_data": {"asset": "decoration"},
+            "primary_guild": {"identity_enabled": true, "tag": "ADA", "badge": "badge", "identity_guild_id": GUILD}
+        }),
     );
     insert(&database, "channels", &format!("{}:{}", padded(GUILD), padded(CHANNEL)), &json!({}));
     insert(&database, "relationships", &padded(USER), &json!({"type": 1, "nickname": "Pal"}));
@@ -80,12 +87,33 @@ fn build_store() {
         &json!({"content": format!("hi <a:party_blob:{EMOJI}>"), "author": {"id": USER, "email": "x", "username": "tester"}, "edit_history": []}),
     );
     drop(database);
+
+    let other_account = directory.join("store").join(OTHER_ACCOUNT);
+    std::fs::create_dir_all(&other_account).unwrap();
+    let other_cache = other_account.join("cache.sqlite");
+    let database = Database::open(&other_cache.to_string_lossy(), sqlite::OPEN_READWRITE | sqlite::OPEN_CREATE).unwrap();
+    assert!(database.execute("CREATE TABLE users (k TEXT PRIMARY KEY, v BLOB)"));
+    insert(
+        &database,
+        "users",
+        &padded(USER),
+        &json!({"username": "tester", "primary_guild": {"tag": "APPL"}}),
+    );
+    drop(database);
+    std::fs::File::open(&other_cache)
+        .unwrap()
+        .set_times(std::fs::FileTimes::new().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60)))
+        .unwrap();
+
     discord::set_data_directory(&directory.to_string_lossy());
 }
 
 #[test]
 fn reads_records_and_resolves_permissions() {
     build_store();
+    assert_eq!(discord::current_user().as_deref(), Some(OTHER_ACCOUNT));
+    discord::set_current_user(OWNER);
+    assert_eq!(discord::current_user().as_deref(), Some(OWNER));
     let guild = discord::guild(GUILD).unwrap();
     assert_eq!(guild["name"], "Botcave");
     assert_eq!(guild["roles"][ROLE]["colors"]["primary_color"], 255);
@@ -96,7 +124,13 @@ fn reads_records_and_resolves_permissions() {
     assert_eq!(discord::message_channel(MESSAGE).as_deref(), Some(CHANNEL));
     assert_eq!(
         discord::user(USER).unwrap(),
-        json!({"id": USER, "username": "tester", "global_name": "Test"})
+        json!({
+            "id": USER,
+            "username": "tester",
+            "global_name": "Test",
+            "avatar_decoration_data": {"asset": "decoration"},
+            "primary_guild": {"identity_enabled": true, "tag": "ADA", "badge": "badge", "identity_guild_id": GUILD}
+        })
     );
     assert_eq!(discord::friend_nickname(USER).as_deref(), Some("Pal"));
     assert_eq!(discord::relationship_type(USER), Some(1));

@@ -27,6 +27,14 @@ astral = {
 				return { content = "", nonce = "5", sticker_ids = { "77" } }
 			elseif text == "picker_without_context" then
 				return { content = "", nonce = 7, sticker_ids = { "78" } }
+			elseif text == "picker_reply" then
+				return {
+					content = "",
+					nonce = "9",
+					sticker_ids = { "80" },
+					message_reference = { channel_id = "5", message_id = "6" },
+					allowed_mentions = { replied_user = false },
+				}
 			elseif text == "typed" then
 				return { content = "hi", nonce = "6" }
 			elseif text == '{"format_type":4}' then
@@ -152,6 +160,20 @@ assert(send.build(channel).action == "send_9")
 send.press(channel, "send_9")
 send_reply({ ok = true })
 assert(send.build(channel) == nil and composer == "")
+local reply_picker = interceptor.request({
+	id = 4,
+	path = "/api/v9/channels/9/messages",
+	headers = {},
+	body = "picker_reply",
+})
+assert(reply_picker.status == 204 and reply_picker.body == nil)
+delayed[#delayed]()
+assert(dispatched.data.id == "9")
+send.press(channel, "send_9")
+assert(send_body.message_reference.channel_id == "5" and send_body.message_reference.message_id == "6")
+assert(send_body.allowed_mentions.replied_user == false)
+send_reply({ ok = true })
+assert(send.build(channel) == nil)
 composer = "existing text"
 assert(on_pick({ channel_id = "10", sticker_id = "79" }))
 delayed[#delayed]()

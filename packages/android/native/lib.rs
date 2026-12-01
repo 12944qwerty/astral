@@ -353,6 +353,21 @@ pub extern "system" fn Java_app_astral_android_Native_sheetEvent<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_notePressedIdentifier<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    identifier: JString<'local>,
+) {
+    let identifier = text(&mut env, &identifier);
+    unsafe {
+        astral_core::wire::ids::astral_wire_note_pressed_identifier(
+            identifier.as_ptr(),
+            identifier.len(),
+        )
+    };
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_fontFaces<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,

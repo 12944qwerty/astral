@@ -74,13 +74,13 @@ astral.ui.message_action(t("VIEW_RAW"), function(node)
 	end
 end, { icon = ICON, keep_menu = true })
 
-astral.ui.message_action(t("VIEW_RAW_CHANNEL"), function(node)
-	request_raw("/channels/" .. node.channel_id, "CHANNEL")
+astral.ui.menu_action(t("VIEW_RAW_CHANNEL"), function(menu)
+	request_raw("/channels/" .. menu.channel_id, "CHANNEL")
 end, {
 	icon = ICON,
 	keep_menu = true,
-	when = function(node)
-		return node.channel_id ~= nil
+	when = function(menu)
+		return menu.channel_id ~= nil
 	end,
 })
 
@@ -91,7 +91,7 @@ astral.ui.menu_action(t("VIEW_RAW"), function(menu)
 end, {
 	icon = ICON,
 	when = function(menu)
-		return menu.guild_id ~= nil
+		return menu.guild_id ~= nil and menu.channel_id == nil
 	end,
 })
 

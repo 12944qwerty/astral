@@ -73,6 +73,17 @@ static uint64_t MessageAt(UIView *view)
     return 0;
 }
 
+static void NotePressedChannel(UIView *view)
+{
+    for (UIView *current = view; current; current = current.superview) {
+        NSString *identifier = current.accessibilityIdentifier;
+        if (![identifier hasPrefix:@"navigation.channel:"]) continue;
+        const char *text = identifier.UTF8String;
+        astral_wire_note_pressed_identifier((const uint8_t *)text, strlen(text));
+        return;
+    }
+}
+
 static uint64_t MessageAtRow(UIView *view)
 {
     UICollectionViewCell *cell = nil;
@@ -94,6 +105,7 @@ static void SendEvent(UIWindow *self, SEL selector, UIEvent *event)
         for (UITouch *touch in event.allTouches) AstralNoteTouch(touch);
         for (UITouch *touch in event.allTouches) {
             if (touch.phase != UITouchPhaseBegan || !touch.view) continue;
+            NotePressedChannel(touch.view);
             uint64_t message = MessageAt(touch.view);
             if (!message) message = MessageAtRow(touch.view);
             if (message) astral_ios_set_menu_message(astral_wire_current_channel(), message);

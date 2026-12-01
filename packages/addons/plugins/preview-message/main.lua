@@ -1,10 +1,12 @@
 local t = astral.i18n.t
+local markdown = require("lib.markdown")
+local emoji = require("lib.emoji")
 
 local CDN = "https://cdn.discordapp.com"
 local DEFAULT_AVATARS = 6
 local COMPOSER_ICON = 0xFFABACB2
-local AVATAR_SIZE = 40
 local EMPTY_CHECK_MS = 500
+local MEDIA_LIMIT = 10
 
 local current_user
 local composing = false
@@ -18,6 +20,14 @@ local function avatar_url(user)
 	return string.format("%s/embed/avatars/%d.png", CDN, (number >> 22) % DEFAULT_AVATARS)
 end
 
+local function avatar_decoration_url(user)
+	local asset = user.avatar_decoration_data and user.avatar_decoration_data.asset
+	if type(asset) ~= "string" or not asset:match("^[%w_%-]+$") then
+		return nil
+	end
+	return string.format("%s/avatar-decoration-presets/%s.png?size=96&passthrough=true", CDN, asset)
+end
+
 local function guild_author(channel, id)
 	local guild_id = channel and astral.discord.channel_guild(channel)
 	if not guild_id then
@@ -26,6 +36,20 @@ local function guild_author(channel, id)
 	local guild = astral.discord.guild(guild_id)
 	local member = guild and astral.discord.member(guild_id, id)
 	return guild, member
+end
+
+local function guild_badge_url(primary_guild)
+	local guild_id = primary_guild and primary_guild.identity_guild_id
+	local badge = primary_guild and primary_guild.badge
+	if
+		type(guild_id) ~= "string"
+		or not guild_id:match("^%d+$")
+		or type(badge) ~= "string"
+		or not badge:match("^[%w_%-]+$")
+	then
+		return nil
+	end
+	return string.format("%s/guild-tag-badges/%s/%s.png?size=32", CDN, guild_id, badge)
 end
 
 local function highest_role_color(guild, member)
@@ -45,6 +69,44 @@ local function highest_role_color(guild, member)
 	return best_color
 end
 
+local function media_items(text)
+	local items = {}
+	local found = {}
+	for address in text:gmatch("https://[^%s<>]+") do
+		address = address:gsub("[,%.%!%?;:]+$", "")
+		local path = address:match("^https://[^/?#]+([^?#]*)") or ""
+		local filename = path:match("([^/]+)$")
+		local extension = path:match("%.([%w]+)$")
+		extension = extension and extension:lower()
+		local kind
+		if
+			extension == "gif"
+			or extension == "png"
+			or extension == "jpg"
+			or extension == "jpeg"
+			or extension == "webp"
+			or extension == "avif"
+		then
+			kind = astral.SheetItemType.Image
+		elseif extension == "mp4" or extension == "m4v" or extension == "mov" or extension == "webm" then
+			kind = astral.SheetItemType.Video
+		elseif path:find("/attachments/", 1, true) then
+			kind = astral.SheetItemType.Attachment
+		end
+		if kind and not found[address] and #items < MEDIA_LIMIT then
+			found[address] = true
+			local item = { type = kind, url = address, filename = filename }
+			if kind == astral.SheetItemType.Image or kind == astral.SheetItemType.Video then
+				item.width = 240
+				item.height = 160
+				item.fit = "cover"
+			end
+			items[#items + 1] = item
+		end
+	end
+	return items
+end
+
 local function preview_items(text, channel)
 	local id = astral.discord.me() or current_user
 	local user = id and astral.discord.user(id)
@@ -56,18 +118,32 @@ local function preview_items(text, channel)
 	local name = nickname and nickname ~= "" and nickname or (user and (user.global_name or user.username)) or "You"
 	local header =
 		{ type = astral.SheetItemType.Text, text = name, bold = true, color = highest_role_color(guild, member) }
-	local body = {
-		type = astral.SheetItemType.Column,
-		spacing = 2,
-		items = { header, { type = astral.SheetItemType.Text, text = text } },
-	}
-	local row = { type = astral.SheetItemType.Row, spacing = 12, align = astral.SheetAlign.Top, items = {} }
-	if user then
-		row.items[#row.items + 1] =
-			{ type = astral.SheetItemType.Image, url = avatar_url(user), round = true, size = AVATAR_SIZE }
+	local primary_guild = user and user.primary_guild
+	local guild_tag_text, guild_badge
+	if primary_guild and primary_guild.identity_enabled and type(primary_guild.tag) == "string" then
+		guild_tag_text = primary_guild.tag
+		guild_badge = guild_badge_url(primary_guild)
 	end
-	row.items[#row.items + 1] = body
-	return { row }
+	local runs = markdown.runs(text)
+	for _, run in ipairs(emoji.runs(text, { guild_id = astral.discord.channel_guild(channel or "") })) do
+		runs[#runs + 1] = run
+	end
+	return {
+		{
+			type = astral.SheetItemType.Message,
+			author = {
+				name = name,
+				color = header.color,
+				avatar_url = user and avatar_url(user),
+				decoration_url = user and avatar_decoration_url(user),
+				guild_tag = guild_tag_text,
+				guild_badge_url = guild_badge,
+			},
+			content = text,
+			runs = runs,
+			attachments = media_items(text),
+		},
+	}
 end
 
 local function show_preview(channel)

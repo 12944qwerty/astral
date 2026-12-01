@@ -68,6 +68,72 @@ local role_name = astral.settings.section(t("ROLE_NAME"))
 role_name:switch("showRoleName", t("SHOW_ROLE_NAME"), false, t("SHOW_ROLE_NAME_SUBTITLE"))
 role_name:switch("roleNameOnBots", t("ROLE_NAME_ON_BOTS"), false, t("ROLE_NAME_ON_BOTS_SUBTITLE"))
 
+local PROFILE_REFRESH_INTERVAL_MS = 5 * 60 * 1000
+local PROFILE_REFRESH_RETRY_DELAYS_MS = { 1000, 3000, 10000 }
+local last_profile_refresh
+local profile_refresh_pending = false
+local profile_retry_attempt = 0
+local profile_retry_timer
+local refresh_profile
+
+local function request_profile()
+	profile_refresh_pending = true
+	astral.discord.request({ method = "GET", path = "/users/@me" }, function(response)
+		profile_refresh_pending = false
+		if not response.ok then
+			local status = response.status or 0
+			astral.log("Failed to refresh the current Discord profile: HTTP " .. tostring(status))
+			if status == 0 and profile_retry_attempt < #PROFILE_REFRESH_RETRY_DELAYS_MS then
+				profile_retry_attempt = profile_retry_attempt + 1
+				profile_retry_timer = astral.time.after(
+					PROFILE_REFRESH_RETRY_DELAYS_MS[profile_retry_attempt],
+					function()
+						profile_retry_timer = nil
+						refresh_profile()
+					end
+				)
+			else
+				profile_retry_attempt = 0
+			end
+			return
+		end
+		profile_retry_attempt = 0
+		last_profile_refresh = astral.time.now_ms()
+		astral.ui.refresh()
+	end)
+end
+
+refresh_profile = function(from_gateway)
+	if from_gateway then
+		profile_retry_attempt = 0
+		if profile_retry_timer then
+			astral.time.cancel(profile_retry_timer)
+			profile_retry_timer = nil
+		end
+	end
+	local now = astral.time.now_ms()
+	if last_profile_refresh and now - last_profile_refresh < PROFILE_REFRESH_INTERVAL_MS then
+		return
+	end
+	if profile_refresh_pending then
+		return
+	end
+	if profile_retry_timer then
+		astral.time.cancel(profile_retry_timer)
+		profile_retry_timer = nil
+	end
+	request_profile()
+end
+
+refresh_profile()
+
+astral.events.on(astral.Event.Gateway, function(event)
+	if event.type == "READY" then
+		refresh_profile(true)
+	end
+	return nil
+end, { "READY" })
+
 local ROLE_COLOR_FIELDS = { "primary_color", "secondary_color", "tertiary_color" }
 
 local function role_stops(role)

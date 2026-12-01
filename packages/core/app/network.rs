@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde_json::{Value, json};
 
 use super::state::BLOCKED_REQUESTS;
-use crate::lua::host::http::{HttpRequest, HttpResponse};
+use crate::lua::host::http::{COMMAND_APPLICATION, COMMAND_APPLICATION_ICON, HttpRequest, HttpResponse};
 use crate::network::policy as network_policy;
 
 const IMAGE_URL_CAPACITY: usize = 1024;
@@ -77,6 +77,10 @@ pub fn plan(probe: &Probe) -> Plan {
 pub fn rewrite_image(method: &str, host: &str, url: &str) -> Option<String> {
     if method_or_get(method) != GET || !network_policy::is_discord_host(&host.to_ascii_lowercase()) {
         return None;
+    }
+    let command_icon_path = format!("/app-icons/{COMMAND_APPLICATION}/{COMMAND_APPLICATION_ICON}.png");
+    if crate::lua::host::http::url_path(url) == command_icon_path {
+        return Some("https://astral-app.github.io/astral/icon.png".to_owned());
     }
     let uri = CString::new(url).ok()?;
     let mut rewritten = vec![0u8; IMAGE_URL_CAPACITY];

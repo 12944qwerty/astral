@@ -44,6 +44,7 @@ static UIView *TapAnchor(UIView *view)
 
 static UIView *NearbyTapView(UIView *touched, CGPoint point)
 {
+    if (!touched) return nil;
     UIView *root = touched;
     for (int level = 0; level < 3 && root.superview; level++) root = root.superview;
     NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithObject:root];

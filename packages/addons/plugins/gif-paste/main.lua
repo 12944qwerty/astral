@@ -1,7 +1,9 @@
 local GIF_LOCATION = "gif_reply"
 
 astral.events.on(astral.Event.GifPick, function(pick)
-	astral.ui.insert_text(pick.url .. " ")
+	if type(pick.url) == "string" and pick.url ~= "" then
+		astral.ui.insert_text(pick.url .. " ")
+	end
 	pcall(astral.ui.focus_composer)
 	return true
 end)
@@ -27,7 +29,7 @@ end
 
 local function sent_message(request)
 	local message = astral.json.decode(request.body or "")
-	if type(message) ~= "table" or type(message.content) ~= "string" or message.content == "" then
+	if type(message) ~= "table" then
 		return nil
 	end
 	return message
@@ -72,7 +74,9 @@ astral.net.intercept({
 		local channel_id = request.path:match("/channels/(%d+)/messages")
 		local nonce = type(message.nonce) == "string" and message.nonce
 			or (math.type(message.nonce) == "integer" and tostring(message.nonce) or nil)
-		astral.ui.insert_text(message.content .. " ")
+		if type(message.content) == "string" and message.content ~= "" then
+			astral.ui.insert_text(message.content .. " ")
+		end
 		restore_reply(channel_id, message)
 		if nonce then
 			astral.time.after(150, function()

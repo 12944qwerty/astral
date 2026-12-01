@@ -24,6 +24,7 @@ const TIMESTAMP_PREFIX: usize = 19;
 #[derive(Default)]
 struct State {
     data_directory: String,
+    current_user_id: Option<String>,
     database: Option<Database>,
     cache: HashMap<String, (Instant, Value)>,
     misses: HashMap<String, u8>,
@@ -153,7 +154,10 @@ fn newest_store(directory: &str) -> Option<PathBuf> {
 impl State {
     fn database(&mut self) -> Option<&Database> {
         if self.database.is_none() {
-            let path = newest_store(&self.data_directory)?;
+            let path = match self.current_user_id.as_deref() {
+                Some(user_id) => PathBuf::from(&self.data_directory).join("store").join(user_id).join("cache.sqlite"),
+                None => newest_store(&self.data_directory)?,
+            };
             let uri = format!("file:{}?mode=ro", path.display());
             let database = Database::open(&uri, sqlite::OPEN_READONLY | sqlite::OPEN_URI | sqlite::OPEN_NOMUTEX)?;
             database.busy_timeout(50);
@@ -230,15 +234,29 @@ impl State {
         parsed(self.column(sql, &[argument.as_bytes()]), object)
     }
 
+    fn invalidate(&mut self) {
+        self.database = None;
+        self.cache.clear();
+        self.misses.clear();
+        self.emoji_names.clear();
+        self.emoji_indexed_at = None;
+    }
+
     fn set_data_directory(&mut self, directory: &str) {
         if self.data_directory == directory {
             return;
         }
         self.data_directory = directory.to_owned();
-        self.database = None;
-        self.cache.clear();
-        self.emoji_names.clear();
-        self.emoji_indexed_at = None;
+        self.current_user_id = None;
+        self.invalidate();
+    }
+
+    fn set_current_user(&mut self, user_id: &str) {
+        if self.current_user_id.as_deref() == Some(user_id) {
+            return;
+        }
+        self.current_user_id = Some(user_id.to_owned());
+        self.invalidate();
     }
 
     fn guild(&mut self, guild_id: &str) -> Option<Value> {
@@ -368,6 +386,20 @@ impl State {
         )
     }
 
+    fn channel_name(&mut self, channel_id: &str) -> Option<String> {
+        if !snowflake(channel_id) {
+            return None;
+        }
+        let cache_key = format!("channel-name:{channel_id}");
+        if let Some(hit) = self.text_hit(&cache_key) {
+            return hit;
+        }
+        let name = self
+            .record("SELECT v FROM channels WHERE k LIKE '%:' || ?", &key(channel_id), true)
+            .and_then(|record| string_field(&record, "name"));
+        self.remember_text(cache_key, name)
+    }
+
     fn message_channel(&mut self, message_id: &str) -> Option<String> {
         self.owner_of(
             format!("message:{message_id}"),
@@ -390,6 +422,11 @@ impl State {
         let mut found = Map::new();
         found.insert("id".into(), json!(user_id));
         copy_strings(&record, &mut found, &["avatar", "username", "global_name"]);
+        for field in ["avatar_decoration_data", "primary_guild"] {
+            if let Some(value) = record.get(field).filter(|value| value.is_object()) {
+                found.insert(field.into(), value.clone());
+            }
+        }
         self.remember(cache_key, Some(Value::Object(found)))
     }
 
@@ -564,6 +601,9 @@ impl State {
     }
 
     fn current_user(&self) -> Option<String> {
+        if let Some(user_id) = &self.current_user_id {
+            return Some(user_id.clone());
+        }
         let path = newest_store(&self.data_directory)?;
         let account = path.parent()?.file_name()?.to_string_lossy().into_owned();
         snowflake(&account).then_some(account)
@@ -783,6 +823,12 @@ pub fn set_data_directory(directory: &str) {
     with(|state| state.set_data_directory(directory));
 }
 
+pub fn set_current_user(user_id: &str) {
+    if snowflake(user_id) {
+        with(|state| state.set_current_user(user_id));
+    }
+}
+
 pub fn guild(guild_id: &str) -> Option<Value> {
     with(|state| state.guild(guild_id))
 }
@@ -793,6 +839,10 @@ pub fn member(guild_id: &str, user_id: &str) -> Option<Value> {
 
 pub fn member_named(guild_id: &str, name: &str) -> Option<String> {
     with(|state| state.member_named(guild_id, name))
+}
+
+pub fn channel_name(channel_id: &str) -> Option<String> {
+    with(|state| state.channel_name(channel_id))
 }
 
 pub fn channel_guild(channel_id: &str) -> Option<String> {
