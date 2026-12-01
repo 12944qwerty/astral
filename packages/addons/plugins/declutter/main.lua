@@ -11,8 +11,7 @@ local BUTTONS = {
 		key = "boostGoal",
 		label = "BOOST_GOAL",
 		default = false,
-		ids = { "guild-premium-progress-bar" },
-		labels = { "Boost Goal", "Server Boost Goal" },
+		ids = { "guild.action:premium_progress_bar", "guild-premium-progress-bar" },
 	},
 	{
 		key = "dmActivityCards",

@@ -48,13 +48,10 @@ assert(patches["composer.gift"]().hidden)
 assert(patches["guild.action:server_boosts"]() == nil)
 values.serverBoosts = true
 assert(patches["guild.action:server_boosts"]().hidden)
-assert(patches["guild-premium-progress-bar"]() == nil)
-assert(patches["label:Boost Goal"]() == nil)
-assert(patches["label:Server Boost Goal"]() == nil)
+assert(patches["guild.action:premium_progress_bar"]() == nil)
 values.boostGoal = true
+assert(patches["guild.action:premium_progress_bar"]().hidden)
 assert(patches["guild-premium-progress-bar"]().hidden)
-assert(patches["label:Boost Goal"]().hidden)
-assert(patches["label:Server Boost Goal"]().hidden)
 assert(patches["label:Happening Now"]() == nil)
 values.dmActivityCards = true
 assert(patches["label:Happening Now"]().hidden)
