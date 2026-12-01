@@ -24,6 +24,9 @@ astral = {
 		user = function(id)
 			return users[id]
 		end,
+		member = function(guild, id)
+			return guild == "g1" and id == "u1" and { avatar = "srv" } or nil
+		end,
 	},
 }
 
@@ -36,5 +39,13 @@ assert(
 		== "https://cdn.discordapp.com/embed/avatars/" .. ((263689920210534400 >> 22) % 6) .. ".png"
 )
 assert(typing({ text = "Nobody" }) == nil)
+assert(
+	typing({ text = "Rae", user_id = "u1", guild_id = "g1" }).image
+		== "https://cdn.discordapp.com/guilds/g1/users/u1/avatars/srv.webp?size=48"
+)
+assert(
+	typing({ text = "Rae", user_id = "u1", guild_id = "g2" }).image
+		== "https://cdn.discordapp.com/avatars/u1/abc.webp?size=48"
+)
 
 print("typing-avatars ok")

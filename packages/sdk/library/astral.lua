@@ -23,6 +23,7 @@
 ---@field nick? string
 ---@field joined_at? string
 ---@field flags? integer
+---@field avatar? string
 
 ---@class astral.User
 ---@field id astral.Snowflake

@@ -1,10 +1,10 @@
 id = "astral.typing-avatars"
 name = "Typing Avatars"
 description = "Shows the avatars of people typing in the channel."
-version = "0.0.2"
+version = "0.0.3"
 icon = "UserCircleIcon"
 main = "main.lua"
-permissions = ["discord.users"]
+permissions = ["discord.members", "discord.users"]
 
 [[authors]]
 name = "zt"
