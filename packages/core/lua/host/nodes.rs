@@ -160,7 +160,14 @@ pub unsafe extern "C" fn astral_lua_patch_node(target: *const AstralPatchTarget,
         let patches: Vec<(usize, c_int)> = unsafe { &*plugin }
             .node_patches
             .iter()
-            .filter(|entry| identifier.starts_with(&entry.prefix) && (entry.kind.is_empty() || entry.kind == kind))
+            .filter(|entry| {
+                identifier.starts_with(&entry.prefix)
+                    && if host::is_node_path(&kind) {
+                        entry.kind == kind
+                    } else {
+                        !host::is_node_path(&entry.kind) && (entry.kind.is_empty() || entry.kind == kind)
+                    }
+            })
             .map(|entry| (entry.prefix.len(), entry.reference))
             .collect();
         for (prefix_length, reference) in patches {

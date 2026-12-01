@@ -18,7 +18,7 @@ astral = {
 			build, press = builder, on_press
 		end,
 		patch = function(selector, patcher)
-			patches[selector.id] = patcher
+			patches[selector.id .. (selector.path or "")] = patcher
 		end,
 		refresh = function()
 			refreshes = refreshes + 1
@@ -49,8 +49,9 @@ assert(toasted == "START_FAILED")
 assert(patches["viewer-header"]() == nil)
 events["picture_in_picture.start"]()
 assert(patches["viewer-header"]().hidden)
-assert(patches["viewer-seek-bar"]().hidden)
-assert(patches["viewer-message"]().hidden)
+assert(patches["viewer-mute"]().hidden)
+assert(patches["viewer-short-overlay"]().hidden)
+assert(patches["viewer-drawer-handle^^"]().hidden)
 assert(refreshes == 1)
 events["picture_in_picture.stop"]()
 assert(patches["viewer-header"]() == nil)

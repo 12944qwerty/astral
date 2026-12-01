@@ -734,7 +734,7 @@ end
 function astral.ui.patch(selector, patcher)
 	local id, kind = selector, nil
 	if type(selector) == "table" then
-		id, kind = selector.id, selector.type
+		id, kind = selector.id, selector.path or selector.type
 		if selector.label then
 			id = "label:" .. tostring(selector.label) .. "\31"
 		end

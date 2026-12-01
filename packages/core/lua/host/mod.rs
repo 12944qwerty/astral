@@ -27,6 +27,7 @@ use crate::plugins::package::{self as plugin_package, Limits, Package};
 use crate::settings::store::{AstralSettingsHandle, Store};
 
 const INSERT_PATH_SEPARATOR: char = '\u{1f}';
+const PATCH_PATH_SEPARATOR: char = '\u{1e}';
 pub const MEMORY_LIMIT: usize = 8 << 20;
 pub const SOURCE_LIMIT: usize = 256 << 10;
 pub const MODULES_LIMIT: usize = 1 << 20;
@@ -681,9 +682,21 @@ fn sync_prefixes(collect: impl Fn(&Plugin) -> Vec<String>, apply: unsafe extern 
     unsafe { apply(pointers.as_ptr(), pointers.len()) };
 }
 
+pub(crate) fn is_node_path(kind: &str) -> bool {
+    !kind.is_empty() && kind.bytes().all(|step| step == b'^')
+}
+
+fn wire_patch_prefix(patch: &NodePatch) -> String {
+    if is_node_path(&patch.kind) {
+        format!("{}{PATCH_PATH_SEPARATOR}{}", patch.prefix, patch.kind)
+    } else {
+        patch.prefix.clone()
+    }
+}
+
 pub fn sync_patch_prefixes() {
     sync_prefixes(
-        |plugin| plugin.node_patches.iter().map(|patch| patch.prefix.clone()).collect(),
+        |plugin| plugin.node_patches.iter().map(wire_patch_prefix).collect(),
         crate::wire::patch::astral_wire_set_patch_prefixes,
     );
 }

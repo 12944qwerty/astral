@@ -547,7 +547,7 @@ authors = [
 [[plugins]]
 id = "astral.picture-in-picture"
 name = "Picture In Picture"
-version = "0.0.5"
+version = "0.0.6"
 description = "Adds a picture in picture button to videos and video embeds such as YouTube in the media viewer, so they keep playing in a floating window."
 icon = "VideoIcon"
 base = "plugins/astral.picture-in-picture/"

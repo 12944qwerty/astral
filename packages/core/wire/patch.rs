@@ -333,8 +333,81 @@ pub unsafe extern "C" fn wire_read_identifier(bytes: *const u8, span: *const Spa
     1
 }
 
+const PATH_SEPARATOR: u8 = 0x1e;
+const MAX_PATH_STEPS: usize = 8;
+
 fn key_offset(prefixes: &[Vec<u8>], identifier: &[u8]) -> Option<usize> {
-    prefixes.iter().find(|prefix| identifier.starts_with(prefix)).map(Vec::len)
+    prefixes
+        .iter()
+        .filter(|prefix| !prefix.contains(&PATH_SEPARATOR))
+        .find(|prefix| identifier.starts_with(prefix))
+        .map(Vec::len)
+}
+
+fn path_matches(prefixes: &[Vec<u8>], identifier: &[u8]) -> Vec<(usize, Vec<u8>)> {
+    prefixes
+        .iter()
+        .filter_map(|prefix| {
+            let split = prefix.iter().position(|byte| *byte == PATH_SEPARATOR)?;
+            let (base, path) = (&prefix[..split], &prefix[split + 1..]);
+            let valid = !path.is_empty() && path.len() <= MAX_PATH_STEPS && path.iter().all(|step| *step == b'^');
+            (valid && identifier.starts_with(base)).then(|| (base.len(), path.to_vec()))
+        })
+        .collect()
+}
+
+fn ancestor(bytes: *const u8, spans: &[Span], id: i32, steps: usize) -> i32 {
+    let mut current = id;
+    for _ in 0..steps {
+        current = unsafe { super::format::wire_parent_of(bytes, spans.as_ptr(), spans.len(), current) };
+        if current <= 0 {
+            return 0;
+        }
+    }
+    current
+}
+
+#[allow(clippy::too_many_arguments)]
+fn patch_ancestors(
+    state: &mut State,
+    bytes: *const u8,
+    spans: &[Span],
+    span: &Span,
+    identifier: &[u8],
+    out: &mut Out,
+    changed: &mut c_int,
+    length: usize,
+) {
+    let properties = properties::current();
+    for (prefix, path) in path_matches(&state.prefixes, identifier) {
+        let target = ancestor(bytes, spans, span.id, path.len());
+        let Some(creation) = (unsafe { wire_creation(spans.as_ptr(), spans.len(), target).as_ref() }) else {
+            continue;
+        };
+        if state.patched.len() >= PATCHED_CAPACITY && !state.patched.contains_key(&target) {
+            continue;
+        }
+        let mut patched = Patched {
+            identifier: identifier.to_vec(),
+            kind: path,
+            ..Patched::default()
+        };
+        capture_originals(batch_of(bytes, creation), creation, &mut patched, &properties);
+        let mut patch = AstralNodePatch::default();
+        let result = call_patcher(prefix, target, &patched, &mut patch);
+        if result < 0 {
+            wire_mark_refresh_busy();
+        }
+        if result > 0 {
+            if *changed == 0 {
+                out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
+            }
+            *changed = 1;
+            write_patch(out, target, &mut patched, &patch);
+        }
+        state.seen.remove(&target);
+        state.patched.insert(target, patched);
+    }
 }
 
 pub fn patch_target(prefix_length: usize, identifier: &CString, kind: &CString, node: i32) -> AstralPatchTarget {
@@ -1039,6 +1112,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 continue;
             };
             let identifier = identifier.as_slice();
+            patch_ancestors(state, bytes, spans, span, identifier, out, changed, length);
             let prefix = key_offset(&state.prefixes, identifier).or_else(|| {
                 (identifier == COMPOSER_SEND)
                     .then(|| key_offset(&state.prefixes, VOICE_MESSAGE))

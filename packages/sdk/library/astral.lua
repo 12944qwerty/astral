@@ -884,7 +884,7 @@ function astral.ui.style_text(styler) end
 ---@field id? string accessibilityId prefix, such as "message.content:"
 ---@field label? string patches only: matches nodes without an accessibilityId whose accessibility label is exactly this text
 ---@field type? astral.PatchNodeType
----@field path? string inserts only: steps from each matching node to the one that gets the nodes, ">" for its first child and "^" for its parent
+---@field path? string steps from each matching node: inserts accept ">" (first child) and "^" (parent); patches accept "^" only, so "^^" patches the grandparent
 
 ---@class astral.PatchTarget
 ---@field id string
