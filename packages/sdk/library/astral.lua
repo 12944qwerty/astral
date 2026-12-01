@@ -652,7 +652,14 @@ function astral.base64.encode(text) end
 function astral.base64.decode(text) end
 
 astral.protobuf = {}
-function astral.protobuf.set_bool_path(text, path) end
+---Sets the boolean at a path of field numbers to true in a protobuf message, in every repeated match.
+---@param text string the encoded message
+---@param path integer[] field numbers from the outer message to the boolean
+---@param options? { create?: boolean } creates missing messages along the path
+---@return string? updated
+---@return boolean changed
+---@return boolean found
+function astral.protobuf.set_bool_path(text, path, options) end
 astral.snowflake = {}
 ---Milliseconds since 1970 for Discord's epoch (2015-01-01).
 astral.snowflake.EPOCH = 1420070400000

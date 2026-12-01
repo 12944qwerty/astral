@@ -52,10 +52,9 @@ assert(patches["guild.action:premium_progress_bar"]() == nil)
 values.boostGoal = true
 assert(patches["guild.action:premium_progress_bar"]().hidden)
 assert(patches["guild-premium-progress-bar"]().hidden)
-assert(patches["label:Happening Now"]() == nil)
+assert(patches["happening-now"]() == nil)
 values.dmActivityCards = true
-assert(patches["label:Happening Now"]().hidden)
-assert(patches["MessagesItemHappeningNow"]().hidden)
+assert(patches["happening-now"]().hidden)
 assert(patches["label:Quests"]() == nil)
 values.quests = true
 assert(patches["label:Quests"]().hidden)

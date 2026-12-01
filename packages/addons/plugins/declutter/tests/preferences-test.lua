@@ -19,4 +19,16 @@ astral.protobuf.set_bool_path = function()
 	return nil, false, false
 end
 assert(preferences.personal_theme("malformed") == nil)
+calls = {}
+local created
+astral.protobuf.set_bool_path = function(text, path, options)
+	calls[#calls + 1] = table.concat(path, ".")
+	created = options and options.create
+	if path[1] == 13 and path[2] == 10 then
+		return text .. "cards", true, true
+	end
+	return text, false, true
+end
+assert(preferences.apply("proto", { cards = true }) == "protocards" and created)
+assert(preferences.apply("proto", { themes = false, cards = false }) == nil)
 print("preferences ok")

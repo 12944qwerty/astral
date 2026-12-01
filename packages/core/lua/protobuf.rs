@@ -116,7 +116,13 @@ fn set_bool(bytes: &[u8], number: u32) -> Option<(Vec<u8>, bool, bool)> {
     Some((output, changed, true))
 }
 
-fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize) -> Option<(Vec<u8>, bool, bool)> {
+fn write_message(output: &mut Vec<u8>, field: u32, payload: &[u8]) {
+    write_varint(output, (u64::from(field) << 3) | u64::from(WIRE_TYPE_LENGTH_DELIMITED));
+    write_varint(output, payload.len() as u64);
+    output.extend_from_slice(payload);
+}
+
+fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize, create: bool) -> Option<(Vec<u8>, bool, bool)> {
     let (number, children) = path.split_first()?;
     if depth >= MAX_PATH_DEPTH {
         return None;
@@ -133,7 +139,7 @@ fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize) -> Option<(Vec<u8>, b
         if field.number == *number && field.wire == 2 {
             found = true;
             let payload = &bytes[field.payload_start..field.payload_end];
-            let (updated, child_changed, _) = set_bool_path(payload, children, depth + 1)?;
+            let (updated, child_changed, _) = set_bool_path(payload, children, depth + 1, create)?;
             if child_changed {
                 write_varint(&mut output, (u64::from(*number) << 3) | 2);
                 write_varint(&mut output, updated.len() as u64);
@@ -147,15 +153,28 @@ fn set_bool_path(bytes: &[u8], path: &[u32], depth: usize) -> Option<(Vec<u8>, b
         }
         position = field.end;
     }
+    if !found && create {
+        let (created, _, _) = set_bool_path(&[], children, depth + 1, create)?;
+        write_message(&mut output, *number, &created);
+        return Some((output, true, true));
+    }
     Some((output, changed, found))
 }
 
 pub fn set_bool_path_bytes(bytes: &[u8], path: &[u32]) -> Option<(Vec<u8>, bool, bool)> {
+    set_bool_path_checked(bytes, path, false)
+}
+
+pub fn set_bool_path_created(bytes: &[u8], path: &[u32]) -> Option<(Vec<u8>, bool, bool)> {
+    set_bool_path_checked(bytes, path, true)
+}
+
+fn set_bool_path_checked(bytes: &[u8], path: &[u32], create: bool) -> Option<(Vec<u8>, bool, bool)> {
     if path.is_empty() || path.len() > MAX_PATH_DEPTH || path.contains(&0) || path.iter().any(|field| u64::from(*field) > MAX_FIELD_NUMBER)
     {
         return None;
     }
-    set_bool_path(bytes, path, 0)
+    set_bool_path(bytes, path, 0, create)
 }
 
 #[cfg(test)]
@@ -166,6 +185,25 @@ mod tests {
         write_varint(output, (u64::from(field) << 3) | u64::from(WIRE_TYPE_LENGTH_DELIMITED));
         write_varint(output, value.len() as u64);
         output.extend_from_slice(value);
+    }
+
+    #[test]
+    fn creates_missing_parents_only_when_asked() {
+        let mut appearance = Vec::new();
+        write_varint(&mut appearance, 9 << 3);
+        write_varint(&mut appearance, 2);
+        let mut input = Vec::new();
+        bytes_field(&mut input, 13, &appearance);
+        let (unchanged, changed, found) = set_bool_path_bytes(&input, &[13, 10, 1]).expect("protobuf path");
+        assert!(!changed && found);
+        assert_eq!(unchanged, input);
+        let (updated, changed, found) = set_bool_path_created(&input, &[13, 10, 1]).expect("protobuf path");
+        assert!(changed && found);
+        let mut expected_appearance = appearance.clone();
+        bytes_field(&mut expected_appearance, 10, &[8, 1]);
+        let mut expected = Vec::new();
+        bytes_field(&mut expected, 13, &expected_appearance);
+        assert_eq!(updated, expected);
     }
 
     #[test]

@@ -954,7 +954,18 @@ pub unsafe fn protobuf_set_bool_path(state: *mut LuaState) -> Outcome {
         }
         path.push(field as u32);
     }
-    match crate::lua::protobuf::set_bool_path_bytes(bytes, &path) {
+    let create = unsafe { lua::is_table(state, 3) } && {
+        unsafe { lua::get_field(state, 3, "create") };
+        let create = unsafe { lua::lua_toboolean(state, -1) } != 0;
+        unsafe { lua::pop(state, 1) };
+        create
+    };
+    let updated = if create {
+        crate::lua::protobuf::set_bool_path_created(bytes, &path)
+    } else {
+        crate::lua::protobuf::set_bool_path_bytes(bytes, &path)
+    };
+    match updated {
         Some((updated, changed, found)) => unsafe {
             lua::push_bytes(state, &updated);
             lua::lua_pushboolean(state, c_int::from(changed));
