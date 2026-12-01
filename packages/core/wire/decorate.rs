@@ -1111,16 +1111,43 @@ fn holds_code(batch: &Batch, node: i32) -> bool {
             .is_some_and(|list| (0..list.child_count).any(|position| is_code(batch.child(list, position))))
 }
 
-fn reply_body(batch: &Batch, row: i32) -> i32 {
+const HIGHLIGHT_DEPTH: usize = 4;
+
+fn view_with_direction(batch: &Batch, node: i32, direction: &[u8]) -> bool {
     let properties = properties::current();
+    batch.creation(node).is_some_and(|creation| {
+        type_is(batch.bytes, creation, b"view") && string_is(batch.bytes, creation, properties.direction, direction)
+    })
+}
+
+fn column_among_first(batch: &Batch, parent: i32) -> Option<i32> {
     (0..2)
-        .map(|position| batch.child_of(row, position))
-        .find(|node| {
-            batch.creation(*node).is_some_and(|creation| {
-                type_is(batch.bytes, creation, b"view") && string_is(batch.bytes, creation, properties.direction, b"column")
-            })
-        })
-        .unwrap_or(0)
+        .map(|position| batch.child_of(parent, position))
+        .find(|node| view_with_direction(batch, *node, b"column"))
+}
+
+fn only_child(batch: &Batch, node: i32) -> Option<i32> {
+    batch
+        .list(node)
+        .filter(|list| list.child_count == 1)
+        .map(|list| batch.child(list, 0))
+}
+
+fn highlight_body(batch: &Batch, row: i32) -> Option<i32> {
+    let mut node = row;
+    for _ in 0..HIGHLIGHT_DEPTH {
+        let child = only_child(batch, node)?;
+        let bar = batch.child_of(child, 0);
+        if view_with_direction(batch, child, b"row") && bar != 0 && batch.list(bar).is_none() {
+            return column_among_first(batch, child);
+        }
+        node = child;
+    }
+    None
+}
+
+fn reply_body(batch: &Batch, row: i32) -> i32 {
+    highlight_body(batch, row).or_else(|| column_among_first(batch, row)).unwrap_or(0)
 }
 
 fn reply_bar(batch: &Batch, body: i32) -> i32 {
@@ -2871,7 +2898,8 @@ mod tests {
     use super::{
         Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, embedded_media_blocks, has_block_content,
         has_media_wrapper_ancestor, is_embedded_media_block, is_media_block, is_sticker_node, mergeable, merged_media_margin,
-        remember_block, remember_block_children, span_sets, sticker_bubble_block, string_is, write_column_bubble, write_preview_style,
+        remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block, string_is,
+        write_column_bubble, write_preview_style,
     };
     use crate::lua::enums::ReplyPlacement;
     use crate::wire::format::{MAX_SPANS, Span, wire_scan};
@@ -3308,6 +3336,48 @@ mod tests {
             row.blocks.iter().map(|block| (block.id, block.parent)).collect::<Vec<_>>(),
             [(107, 106), (108, 106)]
         );
+    }
+
+    #[test]
+    fn highlighted_rows_find_the_reply_under_their_highlight_bar() {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(201, b"view", 0);
+        out.create(202, b"stack", 0);
+        out.create(203, b"view", 1);
+        out.prop_string(properties.direction, b"column");
+        out.create(204, b"view", 1);
+        out.prop_string(properties.direction, b"row");
+        out.create(205, b"view", 0);
+        out.create(206, b"view", 1);
+        out.prop_string(properties.direction, b"column");
+        out.create(207, b"view", 1);
+        out.prop_string(properties.direction, b"column");
+        out.create(208, b"view", 0);
+        out.create(209, b"stack", 0);
+        out.create(210, b"stack", 0);
+        out.create(211, b"view", 1);
+        out.prop_string(properties.direction, b"row");
+        out.put_children(201, &[202]);
+        out.put_children(202, &[203]);
+        out.put_children(203, &[204]);
+        out.put_children(204, &[205, 206]);
+        out.put_children(206, &[207, 211]);
+        out.put_children(207, &[208]);
+        out.put_children(208, &[209, 210]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans[..count],
+        };
+        assert_eq!(reply_body(&batch, 201), 206);
+        let mut row = Row { id: 201, ..Row::default() };
+        remember_reply(&batch, &mut row, 201);
+        assert_eq!((row.reply, row.reply_bar), (210, 208));
     }
 
     #[test]
