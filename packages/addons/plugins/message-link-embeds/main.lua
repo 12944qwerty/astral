@@ -10,6 +10,10 @@ local IMAGE_HEIGHT = 240
 local CDN = "https://cdn.discordapp.com/"
 local TAG_SURFACE = 0xFF3F4147
 local APP_TAG = 0xFF5865F2
+local MAXIMUM_MEDIA = 4
+local IMAGE_EMBED, GIFV_EMBED = "image", "gifv"
+local MAXIMUM_FETCHED = 200
+local FILE_SURFACE = 0xFF1E1F22
 
 local t = astral.i18n.t
 
@@ -133,27 +137,97 @@ local function timestamp(message)
 	return astral.time.iso(astral.snowflake.timestamp(message.id), { local_time = true })
 end
 
-local function first_image(message)
-	for _, attachment in ipairs(message.attachments or {}) do
-		local kind = tostring(attachment.content_type or "")
-		if kind:sub(1, 6) == "image/" and type(attachment.url) == "string" then
-			return attachment
-		end
-	end
-	return nil
+local function scaled(width, height)
+	width, height = tonumber(width) or IMAGE_WIDTH, tonumber(height) or IMAGE_HEIGHT
+	local scale = math.min(1, IMAGE_WIDTH / math.max(width, 1), IMAGE_HEIGHT / math.max(height, 1))
+	return math.floor(width * scale), math.floor(height * scale)
 end
 
 local function image_node(attachment)
-	local width, height = tonumber(attachment.width) or IMAGE_WIDTH, tonumber(attachment.height) or IMAGE_HEIGHT
-	local scale = math.min(1, IMAGE_WIDTH / math.max(width, 1), IMAGE_HEIGHT / math.max(height, 1))
+	local width, height = scaled(attachment.width, attachment.height)
 	return {
 		type = astral.InsertNodeType.Image,
 		icon = attachment.proxy_url or attachment.url,
-		width = math.floor(width * scale),
-		height = math.floor(height * scale),
+		width = width,
+		height = height,
+		radius = 8,
+		animated = true,
+		margin = { 0, 6, 0, 0 },
+	}
+end
+
+local function video_node(uri, width, height)
+	width, height = scaled(width, height)
+	return {
+		type = astral.InsertNodeType.Player,
+		uri = uri,
+		muted = true,
+		width = width,
+		height = height,
 		radius = 8,
 		margin = { 0, 6, 0, 0 },
 	}
+end
+
+local function file_node(attachment)
+	return {
+		type = astral.InsertNodeType.View,
+		background = FILE_SURFACE,
+		radius = 8,
+		padding = { 10, 8, 10, 8 },
+		margin = { 0, 6, 0, 0 },
+		children = {
+			{ type = astral.InsertNodeType.Text, text = tostring(attachment.filename or ""), size = 14, color = TEXT },
+		},
+	}
+end
+
+local function attachment_node(attachment)
+	if type(attachment.url) ~= "string" then
+		return nil
+	end
+	local kind = tostring(attachment.content_type or "")
+	if kind:sub(1, 6) == "image/" then
+		return image_node(attachment)
+	end
+	if kind:sub(1, 6) == "video/" then
+		return video_node(attachment.proxy_url or attachment.url, attachment.width, attachment.height)
+	end
+	return file_node(attachment)
+end
+
+local function gifv_node(embed)
+	local video = type(embed.video) == "table" and embed.video or nil
+	if embed.type ~= GIFV_EMBED or not video or type(video.proxy_url or video.url) ~= "string" then
+		return nil
+	end
+	return video_node(video.proxy_url or video.url, video.width, video.height)
+end
+
+local function embed_image_node(embed)
+	local image = type(embed.thumbnail) == "table" and embed.thumbnail or nil
+	if embed.type ~= IMAGE_EMBED or not image or type(image.proxy_url or image.url) ~= "string" then
+		return nil
+	end
+	return image_node({ proxy_url = image.proxy_url, url = image.url, width = image.width, height = image.height })
+end
+
+local function embed_node(embed)
+	if type(embed) ~= "table" then
+		return nil
+	end
+	return gifv_node(embed) or embed_image_node(embed)
+end
+
+local function media_nodes(message)
+	local nodes = {}
+	for _, attachment in ipairs(message.attachments or {}) do
+		nodes[#nodes + 1] = attachment_node(attachment)
+	end
+	for _, embed in ipairs(message.embeds or {}) do
+		nodes[#nodes + 1] = embed_node(embed)
+	end
+	return { table.unpack(nodes, 1, math.min(#nodes, MAXIMUM_MEDIA)) }
 end
 
 local function header(link, linked, author)
@@ -178,8 +252,46 @@ local function header(link, linked, author)
 	return { type = astral.InsertNodeType.View, row = true, align = astral.Align.Center, children = children }
 end
 
+local fetched, fetching, fetched_count = {}, {}, 0
+
+local function remember(key, message)
+	if fetched_count >= MAXIMUM_FETCHED then
+		fetched, fetched_count = {}, 0
+	end
+	fetched[key] = message
+	fetched_count = fetched_count + 1
+end
+
+local function fetch(link, key)
+	fetching[key] = true
+	local path = string.format("/channels/%s/messages?around=%s&limit=1", link.channel, link.message)
+	astral.discord.request({ method = "GET", path = path }, function(response)
+		if not response.ok then
+			return
+		end
+		local ok, list = pcall(astral.json.decode, response.body)
+		local found = ok and type(list) == "table" and list[1] or nil
+		if type(found) == "table" and found.id == link.message then
+			remember(key, found)
+			astral.ui.refresh()
+		end
+	end)
+end
+
+local function linked_message(link)
+	local key = link.channel .. ":" .. link.message
+	local linked = astral.discord.raw_message(link.channel, link.message) or fetched[key]
+	if type(linked) == "table" then
+		return linked
+	end
+	if not fetching[key] then
+		fetch(link, key)
+	end
+	return nil
+end
+
 local function card(link)
-	local linked = astral.discord.raw_message(link.channel, link.message)
+	local linked = linked_message(link)
 	if type(linked) ~= "table" then
 		return nil
 	end
@@ -194,9 +306,8 @@ local function card(link)
 		column.children[#column.children + 1] =
 			{ type = astral.InsertNodeType.Text, text = text, size = 16, color = TEXT, fill = true }
 	end
-	local image = first_image(linked)
-	if image then
-		column.children[#column.children + 1] = image_node(image)
+	for _, media in ipairs(media_nodes(linked)) do
+		column.children[#column.children + 1] = media
 	end
 	return {
 		type = astral.InsertNodeType.View,

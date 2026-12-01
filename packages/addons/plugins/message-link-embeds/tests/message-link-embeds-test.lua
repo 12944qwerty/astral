@@ -3,6 +3,8 @@ local scheduled, refreshes = {}, 0
 local messages = {
 	["10"] = { content = "look https://discord.com/channels/1/2/3 and https://discord.com/channels/@me/4/5" },
 }
+local requests = {}
+local IMAGE_EMBED = "image"
 local raw = {
 	["3"] = {
 		id = "3",
@@ -15,6 +17,15 @@ local raw = {
 		},
 		attachments = {
 			{ content_type = "image/png", url = "https://cdn.discordapp.com/a.png", width = 480, height = 240 },
+			{ content_type = "video/mp4", url = "https://cdn.discordapp.com/v.mp4", width = 1280, height = 720 },
+			{ content_type = "application/zip", url = "https://cdn.discordapp.com/f.zip", filename = "f.zip" },
+		},
+		embeds = {
+			{ type = "gifv", video = { proxy_url = "https://media.discordapp.net/g.mp4", width = 200, height = 200 } },
+			{
+				type = IMAGE_EMBED,
+				thumbnail = { proxy_url = "https://media.discordapp.net/i.png", width = 100, height = 50 },
+			},
 		},
 	},
 }
@@ -62,6 +73,16 @@ astral = {
 		raw_message = function(_, id)
 			return raw[id]
 		end,
+		request = function(options, fn)
+			requests[#requests + 1] = { options = options, fn = fn }
+		end,
+	},
+	json = {
+		decode = function(text)
+			return text == "fetched"
+					and { { id = "5", content = "fetched text", author = { id = "8", username = "bo" } } }
+				or nil
+		end,
 	},
 	ui = {
 		insert = function(_, fn, on_press)
@@ -88,7 +109,19 @@ assert(header[3].text == "2026-11-25 16:32")
 assert(column.children[2].text == "linked text <:wave:42> @Ada")
 assert(cards[1].align == astral.Align.Start)
 local image = column.children[3]
-assert(image.type == astral.InsertNodeType.Image and image.width == 240 and image.height == 120)
+assert(image.type == astral.InsertNodeType.Image and image.width == 240 and image.height == 120 and image.animated)
+local video = column.children[4]
+assert(video.type == astral.InsertNodeType.Player and video.muted and video.width == 240 and video.height == 135)
+assert(column.children[5].children[1].text == "f.zip")
+assert(column.children[6].uri == "https://media.discordapp.net/g.mp4" and #column.children == 6)
+raw["3"].attachments = {}
+local embeds_only = build({ message_id = "10", channel_id = "9" })[1].children[2].children
+assert(embeds_only[4].icon == "https://media.discordapp.net/i.png" and embeds_only[4].width == 100)
+assert(#requests == 1 and requests[1].options.path == "/channels/4/messages?around=5&limit=1")
+assert(#build({ message_id = "10", channel_id = "9" }) == 1 and #requests == 1)
+requests[1].fn({ ok = true, body = "fetched" })
+local both = build({ message_id = "10", channel_id = "9" })
+assert(#both == 2 and both[2].children[2].children[2].text == "fetched text")
 press({}, cards[1].action)
 assert(opened == "2/3")
 assert(build({ message_id = "99", channel_id = "9" }) == nil)
