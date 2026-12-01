@@ -242,11 +242,12 @@ pub fn take_controls_changed() -> bool {
     CONTROLS_CHANGED.swap(false, Ordering::Relaxed)
 }
 
+pub fn replying() -> bool {
+    with_composer(|composer| composer.reply_mention_node != 0).unwrap_or(false)
+}
+
 pub fn can_send_staged() -> bool {
-    with_composer(|composer| {
-        composer.input_node != 0 && composer.send_node == 0 && composer.reply_mention_node == 0 && composer.value.is_empty()
-    })
-    .unwrap_or(false)
+    with_composer(|composer| composer.input_node != 0 && composer.send_node == 0 && composer.value.is_empty()).unwrap_or(false)
 }
 
 #[unsafe(export_name = "wireComposerNode")]

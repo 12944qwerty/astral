@@ -2,6 +2,7 @@ local interceptor, composer, dispatched, path, send_reply, send_body = nil, "", 
 local inserts = {}
 local can_send = true
 local sticker_reply, on_pick
+local replying = false
 local delayed = {}
 astral = {
 	log = function() end,
@@ -81,6 +82,9 @@ astral = {
 		end,
 	},
 	ui = {
+		composer_replying = function()
+			return replying
+		end,
 		composer_text = function()
 			return composer
 		end,
@@ -166,15 +170,11 @@ local reply_picker = interceptor.request({
 	headers = {},
 	body = "picker_reply",
 })
-assert(reply_picker.status == 204 and reply_picker.body == nil)
-delayed[#delayed]()
-assert(dispatched.data.id == "9")
-send.press(channel, "send_9")
-assert(send_body.message_reference.channel_id == "5" and send_body.message_reference.message_id == "6")
-assert(send_body.allowed_mentions.replied_user == false)
-send_reply({ ok = true })
-assert(send.build(channel) == nil)
+assert(reply_picker == nil and send.build(channel) == nil)
 composer = "existing text"
+replying = true
+assert(on_pick({ channel_id = "10", sticker_id = "79" }) == false)
+replying = false
 assert(on_pick({ channel_id = "10", sticker_id = "79" }))
 delayed[#delayed]()
 assert(composer == "existing text")

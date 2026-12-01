@@ -836,6 +836,9 @@ function astral.ui.press(identifier) end
 ---@return string
 function astral.ui.composer_text() end
 function astral.ui.can_send_staged() end
+---Whether the chat input is replying to a message. Needs `ui.composer`.
+---@return boolean
+function astral.ui.composer_replying() end
 ---Runs every decoration, patch, insert and text transform again on what is on screen.
 function astral.ui.refresh() end
 ---Types text into the chat input at the cursor, or replaces all of it.

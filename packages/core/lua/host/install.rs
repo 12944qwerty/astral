@@ -275,6 +275,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("refresh", api::astral_lua_ui_refresh),
                 ("composer_text", api::astral_lua_ui_composer_text),
                 ("can_send_staged", api::astral_lua_ui_can_send_staged),
+                ("composer_replying", api::astral_lua_ui_composer_replying),
                 ("image_rewrite", image_rewrite),
                 ("text_transform", text_transform),
                 ("notify", api::astral_lua_ui_notify),
