@@ -900,8 +900,54 @@ fn adopt_late_texts(state: &mut State, bytes: *const u8, spans: &[Span], out: &m
     }
 }
 
+const REPLY_SEARCH_DEPTH: usize = 5;
+const MESSAGE_CONTENT: &[u8] = b"message.content:";
+const MESSAGE_ROW: &[u8] = b"message-row";
+
+fn reply_preview_of(bytes: *const u8, spans: &[Span], content: i32) -> i32 {
+    let properties = properties::current();
+    let mut current = content;
+    for _ in 0..REPLY_SEARCH_DEPTH {
+        let parent = unsafe { super::format::wire_parent_of(bytes, spans.as_ptr(), spans.len(), current) };
+        if parent <= 0 {
+            return 0;
+        }
+        let Some(list) = (unsafe { wire_child_list(bytes, spans.as_ptr(), spans.len(), parent).as_ref() }) else {
+            return 0;
+        };
+        let data = batch_of(bytes, list);
+        for position in 0..list.child_count {
+            let sibling = child(data, list, position);
+            if sibling == current {
+                break;
+            }
+            let Some(created) = (unsafe { wire_creation(spans.as_ptr(), spans.len(), sibling).as_ref() }) else {
+                continue;
+            };
+            let sibling_data = batch_of(bytes, created);
+            let pressable = super::format::find_string(sibling_data, created, properties.role) == Some(b"button".as_slice());
+            let identified = super::format::find_string(sibling_data, created, properties.accessibility_id).is_some();
+            if pressable && !identified {
+                return sibling;
+            }
+        }
+        let row = unsafe { wire_creation(spans.as_ptr(), spans.len(), parent).as_ref() }.is_some_and(|created| {
+            super::format::find_string(batch_of(bytes, created), created, properties.accessibility_id) == Some(MESSAGE_ROW)
+        });
+        if row {
+            return 0;
+        }
+        current = parent;
+    }
+    0
+}
+
 fn collect_texts(scaled: &mut HashMap<i32, ScaledText>, bytes: *const u8, spans: &[Span], owner: i32) {
-    let mut queue = vec![(owner, 0u32)];
+    collect_texts_under(scaled, bytes, spans, owner, owner);
+}
+
+fn collect_texts_under(scaled: &mut HashMap<i32, ScaledText>, bytes: *const u8, spans: &[Span], root: i32, owner: i32) {
+    let mut queue = vec![(root, 0u32)];
     let mut cursor = 0;
     while cursor < queue.len() {
         let (node, depth) = queue[cursor];
@@ -1138,6 +1184,12 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 collect_see_through(bytes, spans, span.id, patched.background, 1, &mut patched.see_through);
             }
             collect_texts(&mut state.scaled, bytes, spans, span.id);
+            if identifier.starts_with(MESSAGE_CONTENT) {
+                let preview = reply_preview_of(bytes, spans, span.id);
+                if preview > 0 {
+                    collect_texts_under(&mut state.scaled, bytes, spans, preview, span.id);
+                }
+            }
             collect_labels(&mut state.labeled, bytes, spans, span.id);
             if !matches!(identifier, VOICE_MESSAGE | COMPOSER_SEND) {
                 let wrappers = collect_wrappers(bytes, spans, span.id, &properties);
