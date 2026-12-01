@@ -146,7 +146,7 @@ jobs:
           BUILD_SUFFIX: ${{ inputs.build_suffix }}
         run: |
           set -euo pipefail
-          deb=$(find deb -name '*.deb' | head -1)
+          deb=$(find deb -name '*_iphoneos-arm64.deb' | head -1)
           astral build-ipa --ipa discord.ipa --deb "$deb" --output astral.ipa --build-suffix "$BUILD_SUFFIX"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

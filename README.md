@@ -51,7 +51,7 @@ There is no release yet. The [Release artifacts](https://github.com/astral-app/a
 | Platform              | Package                                                    |
 | --------------------- | ---------------------------------------------------------- |
 | iOS, sideloaded       | Sideload IPA. Installs next to stock Discord.              |
-| iOS, jailbroken       | `.deb` package.                                            |
+| iOS, jailbroken       | `.deb` package: `iphoneos-arm64` (rootless), `iphoneos-arm64e` (roothide). |
 | Android, with Xposed  | astral module, scoped to Discord in Vector.                |
 | Android, without root | LSPatch-patched Discord APK.                               |
 

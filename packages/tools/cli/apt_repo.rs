@@ -19,7 +19,7 @@ const RELEASE_FIELDS: [(&str, &str); 7] = [
     ("Label", "astral"),
     ("Suite", "stable"),
     ("Codename", "ios"),
-    ("Architectures", "iphoneos-arm64"),
+    ("Architectures", "iphoneos-arm64 iphoneos-arm64e"),
     ("Components", "main"),
     ("Description", "astral alpha builds"),
 ];

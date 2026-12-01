@@ -147,8 +147,13 @@ pub fn build_package() -> Result<(), String> {
 }
 
 pub fn newest_deb() -> Result<PathBuf, String> {
-    files::newest(&repo::path(&["packages", "ios", "packages", "*.deb"]))
-        .ok_or_else(|| "no astral .deb; build packages/ios first".into())
+    files::newest(&repo::path(&[
+        "packages",
+        "ios",
+        "packages",
+        "*_iphoneos-arm64.deb",
+    ]))
+    .ok_or_else(|| "no astral .deb; build packages/ios first".into())
 }
 
 pub fn deploy(arguments: &[String]) -> Result<(), String> {

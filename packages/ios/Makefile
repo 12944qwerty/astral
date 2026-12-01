@@ -37,3 +37,15 @@ before-all::
 
 before-package::
 	cd $(ROOT) && mbx run --quiet -p astral-tools -- stage "$(THEOS_STAGING_DIR)/usr/lib/astral"
+
+ROOTHIDE_STAGING := $(abspath .theos/_roothide)
+ROOTHIDE_PACKAGE := $(THEOS_PACKAGE_DIR)/$(THEOS_PACKAGE_NAME)_$(_THEOS_INTERNAL_PACKAGE_VERSION)_iphoneos-arm64e.deb
+
+after-package::
+	@rm -rf "$(ROOTHIDE_STAGING)"
+	@mkdir -p "$(ROOTHIDE_STAGING)"
+	@cp -R "$(THEOS_STAGING_DIR)$(THEOS_PACKAGE_INSTALL_PREFIX)/." "$(ROOTHIDE_STAGING)/"
+	@cp -R "$(THEOS_STAGING_DIR)/DEBIAN" "$(ROOTHIDE_STAGING)/DEBIAN"
+	@sed -i.original 's/^Architecture: .*/Architecture: iphoneos-arm64e/' "$(ROOTHIDE_STAGING)/DEBIAN/control"
+	@rm "$(ROOTHIDE_STAGING)/DEBIAN/control.original"
+	@COPYFILE_DISABLE=1 $(FAKEROOT) -r $(_THEOS_PLATFORM_DPKG_DEB) -Z$(_THEOS_PLATFORM_DPKG_DEB_COMPRESSION) -z$(THEOS_PLATFORM_DEB_COMPRESSION_LEVEL) -b "$(ROOTHIDE_STAGING)" "$(ROOTHIDE_PACKAGE)"
