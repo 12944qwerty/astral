@@ -61,6 +61,9 @@ fn rewritten_uri(bytes: &[u8], span: &Span) -> Option<Vec<u8>> {
     if !uri.starts_with(b"http") {
         return None;
     }
+    if let Some(icon) = std::str::from_utf8(uri).ok().and_then(crate::app::network::command_icon) {
+        return Some(icon.into_bytes());
+    }
     REWRITER.rewrite(uri)
 }
 

@@ -74,13 +74,20 @@ pub fn plan(probe: &Probe) -> Plan {
     }
 }
 
+const COMMAND_ICON_URL: &str = "https://astral-app.github.io/astral/icon.png";
+
+pub fn command_icon(url: &str) -> Option<String> {
+    let path = crate::lua::host::http::url_path(url);
+    let icon = path.strip_prefix(&format!("/app-icons/{COMMAND_APPLICATION}/{COMMAND_APPLICATION_ICON}."))?;
+    matches!(icon, "png" | "webp" | "jpg" | "jpeg").then(|| COMMAND_ICON_URL.to_owned())
+}
+
 pub fn rewrite_image(method: &str, host: &str, url: &str) -> Option<String> {
     if method_or_get(method) != GET || !network_policy::is_discord_host(&host.to_ascii_lowercase()) {
         return None;
     }
-    let command_icon_path = format!("/app-icons/{COMMAND_APPLICATION}/{COMMAND_APPLICATION_ICON}.png");
-    if crate::lua::host::http::url_path(url) == command_icon_path {
-        return Some("https://astral-app.github.io/astral/icon.png".to_owned());
+    if let Some(icon) = command_icon(url) {
+        return Some(icon);
     }
     let uri = CString::new(url).ok()?;
     let mut rewritten = vec![0u8; IMAGE_URL_CAPACITY];

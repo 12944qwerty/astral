@@ -1447,6 +1447,10 @@ fn commands(work: &Path) {
         ),
         None
     );
+    assert_eq!(
+        astral_core::app::network::command_icon("https://cdn.discordapp.com/app-icons/1000000000000000001/astral.webp?size=96"),
+        Some("https://astral-app.github.io/astral/icon.png".to_owned())
+    );
     assert_eq!(listed["application_commands"].as_array().map(Vec::len), Some(2));
     assert_eq!(listed["application_commands"][0]["options"][0]["type"], 3);
     let echo = json!({"type": 2, "application_id": "1000000000000000001", "channel_id": "100000000000000002", "data": {"name": "echo", "options": [{"name": "text", "type": 3, "value": "hi"}]}});
