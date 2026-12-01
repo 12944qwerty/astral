@@ -1,3 +1,4 @@
+use crate::discord::identity;
 use crate::lua::enums::Event;
 use crate::plugins::capability::Capability;
 use core::ffi::c_int;
@@ -279,15 +280,7 @@ fn known_gateway_events(envelope: &mut Value) -> Option<String> {
     let kind = envelope.get("t").and_then(Value::as_str)?.to_owned();
     let data = envelope.get("d").filter(|data| data.is_object())?.clone();
     if kind == "READY" {
-        let current = data.get("user").and_then(|user| user.get("id")).and_then(Value::as_str)?;
-        if !is_snowflake(current) {
-            return None;
-        }
-        {
-            let _held = host::lock();
-            host::host().current_user_id = current.to_owned();
-        }
-        crate::discord::cache::set_current_user(current);
+        note_ready_user(data.get("user")?);
         return None;
     }
     let edited = kind == "MESSAGE_UPDATE";
@@ -369,8 +362,48 @@ fn known_gateway_events(envelope: &mut Value) -> Option<String> {
     None
 }
 
+const MAX_GATEWAY_MESSAGE: usize = 8 << 20;
+const EVENT_NAME_WINDOW: usize = 64;
+
+#[derive(serde::Deserialize)]
+struct ReadyEnvelope {
+    #[serde(rename = "d")]
+    data: ReadyData,
+}
+
+#[derive(serde::Deserialize)]
+struct ReadyData {
+    user: Value,
+}
+
+fn note_ready_user(user: &Value) {
+    let Some(current) = user.get("id").and_then(Value::as_str).filter(|id| is_snowflake(id)) else {
+        return;
+    };
+    identity::remember_current_user(user);
+    {
+        let _held = host::lock();
+        host::host().current_user_id = current.to_owned();
+    }
+    crate::discord::cache::set_current_user(current);
+}
+
+fn note_oversized_ready(message: &[u8]) {
+    let head = &message[..message.len().min(EVENT_NAME_WINDOW)];
+    if !head.windows(7).any(|window| window == b"\"READY\"") {
+        return;
+    }
+    if let Ok(ready) = serde_json::from_slice::<ReadyEnvelope>(message) {
+        note_ready_user(&ready.data.user);
+    }
+}
+
 pub fn process_gateway_message(message: &[u8]) -> Option<String> {
-    if message.is_empty() || message.len() > 8 << 20 {
+    if message.is_empty() {
+        return None;
+    }
+    if message.len() > MAX_GATEWAY_MESSAGE {
+        note_oversized_ready(message);
         return None;
     }
     let mut envelope: Value = serde_json::from_slice(message).ok().filter(Value::is_object)?;
@@ -378,10 +411,33 @@ pub fn process_gateway_message(message: &[u8]) -> Option<String> {
     if verdict == Verdict::Drop {
         return Some(envelope.to_string());
     }
+    let refreshed = refresh_own_identity(&mut envelope);
     if let Some(known) = known_gateway_events(&mut envelope) {
         return Some(known);
     }
-    (verdict == Verdict::Changed).then(|| envelope.to_string())
+    (verdict == Verdict::Changed || refreshed).then(|| envelope.to_string())
+}
+
+fn refresh_own_identity(envelope: &mut Value) -> bool {
+    let kind = envelope.get("t").and_then(Value::as_str).unwrap_or_default().to_owned();
+    let Some(data) = envelope.get_mut("d").filter(|data| data.is_object()) else {
+        return false;
+    };
+    match kind.as_str() {
+        "USER_UPDATE" => {
+            identity::update_current_user(data);
+            false
+        }
+        "INITIAL_GUILD" | "GUILD_CREATE" => {
+            if !identity::known()
+                && let Some(user) = crate::discord::cache::stored_current_user()
+            {
+                identity::remember_current_user(&user);
+            }
+            identity::refresh_own_snapshots(data)
+        }
+        _ => false,
+    }
 }
 
 pub struct MediaSave {

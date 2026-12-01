@@ -1,0 +1,32 @@
+use astral_core::discord::identity;
+use serde_json::json;
+
+const ME: &str = "200000000000000001";
+const OTHER: &str = "200000000000000002";
+
+fn tag(name: &str) -> serde_json::Value {
+    json!({"identity_guild_id": "300000000000000001", "identity_enabled": true, "tag": name, "badge": "b"})
+}
+
+#[test]
+fn own_author_snapshots_take_the_current_tag() {
+    let mut stale = json!({"messages": [
+        {"id": "1", "author": {"id": ME, "primary_guild": tag("APPL"), "clan": tag("APPL"), "avatar_decoration_data": {"asset": "old"}}},
+        {"id": "2", "author": {"id": OTHER, "primary_guild": tag("APPL")}},
+    ]});
+    identity::remember_current_user(
+        &json!({"id": ME, "primary_guild": tag("KR"), "clan": tag("KR"), "avatar_decoration_data": {"asset": "new"}}),
+    );
+    assert!(identity::refresh_own_snapshots(&mut stale));
+    assert_eq!(stale["messages"][0]["author"]["primary_guild"]["tag"], "KR");
+    assert_eq!(stale["messages"][0]["author"]["clan"]["tag"], "KR");
+    assert_eq!(stale["messages"][0]["author"]["avatar_decoration_data"]["asset"], "new");
+    assert_eq!(stale["messages"][1]["author"]["primary_guild"]["tag"], "APPL");
+    assert!(!identity::refresh_own_snapshots(&mut stale));
+
+    identity::update_current_user(&json!({"id": ME, "primary_guild": null, "clan": null}));
+    assert!(identity::refresh_own_snapshots(&mut stale));
+    assert!(stale["messages"][0]["author"]["primary_guild"].is_null());
+    identity::update_current_user(&json!({"id": OTHER, "primary_guild": tag("X")}));
+    assert!(!identity::refresh_own_snapshots(&mut stale));
+}

@@ -849,6 +849,16 @@ pub fn channel_guild(channel_id: &str) -> Option<String> {
     with(|state| state.channel_guild(channel_id))
 }
 
+pub fn stored_current_user() -> Option<Value> {
+    with(|state| {
+        let user_id = match state.current_user_id.clone() {
+            Some(user_id) => user_id,
+            None => newest_store(&state.data_directory)?.parent()?.file_name()?.to_str()?.to_owned(),
+        };
+        state.user(&user_id)
+    })
+}
+
 pub fn user(user_id: &str) -> Option<Value> {
     with(|state| state.user(user_id))
 }
