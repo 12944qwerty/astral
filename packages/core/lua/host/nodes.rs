@@ -874,6 +874,7 @@ unsafe fn collect_tags(state: *mut LuaState, plugin: &Plugin, tags: &mut [Astral
                 }
                 unsafe { write_tag_action(state, tag, pressed) };
                 tag.sheen = u32::from(unsafe { field_flag(state, "sheen") });
+                tag.joins_badge = u32::from(unsafe { field_flag(state, "joins_badge") });
                 tag.shape = match unsafe { field_text(state, "shape") }.as_deref() {
                     Some("op") => TAG_ORIGINAL_POSTER,
                     Some("text") => TAG_TEXT,

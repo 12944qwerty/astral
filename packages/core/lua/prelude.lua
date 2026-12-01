@@ -240,6 +240,7 @@ function Pill:init(text, options)
 	end
 	self.text_color = options.text_color and Color.from(options.text_color) or nil
 	self.shines = options.sheen == true
+	self.joins = options.joins_badge == true
 end
 
 function Pill:color(color)
@@ -267,6 +268,11 @@ end
 
 function Pill:sheen(enabled)
 	self.shines = enabled ~= false
+	return self
+end
+
+function Pill:joins_badge(enabled)
+	self.joins = enabled ~= false
 	return self
 end
 
@@ -300,6 +306,7 @@ function Pill:build()
 		shape = self.shape,
 		action = self.action,
 		sheen = self.shines or nil,
+		joins_badge = self.joins or nil,
 	}
 	if #stops >= 2 then
 		built.colors = {}

@@ -206,8 +206,11 @@ astral.ui.decorate(astral.Target.MessageAuthor, function(node)
 	local tag = resolve_tag(node)
 	if tag then
 		local colors, shines = tag_colors(tag, node)
-		pills[#pills + 1] =
-			Pill(tag.text):gradient(colors):shaped(settings.useOpTagStyle and Shape.Op or Shape.Pill):sheen(shines)
+		pills[#pills + 1] = Pill(tag.text)
+			:gradient(colors)
+			:shaped(settings.useOpTagStyle and Shape.Op or Shape.Pill)
+			:sheen(shines)
+			:joins_badge()
 	end
 	pills[#pills + 1] = role_name_pill(node)
 	return pills

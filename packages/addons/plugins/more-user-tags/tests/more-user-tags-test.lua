@@ -133,6 +133,7 @@ local function expect(label, pills, wanted)
 		assert(pill.shape == want.shape, label .. ": shape " .. tostring(pill.shape))
 		assert((pill.colors and #pill.colors or 0) == (want.stops or 0), label .. ": gradient stops")
 		assert((pill.sheen == true) == (want.sheen == true), label .. ": sheen")
+		assert((pill.joins_badge == true) == (want.text == "Mod" or want.text == "Owner"), label .. ": joins badge")
 	end
 end
 

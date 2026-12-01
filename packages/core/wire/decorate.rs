@@ -33,6 +33,11 @@ pub const TRACK_TIMESTAMP: u8 = 5;
 
 const TRACK_CAPACITY: usize = 32768;
 const MAX_TAGS: usize = 4;
+const MAX_BADGES: usize = 1024;
+const MAX_BADGE_LABEL: usize = 12;
+const BADGE_HEIGHT: f64 = 16.0;
+const BADGE_RADIUS: f64 = 8.0;
+const BADGE_JOINER: &[u8] = " · ".as_bytes();
 const MAX_DECORATED: usize = 4096;
 const MAX_TAGGED_CHILDREN: usize = 64;
 const MERGED_CHILDREN: usize = 68;
@@ -90,6 +95,7 @@ pub struct AstralTag {
     pub icon: [c_char; 512],
     pub tint: u32,
     pub sheen: u32,
+    pub joins_badge: u32,
 }
 
 impl AstralTag {
@@ -105,6 +111,7 @@ impl AstralTag {
             icon: [0; 512],
             tint: 0,
             sheen: 0,
+            joins_badge: 0,
         }
     }
 }
@@ -177,6 +184,7 @@ struct Tags {
     nodes: Vec<i32>,
     roots: Vec<i32>,
     trailing: Vec<i32>,
+    absorbed: i32,
     message: u64,
     signature: u64,
 }
@@ -281,6 +289,7 @@ type InlineTimes = HashMap<u64, (i32, Vec<u8>)>;
 static TRACKED: Mutex<Option<HashMap<i32, Tracked>>> = Mutex::new(None);
 static AUTHORS: Mutex<Vec<(u64, u64)>> = Mutex::new(Vec::new());
 static DECORATED: Mutex<Option<HashMap<i32, Tags>>> = Mutex::new(None);
+static BADGES: Mutex<Option<HashMap<i32, Vec<u8>>>> = Mutex::new(None);
 static BACKGROUNDS: Mutex<Option<Backgrounds>> = Mutex::new(None);
 static INLINE_TIMES: Mutex<Option<InlineTimes>> = Mutex::new(None);
 static ENSURED_TIMES: Mutex<Option<HashMap<u64, Vec<u8>>>> = Mutex::new(None);
@@ -591,6 +600,65 @@ fn remove_tags(out: &mut Out, slot: &mut Tags) {
     slot.nodes.clear();
     slot.roots.clear();
     slot.trailing.clear();
+    slot.absorbed = 0;
+}
+
+fn with_badges<T>(work: impl FnOnce(&mut HashMap<i32, Vec<u8>>) -> T) -> T {
+    let mut guard = lock(&BADGES);
+    work(guard.get_or_insert_with(HashMap::new))
+}
+
+fn badge_label<'a>(bytes: &'a [u8], span: &Span) -> Option<&'a [u8]> {
+    let properties = properties::current();
+    let shaped = type_is(bytes, span, b"view")
+        && number_property(bytes, span, properties.height) == Some(BADGE_HEIGHT)
+        && number_property(bytes, span, properties.radius) == Some(BADGE_RADIUS)
+        && string_is(bytes, span, properties.role, b"image");
+    shaped
+        .then(|| find_string(bytes, span, properties.accessibility_label))
+        .flatten()
+        .filter(|label| !label.is_empty() && label.len() <= MAX_BADGE_LABEL)
+}
+
+fn observe_badge(bytes: &[u8], span: &Span) {
+    match badge_label(bytes, span) {
+        Some(label) => with_badges(|badges| {
+            if badges.len() < MAX_BADGES || badges.contains_key(&span.id) {
+                badges.insert(span.id, label.to_vec());
+            }
+        }),
+        None => with_badges(|badges| {
+            badges.remove(&span.id);
+        }),
+    }
+}
+
+fn joined_text(label: &[u8], text: &[c_char]) -> Vec<u8> {
+    let joined = String::from_utf8_lossy(&[label, BADGE_JOINER, field(text)].concat()).into_owned();
+    let mut end = joined.len().min(text.len() - 1);
+    while !joined.is_char_boundary(end) {
+        end -= 1;
+    }
+    joined.as_bytes()[..end].to_vec()
+}
+
+fn absorb_badge(children: &[i32], tags: &mut [AstralTag]) -> i32 {
+    let Some(tag) = tags.iter_mut().find(|tag| tag.joins_badge != 0) else {
+        return 0;
+    };
+    let Some((badge, label)) = with_badges(|badges| {
+        children
+            .iter()
+            .find_map(|child| badges.get(child).map(|label| (*child, label.clone())))
+    }) else {
+        return 0;
+    };
+    let text = joined_text(&label, &tag.text);
+    tag.text = [0; 32];
+    for (slot, byte) in tag.text.iter_mut().zip(&text) {
+        *slot = *byte as c_char;
+    }
+    badge
 }
 
 fn valid_style(style: &AstralMessageBackgroundStyle) -> bool {
@@ -2690,6 +2758,12 @@ fn decorate_author(decorator: AstralDecorator, message: u64) -> Option<([AstralT
 }
 
 fn put_tagged_children(out: &mut Out, parent: i32, children: &[i32], slot: &Tags) {
+    let children: Vec<i32> = children
+        .iter()
+        .copied()
+        .filter(|child| slot.absorbed == 0 || *child != slot.absorbed)
+        .collect();
+    let children = children.as_slice();
     let timestamp = with_tracked(|tracked| children.iter().position(|node| kind_of(tracked, *node) == TRACK_TIMESTAMP));
     let insert_at = timestamp.unwrap_or(children.len());
     let trailing_at = timestamp.map_or(children.len(), |position| position + 1);
@@ -2711,9 +2785,10 @@ fn put_tagged_children(out: &mut Out, parent: i32, children: &[i32], slot: &Tags
     out.put_children(parent, &merged);
 }
 
-fn write_tags(out: &mut Out, parent: i32, children: &[i32], tags: &[AstralTag], slot: &mut Tags) {
+fn write_tags(out: &mut Out, parent: i32, children: &[i32], tags: &[AstralTag], absorbed: i32, slot: &mut Tags) {
     remove_tags(out, slot);
     slot.signature = tag_signature(tags);
+    slot.absorbed = absorbed;
     for tag in tags {
         let root = build_tag(out, tag, &mut slot.nodes);
         if root == 0 {
@@ -2828,6 +2903,8 @@ fn apply_author_tags(
         defer_author_tags(batch, out, changed, parent, children, message);
         return;
     };
+    let mut tags = tags;
+    let absorbed = absorb_badge(children, &mut tags[..count]);
     let tags = &tags[..count];
     with_decorated(|decorated| {
         let Some(slot) = decorated_slot(decorated, parent) else { return };
@@ -2847,7 +2924,7 @@ fn apply_author_tags(
             put_tagged_children(out, parent, children, slot);
             return;
         }
-        write_tags(out, parent, children, tags, slot);
+        write_tags(out, parent, children, tags, absorbed, slot);
     });
 }
 
@@ -2918,6 +2995,8 @@ pub unsafe extern "C" fn astral_wire_refresh_author_tags(buffer: *mut AstralWire
         let Some((tags, count)) = decorate_author(decorator, message) else {
             continue;
         };
+        let mut tags = tags;
+        let absorbed = absorb_badge(&children, &mut tags[..count]);
         let tags = &tags[..count];
         with_decorated(|decorated| {
             let Some(slot) = decorated.get_mut(&parent) else { return };
@@ -2931,7 +3010,7 @@ pub unsafe extern "C" fn astral_wire_refresh_author_tags(buffer: *mut AstralWire
                 out.put_children(parent, &children);
                 return;
             }
-            write_tags(&mut out, parent, &children, tags, slot);
+            write_tags(&mut out, parent, &children, tags, absorbed, slot);
         });
     }
     if !any {
@@ -2987,6 +3066,9 @@ pub unsafe extern "C" fn wire_observe(bytes: *const u8, pointer: *const Span, co
         if span.op == Op::Create || span.op == Op::Update {
             observe_properties(super::format::batch_of(bytes, span), span);
         }
+        if span.op == Op::Create {
+            observe_badge(super::format::batch_of(bytes, span), span);
+        }
     }
 }
 
@@ -2998,6 +3080,22 @@ mod tests {
         merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block,
         string_is, wants_media_host, write_column_bubble, write_preview_style,
     };
+
+    #[test]
+    fn badges_join_the_first_tag_that_asks() {
+        let mut tag = super::AstralTag::zeroed();
+        for (slot, byte) in tag.text.iter_mut().zip(b"Mod") {
+            *slot = *byte as core::ffi::c_char;
+        }
+        tag.joins_badge = 1;
+        let mut tags = [super::AstralTag::zeroed(), tag];
+        super::with_badges(|badges| badges.insert(4242, b"OP".to_vec()));
+        assert_eq!(super::absorb_badge(&[4241, 4242], &mut tags), 4242);
+        assert_eq!(super::field(&tags[1].text), " OP · Mod".trim_start().as_bytes());
+        assert_eq!(super::absorb_badge(&[4241], &mut tags), 0);
+        let long = [b'x' as core::ffi::c_char; 32];
+        assert!(super::joined_text("OPé".as_bytes(), &long).len() <= 31);
+    }
     use crate::lua::enums::ReplyPlacement;
     use crate::wire::format::{MAX_SPANS, Span, wire_scan};
     use crate::wire::out::Out;

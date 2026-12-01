@@ -397,6 +397,7 @@ function Color:luminance() end
 ---@field icon? string
 ---@field tint? astral.ColorLike
 ---@field sheen? boolean
+---@field joins_badge? boolean
 
 ---@class astral.BuiltPill
 ---@field text string
@@ -407,6 +408,7 @@ function Color:luminance() end
 ---@field icon? string
 ---@field tint? astral.Argb
 ---@field sheen? boolean
+---@field joins_badge? boolean
 
 ---@class astral.Pill
 ---@field text string
@@ -438,6 +440,10 @@ function Pill:shaped(shape) end
 ---@param enabled? boolean
 ---@return astral.Pill
 function Pill:sheen(enabled) end
+---Takes over Discord's own badge in the author row, such as a forum post's OP badge: the pill reads "OP · <text>" and Discord's badge hides.
+---@param enabled? boolean
+---@return astral.Pill
+function Pill:joins_badge(enabled) end
 ---Makes the pill tappable; the decorator's `on_press(node, action)` receives `action`.
 ---@param action string
 ---@return astral.Pill
