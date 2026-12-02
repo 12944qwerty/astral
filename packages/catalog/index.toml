@@ -608,7 +608,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.character-counter"
 name = "Character Counter"
-version = "0.0.2"
+version = "0.0.3"
 description = "Shows the current message length and Discord's character limit in the composer."
 icon = "TextIcon"
 base = "plugins/astral.character-counter/"
