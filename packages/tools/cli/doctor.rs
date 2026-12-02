@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::android;
 use crate::files;
 use crate::flags::{Flags, environment};
-use crate::repo::{self, strings};
+use crate::repo;
 use crate::vphone;
 use crate::vphone_client::{Client, DISCORD_BUNDLE_ID};
 use crate::vphone_deploy;
