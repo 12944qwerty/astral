@@ -234,3 +234,22 @@ astral.async(function()
 	end
 end)
 ```
+
+## Declarative sheets
+
+`astral.ui.build` has element helpers and `astral.ui.mount(render, state, actions)` keeps a sheet in step with state: `render` returns the spec, item lists may nest lists and skip `false`, and an action handler's returned table is merged into the state before the sheet redraws (API 0.1.21).
+
+```lua
+local b = astral.ui.build
+astral.ui.mount(function(state)
+	return {
+		title = "Counter",
+		items = { b.heading(tostring(state.count)), state.count > 3 and b.text("That's a lot") },
+		footer = { b.button("Add", "add") },
+	}
+end, { count = 0 }, {
+	add = function(state)
+		return { count = state.count + 1 }
+	end,
+})
+```

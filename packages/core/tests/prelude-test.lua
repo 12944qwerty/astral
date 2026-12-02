@@ -143,4 +143,52 @@ pending[2]()
 assert(order[4] == "ab" and coroutine.status(task) == "dead")
 assert(not pcall(astral.await, function() end))
 
+local sheets = {}
+native = native or {}
+local opened
+astral.ui.sheet = function(spec, handler)
+	opened = { spec = spec, handler = handler, updates = {} }
+	return {
+		update = function(_, next_spec)
+			opened.updates[#opened.updates + 1] = next_spec
+		end,
+		close = function()
+			opened.closed = true
+		end,
+	}
+end
+local b = astral.ui.build
+local counter = astral.ui.mount(function(state)
+	local rows = {}
+	for index = 1, state.count do
+		rows[#rows + 1] = b.text("item " .. index)
+	end
+	return {
+		title = "Count " .. state.count,
+		items = { b.heading("Items"), rows, state.count > 1 and b.divider(), b.row({ b.text("a"), { b.text("b") } }) },
+		footer = { b.button("Add", "add"), b.input("rename", { placeholder = "Name" }) },
+	}
+end, { count = 1 }, {
+	add = function(state)
+		return { count = state.count + 1 }
+	end,
+	pick = function(_, _, argument, view)
+		view.picked = argument
+	end,
+	rename = function(_, value)
+		return { name = value }
+	end,
+})
+assert(opened.spec.title == "Count 1" and #opened.spec.items == 3)
+assert(opened.spec.items[2].type == "text" and opened.spec.items[3].type == "row")
+assert(#opened.spec.items[3].items == 2 and opened.spec.footer[1].buttons[1].action == "add")
+opened.handler("add", "")
+assert(opened.updates[1].title == "Count 2" and #opened.updates[1].items == 5)
+opened.handler("pick:7", "")
+assert(counter.picked == "7")
+opened.handler("rename", "Hi")
+assert(counter.state.name == "Hi")
+counter.close()
+assert(opened.closed)
+
 print("prelude ok")

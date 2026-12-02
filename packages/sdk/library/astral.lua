@@ -786,6 +786,18 @@ function astral.ui.confirm(spec, callback) end
 ---@field id integer
 ---@field update fun(self: astral.SheetHandle, spec: astral.Sheet)
 ---@field close fun(self: astral.SheetHandle)
+---Element helpers for sheets: `heading`, `text`, `code` (text, fields), `row` and `column` (children or fields, children), `image` (url, fields), `icon` (name, fields), `button` (label, action, fields), `buttons` (entries, fields), `input` (action, fields), `divider()` and `spacer(size)`. API 0.1.21.
+astral.ui.build = {}
+---@class astral.MountedView
+---@field state table
+---@field update fun(changes: table?)
+---@field close fun()
+---Opens a sheet drawn by `render(state, view)`, which returns a sheet spec whose item lists may nest lists and skip `false`. A tap or submit on action `name` or `name:argument` calls `actions[name](state, value, argument, view)`; a returned table is merged into `state` and the sheet redraws. API 0.1.21.
+---@param render fun(state: table, view: astral.MountedView): astral.Sheet
+---@param state? table
+---@param actions? table<string, fun(state: table, value: string, argument: string?, view: astral.MountedView): table?>
+---@return astral.MountedView
+function astral.ui.mount(render, state, actions) end
 ---Opens a Discord-styled bottom sheet. `handler(action, value)` gets taps and submitted input, then `"closed"` once.
 ---@param spec astral.Sheet
 ---@param handler fun(action: string, value: string)

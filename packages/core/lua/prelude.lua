@@ -771,6 +771,131 @@ end
 astral.ui.sheet_update = nil
 astral.ui.sheet_close = nil
 
+local function element(kind, fields, children)
+	local item = { type = kind }
+	for key, value in pairs(fields or {}) do
+		item[key] = value
+	end
+	if children then
+		item.items = children
+	end
+	return item
+end
+
+local function text_element(kind)
+	return function(text, fields)
+		local item = element(kind, fields)
+		item.text = text
+		return item
+	end
+end
+
+local function container(kind)
+	return function(fields, children)
+		if children == nil and fields[1] ~= nil then
+			return element(kind, nil, fields)
+		end
+		return element(kind, fields, children or {})
+	end
+end
+
+astral.ui.build = {
+	heading = text_element("heading"),
+	text = text_element("text"),
+	code = text_element("code"),
+	row = container("row"),
+	column = container("column"),
+	image = function(url, fields)
+		local item = element("image", fields)
+		item.url = url
+		return item
+	end,
+	icon = function(name, fields)
+		local item = element("icon", fields)
+		item.name = name
+		return item
+	end,
+	button = function(label, action, fields)
+		local entry = { label = label, action = action }
+		for key, value in pairs(fields or {}) do
+			entry[key] = value
+		end
+		return { type = "buttons", buttons = { entry } }
+	end,
+	buttons = function(entries, fields)
+		local item = element("buttons", fields)
+		item.buttons = entries
+		return item
+	end,
+	input = function(action, fields)
+		local item = element("input", fields)
+		item.action = action
+		return item
+	end,
+	divider = function()
+		return { type = "divider" }
+	end,
+	spacer = function(size)
+		return { type = "spacer", size = size }
+	end,
+}
+
+local function flattened(items)
+	local result = {}
+	for _, item in ipairs(items or {}) do
+		if type(item) == "table" and item.type == nil and item[1] ~= nil then
+			for _, nested in ipairs(flattened(item)) do
+				result[#result + 1] = nested
+			end
+		elseif item then
+			if type(item) == "table" and item.items then
+				item.items = flattened(item.items)
+			end
+			result[#result + 1] = item
+		end
+	end
+	return result
+end
+
+function astral.ui.mount(render, state, actions)
+	local view = { state = state or {} }
+	local sheet
+	local function spec()
+		local described = render(view.state, view)
+		described.items = flattened(described.items)
+		described.header = described.header and flattened(described.header)
+		described.footer = described.footer and flattened(described.footer)
+		return described
+	end
+	function view.update(changes)
+		for key, value in pairs(changes or {}) do
+			view.state[key] = value
+		end
+		if sheet then
+			sheet:update(spec())
+		end
+	end
+	function view.close()
+		if sheet then
+			sheet:close()
+		end
+	end
+	sheet = astral.ui.sheet(spec(), function(action, value)
+		local name, argument = tostring(action):match("^([^:]+):?(.*)$")
+		local handler = actions and (actions[action] or actions[name])
+		if handler then
+			local changes = handler(view.state, value, argument ~= "" and argument or nil, view)
+			if type(changes) == "table" then
+				view.update(changes)
+			else
+				view.update()
+			end
+		end
+	end)
+	view.sheet = sheet
+	return view
+end
+
 function astral.ui.toast(title, message)
 	return native.toast(title, message)
 end
