@@ -1001,7 +1001,8 @@ fn embedded_media_flags(batch: &Batch, id: i32) -> (bool, bool, bool) {
         }
         let Some(creation) = batch.creation(node) else { continue };
         video |= type_is(batch.bytes, creation, b"player") && !is_sticker_node(batch, creation);
-        image |= type_is(batch.bytes, creation, b"image") && find_string(batch.bytes, creation, properties.uri).is_some();
+        image |= (type_is(batch.bytes, creation, b"image") && find_string(batch.bytes, creation, properties.uri).is_some())
+            || (type_is(batch.bytes, creation, b"lottie") && is_sticker_node(batch, creation));
         interactive |= string_is(batch.bytes, creation, properties.role, b"button")
             || find_string(batch.bytes, creation, properties.link).is_some()
             || has_property(batch.bytes, creation, properties.on);
@@ -1073,9 +1074,18 @@ fn embedded_media_blocks(batch: &Batch, links: &HashMap<i32, i32>) -> Vec<i32> {
 }
 
 fn is_sticker_node(batch: &Batch, span: &Span) -> bool {
-    span.op == Op::Create
-        && (type_is(batch.bytes, span, b"image") || type_is(batch.bytes, span, b"lottie") || type_is(batch.bytes, span, b"player"))
-        && find_string(batch.bytes, span, properties::current().uri).is_some_and(|uri| uri.windows(10).any(|part| part == b"/stickers/"))
+    if span.op != Op::Create {
+        return false;
+    }
+    let properties = properties::current();
+    let source = if type_is(batch.bytes, span, b"lottie") {
+        properties.src
+    } else if type_is(batch.bytes, span, b"image") || type_is(batch.bytes, span, b"player") {
+        properties.uri
+    } else {
+        return false;
+    };
+    find_string(batch.bytes, span, source).is_some_and(|url| url.windows(10).any(|part| part == b"/stickers/"))
 }
 
 fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Option<i32> {
@@ -3277,6 +3287,28 @@ mod tests {
         let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
         assert!(is_sticker_node(&batch, spans.iter().find(|span| span.id == 4).unwrap()));
         assert_eq!(sticker_bubble_block(&batch, &links, 4), Some(2));
+    }
+
+    #[test]
+    fn lottie_stickers_are_found_by_their_source() {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"lottie", 1);
+        out.prop_string(properties.src, b"https://media.discordapp.net/stickers/749054660769218631.json");
+        out.create(2, b"lottie", 1);
+        out.prop_string(properties.src, b"https://example.com/animation.json");
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        assert!(is_sticker_node(&batch, spans.iter().find(|span| span.id == 1).unwrap()));
+        assert!(!is_sticker_node(&batch, spans.iter().find(|span| span.id == 2).unwrap()));
     }
 
     #[test]
