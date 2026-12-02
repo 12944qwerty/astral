@@ -2317,11 +2317,41 @@ fn loses_content_identifier(batch: &Batch, span: &Span) -> bool {
         && !find_string(batch.bytes, span, identifier).is_some_and(|text| text.starts_with(CONTENT_PREFIX))
 }
 
-fn prune_detached_blocks(batch: &Batch, backgrounds: &mut Backgrounds) {
+fn clear_column_paint(out: &mut Out, column: i32) {
+    let properties = properties::current();
+    out.update(column, 7);
+    out.prop_bool(properties.clip, false);
+    out.prop_long(properties.background, 0);
+    out.prop_number(properties.radius, 0.0);
+    out.prop_unset(properties.radius_top_left);
+    out.prop_unset(properties.radius_top_right);
+    out.prop_unset(properties.radius_bottom_left);
+    out.prop_unset(properties.radius_bottom_right);
+}
+
+fn prune_detached_blocks(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
     for state in backgrounds.rows.values_mut().filter(|state| state.column != 0) {
         let Some(list) = batch.list(state.column) else { continue };
         let children = batch.children(list, usize::MAX);
         let (column, host) = (state.column, state.media_host);
+        let known: Vec<i32> = state
+            .column_children
+            .iter()
+            .copied()
+            .chain(state.blocks.iter().filter(|block| block.parent == column).map(|block| block.id))
+            .filter(|node| *node != host)
+            .collect();
+        if !known.is_empty() && !known.iter().any(|node| children.contains(node)) {
+            if state.merged {
+                put_original_once(out, batch.bytes, changed);
+                clear_column_paint(out, column);
+            }
+            state.blocks.retain(|block| block.parent != column || block.id == host);
+            forget_column(state);
+            state.quoted_in = 0;
+            state.shown_blocks = state.shown_blocks.min(state.blocks.len());
+            continue;
+        }
         let detached = |block: &Block| block.parent == column && block.id != host && !children.contains(&block.id);
         if !state.blocks.iter().any(detached) {
             continue;
@@ -2336,6 +2366,18 @@ fn prune_detached_blocks(batch: &Batch, backgrounds: &mut Backgrounds) {
         }
         state.shown_blocks = state.shown_blocks.min(state.blocks.len());
     }
+}
+
+fn forget_column(state: &mut Row) {
+    state.column = 0;
+    state.column_children.clear();
+    state.column_flex = None;
+    state.column_fill = None;
+    state.merged = false;
+    state.name_shown = false;
+    state.time_shown = TimePlacement::Header;
+    state.media_host = 0;
+    state.header = 0;
 }
 
 fn forget_untagged_blocks(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
@@ -2542,7 +2584,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
     }
     with_backgrounds(|backgrounds| {
         follow_inner_padding(batch, &mut backgrounds.rows);
-        prune_detached_blocks(batch, backgrounds);
+        prune_detached_blocks(batch, backgrounds, out, changed);
         forget_untagged_blocks(batch, backgrounds, out, changed);
         for span in batch.spans {
             if listed.len() >= ROW_CAPACITY {
@@ -3606,7 +3648,10 @@ mod tests {
             ..super::Backgrounds::default()
         };
 
-        super::prune_detached_blocks(&batch, &mut backgrounds);
+        let mut out = Out::default();
+        let mut changed = 0;
+        super::prune_detached_blocks(&batch, &mut backgrounds, &mut out, &mut changed);
+        out.discard();
 
         let state = &backgrounds.rows[&1];
         assert_eq!(state.blocks.iter().map(|block| block.id).collect::<Vec<_>>(), vec![4]);
