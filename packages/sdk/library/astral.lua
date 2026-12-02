@@ -872,6 +872,9 @@ function astral.ui.press(identifier) end
 ---The identifier of the last Discord node astral names that the user pressed, such as "message.sticker:<id>".
 ---@return string?
 function astral.ui.last_press() end
+---The message the user last touched in a chat, such as the one whose media they opened, or nil. Needs `discord.messages` and API 0.1.18.
+---@return { channel_id: astral.Snowflake, message_id: astral.Snowflake }?
+function astral.ui.last_message() end
 ---The text in the chat input right now.
 ---@return string
 function astral.ui.composer_text() end

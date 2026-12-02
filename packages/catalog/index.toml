@@ -700,3 +700,12 @@ authors = [
 	{ name = "eternal", id = "263689920210534400" },
 	{ name = "adrian", id = "224617799434108928" },
 ]
+
+[[plugins]]
+id = "astral.media-favorites"
+name = "Media Favorites"
+version = "0.0.1"
+description = "Lets you favorite any image or video from the media viewer, so it shows up with your favorite GIFs."
+icon = "StarIcon"
+base = "plugins/astral.media-favorites/"
+authors = [{ name = "mantikafasi", id = "287555395151593473" }, { name = "adrian", id = "224617799434108928" }]

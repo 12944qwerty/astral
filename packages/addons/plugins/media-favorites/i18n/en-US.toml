@@ -1,0 +1,3 @@
+FAVORITE = "Add to favorites"
+ADDED = "Added to your favorite GIFs"
+FAILED = "Couldn't add it to your favorites"

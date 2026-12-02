@@ -1,0 +1,16 @@
+id = "astral.media-favorites"
+name = "Media Favorites"
+description = "Lets you favorite any image or video from the media viewer, so it shows up with your favorite GIFs."
+version = "0.0.1"
+min_api_version = "0.1.18"
+icon = "StarIcon"
+main = "main.lua"
+permissions = ["discord.api", "discord.messages", "ui.insert", "ui.toasts"]
+
+[[authors]]
+name = "mantikafasi"
+id = "287555395151593473"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

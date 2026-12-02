@@ -804,6 +804,26 @@ pub unsafe fn last_press(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+pub unsafe fn last_message(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::DiscordMessages) }?;
+    let (channel, message) = {
+        let host = host::host();
+        (host.menu_channel, host.menu_message)
+    };
+    if channel == 0 || message == 0 {
+        unsafe { lua::lua_pushnil(state) };
+        return Ok(1);
+    }
+    unsafe {
+        lua::lua_createtable(state, 0, 2);
+        lua::push_str(state, &channel.to_string());
+        lua::set_field(state, -2, "channel_id");
+        lua::push_str(state, &message.to_string());
+        lua::set_field(state, -2, "message_id");
+    }
+    Ok(1)
+}
+
 pub unsafe fn register_image_rewrite(state: *mut LuaState) -> Outcome {
     let plugin = me(state);
     unsafe { require_permission(state, Capability::UiImages) }?;
