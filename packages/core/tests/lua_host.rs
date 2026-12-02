@@ -1671,9 +1671,43 @@ fn text_settings(work: &Path) {
     support::reset_pages();
 }
 
+const PLUGIN_DEFINED: [&str; 2] = ["astral.on_reload", "astral.on_stop"];
+
+const SURFACE_WALKER: &str = "local found, seen = {}, {}\nlocal function walk(path, value, depth)\n  if depth > 3 or seen[value] then return end\n  seen[value] = true\n  for key, child in pairs(value) do\n    if type(key) == 'string' and key:match('^[a-z][a-z0-9_]*$') then\n      local name = path .. '.' .. key\n      if type(child) == 'function' then found[#found + 1] = name elseif type(child) == 'table' then walk(name, child, depth + 1) end\n    end\n  end\nend\nwalk('astral', astral, 0)\ntable.sort(found)\nreturn table.concat(found, '\\n')";
+
+fn sdk_functions() -> std::collections::BTreeSet<String> {
+    let sdk = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../sdk/library/astral.lua")).expect("sdk");
+    sdk.lines()
+        .filter_map(|line| line.strip_prefix("function "))
+        .filter_map(|rest| rest.split('(').next())
+        .filter(|name| name.starts_with("astral.") && !name.contains(':'))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn runtime_surface_matches_the_sdk(work: &Path) {
+    let root = work.join("surface-host");
+    plugin(&root, "surface", &manifest("astral.surface", &[]), "return true");
+    start_host(&root, developer_settings(&root), None);
+    let runtime: std::collections::BTreeSet<String> = eval("astral.surface", SURFACE_WALKER).lines().map(str::to_owned).collect();
+    let documented = sdk_functions();
+    let undocumented: Vec<&String> = runtime.difference(&documented).collect();
+    let missing: Vec<&String> = documented
+        .difference(&runtime)
+        .filter(|name| !PLUGIN_DEFINED.contains(&name.as_str()))
+        .collect();
+    stop_host();
+    assert!(
+        undocumented.is_empty(),
+        "add these to packages/sdk/library/astral.lua: {undocumented:?}"
+    );
+    assert!(missing.is_empty(), "the SDK declares functions the runtime lacks: {missing:?}");
+}
+
 #[test]
 fn lua_host_scenarios() {
     let work = support::work("lua-host");
+    runtime_surface_matches_the_sdk(&work);
     network_requests(&work);
     outgoing_message_transforms(&work);
     composer_styles(&work);

@@ -788,6 +788,52 @@ function astral.ui.confirm(spec, callback) end
 ---@field close fun(self: astral.SheetHandle)
 ---Element helpers for sheets: `heading`, `text`, `code` (text, fields), `row` and `column` (children or fields, children), `image` (url, fields), `icon` (name, fields), `button` (label, action, fields), `buttons` (entries, fields), `input` (action, fields), `divider()` and `spacer(size)`. API 0.1.21.
 astral.ui.build = {}
+---@param text string
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.heading(text, fields) end
+---@param text string
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.text(text, fields) end
+---@param text string
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.code(text, fields) end
+---@param fields astral.SheetItem|astral.SheetItem[]
+---@param children? astral.SheetItem[]
+---@return astral.SheetItem
+function astral.ui.build.row(fields, children) end
+---@param fields astral.SheetItem|astral.SheetItem[]
+---@param children? astral.SheetItem[]
+---@return astral.SheetItem
+function astral.ui.build.column(fields, children) end
+---@param url string
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.image(url, fields) end
+---@param name string
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.icon(name, fields) end
+---@param label string
+---@param action string
+---@param fields? { style: astral.ButtonStyle?, disabled: boolean? }
+---@return astral.SheetItem
+function astral.ui.build.button(label, action, fields) end
+---@param entries { label: string, action: string, style: astral.ButtonStyle?, disabled: boolean? }[]
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.buttons(entries, fields) end
+---@param action string
+---@param fields? astral.SheetItem
+---@return astral.SheetItem
+function astral.ui.build.input(action, fields) end
+---@return astral.SheetItem
+function astral.ui.build.divider() end
+---@param size number
+---@return astral.SheetItem
+function astral.ui.build.spacer(size) end
 ---@class astral.MountedView
 ---@field state table
 ---@field update fun(changes: table?)
@@ -927,6 +973,10 @@ function astral.ui.focus_composer(focus) end
 ---@param options? { delay: number?, channel_id: string?, message_id: string?, reply: { title: string, placeholder: string?, send: string? }? } `reply` adds a text reply action; the answer arrives as a `notification.reply` event with `channel_id`, `message_id` and `text`
 ---@return boolean
 function astral.ui.notify(title, body, options) end
+---Moves the playing video into a picture-in-picture window; `size` sets its aspect ratio. Needs `ui.navigate`.
+---@param size? { width: number, height: number }
+---@return boolean entered
+function astral.ui.picture_in_picture(size) end
 function astral.ui.haptic(strength) end
 ---Plays haptics in a rhythm: strings are strengths ("light", "medium", "heavy"…), numbers are pauses in milliseconds before the next one. Needs `ui.haptics` and API 0.1.21.
 ---@param steps (string|integer)[]
@@ -1176,6 +1226,9 @@ astral.commands = {}
 ---or `{ send = { content, file = { name, data, content_type } } }` to have Discord send it to the channel. Return nil to answer later with `astral.messages.send_local`.
 ---@param command astral.Command
 function astral.commands.register(command) end
+---Removes a slash command this plugin registered. Needs `commands`.
+---@param name string
+function astral.commands.unregister(name) end
 
 astral.json = {}
 ---@param text string
