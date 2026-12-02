@@ -1022,6 +1022,18 @@ static UIViewController *Presenter(void)
     return top;
 }
 
+static BOOL SpecFlag(NSDictionary *spec, NSString *key, BOOL fallback)
+{
+    id value = spec[key];
+    return [value isKindOfClass:NSNumber.class] ? [value boolValue] : fallback;
+}
+
+static void ApplySheetChrome(UIViewController *controller, NSDictionary *spec)
+{
+    controller.modalInPresentation = !SpecFlag(spec, @"dismissable", YES);
+    controller.sheetPresentationController.prefersGrabberVisible = SpecFlag(spec, @"grabber", YES);
+}
+
 BOOL AstralOpenSheet(uint64_t sheet, NSDictionary *spec, AstralSheetEvent event)
 {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1042,7 +1054,7 @@ BOOL AstralOpenSheet(uint64_t sheet, NSDictionary *spec, AstralSheetEvent event)
         presentation.detents = expanded
                                    ? @[ UISheetPresentationControllerDetent.largeDetent ]
                                    : @[ UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent ];
-        presentation.prefersGrabberVisible = YES;
+        ApplySheetChrome(controller, spec);
         presentation.preferredCornerRadius = 16;
         controller.presentationController.delegate = controller;
         gSheets[@(sheet)] = controller;
@@ -1057,6 +1069,7 @@ void AstralUpdateSheet(uint64_t sheet, NSDictionary *spec)
         AstralPluginSheet *controller = gSheets[@(sheet)];
         if (!controller) return;
         controller.spec = spec;
+        ApplySheetChrome(controller, spec);
         if (controller.isViewLoaded) [controller render];
     });
 }

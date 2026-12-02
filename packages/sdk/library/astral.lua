@@ -797,6 +797,8 @@ function astral.ui.pick_date(spec, callback) end
 ---@field header? astral.SheetItem[] pinned between the subtitle and the scrolling items
 ---@field footer? astral.SheetItem[] pinned under the scrolling items, above the keyboard
 ---@field expanded? boolean open at full height
+---@field dismissable? boolean false stops swipe-down and outside taps from closing it; API 0.1.22
+---@field grabber? boolean false hides the drag handle; API 0.1.22
 ---@class astral.SheetHandle
 ---@field id integer
 ---@field update fun(self: astral.SheetHandle, spec: astral.Sheet)

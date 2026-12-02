@@ -68,6 +68,7 @@ object PluginSheet {
     private class Rendered(
         val activity: Activity,
         val dialog: Dialog,
+        val grabber: View,
         val title: TextView,
         val subtitle: TextView,
         val header: LinearLayout,
@@ -140,7 +141,8 @@ object PluginSheet {
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, (height * fraction).toInt())
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
-        val rendered = Rendered(activity, dialog, title, subtitle, header, footer, content, event)
+        val rendered = Rendered(activity, dialog, grabber, title, subtitle, header, footer, content, event)
+        applyChrome(rendered, spec)
         dialog.setOnDismissListener { finish(sheet, rendered) }
         sheets[sheet] = rendered
         render(rendered, spec)
@@ -149,7 +151,15 @@ object PluginSheet {
 
     fun update(sheet: Long, spec: JSONObject) {
         val rendered = sheets[sheet] ?: return
+        applyChrome(rendered, spec)
         render(rendered, spec)
+    }
+
+    private fun applyChrome(rendered: Rendered, spec: JSONObject) {
+        val dismissable = spec.optBoolean("dismissable", true)
+        rendered.dialog.setCancelable(dismissable)
+        rendered.dialog.setCanceledOnTouchOutside(dismissable)
+        rendered.grabber.visibility = if (spec.optBoolean("grabber", true)) View.VISIBLE else View.GONE
     }
 
     fun close(sheet: Long) {
