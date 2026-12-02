@@ -1,10 +1,8 @@
 use core::ffi::{c_char, c_int};
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
-use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};
 
 use crate::support::bridge::{AstralRustString, bytes, path};
@@ -24,7 +22,6 @@ struct Stamp {
 pub struct Store {
     path: PathBuf,
     data: Map<String, Value>,
-    raw: BTreeMap<String, Box<RawValue>>,
     stamp: Stamp,
     dirty: bool,
     journal: Vec<Value>,
@@ -38,6 +35,20 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut joined = path.as_os_str().to_owned();
     joined.push(suffix);
     PathBuf::from(joined)
+}
+
+pub fn without_nulls(value: &Value) -> Option<Value> {
+    match value {
+        Value::Null => None,
+        Value::Array(items) => Some(Value::Array(items.iter().filter_map(without_nulls).collect())),
+        Value::Object(members) => Some(Value::Object(
+            members
+                .iter()
+                .filter_map(|(key, member)| without_nulls(member).map(|kept| (key.clone(), kept)))
+                .collect(),
+        )),
+        other => Some(other.clone()),
+    }
 }
 
 fn key_path(key: &str) -> Vec<&str> {
@@ -66,7 +77,6 @@ impl Store {
         Store {
             path,
             data: Map::new(),
-            raw: BTreeMap::new(),
             stamp: Stamp::default(),
             dirty: false,
             journal: Vec::new(),
@@ -89,11 +99,13 @@ impl Store {
     }
 
     fn adopt(&mut self, contents: &[u8]) -> bool {
-        let Ok(members) = serde_json::from_slice::<BTreeMap<String, Box<RawValue>>>(contents) else {
+        let Some(members) = std::str::from_utf8(contents)
+            .ok()
+            .and_then(|text| toml::from_str::<Map<String, Value>>(text).ok())
+        else {
             return false;
         };
-        self.data = Map::new();
-        self.raw = members;
+        self.data = members;
         true
     }
 
@@ -116,29 +128,8 @@ impl Store {
         self.stamp = current;
     }
 
-    fn parse_store(&mut self, store: &str) {
-        let Some(raw) = self.raw.remove(store) else { return };
-        match serde_json::from_str::<Value>(raw.get()) {
-            Ok(value) => {
-                self.data.insert(store.to_owned(), value);
-            }
-            Err(_) => log(
-                ERROR,
-                CATEGORY,
-                &format!("Failed to parse settings store {store}; it reads as empty."),
-            ),
-        }
-    }
-
-    fn parse_all(&mut self) {
-        while let Some(store) = self.raw.keys().next().cloned() {
-            self.parse_store(&store);
-        }
-    }
-
     fn find(&mut self, store: &str, key: &str) -> Option<&Value> {
         self.refresh_locked(false);
-        self.parse_store(store);
         let mut current = self.data.get(store).filter(|value| value.is_object())?;
         if key.is_empty() {
             return Some(current);
@@ -152,7 +143,6 @@ impl Store {
     fn set_locked(&mut self, store: &str, key: &str, value: Value) {
         self.dirty = true;
         self.journal.push(json!({"store": store, "key": key, "value": value}));
-        self.parse_store(store);
         let payload = self.data.entry(store.to_owned()).or_insert_with(|| Value::Object(Map::new()));
         if !payload.is_object() {
             *payload = Value::Object(Map::new());
@@ -173,7 +163,6 @@ impl Store {
     }
 
     fn remove_locked(&mut self, store: &str, key: &str) {
-        self.parse_store(store);
         let Some(Value::Object(payload)) = self.data.get_mut(store) else {
             return;
         };
@@ -194,7 +183,7 @@ impl Store {
                 continue;
             };
             if change.get("clear").and_then(Value::as_bool) == Some(true) {
-                let erased = self.data.remove(store).is_some() | self.raw.remove(store).is_some();
+                let erased = self.data.remove(store).is_some();
                 if erased {
                     self.dirty = true;
                     self.journal.push(json!({"store": store, "clear": true}));
@@ -213,28 +202,17 @@ impl Store {
     }
 
     fn dump(&self) -> String {
-        let mut text = String::from("{");
-        let mut append = |store: &str, value: &str| {
-            if text.len() > 1 {
-                text.push(',');
-            }
-            text.push_str(&Value::String(store.to_owned()).to_string());
-            text.push(':');
-            text.push_str(value);
+        let Some(Value::Object(stores)) = without_nulls(&Value::Object(self.data.clone())) else {
+            return String::new();
         };
-        for (store, value) in &self.data {
-            append(store, &value.to_string());
-        }
-        for (store, raw) in &self.raw {
-            append(store, raw.get());
-        }
-        text.push('}');
-        text
+        toml::to_string(&stores).unwrap_or_else(|error| {
+            log(ERROR, CATEGORY, &format!("Failed to encode settings as TOML: {error}"));
+            String::new()
+        })
     }
 
     fn reset(&mut self) {
         self.data = Map::new();
-        self.raw.clear();
         if !self.unreadable {
             write_atomically(&self.path, b"{}");
         }
@@ -274,10 +252,10 @@ impl Store {
             .map_or(0, |elapsed| elapsed.as_secs());
         let backup = with_suffix(&self.path, &format!(".corrupt-{seconds}"));
         if std::fs::copy(&self.path, &backup).is_err() {
-            log(ERROR, CATEGORY, "Failed to back up corrupt settings.json.");
+            log(ERROR, CATEGORY, "Failed to back up corrupt settings.toml.");
             return;
         }
-        log(ERROR, CATEGORY, &format!("Backed up corrupt settings.json to {}", backup.display()));
+        log(ERROR, CATEGORY, &format!("Backed up corrupt settings.toml to {}", backup.display()));
         self.prune_corrupt_backups();
     }
 
@@ -290,7 +268,7 @@ impl Store {
             return;
         }
         if !write_atomically(&self.last_good(), contents) {
-            log(WARNING, CATEGORY, "Failed to save the last good settings.json.");
+            log(WARNING, CATEGORY, "Failed to save the last good settings.toml.");
         }
     }
 
@@ -300,7 +278,7 @@ impl Store {
         if !self.adopt(&good) || !write_atomically(&self.path, &good) {
             return false;
         }
-        log(ERROR, CATEGORY, "settings.json was corrupt; restored the last good copy.");
+        log(ERROR, CATEGORY, "settings.toml was corrupt; restored the last good copy.");
         log(WARNING, "astral", "restored");
         true
     }
@@ -312,7 +290,7 @@ impl Store {
             log(
                 WARNING,
                 CATEGORY,
-                "settings.json exists but cannot be read, as before the first unlock; leaving it untouched.",
+                "settings.toml exists but cannot be read, as before the first unlock; leaving it untouched.",
             );
         }
         let Some(contents) = contents else {
@@ -324,7 +302,7 @@ impl Store {
         } else {
             self.backup_corrupt();
             if !self.restore_last_good() {
-                log(ERROR, CATEGORY, "settings.json is corrupt and has no last good copy; resetting it.");
+                log(ERROR, CATEGORY, "settings.toml is corrupt and has no last good copy; resetting it.");
                 log(WARNING, "astral", "reset");
                 self.reset();
                 return;
@@ -354,7 +332,7 @@ impl Store {
         log(
             INFO,
             CATEGORY,
-            "settings.json changed on disk while changes were pending; merged them.",
+            "settings.toml changed on disk while changes were pending; merged them.",
         );
     }
 
@@ -393,7 +371,6 @@ impl Store {
 
     pub fn snapshot(&mut self) -> Value {
         self.refresh_locked(false);
-        self.parse_all();
         Value::Object(self.data.clone())
     }
 
@@ -402,7 +379,6 @@ impl Store {
             return false;
         };
         self.data = parsed;
-        self.raw.clear();
         self.dirty = true;
         self.replaced = true;
         self.journal.clear();

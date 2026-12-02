@@ -81,7 +81,7 @@ fn installs_signed_plugins_themes_and_packs_from_a_file_catalog() {
         &repository().join("packages/addons/emoji-packs/fluent"),
         &catalog.join("emoji-packs/fluent"),
     );
-    let settings_path = state.join("settings.json").to_string_lossy().into_owned();
+    let settings_path = state.join("settings.toml").to_string_lossy().into_owned();
     let settings = unsafe { astral_settings_open(settings_path.as_ptr().cast(), settings_path.len(), 0) };
     let url = serde_json::Value::String(format!("file://{}", catalog.join("index.toml").display())).to_string();
     unsafe {

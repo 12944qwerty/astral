@@ -130,7 +130,7 @@ jobs:
 
       - name: Read the pinned Discord build
         id: pin
-        run: echo "artifact=$(jq -r .artifact packages/release/discord-ios.json)" >> "$GITHUB_OUTPUT"
+        run: echo "artifact=$(sed -n 's/^artifact = "\(.*\)"$/\1/p' packages/release/discord-ios.toml)" >> "$GITHUB_OUTPUT"
 
       - name: Download Discord for iOS
         timeout-minutes: 42

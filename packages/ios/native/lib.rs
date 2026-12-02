@@ -173,6 +173,53 @@ pub extern "C" fn astral_ios_pick_expression(identifier: AstralText) -> bool {
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn astral_ios_hook_points(
+    path: AstralText,
+    build: AstralText,
+    ops_arrived: *mut u64,
+    host_call: *mut u64,
+) -> bool {
+    let Some((ops, host)) =
+        app::hook_cache::hook_points(std::path::Path::new(&path.text()), &build.text())
+    else {
+        return false;
+    };
+    let (Some(ops_out), Some(host_out)) = (unsafe { ops_arrived.as_mut() }, unsafe {
+        host_call.as_mut()
+    }) else {
+        return false;
+    };
+    *ops_out = ops;
+    *host_out = host;
+    true
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_remember_hook_points(
+    path: AstralText,
+    build: AstralText,
+    ops_arrived: u64,
+    host_call: u64,
+) -> bool {
+    app::hook_cache::remember_hook_points(
+        std::path::Path::new(&path.text()),
+        &build.text(),
+        ops_arrived,
+        host_call,
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_hook_flag(path: AstralText, key: AstralText) -> bool {
+    app::hook_cache::flag(std::path::Path::new(&path.text()), &key.text())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_set_hook_flag(path: AstralText, key: AstralText) -> bool {
+    app::hook_cache::set_flag(std::path::Path::new(&path.text()), &key.text())
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_pressable(identifier: AstralText) -> AstralPressable {
     AstralPressable::of(app::pressable::pressable(&identifier.text()))
 }

@@ -41,7 +41,7 @@ pub fn write(path: &Path, text: &str) {
 }
 
 pub fn settings(root: &Path) -> *const AstralSettingsHandle {
-    let path = root.join("settings.json").to_string_lossy().into_owned();
+    let path = root.join("settings.toml").to_string_lossy().into_owned();
     unsafe { astral_settings_open(path.as_ptr().cast(), path.len(), SETTINGS_RECHECK_MS) }
 }
 

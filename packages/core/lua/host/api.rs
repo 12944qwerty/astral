@@ -272,7 +272,7 @@ unsafe fn time_iso(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
-fn storage() -> &'static Storage {
+pub fn storage() -> &'static Storage {
     STORAGE.get_or_init(|| Storage::open(&STORAGE_PATH.read().unwrap_or_else(|poisoned| poisoned.into_inner()), STORAGE_LIMIT))
 }
 

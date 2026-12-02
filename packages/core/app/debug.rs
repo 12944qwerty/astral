@@ -59,7 +59,7 @@ const PNG: &str = "image/png";
 const ZIP: &str = "application/zip";
 const LOG_LIMIT: usize = 512 << 10;
 const STATE_LIMIT: u64 = 256 << 10;
-const PRIVATE_STATE: [&str; 3] = ["settings.json", "plugin-storage.sqlite", "dev-pairing-code"];
+const PRIVATE_STATE: [&str; 3] = ["settings.toml", "plugin-storage.sqlite", "dev-pairing-code"];
 
 const CARD: u32 = 0xFF0F_1115;
 const TILE: u32 = 0xFF17_1A21;

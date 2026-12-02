@@ -118,7 +118,7 @@ pub struct Setup {
 pub fn install(setup: Setup) -> &'static App {
     APP.get_or_init(|| {
         let (path, length) = raw(&setup.state);
-        let settings_path = format!("{}/settings.json", setup.state);
+        let settings_path = format!("{}/settings.toml", setup.state);
         let (settings_file, settings_length) = raw(&settings_path);
         let settings = unsafe { settings::astral_settings_open(settings_file, settings_length, SETTINGS_RECHECK_MS) };
         let (resources, resources_length) = raw(&setup.resources);

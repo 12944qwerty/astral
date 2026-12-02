@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::{Map, Value, json};
 
 const STATUS_SCHEMA: u64 = 2;
-const STATUS_FILE: &str = "status.json";
+const STATUS_FILE: &str = "status.toml";
 const READINESS_ATTEMPTS: u32 = 24;
 const READY: &str = "ready";
 const CHECKING: &str = "checking";
@@ -104,8 +104,11 @@ pub fn write_status(stage: &str, facts: &str) {
         return;
     };
     let path = std::path::Path::new(&directory).join(STATUS_FILE);
-    if !crate::support::files::write_atomically(&path, report.to_string().as_bytes()) {
-        super::host::log(&format!("Failed to write status.json {}", path.display()));
+    let text = crate::settings::store::without_nulls(&report)
+        .and_then(|report| toml::to_string(&report).ok())
+        .unwrap_or_default();
+    if !crate::support::files::write_atomically(&path, text.as_bytes()) {
+        super::host::log(&format!("Failed to write {STATUS_FILE} {}", path.display()));
     }
 }
 

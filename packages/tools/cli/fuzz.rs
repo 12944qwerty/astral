@@ -203,7 +203,7 @@ fn replay_batches(
     }
     use astral_core::lua::host::{self as lua_host, Config};
     let work = plugin_root(plugins)?;
-    let settings = repo::text(&work.0.join("settings.json"));
+    let settings = repo::text(&work.0.join("settings.toml"));
     let handle = unsafe {
         astral_core::settings::store::astral_settings_open(
             settings.as_ptr().cast(),

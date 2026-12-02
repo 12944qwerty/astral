@@ -14,7 +14,7 @@ concurrency:
 
 env:
   BUNDLE_ID: com.hammerandchisel.discord
-  PIN_FILE: packages/release/discord-ios.json
+  PIN_FILE: packages/release/discord-ios.toml
 
 jobs:
   resolve:
@@ -52,7 +52,7 @@ jobs:
           VERSION: ${{ steps.latest.outputs.version }}
         run: |
           set -euo pipefail
-          pinned=$(jq -r .build "$PIN_FILE")
+          pinned=$(sed -n 's/^build = "\(.*\)"$/\1/p' "$PIN_FILE")
           due=false
           if [ -n "$BUILD" ] && [ "$BUILD" != "$pinned" ]; then
             title="pin: Discord $VERSION ($BUILD) is not supported"
@@ -137,8 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           short=$(printf '%s' "$VERSION" | sed -E 's/[ _(].*//')
-          jq -n --arg artifact "$ARTIFACT" --arg version "$short" --arg build "$BUILD" \
-            '{artifact: $artifact, version: $version, build: $build}' > "$PIN_FILE"
+          printf 'artifact = "%s"\nversion = "%s"\nbuild = "%s"\n' "$ARTIFACT" "$short" "$BUILD" > "$PIN_FILE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$PIN_FILE"

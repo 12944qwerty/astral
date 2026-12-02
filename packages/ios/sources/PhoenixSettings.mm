@@ -26,24 +26,23 @@ typedef struct {
     uint64_t hostCall;
 } HookPoints;
 
+static NSString *HooksPath(void)
+{
+    return [AstralStateDirectory() stringByAppendingPathComponent:@"hooks.toml"];
+}
+
 static HookPoints LocateHookPoints(const struct mach_header *image)
 {
     NSString *uuid = AstralPhoenixUUID();
-    NSString *cachePath = [AstralStateDirectory() stringByAppendingPathComponent:@"hooks.json"];
-    NSDictionary *cache = @{};
-    NSData *stored = [NSData dataWithContentsOfFile:cachePath];
-    id parsed = stored ? [NSJSONSerialization JSONObjectWithData:stored options:0 error:nil] : nil;
-    if ([parsed isKindOfClass:NSDictionary.class]) cache = parsed;
-    NSDictionary *cached = [cache[uuid] isKindOfClass:NSDictionary.class] ? cache[uuid] : nil;
-    if ([cached[@"opsArrived"] unsignedLongLongValue] && [cached[@"hostCall"] unsignedLongLongValue])
-        return {[cached[@"opsArrived"] unsignedLongLongValue], [cached[@"hostCall"] unsignedLongLongValue]};
+    NSString *cachePath = HooksPath();
+    uint64_t cachedOps = 0, cachedHost = 0;
+    if (uuid.length && astral_ios_hook_points(AstralTextOf(cachePath), AstralTextOf(uuid), &cachedOps, &cachedHost))
+        return {cachedOps, cachedHost};
     AstralImageView view = {(const uint8_t *)image, 0, 0, 0};
     HookPoints points = {astral_locate_function_referencing(&view, kOpsArrivedNeedle), 0};
     points.hostCall = astral_locate_host_call(&view, points.opsArrived);
     if (points.opsArrived && uuid.length) {
-        NSMutableDictionary *next = [cache mutableCopy];
-        next[uuid] = @{@"opsArrived" : @(points.opsArrived), @"hostCall" : @(points.hostCall)};
-        [[NSJSONSerialization dataWithJSONObject:next options:0 error:nil] writeToFile:cachePath atomically:YES];
+        astral_ios_remember_hook_points(AstralTextOf(cachePath), AstralTextOf(uuid), points.opsArrived, points.hostCall);
     }
     return points;
 }
@@ -183,11 +182,6 @@ static void RecordFirstFrame(const uint8_t *batch, size_t length)
 static const unsigned kMaxRewriteFailures = 3;
 static std::atomic<bool> gRewriteDisabled{false};
 
-static NSString *HooksPath(void)
-{
-    return [AstralStateDirectory() stringByAppendingPathComponent:@"hooks.json"];
-}
-
 static NSString *DisabledKey(void)
 {
     return [NSString stringWithFormat:@"rewriteDisabled.%@.%s", AstralPhoenixUUID(), ASTRAL_COMMIT];
@@ -195,19 +189,13 @@ static NSString *DisabledKey(void)
 
 static BOOL RewriteDisabledForBuild(void)
 {
-    NSData *stored = [NSData dataWithContentsOfFile:HooksPath()];
-    NSDictionary *cache = stored ? [NSJSONSerialization JSONObjectWithData:stored options:0 error:nil] : nil;
-    return [cache isKindOfClass:NSDictionary.class] && [cache[DisabledKey()] boolValue];
+    return astral_ios_hook_flag(AstralTextOf(HooksPath()), AstralTextOf(DisabledKey()));
 }
 
 static void DisableRewriting(void)
 {
     if (gRewriteDisabled.exchange(true)) return;
-    NSData *stored = [NSData dataWithContentsOfFile:HooksPath()];
-    id parsed = stored ? [NSJSONSerialization JSONObjectWithData:stored options:0 error:nil] : nil;
-    NSMutableDictionary *cache = [parsed isKindOfClass:NSDictionary.class] ? [parsed mutableCopy] : [NSMutableDictionary dictionary];
-    cache[DisabledKey()] = @YES;
-    [[NSJSONSerialization dataWithJSONObject:cache options:0 error:nil] writeToFile:HooksPath() atomically:YES];
+    astral_ios_set_hook_flag(AstralTextOf(HooksPath()), AstralTextOf(DisabledKey()));
     RecordTiming(@"rewriteFailures", @(astral_wire_rewrite_failures()));
     SetRoute(@"rewrite-disabled");
     Log(@"phoenix: rewritten batches failed to parse; rewriting is off for this Phoenix build until astral updates");
