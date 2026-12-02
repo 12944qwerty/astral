@@ -386,6 +386,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             ("guild", api::astral_lua_discord_guild as CFunction),
             ("guilds", api::astral_lua_discord_guilds),
             ("emoji", api::astral_lua_discord_emoji),
+            ("sticker", api::astral_lua_discord_sticker),
             ("emoji_named", api::astral_lua_discord_emoji_named),
             ("me", api::astral_lua_discord_me),
             ("member", api::astral_lua_discord_member),

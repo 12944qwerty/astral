@@ -50,7 +50,7 @@ fn build_store() {
         &database,
         "guilds",
         &padded(GUILD),
-        &json!({"properties": {"name": "Botcave", "owner_id": OWNER}, "emojis": [{"id": EMOJI, "name": "party_blob", "animated": true}], "roles": [
+        &json!({"properties": {"name": "Botcave", "owner_id": OWNER}, "emojis": [{"id": EMOJI, "name": "party_blob", "animated": true}], "stickers": [{"id": "700000000000000001", "name": "wave", "available": false}], "roles": [
             {"id": GUILD, "name": "@everyone", "permissions": "1024", "position": 0},
             {"id": ROLE, "name": "Mods", "permissions": "8192", "color": 255, "position": 1}
         ]}),
@@ -145,21 +145,30 @@ fn reads_records_and_resolves_permissions() {
     assert_eq!(discord::relationship_type(USER), Some(1));
     assert_eq!(discord::current_user().as_deref(), Some(OWNER));
     assert_eq!(discord::guilds(), json!([{"id": GUILD, "name": "Botcave"}]));
+    assert_eq!(
+        discord::sticker("700000000000000001").unwrap(),
+        json!({"id": "700000000000000001", "name": "wave", "available": false, "guild_id": GUILD})
+    );
+    assert!(discord::sticker("700000000000000002").is_none());
+    assert_eq!(
+        discord::guild(GUILD).unwrap()["stickers"],
+        json!([{"id": "700000000000000001", "name": "wave", "available": false}])
+    );
 
     let raw = discord::raw_message(CHANNEL, MESSAGE).unwrap();
     assert!(raw.get("edit_history").is_none() && raw["author"].get("email").is_none());
     assert_eq!(discord::message(CHANNEL, MESSAGE).unwrap()["author"]["bot"], false);
     assert_eq!(
         discord::emoji(EMOJI).unwrap(),
-        json!({"id": EMOJI, "name": "party_blob", "animated": true})
+        json!({"id": EMOJI, "name": "party_blob", "animated": true, "available": true, "guild_id": GUILD})
     );
     assert_eq!(
         discord::emoji_named("party_blob", Some(GUILD)).unwrap(),
-        json!({"id": EMOJI, "name": "party_blob", "animated": true})
+        json!({"id": EMOJI, "name": "party_blob", "animated": true, "available": true, "guild_id": GUILD})
     );
     assert_eq!(
         discord::emoji_named("party_blob", None).unwrap(),
-        json!({"id": EMOJI, "name": "party_blob", "animated": true})
+        json!({"id": EMOJI, "name": "party_blob", "animated": true, "available": true, "guild_id": GUILD})
     );
     assert_eq!(discord::emoji_named("invalid-name", None), None);
 

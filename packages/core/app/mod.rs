@@ -468,6 +468,7 @@ pub fn request_decoration_refresh() {
 
 pub fn refresh_decorations() {
     crate::lua::host::nodes::forget_tags();
+    crate::wire::patch::refresh_all_node_patches();
     REFRESH_DECORATIONS.store(true, Ordering::Release);
 }
 

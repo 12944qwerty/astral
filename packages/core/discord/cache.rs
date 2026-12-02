@@ -29,6 +29,8 @@ struct State {
     cache: HashMap<String, (Instant, Value)>,
     misses: HashMap<String, u8>,
     emoji_names: HashMap<String, Value>,
+    emoji_ids: HashMap<String, Value>,
+    sticker_ids: HashMap<String, Value>,
     emoji_indexed_at: Option<Instant>,
 }
 
@@ -239,6 +241,8 @@ impl State {
         self.cache.clear();
         self.misses.clear();
         self.emoji_names.clear();
+        self.emoji_ids.clear();
+        self.sticker_ids.clear();
         self.emoji_indexed_at = None;
     }
 
@@ -298,6 +302,7 @@ impl State {
             "owner_id": string_or(properties, "owner_id", ""),
             "roles": roles,
             "emojis": guild_emojis(record),
+            "stickers": guild_stickers(record),
         });
         self.remember(cache_key, Some(found))
     }
@@ -575,7 +580,7 @@ impl State {
                 .get("emojis")
                 .and_then(Value::as_array)
                 .and_then(|emojis| emojis.iter().find(|emoji| emoji.get("name").and_then(Value::as_str) == Some(name)))
-                .cloned()
+                .map(|emoji| with_guild(emoji, guild.get("id").and_then(Value::as_str).unwrap_or_default()))
         });
         let found = local.or_else(|| self.emoji_named_in_guilds(name));
         self.note_lookup(&cache_key, found.is_some());
@@ -583,45 +588,63 @@ impl State {
         found
     }
 
-    fn emoji_named_in_guilds(&mut self, name: &str) -> Option<Value> {
+    fn refresh_guild_index(&mut self) -> Option<()> {
         if self
             .emoji_indexed_at
-            .is_none_or(|indexed| indexed.elapsed() > EMOJI_INDEX_FRESHNESS)
+            .is_some_and(|indexed| indexed.elapsed() <= EMOJI_INDEX_FRESHNESS)
         {
-            let records = {
-                let database = self.database()?;
-                let mut statement = database.prepare("SELECT v FROM guilds", &[]);
-                let mut records = Vec::new();
-                while statement.step() == sqlite::ROW {
-                    records.push(statement.blob(0));
+            return Some(());
+        }
+        let records = {
+            let database = self.database()?;
+            let mut statement = database.prepare("SELECT k, v FROM guilds", &[]);
+            let mut records = Vec::new();
+            while statement.step() == sqlite::ROW {
+                records.push((statement.text(0), statement.blob(1)));
+            }
+            records
+        };
+        let (mut names, mut emojis, mut stickers) = (HashMap::new(), HashMap::new(), HashMap::new());
+        for (guild_key, record) in records {
+            let Some(record) = parsed(Some(record), true) else { continue };
+            let guild_id = unpadded(&String::from_utf8_lossy(&guild_key));
+            for emoji in guild_emojis(&record).as_array().into_iter().flatten() {
+                if let Some(name) = emoji.get("name").and_then(Value::as_str) {
+                    names.entry(name.to_owned()).or_insert_with(|| with_guild(emoji, &guild_id));
                 }
-                records
-            };
-            let mut names = HashMap::new();
-            for record in records.into_iter().filter_map(|record| parsed(Some(record), true)) {
-                for emoji in guild_emojis(&record).as_array().into_iter().flatten() {
-                    if let Some(name) = emoji.get("name").and_then(Value::as_str) {
-                        names.entry(name.to_owned()).or_insert_with(|| emoji.clone());
-                    }
+                if let Some(id) = emoji.get("id").and_then(Value::as_str) {
+                    emojis.insert(id.to_owned(), with_guild(emoji, &guild_id));
                 }
             }
-            self.emoji_names = names;
-            self.emoji_indexed_at = Some(Instant::now());
+            for sticker in guild_stickers(&record).as_array().into_iter().flatten() {
+                if let Some(id) = sticker.get("id").and_then(Value::as_str) {
+                    stickers.insert(id.to_owned(), with_guild(sticker, &guild_id));
+                }
+            }
         }
+        self.emoji_names = names;
+        self.emoji_ids = emojis;
+        self.sticker_ids = stickers;
+        self.emoji_indexed_at = Some(Instant::now());
+        Some(())
+    }
+
+    fn emoji_named_in_guilds(&mut self, name: &str) -> Option<Value> {
+        self.refresh_guild_index()?;
         self.emoji_names.get(name).cloned()
     }
 
     fn emoji_in_guilds(&mut self, emoji_id: &str) -> Option<Value> {
-        let needle = format!("\"id\":\"{emoji_id}\"");
-        let record = parsed(
-            self.column("SELECT v FROM guilds WHERE instr(v, ?) > 0 LIMIT 1", &[needle.as_bytes()]),
-            true,
-        )?;
-        guild_emojis(&record)
-            .as_array()?
-            .iter()
-            .find(|emoji| emoji.get("id").and_then(Value::as_str) == Some(emoji_id))
-            .cloned()
+        self.refresh_guild_index()?;
+        self.emoji_ids.get(emoji_id).cloned()
+    }
+
+    fn sticker(&mut self, sticker_id: &str) -> Option<Value> {
+        if !snowflake(sticker_id) {
+            return None;
+        }
+        self.refresh_guild_index()?;
+        self.sticker_ids.get(sticker_id).cloned()
     }
 
     fn current_user(&self) -> Option<String> {
@@ -818,10 +841,32 @@ fn guild_emojis(record: &Value) -> Value {
             let id = emoji.get("id").and_then(Value::as_str).filter(|id| snowflake(id))?;
             let name = emoji.get("name").and_then(Value::as_str)?;
             let animated = emoji.get("animated").and_then(Value::as_bool).unwrap_or(false);
-            Some(json!({"id": id, "name": name, "animated": animated}))
+            let available = emoji.get("available").and_then(Value::as_bool).unwrap_or(true);
+            Some(json!({"id": id, "name": name, "animated": animated, "available": available}))
         })
         .collect();
     Value::Array(emojis)
+}
+
+fn with_guild(item: &Value, guild_id: &str) -> Value {
+    let mut item = item.clone();
+    if let Some(object) = item.as_object_mut() {
+        object.insert("guild_id".into(), json!(guild_id));
+    }
+    item
+}
+
+fn guild_stickers(record: &Value) -> Value {
+    let stickers: Vec<Value> = array(record, "stickers")
+        .iter()
+        .filter_map(|sticker| {
+            let id = sticker.get("id").and_then(Value::as_str).filter(|id| snowflake(id))?;
+            let name = sticker.get("name").and_then(Value::as_str)?;
+            let available = sticker.get("available").and_then(Value::as_bool).unwrap_or(true);
+            Some(json!({"id": id, "name": name, "available": available}))
+        })
+        .collect();
+    Value::Array(stickers)
 }
 
 fn emoji_in_content(content: &str, emoji_id: &str) -> Option<Value> {
@@ -925,6 +970,10 @@ pub fn raw_message(channel_id: &str, message_id: &str) -> Option<Value> {
 
 pub fn emoji(emoji_id: &str) -> Option<Value> {
     with(|state| state.emoji(emoji_id))
+}
+
+pub fn sticker(sticker_id: &str) -> Option<Value> {
+    with(|state| state.sticker(sticker_id))
 }
 
 pub fn emoji_named(name: &str, guild_id: Option<&str>) -> Option<Value> {

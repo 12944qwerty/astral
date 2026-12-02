@@ -316,6 +316,7 @@ typedef struct {
 typedef int (*AstralNodePatcher)(const AstralPatchTarget *target, AstralNodePatch *patch);
 void astral_wire_set_node_patcher(AstralNodePatcher patcher);
 void astral_wire_set_patch_prefixes(const char *const *prefixes, size_t count);
+void astral_wire_request_node_patch_refresh(void);
 int astral_wire_refresh_node_patches(AstralWireBuffer *buffer);
 int astral_wire_take_refresh_busy(void);
 uint64_t astral_wire_message_of(const char *identifier);

@@ -1,6 +1,6 @@
 # Plugins
 
-59 first-party plugins for astral, each in its own folder here.
+60 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -24,6 +24,7 @@
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Collections](gif-collections/): Sort GIFs into your own collections and open them from the GIF picker.
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Paste](gif-paste/): Makes GIF picker selections paste a link into the chat box instead of sending immediately.
 - <img src="../../assets/readme-icons/reaction-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Provider Switcher](gif-provider-switcher/): Search GIFs from Tenor or Giphy instead of Klipy, and switch providers right from the GIF picker.
+- <img src="../../assets/readme-icons/reaction-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Hide Unusable Expressions](hide-unusable-expressions/): Leaves emojis and stickers you can't send out of the pickers, instead of showing them locked.
 - <img src="../../assets/readme-icons/arrow-angle-left-up-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Highlight Replies](highlight-replies/): Highlights replies to your messages like mentions, even when the reply didn't ping you.
 - <img src="../../assets/readme-icons/paint-palette-icon.svg" width="20" height="20" align="absmiddle" alt=""> [IRC Colors](irc-colors/): Gives everyone in chat their own username color, picked from their user id like in IRC clients.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Live Markdown](live-markdown/): Shows markdown as you type it in the message box: bold, italics, underline, strikethrough, code, spoilers, headings, quotes and custom emoji.

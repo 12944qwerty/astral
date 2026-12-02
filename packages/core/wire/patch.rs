@@ -20,7 +20,7 @@ pub type NodePatcher = unsafe extern "C" fn(*const AstralPatchTarget, *mut Astra
 
 const MAX_PREFIXES: usize = 128;
 const MAX_PREFIX_LENGTH: usize = 96;
-const PATCHED_CAPACITY: usize = 512;
+const PATCHED_CAPACITY: usize = 2048;
 const SEEN_CAPACITY: usize = 4096;
 const RAW_CAPACITY: usize = 40;
 const PATCH_PROPS: usize = Slot::ALL.len();
@@ -151,6 +151,8 @@ struct State {
     wrappers: HashMap<i32, Vec<(i32, Patched)>>,
     orphaned: HashMap<i32, Patched>,
     known_wrappers: HashMap<i32, Patched>,
+    busy_nodes: Vec<i32>,
+    refresh_all: bool,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -207,8 +209,16 @@ pub unsafe extern "C" fn astral_wire_set_patch_prefixes(prefixes: *const *const 
     })
     .unwrap_or(false);
     if promoted {
+        with_state(|state| state.refresh_all = true);
         wire_mark_refresh_busy();
     }
+}
+
+fn retry_later(state: &mut State, id: i32) {
+    if !state.busy_nodes.contains(&id) {
+        state.busy_nodes.push(id);
+    }
+    wire_mark_refresh_busy();
 }
 
 fn promote_seen(state: &mut State) -> bool {
@@ -444,7 +454,7 @@ fn patch_ancestors(
         let mut patch = AstralNodePatch::default();
         let result = call_patcher(prefix, target, &patched, &mut patch);
         if result < 0 {
-            wire_mark_refresh_busy();
+            retry_later(state, target);
         }
         if result > 0 {
             if *changed == 0 {
@@ -1166,7 +1176,7 @@ fn repatch_checked(state: &mut State, id: i32, checked: bool, bytes: *const u8, 
     let prefix = key_offset(&prefixes, &patched.identifier).unwrap_or(0);
     let mut patch = AstralNodePatch::default();
     if call_patcher(prefix, id, patched, &mut patch) < 0 {
-        wire_mark_refresh_busy();
+        retry_later(state, id);
         return;
     }
     begin_output(out, changed, bytes, length);
@@ -1216,7 +1226,9 @@ fn retarget_composer_control(state: &mut State, span: &Span, data: &[u8], out: &
     let mut patch = AstralNodePatch::default();
     if let Some(prefix) = key_offset(&state.prefixes, identifier)
         && call_patcher(prefix, span.id, patched, &mut patch) < 0
+        && !state.busy_nodes.contains(&span.id)
     {
+        state.busy_nodes.push(span.id);
         wire_mark_refresh_busy();
     }
     let wrote = write_patch(out, span.id, patched, &patch);
@@ -1337,7 +1349,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
             let mut patch = AstralNodePatch::default();
             let result = call_patcher(prefix, span.id, &patched, &mut patch);
             if result < 0 {
-                wire_mark_refresh_busy();
+                retry_later(state, span.id);
             }
             if result > 0 {
                 if *changed == 0 {
@@ -1355,6 +1367,15 @@ pub unsafe extern "C" fn wire_patch_nodes(
     });
 }
 
+pub fn refresh_all_node_patches() {
+    with_state(|state| state.refresh_all = true);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_wire_request_node_patch_refresh() {
+    refresh_all_node_patches();
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn astral_wire_refresh_node_patches(buffer: *mut AstralWireBuffer) -> c_int {
     let Some(buffer) = (unsafe { buffer.as_mut() }) else { return 0 };
@@ -1369,18 +1390,32 @@ pub unsafe extern "C" fn astral_wire_refresh_node_patches(buffer: *mut AstralWir
     let any = with_state(|state| {
         let mut any = false;
         let prefixes = state.prefixes.clone();
+        let full = core::mem::take(&mut state.refresh_all);
+        let retrying = core::mem::take(&mut state.busy_nodes);
+        if !full && retrying.is_empty() {
+            return false;
+        }
+        let mut busy = Vec::new();
         let wrappers = &mut state.wrappers;
         for (id, patched) in state.patched.iter_mut() {
+            if !full && !retrying.contains(id) {
+                continue;
+            }
             let mut patch = AstralNodePatch::default();
             let prefix = key_offset(&prefixes, &patched.identifier).unwrap_or(0);
             if call_patcher(prefix, *id, patched, &mut patch) < 0 {
-                wire_mark_refresh_busy();
+                busy.push(*id);
                 continue;
             }
             let labels_changed = patched.written.is_none_or(|written| label_differs(&written, &patch));
             let wrote = write_patch(&mut out, *id, patched, &patch) | write_wrappers(&mut out, wrappers.get_mut(id), &patch);
             let relabeled = write_labels(&mut out, &mut state.labeled, *id, &patch, labels_changed);
             any |= write_scaled(&mut out, &mut state.scaled, *id, &patch) || wrote || relabeled;
+        }
+        if !busy.is_empty() {
+            for id in busy {
+                retry_later(state, id);
+            }
         }
         any
     })

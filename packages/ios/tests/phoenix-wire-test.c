@@ -891,18 +891,21 @@ static void nodePatchTest(void)
     astral_wire_buffer_free(&out);
 
     gPatchMode = 2;
+    astral_wire_request_node_patch_refresh();
     assert(astral_wire_refresh_node_patches(&out));
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
     assert(strstr(line, "[2,900,[[90,4,4279242768],[388,0,null],[322,5,0]"));
     astral_wire_buffer_free(&out);
 
     gPatchMode = 0;
+    astral_wire_request_node_patch_refresh();
     assert(astral_wire_refresh_node_patches(&out));
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
     assert(strstr(
         line,
         "[2,900,[[322,0,null],[332,0,null],[287,0,null],[553,0,null],[235,0,null],[123,0,null],[198,0,null],[301,0,null],[236,0,null]]]"));
     astral_wire_buffer_free(&out);
+    astral_wire_request_node_patch_refresh();
     assert(astral_wire_refresh_node_patches(&out) == 0);
     astral_wire_set_node_patcher(NULL);
     astral_wire_set_patch_prefixes(NULL, 0);
@@ -1052,16 +1055,19 @@ static void latePrefixPatchTest(void)
     bstr(&batch, "late.card:7");
     astral_settings_rewrite(batch.bytes, batch.length, &out);
     astral_wire_buffer_free(&out);
+    astral_wire_request_node_patch_refresh();
     astral_wire_refresh_node_patches(&out);
     astral_wire_buffer_free(&out);
     const char *prefixes[] = {"late.card:"};
     astral_wire_set_patch_prefixes(prefixes, 1);
+    astral_wire_request_node_patch_refresh();
     assert(astral_wire_refresh_node_patches(&out));
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
     assert(strstr(line, "[2,901,["));
     assert(strstr(line, "[322,5,0]"));
     astral_wire_buffer_free(&out);
     gPatchMode = 0;
+    astral_wire_request_node_patch_refresh();
     astral_wire_refresh_node_patches(&out);
     astral_wire_buffer_free(&out);
     astral_wire_set_node_patcher(NULL);

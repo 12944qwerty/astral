@@ -375,6 +375,13 @@ unsafe fn discord_emoji(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+unsafe fn discord_sticker(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::DiscordGuilds) }?;
+    let id = unsafe { check_text(state, 1) }?;
+    unsafe { push_optional_json(state, discord::sticker(&id)) };
+    Ok(1)
+}
+
 unsafe fn discord_emoji_named(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::DiscordGuilds) }?;
     let name = unsafe { check_text(state, 1) }?;
@@ -885,6 +892,7 @@ lua_function!(astral_lua_discord_guild, discord_guild);
 lua_function!(astral_lua_discord_guilds, discord_guilds);
 lua_function!(astral_lua_discord_me, discord_me);
 lua_function!(astral_lua_discord_emoji, discord_emoji);
+lua_function!(astral_lua_discord_sticker, discord_sticker);
 lua_function!(astral_lua_discord_emoji_named, discord_emoji_named);
 lua_function!(astral_lua_discord_member, discord_member);
 lua_function!(astral_lua_discord_channel_guild, discord_channel_guild);

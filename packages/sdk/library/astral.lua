@@ -17,7 +17,8 @@
 ---@field name string
 ---@field owner_id astral.Snowflake
 ---@field roles table<astral.Snowflake, astral.Role>
----@field emojis { id: astral.Snowflake, name: string, animated: boolean }[]
+---@field emojis { id: astral.Snowflake, name: string, animated: boolean, available: boolean }[]
+---@field stickers { id: astral.Snowflake, name: string, available: boolean }[] API 0.1.20
 
 ---@class astral.Member
 ---@field roles astral.Snowflake[]
@@ -1234,10 +1235,14 @@ function astral.discord.me() end
 ---Every server in Discord's cache, as `{ id, name }`.
 ---@return { id: astral.Snowflake, name: string }[]
 function astral.discord.guilds() end
----A custom emoji's name and whether it is animated, found in cached messages and reactions.
+---A custom emoji's name and whether it is animated, from your servers or cached messages and reactions; `guild_id` and `available` are set for server emojis (API 0.1.20).
 ---@param id astral.Snowflake
----@return { id: astral.Snowflake, name: string, animated: boolean }?
+---@return { id: astral.Snowflake, name: string, animated: boolean, guild_id?: astral.Snowflake, available?: boolean }?
 function astral.discord.emoji(id) end
+---A server sticker from your servers, with the server it belongs to. Needs `discord.guilds` and API 0.1.20.
+---@param id astral.Snowflake
+---@return { id: astral.Snowflake, name: string, guild_id: astral.Snowflake, available: boolean }?
+function astral.discord.sticker(id) end
 function astral.discord.emoji_named(name, guild_id) end
 ---@param channel astral.Snowflake
 ---@param message astral.Snowflake

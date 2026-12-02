@@ -5,4 +5,4 @@ pub mod json;
 pub mod protobuf;
 pub mod sandbox;
 
-pub const API_VERSION: crate::plugins::package::ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 19);
+pub const API_VERSION: crate::plugins::package::ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 20);
