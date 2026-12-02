@@ -781,6 +781,48 @@ static AstralReply HandleOfferPick(const AstralRequest *request)
     return Flag(AstralOfferPick(AstralDataOfText(request->second), AstralStringOfText(request->first)));
 }
 
+static AstralReply HandleKeepAwake(const AstralRequest *request)
+{
+    BOOL on = request->flag;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIApplication.sharedApplication.idleTimerDisabled = on;
+    });
+    return Flag(YES);
+}
+
+static AstralReply HandleShareText(const AstralRequest *request)
+{
+    NSString *text = AstralStringOfText(request->first);
+    if (!text.length) return Flag(NO);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ text ] applicationActivities:nil];
+        UIViewController *top = TopController();
+        sheet.popoverPresentationController.sourceView = top.view;
+        [top presentViewController:sheet animated:YES completion:nil];
+    });
+    return Flag(YES);
+}
+
+static UIFontWeight FontWeightOf(uint64_t weight)
+{
+    if (weight >= 800) return UIFontWeightHeavy;
+    if (weight >= 700) return UIFontWeightBold;
+    if (weight >= 600) return UIFontWeightSemibold;
+    if (weight >= 500) return UIFontWeightMedium;
+    if (weight <= 300) return UIFontWeightLight;
+    return UIFontWeightRegular;
+}
+
+static AstralReply HandleMeasureText(const AstralRequest *request)
+{
+    NSString *text = AstralStringOfText(request->first) ?: @"";
+    uint64_t packed = (uint64_t)request->number;
+    CGFloat size = (CGFloat)(packed >> 32) / 1000.0;
+    UIFont *font = [UIFont systemFontOfSize:size weight:FontWeightOf(packed & 0xffffffffu)];
+    CGFloat width = ceil([text sizeWithAttributes:@{NSFontAttributeName : font}].width);
+    return Text([NSString stringWithFormat:@"%.2f", width]);
+}
+
 static AstralReply HandleSetAudioRate(const AstralRequest *request)
 {
     return Flag(AstralSetAudioRate((float)request->number / 1000.0f));

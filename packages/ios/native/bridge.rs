@@ -54,6 +54,9 @@ pub enum AstralRequestKind {
     SyncRead,
     SyncWrite,
     CloseToast,
+    KeepAwake,
+    ShareText,
+    MeasureText,
 }
 
 #[repr(C)]
@@ -274,6 +277,18 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
             Outgoing::new(Kind::OfferPick).texts(&[name]).data(data)
         }
         Request::DismissSheets => Outgoing::new(Kind::DismissSheets),
+        Request::KeepAwake { on } => Outgoing::new(Kind::KeepAwake).flag(on),
+        Request::ShareText { text } => Outgoing::new(Kind::ShareText).texts(&[text]),
+        Request::MeasureText {
+            text,
+            size_permille,
+            weight,
+        } => Outgoing::new(Kind::MeasureText)
+            .texts(&[text])
+            .number(packed_size(
+                size_permille.max(0) as u64,
+                weight.max(0) as u64,
+            )),
         Request::SetAudioRate { rate_permille } => {
             Outgoing::new(Kind::SetAudioRate).number(rate_permille)
         }

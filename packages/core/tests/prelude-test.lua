@@ -191,4 +191,18 @@ assert(counter.state.name == "Hi")
 counter.close()
 assert(opened.closed)
 
+local felt, timers = {}, {}
+astral.ui.haptic = function(strength)
+	felt[#felt + 1] = strength
+end
+astral.time.after = function(delay, callback)
+	timers[#timers + 1] = { delay = delay, run = callback }
+end
+astral.ui.haptic_pattern({ "light", 80, "medium", 40, "heavy" })
+assert(#felt == 1 and felt[1] == "light")
+assert(#timers == 2 and timers[1].delay == 80 and timers[2].delay == 120)
+timers[1].run()
+timers[2].run()
+assert(felt[2] == "medium" and felt[3] == "heavy")
+
 print("prelude ok")

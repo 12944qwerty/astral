@@ -593,6 +593,40 @@ unsafe fn media_set_audio_rate(state: *mut LuaState) -> Outcome {
     unsafe { push_flag(state, platform_flag("setAudioRate", &serde_json::json!([rate]))) }
 }
 
+const DEFAULT_TEXT_SIZE: f64 = 16.0;
+const DEFAULT_TEXT_WEIGHT: f64 = 400.0;
+const MAX_MEASURED_TEXT: usize = 4096;
+
+unsafe fn ui_keep_awake(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::Background) }?;
+    let on = unsafe { lua::lua_toboolean(state, 1) } != 0;
+    unsafe { push_flag(state, platform_flag("keepAwake", &serde_json::json!([on]))) }
+}
+
+unsafe fn ui_share(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::MediaOffer) }?;
+    let text = unsafe { check_text(state, 1) }?;
+    unsafe { push_flag(state, platform_flag("shareText", &serde_json::json!([text]))) }
+}
+
+unsafe fn ui_text_width(state: *mut LuaState) -> Outcome {
+    let text = unsafe { check_text(state, 1) }?;
+    if text.len() > MAX_MEASURED_TEXT {
+        return Err("astral.ui.text_width: text is longer than 4096 bytes".into());
+    }
+    let number = |index| {
+        let value = unsafe { lua::to_number(state, index) };
+        (value.is_finite() && value > 0.0).then_some(value)
+    };
+    let size = number(2).unwrap_or(DEFAULT_TEXT_SIZE);
+    let weight = number(3).unwrap_or(DEFAULT_TEXT_WEIGHT);
+    match platform_call("measureText", &serde_json::json!([text, size, weight])) {
+        Platform::Value(Value::Number(width)) => unsafe { lua::lua_pushnumber(state, width.as_f64().unwrap_or(0.0)) },
+        _ => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
 unsafe fn background_keep_alive(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::Background) }?;
     let on = unsafe { lua::lua_toboolean(state, 1) } != 0;
@@ -911,6 +945,9 @@ lua_function!(astral_lua_ui_open, ui_open);
 lua_function!(astral_lua_ui_haptic, ui_haptic);
 lua_function!(astral_lua_media_set_audio_rate, media_set_audio_rate);
 lua_function!(astral_lua_background_keep_alive, background_keep_alive);
+lua_function!(astral_lua_ui_keep_awake, ui_keep_awake);
+lua_function!(astral_lua_ui_share, ui_share);
+lua_function!(astral_lua_ui_text_width, ui_text_width);
 lua_function!(astral_lua_background_push_registered, background_push_registered);
 lua_function!(astral_lua_audio_speak, audio_speak);
 lua_function!(astral_lua_audio_play, audio_play);

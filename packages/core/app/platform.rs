@@ -54,6 +54,9 @@ enum Method {
     DismissSheets,
     PictureInPicture,
     SetAudioRate,
+    KeepAwake,
+    ShareText,
+    MeasureText,
 }
 
 impl Method {
@@ -102,6 +105,9 @@ impl Method {
             "dismissSheets" => Method::DismissSheets,
             "pictureInPicture" => Method::PictureInPicture,
             "setAudioRate" => Method::SetAudioRate,
+            "keepAwake" => Method::KeepAwake,
+            "shareText" => Method::ShareText,
+            "measureText" => Method::MeasureText,
             _ => return None,
         })
     }
@@ -245,6 +251,11 @@ fn verify_signature(directory: &str, main: &str) -> bool {
 fn render_image(spec: &Value) -> Value {
     let png = crate::render::image::render(spec);
     value(png.map_or(Value::Null, |png| json!(crate::lua::host::install::encode_base64(&png))))
+}
+
+fn measured_width(reply: Reply) -> Value {
+    let width = reply.into_text().and_then(|text| text.trim().parse::<f64>().ok());
+    value(width.map_or(Value::Null, |width| json!(width)))
 }
 
 fn scaled(value: f64) -> i64 {
@@ -441,6 +452,13 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         Method::PushRegistered => value(json!(push_registered())),
         Method::OfferPick => offer_pick(arguments),
         Method::DismissSheets => flag(&host::request(Request::DismissSheets)),
+        Method::KeepAwake => flag(&host::request(Request::KeepAwake { on: arguments.flag(0) })),
+        Method::ShareText => flag(&host::request(Request::ShareText { text: arguments.text(0) })),
+        Method::MeasureText => measured_width(host::request(Request::MeasureText {
+            text: arguments.text(0),
+            size_permille: scaled(arguments.number(1)),
+            weight: arguments.number(2) as i64,
+        })),
         Method::SetAudioRate => flag(&host::request(Request::SetAudioRate {
             rate_permille: scaled(arguments.number(0)),
         })),

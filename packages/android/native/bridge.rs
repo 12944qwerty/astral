@@ -51,6 +51,9 @@ pub enum Method {
     Notify,
     Speak,
     SetAudioRate,
+    KeepAwake,
+    ShareText,
+    MeasureText,
     PlaySound,
     StopAudio,
     FetchPickedMedia,
@@ -79,7 +82,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 40] = [
+    const ALL: [Method; 43] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -102,6 +105,9 @@ impl Method {
         Method::Notify,
         Method::Speak,
         Method::SetAudioRate,
+        Method::KeepAwake,
+        Method::ShareText,
+        Method::MeasureText,
         Method::PlaySound,
         Method::StopAudio,
         Method::FetchPickedMedia,
@@ -147,6 +153,9 @@ impl Method {
             Method::PictureInPicture => "pictureInPicture",
             Method::Speak => "speak",
             Method::SetAudioRate => "setAudioRate",
+            Method::KeepAwake => "keepAwake",
+            Method::ShareText => "shareText",
+            Method::MeasureText => "measureText",
             Method::PlaySound => "playSound",
             Method::StopAudio => "stopAudio",
             Method::FetchPickedMedia => "fetchPickedMedia",
@@ -206,6 +215,9 @@ impl Method {
             Method::SyncWrite => "(Ljava/lang/String;)Z",
             Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
+            Method::KeepAwake => "(Z)Z",
+            Method::ShareText => "(Ljava/lang/String;)Z",
+            Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
@@ -215,6 +227,9 @@ impl Method {
             self,
             Method::DispatchGateway
                 | Method::SetAudioRate
+                | Method::KeepAwake
+                | Method::ShareText
+                | Method::MeasureText
                 | Method::PictureInPicture
                 | Method::PressNode
                 | Method::InsertComposerText
@@ -236,8 +251,11 @@ impl Method {
             Method::PressNode
             | Method::InsertComposerText
             | Method::SyncWrite
+            | Method::KeepAwake
+            | Method::ShareText
             | Method::PictureInPicture => Returns::Flag,
             Method::PasteText
+            | Method::MeasureText
             | Method::EnvironmentFacts
             | Method::SyncFolderName
             | Method::SyncRead => Returns::Text,
@@ -566,6 +584,24 @@ impl Bridge for JniBridge {
             Request::SyncWrite { contents } => {
                 into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
             }
+            Request::KeepAwake { on } => {
+                into_reply(self.locked(Method::KeepAwake, &[Argument::Flag(on)]))
+            }
+            Request::ShareText { text } => {
+                into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))
+            }
+            Request::MeasureText {
+                text,
+                size_permille,
+                weight,
+            } => into_reply(self.locked(
+                Method::MeasureText,
+                &[
+                    Argument::Text(text),
+                    Argument::Long(size_permille),
+                    Argument::Long(weight),
+                ],
+            )),
             Request::SetAudioRate { rate_permille } => {
                 into_reply(self.locked(Method::SetAudioRate, &[Argument::Long(rate_permille)]))
             }

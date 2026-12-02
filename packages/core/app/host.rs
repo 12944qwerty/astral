@@ -129,6 +129,17 @@ pub enum Request<'a> {
     SetAudioRate {
         rate_permille: i64,
     },
+    KeepAwake {
+        on: bool,
+    },
+    ShareText {
+        text: &'a str,
+    },
+    MeasureText {
+        text: &'a str,
+        size_permille: i64,
+        weight: i64,
+    },
     PictureInPicture {
         width: u64,
         height: u64,

@@ -253,3 +253,7 @@ end, { count = 0 }, {
 	end,
 })
 ```
+
+## Device helpers
+
+`astral.ui.haptic_pattern({ "light", 80, "heavy" })` plays haptics in a rhythm (`ui.haptics`), `astral.ui.keep_awake(on)` keeps the screen on (`background`), `astral.ui.share(text)` opens the system share sheet (`media.offer`), and `astral.ui.text_width(text, size, weight)` measures text in the system font in points (API 0.1.21).

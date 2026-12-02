@@ -928,6 +928,23 @@ function astral.ui.focus_composer(focus) end
 ---@return boolean
 function astral.ui.notify(title, body, options) end
 function astral.ui.haptic(strength) end
+---Plays haptics in a rhythm: strings are strengths ("light", "medium", "heavy"…), numbers are pauses in milliseconds before the next one. Needs `ui.haptics` and API 0.1.21.
+---@param steps (string|integer)[]
+function astral.ui.haptic_pattern(steps) end
+---Keeps the screen on while `on` is true, such as during a long read or a video. Needs `background` and API 0.1.21.
+---@param on boolean
+---@return boolean applied
+function astral.ui.keep_awake(on) end
+---Opens the system share sheet with `text`, such as a link. Needs `media.offer` and API 0.1.21.
+---@param text string
+---@return boolean opened
+function astral.ui.share(text) end
+---The width in points of `text` in the system font at `size` (16 by default) and `weight` (100–900, 400 by default), or nil where the build cannot measure. API 0.1.21.
+---@param text string
+---@param size? number
+---@param weight? integer
+---@return number?
+function astral.ui.text_width(text, size, weight) end
 ---@class astral.ComposerRun
 ---@field start integer 1-based byte offset into the composer text
 ---@field length integer bytes

@@ -67,6 +67,7 @@ object PhoenixBridge {
     private val worker = HandlerThread("astral-wire").apply { start() }
     private val handler = Handler(worker.looper)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private const val PERMILLE = 1000f
     private data class PendingWebAuth(val activity: WeakReference<Activity>, val finish: (String?, String?, String?) -> Unit)
     @Volatile private var currentActivity: WeakReference<Activity>? = null
     @Volatile private var pendingExport: String? = null
@@ -674,6 +675,39 @@ object PhoenixBridge {
         val activity = activeActivity() ?: return null
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
         return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString()
+    }
+
+    @JvmStatic
+    fun keepAwake(on: Boolean): Boolean {
+        val activity = activeActivity() ?: return false
+        mainHandler.post {
+            if (on) {
+                activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+        return true
+    }
+
+    @JvmStatic
+    fun shareText(text: String): Boolean {
+        val activity = activeActivity() ?: return false
+        if (text.isEmpty()) return false
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        mainHandler.post { runCatching { activity.startActivity(Intent.createChooser(send, null)) } }
+        return true
+    }
+
+    @JvmStatic
+    fun measureText(text: String, sizePermille: Long, weight: Long): String {
+        val activity = activeActivity()
+        val density = activity?.resources?.displayMetrics?.scaledDensity ?: 1f
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.textSize = sizePermille / PERMILLE * density
+        paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, weight.toInt().coerceIn(1, 1000), false)
+        val width = kotlin.math.ceil(paint.measureText(text) / density)
+        return String.format(Locale.ROOT, "%.2f", width)
     }
 
     @JvmStatic

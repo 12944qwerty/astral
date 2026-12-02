@@ -427,6 +427,22 @@ function astral.await(start, ...)
 	return table.unpack(results, 1, results.n)
 end
 
+function astral.ui.haptic_pattern(steps)
+	local delay = 0
+	for _, step in ipairs(steps) do
+		if type(step) == "number" then
+			delay = delay + math.max(0, step)
+		elseif delay == 0 then
+			astral.ui.haptic(step)
+		else
+			local strength = step
+			astral.time.after(delay, function()
+				astral.ui.haptic(strength)
+			end)
+		end
+	end
+end
+
 function astral.sleep(milliseconds)
 	astral.await(astral.time.after, milliseconds)
 end
