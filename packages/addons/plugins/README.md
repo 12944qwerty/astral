@@ -1,6 +1,6 @@
 # Plugins
 
-57 first-party plugins for astral, each in its own folder here.
+58 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -21,6 +21,7 @@
 - <img src="../../assets/readme-icons/image-icon.svg" width="20" height="20" align="absmiddle" alt=""> [File Size On Picker](file-size-on-picker/): Shows file sizes on media picker thumbnails.
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Fix GIF Downloads](fix-gif-download/): Save Discord GIFs as GIF files instead of videos.
 - <img src="../../assets/readme-icons/crown-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Force Owner Crown](force-owner-crown/): Always show the owner crown on the server owner's messages.
+- <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Collections](gif-collections/): Sort GIFs into your own collections and open them from the GIF picker.
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Paste](gif-paste/): Makes GIF picker selections paste a link into the chat box instead of sending immediately.
 - <img src="../../assets/readme-icons/reaction-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Provider Switcher](gif-provider-switcher/): Search GIFs from Tenor or Giphy instead of Klipy, and switch providers right from the GIF picker.
 - <img src="../../assets/readme-icons/arrow-angle-left-up-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Highlight Replies](highlight-replies/): Highlights replies to your messages like mentions, even when the reply didn't ping you.

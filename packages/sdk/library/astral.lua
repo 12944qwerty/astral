@@ -875,6 +875,10 @@ function astral.ui.last_press() end
 ---The message the user last touched in a chat, such as the one whose media they opened, or nil. Needs `discord.messages` and API 0.1.18.
 ---@return { channel_id: astral.Snowflake, message_id: astral.Snowflake }?
 function astral.ui.last_message() end
+---The https image, video and Lottie URLs Discord shows inside the node with this accessibility id, nearest first. Needs `ui.insert` and API 0.1.18.
+---@param identifier string
+---@return string[]
+function astral.ui.media_under(identifier) end
 ---The text in the chat input right now.
 ---@return string
 function astral.ui.composer_text() end

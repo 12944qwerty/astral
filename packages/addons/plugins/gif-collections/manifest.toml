@@ -1,0 +1,16 @@
+id = "astral.gif-collections"
+name = "GIF Collections"
+description = "Sort GIFs into your own collections and open them from the GIF picker."
+version = "0.0.1"
+min_api_version = "0.1.18"
+icon = "GifIcon"
+main = "main.lua"
+permissions = ["discord.api", "storage", "ui.dialogs", "ui.insert", "ui.navigate", "ui.toasts"]
+
+[[authors]]
+name = "creations"
+id = "209830981060788225"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

@@ -804,6 +804,20 @@ pub unsafe fn last_press(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+pub unsafe fn media_under(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::UiInsert) }?;
+    let identifier = unsafe { check_text(state, 1) }?;
+    let found = crate::wire::media::media_under(&identifier);
+    unsafe { lua::lua_createtable(state, found.len() as c_int, 0) };
+    for (index, uri) in found.iter().enumerate() {
+        unsafe {
+            lua::push_str(state, uri);
+            lua::lua_rawseti(state, -2, index as i64 + 1);
+        }
+    }
+    Ok(1)
+}
+
 pub unsafe fn last_message(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::DiscordMessages) }?;
     let (channel, message) = {

@@ -13,6 +13,7 @@ use super::image_rewrite::wire_rewrite_images;
 use super::images::wire_track_images;
 use super::insert::wire_insert_nodes;
 use super::labels::wire_relabel;
+use super::media::wire_track_media;
 use super::mentions::wire_decorate_mentions;
 use super::message_menu::{wire_channel_sheet, wire_message_menu, wire_popover_menu, wire_track_message_nodes};
 use super::message_text::wire_message_texts;
@@ -143,6 +144,7 @@ fn rewrite(original: &[u8], spans: &mut [Span], buffer: &mut AstralWireBuffer) -
     unsafe {
         wire_track_colors(bytes, pointer, count);
         wire_track_images(bytes, pointer, count);
+        wire_track_media(bytes, pointer, count);
     }
     let raw = bytes;
     let mut themed = Vec::new();

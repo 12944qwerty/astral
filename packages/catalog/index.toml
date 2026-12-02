@@ -709,3 +709,12 @@ description = "Lets you favorite any image or video from the media viewer, so it
 icon = "StarIcon"
 base = "plugins/astral.media-favorites/"
 authors = [{ name = "mantikafasi", id = "287555395151593473" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.gif-collections"
+name = "GIF Collections"
+version = "0.0.1"
+description = "Sort GIFs into your own collections and open them from the GIF picker."
+icon = "GifIcon"
+base = "plugins/astral.gif-collections/"
+authors = [{ name = "creations", id = "209830981060788225" }, { name = "adrian", id = "224617799434108928" }]
