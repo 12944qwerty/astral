@@ -1238,13 +1238,13 @@ pub fn press_message_action(identifier: &str) -> bool {
     true
 }
 
-fn action_shows(plugin: *mut Plugin, when: c_int) -> bool {
+fn action_shows(plugin: *mut Plugin, when: c_int) -> Option<Option<String>> {
     if when == NOREF {
-        return true;
+        return Some(None);
     }
     let (menu_channel, menu_message) = (host::host().menu_channel, host::host().menu_message);
     if menu_message == 0 {
-        return false;
+        return None;
     }
     let message = menu_message.to_string();
     let channel = if menu_channel != 0 {
@@ -1252,9 +1252,7 @@ fn action_shows(plugin: *mut Plugin, when: c_int) -> bool {
     } else {
         crate::discord::cache::message_channel(&message)
     };
-    let Some(channel) = channel.filter(|channel| !channel.is_empty()) else {
-        return false;
-    };
+    let channel = channel.filter(|channel| !channel.is_empty())?;
     let state = unsafe { (*plugin).state() };
     let top = unsafe { lua::lua_gettop(state) };
     unsafe {
@@ -1265,11 +1263,15 @@ fn action_shows(plugin: *mut Plugin, when: c_int) -> bool {
     }
     if !host::call(plugin, 1, 1, "message.action when") {
         unsafe { lua::lua_settop(state, top) };
-        return false;
+        return None;
     }
-    let shows = unsafe { lua::lua_toboolean(state, -1) } != 0;
+    let label = (unsafe { lua::lua_type(state, -1) } == lua::TSTRING)
+        .then(|| unsafe { lua::to_bytes(state, -1) }.map(|text| String::from_utf8_lossy(text).into_owned()))
+        .flatten()
+        .filter(|label| !label.is_empty());
+    let shows = label.is_some() || unsafe { lua::lua_toboolean(state, -1) } != 0;
     unsafe { lua::lua_settop(state, top) };
-    shows
+    shows.then_some(label)
 }
 
 #[unsafe(export_name = "AstralLuaMessageMenu")]
@@ -1298,13 +1300,13 @@ pub unsafe extern "C" fn astral_lua_message_menu(entries: *mut AstralMenuEntry, 
             if count >= capacity {
                 return count;
             }
-            if !action_shows(plugin, when) {
+            let Some(relabelled) = action_shows(plugin, when) else {
                 continue;
-            }
+            };
             let entry = &mut entries[count];
             count += 1;
             write_text(&mut entry.action_id, &identifier);
-            write_text(&mut entry.label, &label);
+            write_text(&mut entry.label, &relabelled.unwrap_or(label));
             write_text(&mut entry.icon, &icon);
             entry.danger = c_int::from(danger);
         }

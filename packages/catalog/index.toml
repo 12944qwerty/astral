@@ -654,3 +654,12 @@ description = "Tells you when Discord itself is having an outage, from discordst
 icon = "GlobeEarthIcon"
 base = "plugins/astral.discord-status/"
 authors = [{ name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.zip-preview"
+name = "Zip Preview"
+version = "0.0.1"
+description = "Lists the files inside zip archives, such as .zip, .jar, .apk and .ipa, from the message's long-press menu, without downloading them."
+icon = "FolderIcon"
+base = "plugins/astral.zip-preview/"
+authors = [{ name = "justjxke", id = "852558183087472640" }, { name = "adrian", id = "224617799434108928" }]

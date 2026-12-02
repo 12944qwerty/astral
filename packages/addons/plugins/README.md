@@ -1,6 +1,6 @@
 # Plugins
 
-52 first-party plugins for astral, each in its own folder here.
+53 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -56,3 +56,4 @@
 - <img src="../../assets/readme-icons/user-circle-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Typing Avatars](typing-avatars/): Shows the avatars of people typing in the channel.
 - <img src="../../assets/readme-icons/embed-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Unsuppress Embeds](unsuppress-embeds/): Adds a message long-press row that brings back suppressed link embeds.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [View Raw](view-raw/): View and copy raw data for messages, channels, guilds, and user profiles.
+- <img src="../../assets/readme-icons/zip-preview.svg" width="20" height="20" align="absmiddle" alt=""> [Zip Preview](zip-preview/): Lists the files inside zip archives, such as .zip, .jar, .apk and .ipa, from the message's long-press menu, without downloading them.

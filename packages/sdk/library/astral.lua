@@ -738,6 +738,7 @@ function astral.ui.confirm(spec, callback) end
 ---@field attachments? astral.SheetItem[] media and files displayed below a `message`
 ---@field filename? string file name displayed by an `attachment`
 ---@field items? astral.SheetItem[] children of `row` and `column`
+---@field grow? boolean takes the room left in a `row`, pushing later items to its end
 ---@field buttons? { label: string, action: string, style: astral.ButtonStyle? }[]
 ---@field direction? astral.Direction how `buttons` are laid out
 ---@field align? astral.SheetAlign where text sits, or `astral.SheetAlign.Top` to top-align a row's children

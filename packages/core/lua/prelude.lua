@@ -677,7 +677,8 @@ function astral.ui.message_action(label, callback, options)
 			danger = options.danger,
 			keep_menu = options.keep_menu,
 			when = function(node)
-				return options.when(wrap_node(node)) == true
+				local shown = options.when(wrap_node(node))
+				return type(shown) == "string" and shown or shown == true
 			end,
 		}
 	end

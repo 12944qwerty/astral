@@ -84,6 +84,27 @@ fn locale_helpers() {
         fill_placeholders("{a} and {a}", &[("a".into(), "{a}{a}".into())]),
         "{a}{a} and {a}{a}"
     );
+    let files = "{count, plural, one {# file} other {# files}}";
+    assert_eq!(fill_placeholders(files, &[("count".into(), "1".into())]), "1 file");
+    assert_eq!(fill_placeholders(files, &[("count".into(), "12".into())]), "12 files");
+    assert_eq!(
+        fill_placeholders(
+            "{n, plural, =0 {none} other {# of {total}}}",
+            &[("n".into(), "0".into()), ("total".into(), "5".into())]
+        ),
+        "none"
+    );
+    assert_eq!(
+        fill_placeholders(
+            "{n, plural, =0 {none} other {# of {total}}}",
+            &[("n".into(), "3".into()), ("total".into(), "5".into())]
+        ),
+        "3 of 5"
+    );
+    assert_eq!(
+        fill_placeholders("{count, plural, one {# day} other {# days}}", &[]),
+        "{count, plural, one {# day} other {# days}}"
+    );
     assert!(valid_plugin_identifier("astral.view-raw"));
     assert!(!valid_plugin_identifier("Astral"));
     assert!(!valid_plugin_identifier("a..b"));
