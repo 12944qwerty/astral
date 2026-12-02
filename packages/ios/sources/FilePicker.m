@@ -8,7 +8,7 @@
 
 @interface AstralFilePicker : NSObject <UIDocumentPickerDelegate>
 @property (nonatomic, copy) void (^completion)(NSData *, NSString *);
-@property (nonatomic, copy) void (^pluginCompletion)(uint64_t, NSData *, NSString *, NSString *);
+@property (nonatomic, copy) void (^pluginCompletion)(uint64_t, NSString *, NSString *, NSString *);
 @property (nonatomic) uint64_t request;
 @property (nonatomic, weak) UIViewController *controller;
 @end
@@ -49,6 +49,10 @@ static UIViewController *TopController(void)
 @implementation AstralFilePicker
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
 {
+    if (self.pluginCompletion) {
+        [self finishPluginPick:urls.firstObject];
+        return;
+    }
     NSURL *url = urls.firstObject;
     NSString *error = nil;
     NSData *data = nil;
@@ -67,17 +71,28 @@ static UIViewController *TopController(void)
     [handle closeFile];
     if (scoped) [url stopAccessingSecurityScopedResource];
     NSString *name = url.lastPathComponent;
-    void (^pluginCompletion)(uint64_t, NSData *, NSString *, NSString *) = self.pluginCompletion;
     void (^completion)(NSData *, NSString *) = self.completion;
+    gPicker = nil;
+    if (completion) completion(data, name);
+}
+
+- (void)finishPluginPick:(NSURL *)url
+{
+    void (^pluginCompletion)(uint64_t, NSString *, NSString *, NSString *) = self.pluginCompletion;
     uint64_t request = self.request;
     gPicker = nil;
-    if (pluginCompletion) pluginCompletion(request, data, name, error);
-    if (completion) completion(data, name);
+    if (!url.isFileURL) {
+        pluginCompletion(request, nil, nil, @"file_unavailable");
+        return;
+    }
+    BOOL scoped = [url startAccessingSecurityScopedResource];
+    pluginCompletion(request, url.path, url.lastPathComponent, nil);
+    if (scoped) [url stopAccessingSecurityScopedResource];
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller
 {
-    void (^pluginCompletion)(uint64_t, NSData *, NSString *, NSString *) = self.pluginCompletion;
+    void (^pluginCompletion)(uint64_t, NSString *, NSString *, NSString *) = self.pluginCompletion;
     uint64_t request = self.request;
     gPicker = nil;
     if (pluginCompletion) pluginCompletion(request, nil, nil, @"cancelled");
@@ -173,7 +188,7 @@ void AstralPickFile(NSArray<NSString *> *extensions, void (^completion)(NSData *
     [top presentViewController:picker animated:YES completion:nil];
 }
 
-BOOL AstralPickPluginFile(uint64_t request, NSArray<NSString *> *extensions, void (^completion)(uint64_t, NSData *, NSString *, NSString *))
+BOOL AstralPickPluginFile(uint64_t request, NSArray<NSString *> *extensions, void (^completion)(uint64_t, NSString *, NSString *, NSString *))
 {
     InstallSecurityScopedResourceCompatibility();
     dispatch_async(dispatch_get_main_queue(), ^{

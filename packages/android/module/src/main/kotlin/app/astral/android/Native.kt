@@ -46,6 +46,7 @@ object Native {
     )
 
     @JvmStatic external fun completeFilePick(id: Long, name: String?, data: ByteArray?, error: String?)
+    @JvmStatic external fun completeFilePickDescriptor(id: Long, name: String?, descriptor: Int)
 
     @JvmStatic external fun completeConfirm(id: Long, accepted: Boolean)
     @JvmStatic external fun completeDate(id: Long, picked: Long, chosen: Boolean)

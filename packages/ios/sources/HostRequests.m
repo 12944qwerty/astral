@@ -459,8 +459,11 @@ static AstralReply PickFile(const AstralRequest *request)
     for (NSString *extension in [AstralStringOfText(request->first) componentsSeparatedByString:@"\n"]) {
         if (extension.length) [types addObject:extension];
     }
-    return Flag(AstralPickPluginFile(request->identifier, types, ^(uint64_t completed, NSData *data, NSString *name, NSString *error) {
-        astral_ios_complete_file_pick(completed, AstralTextOf(name), AstralTextOfData(data), AstralTextOf(error));
+    return Flag(AstralPickPluginFile(request->identifier, types, ^(uint64_t completed, NSString *path, NSString *name, NSString *error) {
+        if (path)
+            astral_ios_complete_file_pick_at(completed, AstralTextOf(name), AstralTextOf(path));
+        else
+            astral_ios_complete_file_pick(completed, AstralTextOf(nil), AstralTextOf(nil), AstralTextOf(error));
     }));
 }
 

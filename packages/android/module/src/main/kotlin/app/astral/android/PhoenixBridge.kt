@@ -59,7 +59,7 @@ object PhoenixBridge {
     private const val EXPORT_BACKUP_REQUEST = 0xA571
     private const val IMPORT_BACKUP_REQUEST = 0xA572
     private const val SYNC_FOLDER_REQUEST = 0xA573
-    private const val PICK_FILE_REQUEST = 0xA573
+    private const val PICK_FILE_REQUEST = 0xA574
     private const val MAXIMUM_BACKUP_BYTES = 1 shl 20
 
     @Volatile private var guestHost: Any? = null
@@ -335,15 +335,15 @@ object PhoenixBridge {
     }
 
     private fun completeFilePick(activity: Activity, request: Long, uri: Uri) {
-        runCatching {
-            val name = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val name = runCatching {
+            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
-            } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
-            val bytes = activity.contentResolver.openInputStream(uri)?.use { input -> input.readNBytes(MAXIMUM_BACKUP_BYTES + 1) }
-                ?: throw IllegalStateException("file_unreadable")
-            if (bytes.size > MAXIMUM_BACKUP_BYTES) throw IllegalArgumentException("file_too_large")
-            Native.completeFilePick(request, name, bytes, null)
-        }.onFailure { error -> Native.completeFilePick(request, null, null, error.message ?: "file_unreadable") }
+            }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+        val descriptor = runCatching { activity.contentResolver.openFileDescriptor(uri, "r")?.detachFd() }
+            .onFailure { Log.error("Failed to open the picked file $uri", it) }
+            .getOrNull() ?: -1
+        Native.completeFilePickDescriptor(request, name, descriptor)
     }
 
     @JvmStatic

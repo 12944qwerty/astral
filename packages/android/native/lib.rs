@@ -8,7 +8,9 @@ mod phoenix_access;
 use std::sync::{Arc, OnceLock};
 
 use astral_core::app::state::Platform;
-use astral_core::app::{self, CompletedRequest, Launch};
+use astral_core::app::{
+    self, CompletedRequest, FILE_PICK_LIMIT, FILE_TOO_LARGE, FILE_UNREADABLE, Launch,
+};
 use jni::JNIEnv;
 use jni::JavaVM;
 use jni::objects::{JByteArray, JClass, JObjectArray, JString};
@@ -19,9 +21,6 @@ use jni::sys::{
 use self::bridge::JniBridge;
 
 const MAX_PROPERTY_NAMES: i32 = 2048;
-const FILE_PICK_LIMIT: usize = 1 << 20;
-const FILE_TOO_LARGE: &str = "file exceeds 1 MiB";
-const FILE_UNREADABLE: &str = "file could not be read";
 
 static VM: OnceLock<JavaVM> = OnceLock::new();
 
@@ -489,6 +488,23 @@ pub extern "system" fn Java_app_astral_android_Native_completeFilePick<'local>(
         contents.as_deref(),
         failure.as_deref(),
     );
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_completeFilePickDescriptor<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    request: jlong,
+    name: JString<'local>,
+    descriptor: jint,
+) {
+    let file_name = optional_text(&mut env, &name).unwrap_or_else(|| "file".to_owned());
+    if descriptor < 0 {
+        app::complete_file_pick(unsigned(request), None, None, Some(FILE_UNREADABLE));
+        return;
+    }
+    let file = unsafe { <std::fs::File as std::os::fd::FromRawFd>::from_raw_fd(descriptor) };
+    app::complete_file_pick_from(unsigned(request), &file_name, file);
 }
 
 #[unsafe(no_mangle)]

@@ -559,6 +559,33 @@ pub fn complete_web_auth(request: u64, url: Option<String>, cookies: Option<Stri
     }
 }
 
+pub const FILE_PICK_LIMIT: usize = 1 << 20;
+pub const FILE_TOO_LARGE: &str = "file exceeds 1 MiB";
+pub const FILE_UNREADABLE: &str = "file could not be read";
+
+pub fn read_picked_file(file: impl std::io::Read) -> Result<Vec<u8>, &'static str> {
+    let mut contents = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(file, FILE_PICK_LIMIT as u64 + 1), &mut contents).map_err(|_| FILE_UNREADABLE)?;
+    if contents.len() > FILE_PICK_LIMIT {
+        return Err(FILE_TOO_LARGE);
+    }
+    Ok(contents)
+}
+
+pub fn complete_file_pick_from(request: u64, name: &str, file: impl std::io::Read) {
+    match read_picked_file(file) {
+        Ok(contents) => complete_file_pick(request, Some(name.as_bytes()), Some(&contents), None),
+        Err(reason) => complete_file_pick(request, None, None, Some(reason)),
+    }
+}
+
+pub fn complete_file_pick_at(request: u64, name: &str, path: &str) {
+    match std::fs::File::open(path) {
+        Ok(file) => complete_file_pick_from(request, name, file),
+        Err(_) => complete_file_pick(request, None, None, Some(FILE_UNREADABLE)),
+    }
+}
+
 pub fn complete_file_pick(request: u64, name: Option<&[u8]>, data: Option<&[u8]>, error: Option<&str>) {
     if request != 0 {
         lua_host::complete_file_pick(request, name, data, error);

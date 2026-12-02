@@ -10,7 +10,7 @@ extern "C" {
 void AstralPickFile(NSArray<NSString *> *_Nonnull extensions,
                     void (^_Nonnull completion)(NSData *_Nullable data, NSString *_Nullable name));
 BOOL AstralPickPluginFile(uint64_t request, NSArray<NSString *> *_Nonnull extensions,
-                          void (^_Nonnull completion)(uint64_t request, NSData *_Nullable data, NSString *_Nullable name,
+                          void (^_Nonnull completion)(uint64_t request, NSString *_Nullable path, NSString *_Nullable name,
                                                       NSString *_Nullable error));
 void AstralCancelPluginFile(uint64_t request);
 void AstralShowAlert(NSString *_Nonnull title, NSString *_Nonnull message);

@@ -321,6 +321,15 @@ pub extern "C" fn astral_ios_complete_file_pick(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_complete_file_pick_at(
+    request: u64,
+    name: AstralText,
+    path: AstralText,
+) {
+    app::complete_file_pick_at(request, &name.text(), &path.text());
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_complete_text_edit(request: u64, value: AstralText) {
     app::complete_text_edit(request, value.optional());
 }
