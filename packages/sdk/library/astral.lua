@@ -198,6 +198,7 @@ local InsertNodeType = {
 	Player = "player",
 	Lottie = "lottie",
 	Hscroll = "hscroll",
+	Slider = "slider",
 }
 
 ---@enum astral.InsertPosition
@@ -1111,6 +1112,8 @@ function astral.ui.patch(selector, patcher) end
 ---@field bold? boolean
 ---@field weight? integer font weight from 100 to 900; bold is 600
 ---@field action? string passed to on_press when the node is tapped
+---@field value? number a slider's starting position, 0 to 1; API 0.1.22
+---@field steps? integer a slider's number of stops, 100 by default; API 0.1.22
 ---@field pulse? number fades the node in and out forever, one cycle every this many milliseconds (200 to 10000)
 ---@field pulse_delay? number milliseconds the pulse is offset by, to stagger several nodes
 ---@field position? astral.InsertPosition where the nodes go among the target's children
@@ -1123,7 +1126,7 @@ function astral.ui.patch(selector, patcher) end
 
 ---@param selector string|astral.PatchSelector
 ---@param build fun(node: astral.PatchTarget): astral.InsertNode|astral.InsertNode[]|nil
----@param on_press? fun(node: astral.PatchTarget, action: string)
+---@param on_press? fun(node: astral.PatchTarget, action: string, value?: number) `value` is a slider's new position
 function astral.ui.insert(selector, build, on_press) end
 ---@class astral.MessageBackgroundStyle
 ---@field color astral.Color|integer|string

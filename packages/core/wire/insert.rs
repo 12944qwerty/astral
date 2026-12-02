@@ -1,7 +1,7 @@
 use super::tag::{Op, Tag};
 use crate::lua::enums::{Align, Justify};
 use core::ffi::{c_char, c_int};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::ffi::CString;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -64,6 +64,8 @@ pub const INSERT_IMAGE: c_int = 3;
 pub const INSERT_PLAYER: c_int = 4;
 pub const INSERT_LOTTIE: c_int = 5;
 pub const INSERT_HSCROLL: c_int = 6;
+pub const INSERT_SLIDER: c_int = 7;
+const DEFAULT_SLIDER_STEPS: i32 = 100;
 pub const INSERT_CAPACITY: usize = 32;
 
 const COLOR: u32 = 1 << 0;
@@ -122,6 +124,8 @@ pub struct AstralInsertNode {
     pub align: Align,
     pub pulse_ms: f64,
     pub pulse_delay_ms: f64,
+    pub value: f64,
+    pub steps: i32,
 }
 
 impl AstralInsertNode {
@@ -146,6 +150,8 @@ impl AstralInsertNode {
             align: Align::Start,
             pulse_ms: 0.0,
             pulse_delay_ms: 0.0,
+            value: 0.0,
+            steps: 0,
         }
     }
 }
@@ -383,6 +389,7 @@ fn property_count(node: &AstralInsertNode) -> u16 {
     count += u16::from(node.kind == INSERT_IMAGE && !text_of(&node.uri).is_empty());
     count += 6 * u16::from(node.kind == INSERT_PLAYER && !text_of(&node.uri).is_empty());
     count += 2 * u16::from(node.kind == INSERT_LOTTIE && !text_of(&node.uri).is_empty());
+    count += 2 * u16::from(node.kind == INSERT_SLIDER);
     if !text_of(&node.tap).is_empty() {
         count += 2;
         count += 2 * u16::from(node.kind == INSERT_VIEW && !text_of(&node.text).is_empty());
@@ -498,6 +505,7 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         INSERT_PLAYER => b"player",
         INSERT_LOTTIE => b"lottie",
         INSERT_HSCROLL => b"hscroll",
+        INSERT_SLIDER => b"slider",
         _ => b"view",
     };
     out.put_op(Op::Create);
@@ -531,13 +539,15 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
     } else {
         super::tween::forget_pulse(id);
     }
-    if has(COLOR) {
+    if node.kind == INSERT_SLIDER {
+        put_slider(out, id, node);
+    } else if has(COLOR) {
         put_long(out, properties.color, node.color);
     }
     if has(TINT) {
         put_long(out, properties.tint, node.color);
     }
-    if has(BACKGROUND) {
+    if has(BACKGROUND) && node.kind != INSERT_SLIDER {
         put_long(out, properties.background, node.background);
     }
     if has(RADIUS) {
@@ -607,8 +617,39 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         out.put_tag(Tag::Array);
         out.put32(1);
         out.put_tag(Tag::String);
-        out.put_string(b"press");
+        out.put_string(if node.kind == INSERT_SLIDER { b"change" } else { b"press" });
     }
+}
+
+static SLIDER_STEPS: std::sync::Mutex<BTreeMap<i32, i32>> = std::sync::Mutex::new(BTreeMap::new());
+const MAX_TRACKED_SLIDERS: usize = 256;
+
+fn slider_steps_of(node: &AstralInsertNode) -> i32 {
+    if node.steps > 0 { node.steps } else { DEFAULT_SLIDER_STEPS }
+}
+
+fn put_slider(out: &mut Out, id: i32, node: &AstralInsertNode) {
+    let properties = properties::current();
+    let steps = slider_steps_of(node);
+    let position = (node.value.clamp(0.0, 1.0) * f64::from(steps)).round() as i32;
+    out.prop_int(properties.value, position);
+    out.prop_int(properties.steps, steps);
+    if node.fields & COLOR != 0 {
+        put_long(out, properties.min_track_tint, node.color);
+    }
+    if node.fields & BACKGROUND != 0 {
+        put_long(out, properties.max_track_tint, node.background);
+    }
+    let mut tracked = SLIDER_STEPS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if tracked.len() >= MAX_TRACKED_SLIDERS && !tracked.contains_key(&id) {
+        tracked.pop_first();
+    }
+    tracked.insert(id, steps);
+}
+
+pub fn slider_fraction(node: i32, position: f64) -> Option<f64> {
+    let steps = *SLIDER_STEPS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&node)?;
+    position.is_finite().then(|| (position / f64::from(steps)).clamp(0.0, 1.0))
 }
 
 fn put_children(out: &mut Out, parent: i32, children: &[i32]) {

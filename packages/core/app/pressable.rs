@@ -2,6 +2,7 @@ use crate::lua::host::OVERLAY_ACTION_PREFIX;
 use crate::settings::navigator;
 
 const SLIDER_PREFIX: &str = "astral.slider.";
+pub const INSERTED_SLIDER_PREFIX: &str = "astral.slide.";
 const INSERTED_PREFIX: &str = "astral.tap.";
 const MESSAGE_ACTION_PREFIX: &str = "astral.action.";
 const TAG_PREFIX: &str = "astral.tag.";
@@ -16,7 +17,7 @@ pub enum Pressable {
 }
 
 pub fn pressable(identifier: &str) -> Pressable {
-    if identifier.starts_with(SLIDER_PREFIX) {
+    if identifier.starts_with(SLIDER_PREFIX) || identifier.starts_with(INSERTED_SLIDER_PREFIX) {
         Pressable::Slider
     } else if identifier.starts_with(INSERTED_PREFIX) || identifier.starts_with(TAG_PREFIX) || identifier.starts_with(OVERLAY_ACTION_PREFIX)
     {

@@ -1030,8 +1030,8 @@ function astral.ui.insert(selector, build, on_press)
 	end
 	return native.insert(id, kind, function(node)
 		return insert_spec(build(wrap_node(node)))
-	end, on_press and function(node, action)
-		on_press(wrap_node(node), action)
+	end, on_press and function(node, action, value)
+		on_press(wrap_node(node), action, value)
 	end)
 end
 

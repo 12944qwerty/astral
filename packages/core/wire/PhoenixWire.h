@@ -362,6 +362,8 @@ typedef struct {
     uint8_t align;
     double pulseMs;
     double pulseDelayMs;
+    double value;
+    int32_t steps;
 } AstralInsertNode;
 
 enum { kAstralInsertCapacity = 32 };

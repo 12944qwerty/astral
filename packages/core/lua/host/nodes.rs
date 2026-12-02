@@ -18,7 +18,9 @@ use crate::support::bridge::AstralRustString;
 use crate::wire::abi::{AstralMentionDecoration, AstralNameContext, AstralNodePatch, AstralPatchTarget, NAME_TYPING};
 use crate::wire::code_blocks::AstralCodeBlockContext;
 use crate::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
-use crate::wire::insert::{AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_TEXT, INSERT_VIEW};
+use crate::wire::insert::{
+    AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_SLIDER, INSERT_TEXT, INSERT_VIEW,
+};
 use crate::wire::message_menu::AstralMenuEntry;
 
 const INSERT_COLOR: u32 = 1 << 0;
@@ -351,6 +353,7 @@ unsafe fn read_insert_node(
         Some(InsertNodeType::Player) => INSERT_PLAYER,
         Some(InsertNodeType::Lottie) => INSERT_LOTTIE,
         Some(InsertNodeType::Hscroll) => INSERT_HSCROLL,
+        Some(InsertNodeType::Slider) => INSERT_SLIDER,
         Some(InsertNodeType::View) | None => INSERT_VIEW,
     };
     node.parent = parent;
@@ -366,12 +369,22 @@ unsafe fn read_insert_node(
     {
         write_text(&mut node.uri, &video);
     }
+    if node.kind == INSERT_SLIDER {
+        node.value = unsafe { patch_number(state, "value", 0.0, 1.0) }.unwrap_or(0.0);
+        node.steps = unsafe { patch_number(state, "steps", 1.0, 1000.0) }.map_or(0, |steps| steps.round() as i32);
+    }
     unsafe { read_insert_style(state, node) };
     let absolute = parent_absolute || node.fields & INSERT_ABSOLUTE != 0;
     if let Some(action) = unsafe { field_text(state, "action") }.filter(|action| !action.is_empty() && action.len() < 32)
         && context.press != NOREF
     {
-        let prefix = if absolute { OVERFLOW_INSERT_PREFIX } else { "astral.tap." };
+        let prefix = if node.kind == INSERT_SLIDER {
+            crate::app::pressable::INSERTED_SLIDER_PREFIX
+        } else if absolute {
+            OVERFLOW_INSERT_PREFIX
+        } else {
+            "astral.tap."
+        };
         write_text(&mut node.tap, &format!("{prefix}{}:{action}:{}", context.identifier, context.key));
         if c_string_length(&node.tap) >= node.tap.len() - 1 {
             node.tap[0] = 0;
@@ -988,10 +1001,19 @@ pub fn set_menu_message(channel: u64, message: u64) {
 }
 
 pub fn press_inserted_node(identifier: &str) -> bool {
+    press_inserted_node_with(identifier, None)
+}
+
+pub fn slide_inserted_node(identifier: &str, value: f64) -> bool {
+    press_inserted_node_with(identifier, Some(value))
+}
+
+fn press_inserted_node_with(identifier: &str, value: Option<f64>) -> bool {
     let _held = host::lock();
     let Some(rest) = identifier
         .strip_prefix(OVERFLOW_INSERT_PREFIX)
         .or_else(|| identifier.strip_prefix("astral.tap."))
+        .or_else(|| identifier.strip_prefix(crate::app::pressable::INSERTED_SLIDER_PREFIX))
     else {
         return false;
     };
@@ -1057,8 +1079,11 @@ pub fn press_inserted_node(identifier: &str) -> bool {
             lua::push_reference(state, press);
             push_patch_target(state, &target, prefix.len(), true);
             lua::push_str(state, action);
+            if let Some(value) = value {
+                lua::lua_pushnumber(state, value);
+            }
         }
-        if !host::call(plugin, 2, 0, "insert press") {
+        if !host::call(plugin, 2 + c_int::from(value.is_some()), 0, "insert press") {
             unsafe { lua::lua_settop(state, top) };
             host::fail_and_stop(plugin);
             return true;

@@ -450,7 +450,17 @@ pub fn slide(node: i32, payload: &[u8]) -> bool {
         let _held = wire();
         unsafe { crate::wire::events::astral_wire_event_value(payload.as_ptr(), payload.len(), &raw mut position) }
     };
-    if decoded == 0 || pressable::pressable(&identifier) != pressable::Pressable::Slider {
+    if decoded == 0 {
+        return false;
+    }
+    if identifier.starts_with(pressable::INSERTED_SLIDER_PREFIX) {
+        let fraction = {
+            let _held = wire();
+            crate::wire::insert::slider_fraction(node, position)
+        };
+        return fraction.is_some_and(|fraction| crate::lua::host::nodes::slide_inserted_node(&identifier, fraction));
+    }
+    if pressable::pressable(&identifier) != pressable::Pressable::Slider {
         return false;
     }
     crate::settings::navigator::slide_position(&identifier, position);

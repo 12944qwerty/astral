@@ -380,6 +380,12 @@ fn slider_parts(identifier: &str) -> Option<(i32, &str)> {
 }
 
 pub fn slide(identifier: &str, fraction: f64) {
+    if identifier.starts_with(crate::app::pressable::INSERTED_SLIDER_PREFIX) {
+        if fraction.is_finite() {
+            crate::lua::host::nodes::slide_inserted_node(identifier, fraction.clamp(0.0, 1.0));
+        }
+        return;
+    }
     enter((), |navigator| {
         let Some((steps, key)) = slider_parts(identifier).filter(|(_, key)| !key.is_empty()) else {
             return;

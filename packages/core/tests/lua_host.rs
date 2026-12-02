@@ -11,7 +11,7 @@ use astral_core::wire::abi::{
     AstralNodePatch, AstralPatchTarget, PATCH_BACKGROUND, PATCH_HIDDEN, PATCH_PADDING, PATCH_RADIUS, PATCH_SIZE_SCALE,
 };
 use astral_core::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
-use astral_core::wire::insert::{AstralInsertNode, INSERT_CAPACITY, INSERT_TEXT};
+use astral_core::wire::insert::{AstralInsertNode, INSERT_CAPACITY, INSERT_SLIDER, INSERT_TEXT};
 use astral_core::wire::message_menu::AstralMenuEntry;
 use serde_json::{Value, json};
 use support::{developer_settings, eval, on, recorded, recorder, start_host, stop_host, write};
@@ -566,7 +566,7 @@ fn node_insert(work: &Path) {
         &root,
         "inserter",
         &manifest("astral.node-insert-test", &["ui.insert"]),
-        "astral.ui.insert('message.content:', function(node)\n  return { type = 'view', row = true, absolute = true, background = '#202020', action = 'open', position = 'start',\n    children = { { type = 'text', text = 'Hi ' .. node.key, color = 0xFFFFFFFF, bold = true, action = 'child' } } }\nend, function(node, action) astral.state.pressed = action .. ':' .. node.message_id end)\n",
+        "astral.ui.insert('message.content:', function(node)\n  return { type = 'view', row = true, absolute = true, background = '#202020', action = 'open', position = 'start',\n    children = { { type = 'text', text = 'Hi ' .. node.key, color = 0xFFFFFFFF, bold = true, action = 'child' },\n      { type = 'slider', value = 0.25, steps = 4, fill = true, action = 'volume' } } }\nend, function(node, action, value) astral.state.pressed = action .. ':' .. node.message_id .. (value and (':' .. value) or '') end)\n",
     );
     start_host(&root, developer_settings(&root), None);
     let target = patch_target(
@@ -579,7 +579,7 @@ fn node_insert(work: &Path) {
     let mut inserted = vec![AstralInsertNode::empty(); INSERT_CAPACITY];
     let mut at_start = 0;
     let count = unsafe { nodes::astral_lua_insert_nodes(&raw const target, inserted.as_mut_ptr(), INSERT_CAPACITY, &raw mut at_start) };
-    assert_eq!((count, at_start), (2, 1));
+    assert_eq!((count, at_start), (3, 1));
     assert!(inserted[0].kind == INSERT_VIEW && inserted[0].parent == -1 && inserted[0].fields & INSERT_ROW != 0);
     assert_eq!(inserted[0].background, 0xFF20_2020);
     assert!(inserted[1].kind == INSERT_TEXT && inserted[1].parent == 0);
@@ -593,6 +593,15 @@ fn node_insert(work: &Path) {
     assert_eq!(
         eval("astral.node-insert-test", "return astral.state.pressed"),
         "open:200000000000000011"
+    );
+    assert!(inserted[2].kind == INSERT_SLIDER && inserted[2].parent == 0);
+    assert_eq!((inserted[2].value, inserted[2].steps), (0.25, 4));
+    let slider_tap = c_text(&inserted[2].tap);
+    assert!(slider_tap.starts_with("astral.slide.") && slider_tap.contains(":volume:200000000000000011"));
+    assert!(nodes::slide_inserted_node(&slider_tap, 0.75));
+    assert_eq!(
+        eval("astral.node-insert-test", "return astral.state.pressed"),
+        "volume:200000000000000011:0.75"
     );
     assert!(!nodes::press_inserted_node("astral.tap.999999:open:1"));
     stop_host();
