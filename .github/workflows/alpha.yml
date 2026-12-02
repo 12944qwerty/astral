@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "packages/**"
+      - "!packages/addons/**"
+      - "!packages/catalog/**"
+      - "!packages/sdk/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "version.txt"

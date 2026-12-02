@@ -1,3 +1,4 @@
+use crate::flags::Flags;
 use crate::repo::{self, strings};
 use crate::workflows;
 
@@ -77,6 +78,9 @@ pub fn lint_rust() -> Result<(), String> {
     if blaze_ready() {
         blaze_check(&root)?;
     }
+    if repo::has_command("cargo-hakari") {
+        repo::run(&root, "cargo", &strings(&["hakari", "generate", "--diff"]))?;
+    }
     repo::run(
         &root,
         "cargo",
@@ -93,6 +97,7 @@ pub fn lint_rust() -> Result<(), String> {
 }
 
 pub const CRANELIFT_TOOLCHAIN: &str = "nightly-2026-10-27";
+const PARALLEL_FRONT_END: &str = "-Zthreads=8";
 
 pub fn cranelift_ready() -> bool {
     std::env::var("ASTRAL_CRANELIFT").as_deref() != Ok("0")
@@ -119,6 +124,7 @@ pub fn test_rust() -> Result<(), String> {
             ("CARGO_UNSTABLE_CODEGEN_BACKEND", "true"),
             ("CARGO_PROFILE_DEV_CODEGEN_BACKEND", "cranelift"),
             ("CARGO_TARGET_DIR", &target),
+            ("RUSTFLAGS", PARALLEL_FRONT_END),
         ]
     } else {
         Vec::new()
@@ -174,7 +180,40 @@ pub fn typecheck_lua() -> Result<(), String> {
     Err(format!("lua-language-server:\n{}", findings.join("\n")))
 }
 
-pub fn run(_: &[String]) -> Result<(), String> {
+pub const PARTS: [&str; 3] = ["rust", "lua", "native"];
+
+pub fn wanted_parts(only: &str) -> Result<Vec<&'static str>, String> {
+    if only.is_empty() {
+        return Ok(PARTS.to_vec());
+    }
+    let parts: Vec<&'static str> = PARTS
+        .iter()
+        .copied()
+        .filter(|part| only.split(',').any(|wanted| wanted == *part))
+        .collect();
+    if parts.len() != only.split(',').count() {
+        return Err(format!("--only takes {}", PARTS.join(", ")));
+    }
+    Ok(parts)
+}
+
+pub fn run(arguments: &[String]) -> Result<(), String> {
+    let flags = Flags::new("lint").string("only", "").parse(arguments)?;
+    let parts = wanted_parts(&flags.get("only"))?;
+    if parts.contains(&"lua") {
+        lint_lua()?;
+    }
+    if parts.contains(&"native") {
+        clang_format(&["--dry-run", "-Werror"])?;
+    }
+    if parts.contains(&"rust") {
+        lint_rust()?;
+        crate::rust_magic::check_all()?;
+    }
+    Ok(())
+}
+
+fn lint_lua() -> Result<(), String> {
     let root = repo::path(&[]);
     let mut stylua = strings(&["--check"]);
     stylua.extend(strings(&LUA_PATHS));
@@ -194,9 +233,6 @@ pub fn run(_: &[String]) -> Result<(), String> {
     typecheck_lua()?;
     crate::lua_enums::check_plugins()?;
     crate::lua_enums::sync_sdk(true)?;
-    clang_format(&["--dry-run", "-Werror"])?;
-    lint_rust()?;
-    crate::rust_magic::check_all()?;
     workflows::lint_all()
 }
 

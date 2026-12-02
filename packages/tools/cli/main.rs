@@ -79,7 +79,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         "fuzz [--seconds 60] [--corpus <directory>]",
         fuzz::fuzz,
     ),
-    ("lint", "lint", lint::run),
+    ("lint", "lint [--only rust,lua,native]", lint::run),
     (
         "open-settings",
         "open-settings [--device <udid>] [row]",
@@ -106,7 +106,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ("headers", "headers", headers::run),
     ("sign", "sign [--key <pem>]", signing::run),
     ("stage", "stage [--catalog] <directory>", stage::run),
-    ("test", "test [--phoenix <PhoenixFatClient>]", test::run),
+    (
+        "test",
+        "test [--only rust,lua,native] [--phoenix <PhoenixFatClient>]",
+        test::run,
+    ),
     (
         "vphone",
         "vphone <boot|status|install|launch|shell|push|pull|deploy> ...",

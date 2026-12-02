@@ -13,9 +13,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Lint and test
+  changes:
+    name: Detect changed areas
     runs-on: ubuntu-latest
+    outputs:
+      native: ${{ steps.diff.outputs.native }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare with the base
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          native=true
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if ! git diff --name-only "$BASE" HEAD | grep -qvE '^(packages/(addons|catalog|sdk)/|docs/|[^/]*\.md$)'; then
+              native=false
+            fi
+          fi
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Lint and test (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rust, lua, native]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -68,13 +96,18 @@ jobs:
       - name: Install Rust lint tools
         run: rustup component add clippy rustfmt
 
-      - run: astral lint
+      - run: astral lint --only "$PART"
+        env:
+          PART: ${{ matrix.part }}
 
-      - run: astral test
+      - run: astral test --only "$PART"
+        env:
+          PART: ${{ matrix.part }}
 
   android-core:
     name: Build the native library for Android
-    needs: check
+    needs: [changes, check]
+    if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -106,7 +139,8 @@ jobs:
 
   android-module:
     name: Build the Android module
-    needs: check
+    needs: [changes, check]
+    if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -152,7 +186,8 @@ jobs:
 
   package:
     name: Build the iOS tweak
-    needs: check
+    needs: [changes, check]
+    if: needs.changes.outputs.native == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -197,7 +232,8 @@ jobs:
 
   safari-extension:
     name: Build the Safari extension
-    needs: check
+    needs: [changes, check]
+    if: needs.changes.outputs.native == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

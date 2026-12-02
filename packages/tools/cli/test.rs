@@ -154,17 +154,25 @@ fn test_locator(work: &Path, phoenix: &str) -> Result<(), String> {
 pub fn run(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("test")
         .string("phoenix", &environment("ASTRAL_PHOENIX_BINARY"))
+        .string("only", "")
         .parse(arguments)?;
+    let parts = lint::wanted_parts(&flags.get("only"))?;
     let work = repo::scratch()?;
-    lint::test_rust()?;
-    test_wire(&work.0)?;
-    test_lua(&work.0)?;
-    test_signatures()?;
-    crate::readme::test()?;
-    crate::catalog::test()?;
-    let phoenix = flags.get("phoenix");
-    if !phoenix.is_empty() {
-        test_locator(&work.0, &phoenix)?;
+    if parts.contains(&"rust") {
+        lint::test_rust()?;
+    }
+    if parts.contains(&"native") {
+        test_wire(&work.0)?;
+        let phoenix = flags.get("phoenix");
+        if !phoenix.is_empty() {
+            test_locator(&work.0, &phoenix)?;
+        }
+    }
+    if parts.contains(&"lua") {
+        test_lua(&work.0)?;
+        test_signatures()?;
+        crate::readme::test()?;
+        crate::catalog::test()?;
     }
     Ok(())
 }
