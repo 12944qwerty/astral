@@ -42,6 +42,7 @@ pub enum AstralRequestKind {
     OfferPick,
     DismissSheets,
     PictureInPicture,
+    SetAudioRate,
     RefreshDecorations,
     RefreshSettings,
     InjectGateway,
@@ -273,6 +274,9 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
             Outgoing::new(Kind::OfferPick).texts(&[name]).data(data)
         }
         Request::DismissSheets => Outgoing::new(Kind::DismissSheets),
+        Request::SetAudioRate { rate_permille } => {
+            Outgoing::new(Kind::SetAudioRate).number(rate_permille)
+        }
         Request::PictureInPicture { width, height } => {
             Outgoing::new(Kind::PictureInPicture).number(packed_size(width, height))
         }

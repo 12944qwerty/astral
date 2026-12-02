@@ -354,6 +354,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("picked", picked_media),
                 ("picked_url", picked_video_url),
                 ("offer_pick", offer_pick),
+                ("set_audio_rate", api::astral_lua_media_set_audio_rate),
             ],
         );
         lua::new_table(state);

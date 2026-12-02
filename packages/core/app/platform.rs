@@ -53,6 +53,7 @@ enum Method {
     OfferPick,
     DismissSheets,
     PictureInPicture,
+    SetAudioRate,
 }
 
 impl Method {
@@ -100,6 +101,7 @@ impl Method {
             "offerPick" => Method::OfferPick,
             "dismissSheets" => Method::DismissSheets,
             "pictureInPicture" => Method::PictureInPicture,
+            "setAudioRate" => Method::SetAudioRate,
             _ => return None,
         })
     }
@@ -438,6 +440,9 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         Method::PushRegistered => value(json!(push_registered())),
         Method::OfferPick => offer_pick(arguments),
         Method::DismissSheets => flag(&host::request(Request::DismissSheets)),
+        Method::SetAudioRate => flag(&host::request(Request::SetAudioRate {
+            rate_permille: scaled(arguments.number(0)),
+        })),
         Method::PictureInPicture => flag(&host::request(Request::PictureInPicture {
             width: arguments.number(0).max(0.0) as u64,
             height: arguments.number(1).max(0.0) as u64,

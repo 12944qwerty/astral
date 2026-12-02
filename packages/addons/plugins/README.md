@@ -1,6 +1,6 @@
 # Plugins
 
-55 first-party plugins for astral, each in its own folder here.
+56 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -57,5 +57,6 @@
 - <img src="../../assets/readme-icons/user-circle-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Typing Avatars](typing-avatars/): Shows the avatars of people typing in the channel.
 - <img src="../../assets/readme-icons/embed-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Unsuppress Embeds](unsuppress-embeds/): Adds a message long-press row that brings back suppressed link embeds.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [View Raw](view-raw/): View and copy raw data for messages, channels, guilds, and user profiles.
+- <img src="../../assets/readme-icons/microphone-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Voice Message Tools](voice-message-tools/): Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages.
 - <img src="../../assets/readme-icons/youtube-adblock.svg" width="20" height="20" align="absmiddle" alt=""> [YouTube Adblock](youtube-adblock/): Blocks ads in YouTube videos played inside Discord and in the Watch Together activity, using AdGuard's YouTube ad blocker.
 - <img src="../../assets/readme-icons/zip-preview.svg" width="20" height="20" align="absmiddle" alt=""> [Zip Preview](zip-preview/): Lists the files inside zip archives, such as .zip, .jar, .apk and .ipa, from the message's long-press menu, without downloading them.

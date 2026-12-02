@@ -50,6 +50,7 @@ pub enum Method {
     OpenUrl,
     Notify,
     Speak,
+    SetAudioRate,
     PlaySound,
     StopAudio,
     FetchPickedMedia,
@@ -78,7 +79,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 39] = [
+    const ALL: [Method; 40] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -100,6 +101,7 @@ impl Method {
         Method::OpenUrl,
         Method::Notify,
         Method::Speak,
+        Method::SetAudioRate,
         Method::PlaySound,
         Method::StopAudio,
         Method::FetchPickedMedia,
@@ -144,6 +146,7 @@ impl Method {
             Method::Notify => "notify",
             Method::PictureInPicture => "pictureInPicture",
             Method::Speak => "speak",
+            Method::SetAudioRate => "setAudioRate",
             Method::PlaySound => "playSound",
             Method::StopAudio => "stopAudio",
             Method::FetchPickedMedia => "fetchPickedMedia",
@@ -202,6 +205,7 @@ impl Method {
             | Method::SyncRead => "()Ljava/lang/String;",
             Method::SyncWrite => "(Ljava/lang/String;)Z",
             Method::PictureInPicture => "(JJ)Z",
+            Method::SetAudioRate => "(J)Z",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
@@ -210,6 +214,7 @@ impl Method {
         !matches!(
             self,
             Method::DispatchGateway
+                | Method::SetAudioRate
                 | Method::PictureInPicture
                 | Method::PressNode
                 | Method::InsertComposerText
@@ -560,6 +565,9 @@ impl Bridge for JniBridge {
             Request::SyncRead => into_reply(self.call(Method::SyncRead, &[])),
             Request::SyncWrite { contents } => {
                 into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
+            }
+            Request::SetAudioRate { rate_permille } => {
+                into_reply(self.locked(Method::SetAudioRate, &[Argument::Long(rate_permille)]))
             }
             Request::PictureInPicture { width, height } => into_reply(self.locked(
                 Method::PictureInPicture,

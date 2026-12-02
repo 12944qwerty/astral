@@ -126,6 +126,9 @@ pub enum Request<'a> {
         data: &'a [u8],
     },
     DismissSheets,
+    SetAudioRate {
+        rate_permille: i64,
+    },
     PictureInPicture {
         width: u64,
         height: u64,

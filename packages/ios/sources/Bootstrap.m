@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 
+#import "AudioRate.h"
 #import "AppExtensions.h"
 #import "AstralCore.h"
 #import "IncomingLinks.h"
@@ -160,6 +161,7 @@ static void StartPlugins(void)
     AstralInitializeDynamicCutout();
     astral_ios_start();
     AstralInstallMessageMenu();
+    AstralInstallAudioRate();
     AstralInstallTooltips();
     AstralInstallEmojiComposer();
     AstralInstallLuaComposer();

@@ -1,3 +1,4 @@
+#import "AudioRate.h"
 #import "HostRequests.h"
 #import "PictureInPicture.h"
 
@@ -778,6 +779,11 @@ static AstralReply HandleKeepAlive(const AstralRequest *request)
 static AstralReply HandleOfferPick(const AstralRequest *request)
 {
     return Flag(AstralOfferPick(AstralDataOfText(request->second), AstralStringOfText(request->first)));
+}
+
+static AstralReply HandleSetAudioRate(const AstralRequest *request)
+{
+    return Flag(AstralSetAudioRate((float)request->number / 1000.0f));
 }
 
 static AstralReply HandlePictureInPicture(const AstralRequest *request)

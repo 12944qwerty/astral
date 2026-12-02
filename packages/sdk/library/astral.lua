@@ -1157,6 +1157,10 @@ function astral.media.on_save(callback) end
 ---@param uri string
 ---@return astral.PickedMedia?
 function astral.media.picked(uri) end
+---Plays the voice messages and other downloaded audio clips Discord plays at `rate`, including one already playing; Discord's own sounds keep their speed. Needs `audio` and API 0.1.18.
+---@param rate number from 0.5 to 3
+---@return boolean applied false where the build cannot change audio speed
+function astral.media.set_audio_rate(rate) end
 ---Answers Discord's next photo picker, opened within 20 seconds, with this image instead of showing the picker.
 ---@param bytes string the image file's bytes, up to 1 MiB
 ---@param name string a png, gif, webp or jpg file name

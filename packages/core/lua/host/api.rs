@@ -574,6 +574,18 @@ unsafe fn ui_haptic(state: *mut LuaState) -> Outcome {
     }
 }
 
+const MIN_AUDIO_RATE: f64 = 0.5;
+const MAX_AUDIO_RATE: f64 = 3.0;
+
+unsafe fn media_set_audio_rate(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::Audio) }?;
+    let rate = unsafe { lua::to_number(state, 1) };
+    if !(MIN_AUDIO_RATE..=MAX_AUDIO_RATE).contains(&rate) {
+        return Err("astral.media.set_audio_rate: rate must be between 0.5 and 3".into());
+    }
+    unsafe { push_flag(state, platform_flag("setAudioRate", &serde_json::json!([rate]))) }
+}
+
 unsafe fn background_keep_alive(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::Background) }?;
     let on = unsafe { lua::lua_toboolean(state, 1) } != 0;
@@ -889,6 +901,7 @@ lua_function!(astral_lua_ui_copy, ui_copy);
 lua_function!(astral_lua_ui_paste, ui_paste);
 lua_function!(astral_lua_ui_open, ui_open);
 lua_function!(astral_lua_ui_haptic, ui_haptic);
+lua_function!(astral_lua_media_set_audio_rate, media_set_audio_rate);
 lua_function!(astral_lua_background_keep_alive, background_keep_alive);
 lua_function!(astral_lua_background_push_registered, background_push_registered);
 lua_function!(astral_lua_audio_speak, audio_speak);
