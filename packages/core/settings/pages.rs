@@ -126,6 +126,14 @@ fn setting(key: &str) -> bool {
     with_settings(false, |settings| settings.get_boolean("astral", key, false))
 }
 
+pub fn stored_value(key: &str) -> Option<Value> {
+    with_settings(None, |settings| settings.get("astral", key))
+}
+
+pub fn store_value(key: &str, value: Value) {
+    store_setting(key, value);
+}
+
 fn store_setting(key: &str, value: Value) {
     with_settings((), |settings| {
         if settings.set("astral", key, value) {
@@ -1154,20 +1162,53 @@ fn marketplace_page() -> Value {
         .collect();
     let mut result = page(
         tr("ASTRAL_MARKETPLACE"),
-        vec![section(
-            tr("ASTRAL_SOURCE"),
-            vec![
-                with(
-                    row("catalog-url", tr("ASTRAL_CATALOG"), "res://ic_mana_link", ROW_INFO),
-                    json!({"subtitle": host_text("catalogURL")}),
-                ),
-                check_row("refresh", tr("ASTRAL_REFRESH")),
-            ],
-        )],
+        vec![
+            section(
+                tr("ASTRAL_SOURCE"),
+                vec![
+                    with(
+                        row("catalog-url", tr("ASTRAL_CATALOG"), "res://ic_mana_link", ROW_INFO),
+                        json!({"subtitle": host_text("catalogURL")}),
+                    ),
+                    check_row("refresh", tr("ASTRAL_REFRESH")),
+                ],
+            ),
+            section(tr("ASTRAL_REPOSITORIES"), repository_rows()),
+        ],
     );
     result["toolbar"] = json!({"chips": chips});
     result["cards"] = Value::Array(cards);
     result
+}
+
+fn repository_rows() -> Vec<Value> {
+    crate::plugins::repositories::trusted()
+        .iter()
+        .map(|repository| {
+            let subtitle = tr_with(
+                "ASTRAL_REPOSITORY_SUBTITLE",
+                &[("fingerprint", crate::plugins::repositories::fingerprint(&repository.key))],
+            );
+            with(
+                row(
+                    &format!("repository.{}", repository.url),
+                    &repository.name,
+                    "res://ic_mana_shop",
+                    ROW_ACTION,
+                ),
+                json!({"subtitle": subtitle}),
+            )
+        })
+        .collect()
+}
+
+fn remove_repository(url: &str) {
+    let remaining = crate::plugins::repositories::removed(crate::plugins::repositories::trusted(), url);
+    store_setting(
+        crate::plugins::repositories::SETTING,
+        crate::plugins::repositories::encode(&remaining),
+    );
+    crate::plugins::marketplace::refresh_catalog();
 }
 
 fn pending_updates() -> Vec<(Value, &'static str)> {
@@ -1382,6 +1423,16 @@ pub fn install_linked(kind: &str, identifier: &str, done: Changed) {
         done();
     });
     install_from_key(&format!("{kind}.{identifier}"), &finished);
+}
+
+pub fn install_package(package: &Value, kind: &str, done: Changed) {
+    let finished: Changed = Arc::new(move || {
+        crate::settings::navigator::refresh();
+        done();
+    });
+    if capable("installPackage") {
+        host_with("installPackage", &json!([package, kind]), finished);
+    }
 }
 
 pub fn linked_installed(kind: &str, identifier: &str) -> bool {
@@ -1723,6 +1774,12 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
         if let Some(theme) = key.strip_prefix("theme.") {
             return simple("applyTheme", &json!([theme]));
         }
+    }
+    if route == "marketplace"
+        && let Some(url) = key.strip_prefix("repository.")
+    {
+        remove_repository(url);
+        return None;
     }
     if route == "marketplace"
         && let Some(kind) = key.strip_prefix("market.")

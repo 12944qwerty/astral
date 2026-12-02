@@ -4,6 +4,7 @@ pub mod internal;
 pub mod marketplace;
 pub mod package;
 pub mod packs;
+pub mod repositories;
 pub mod signatures;
 pub mod storage;
 pub mod themes;

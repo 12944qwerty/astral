@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use astral_tools::{
     android, android_compat, apt_repo, avd, check, compat, create, dev, device, doctor, feed, fuzz,
     headers, i18n, ipa, lint, palette, readme, release_notes, sideload, signing, stage, test,
-    theos, vphone,
+    theos, third_party, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -105,6 +105,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ),
     ("headers", "headers", headers::run),
     ("sign", "sign [--key <pem>]", signing::run),
+    (
+        "repo",
+        "repo <keygen [<dir>] | sign [--key <pem>] [<dir>] | link --url <index.toml URL> [--public <pub>] [--name <name>]>",
+        third_party::run,
+    ),
     ("stage", "stage [--catalog] <directory>", stage::run),
     (
         "test",

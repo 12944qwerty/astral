@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde_json::{Map, Value};
 
+use crate::plugins::repositories::{Repository, fingerprint, trusted};
 use crate::plugins::signatures::{signed_files, verify, verify_directory};
 use crate::settings::store::{AstralSettingsHandle, store as settings_store};
 use crate::support::bridge::{AstralRustString, bytes, optional, path};
@@ -139,6 +140,7 @@ fn https_authority_valid(url: &str) -> bool {
 }
 
 struct SignedPackage {
+    key: Vec<u8>,
     identifier: String,
     base: String,
     signature: Vec<u8>,
@@ -188,6 +190,12 @@ impl Config {
     }
 
     fn resolve_reference(&self, reference: &str) -> Option<String> {
+        resolve_against(&self.catalog_url(), reference)
+    }
+}
+
+fn resolve_against(source: &str, reference: &str) -> Option<String> {
+    {
         if reference.is_empty() || reference.len() > 4096 || reference.contains(['\\', '\0']) {
             return None;
         }
@@ -197,7 +205,6 @@ impl Config {
         if !safe_relative(reference) {
             return None;
         }
-        let source = self.catalog_url();
         if let Some(file) = source.strip_prefix("file://") {
             let parent = Path::new(file).parent().unwrap_or(Path::new("/"));
             let resolved = parent.join(reference);
@@ -206,7 +213,7 @@ impl Config {
             }
             return Some(format!("file://{}", resolved.display()));
         }
-        if !source.starts_with("https://") || !https_authority_valid(&source) {
+        if !source.starts_with("https://") || !https_authority_valid(source) {
             return None;
         }
         let directory = match source.rfind('/') {
@@ -215,7 +222,9 @@ impl Config {
         };
         Some(format!("{directory}{reference}"))
     }
+}
 
+impl Config {
     fn fetch_package_path(&self, base: &str, relative: &str, maximum: usize) -> Result<Vec<u8>, String> {
         let mut url = self.resolve_reference(base).ok_or_else(|| "invalid package URL".to_owned())?;
         if !relative.is_empty() {
@@ -227,8 +236,8 @@ impl Config {
         self.fetch_content(&url, maximum)
     }
 
-    fn parse_verified(&self, contents: &[u8], signature: &[u8]) -> Option<Value> {
-        if !verify(&self.key, contents, signature) {
+    fn parse_verified(&self, key: &[u8], contents: &[u8], signature: &[u8]) -> Option<Value> {
+        if !verify(key, contents, signature) {
             return None;
         }
         let parsed = toml_json::parse(std::str::from_utf8(contents).ok()?)?;
@@ -272,13 +281,17 @@ impl Config {
     }
 
     fn download_catalog(&self, url: &str) -> Result<Value, String> {
+        self.download_signed_catalog(url, &self.key, self.cache())
+    }
+
+    fn download_signed_catalog(&self, url: &str, key: &[u8], (index, sig): (PathBuf, PathBuf)) -> Result<Value, String> {
         let contents = self.fetch_content(url, CATALOG_LIMIT)?;
         let signature = self.fetch_content(&format!("{url}.sig"), SIGNATURE_LIMIT)?;
         let catalog = self
-            .parse_verified(&contents, &signature)
+            .parse_verified(key, &contents, &signature)
             .ok_or_else(|| "catalog signature or TOML is invalid".to_owned())?;
         if url.starts_with("https://") {
-            let (index, sig) = self.cache();
+            let _ = std::fs::create_dir_all(index.parent().unwrap_or(Path::new("/")));
             write_atomically(&index, &contents);
             write_atomically(&sig, &signature);
         }
@@ -286,12 +299,43 @@ impl Config {
     }
 
     fn verified_file(&self, index: &Path, sig: &Path) -> Option<Value> {
-        self.parse_verified(&read_text(index)?, &read_text(sig)?)
+        self.parse_verified(&self.key, &read_text(index)?, &read_text(sig)?)
     }
 
     fn cached_catalog(&self) -> Option<Value> {
         let (index, sig) = self.cache();
         self.verified_file(&index, &sig)
+    }
+
+    fn repository_cache(&self, repository: &Repository) -> (PathBuf, PathBuf) {
+        let directory = self.state.join("catalog").join("repositories").join(fingerprint(&repository.key));
+        (directory.join("index.toml"), directory.join("index.toml.sig"))
+    }
+
+    fn repository_catalog(&self, repository: &Repository) -> Option<Value> {
+        let cache = self.repository_cache(repository);
+        let downloaded = self.download_signed_catalog(&repository.url, repository.key.as_bytes(), cache.clone());
+        if let Err(failure) = &downloaded {
+            log(
+                ERROR,
+                "marketplace",
+                &format!("Failed to load repository {}: {failure}", repository.url),
+            );
+        }
+        downloaded
+            .ok()
+            .or_else(|| self.parse_verified(repository.key.as_bytes(), &read_text(&cache.0)?, &read_text(&cache.1)?))
+    }
+
+    fn package_key(&self, package: &Value) -> Result<Vec<u8>, String> {
+        let Some(url) = package.get("repository").and_then(Value::as_str) else {
+            return Ok(self.key.clone());
+        };
+        trusted()
+            .into_iter()
+            .find(|repository| repository.url == url)
+            .map(|repository| repository.key.into_bytes())
+            .ok_or_else(|| "the package's repository is no longer trusted".to_owned())
     }
 
     fn stop_list_reason(&self, phoenix: &str) -> Option<String> {
@@ -417,8 +461,9 @@ impl Config {
         if !valid_package_identifier(identifier) || base.is_empty() {
             return Err("invalid package".to_owned());
         }
+        let key = self.package_key(package)?;
         let signature = self.fetch_package_path(base, "signature", PLUGIN_SIGNATURE_LIMIT)?;
-        let files: Vec<(String, String)> = signed_files(&self.key, &signature)
+        let files: Vec<(String, String)> = signed_files(&key, &signature)
             .ok_or_else(|| "package signature is invalid".to_owned())?
             .into_iter()
             .collect();
@@ -426,6 +471,7 @@ impl Config {
             return Err("package signature lists no manifest".to_owned());
         }
         Ok(SignedPackage {
+            key,
             identifier: identifier.to_owned(),
             base: base.to_owned(),
             signature,
@@ -439,6 +485,7 @@ impl Config {
             base,
             signature,
             files,
+            ..
         } = self.signed_package(package)?;
         let root = self.state.join(folder);
         let staging = root.join(format!(".{identifier}.installing"));
@@ -461,6 +508,7 @@ impl Config {
 
     fn install_plugin(&self, package: &Value) -> Result<String, String> {
         let SignedPackage {
+            key,
             identifier,
             base,
             signature,
@@ -490,9 +538,7 @@ impl Config {
             .is_some_and(|manifest| manifest.get("id").and_then(Value::as_str) == Some(identifier))
             && !main.contains('/')
             && files.iter().any(|(relative, _)| *relative == main)
-            && verify_directory(&self.key, staging_text.as_bytes(), &main, |contents| {
-                hex(&sha256(contents)).into_bytes()
-            });
+            && verify_directory(&key, staging_text.as_bytes(), &main, |contents| hex(&sha256(contents)).into_bytes());
         if !valid {
             let _ = std::fs::remove_dir_all(&staging);
             return Err("downloaded plugin files do not match their signature".to_owned());
@@ -528,6 +574,14 @@ fn refresh(notify: Notify) {
         if !failure.is_empty() {
             log(ERROR, "marketplace", &format!("Failed to load catalog: {failure}"));
         }
+        let mut result = result;
+        if let Some(official) = result.as_mut() {
+            for repository in trusted() {
+                if let Some(extra) = config.repository_catalog(&repository) {
+                    merge_repository(official, &extra, &repository);
+                }
+            }
+        }
         with_catalog(|catalog| {
             if let Some(result) = result {
                 catalog.entries = result;
@@ -539,6 +593,118 @@ fn refresh(notify: Notify) {
         });
         notify.changed();
     });
+}
+
+pub struct UrlPackage {
+    pub package: Value,
+    pub signer: String,
+    pub fingerprint: String,
+}
+
+fn signer_of(config: &Config, signature: &[u8]) -> Option<(Option<Repository>, String)> {
+    if signed_files(&config.key, signature).is_some() {
+        return Some((None, String::from_utf8_lossy(&config.key).into_owned()));
+    }
+    trusted()
+        .into_iter()
+        .find(|repository| signed_files(repository.key.as_bytes(), signature).is_some())
+        .map(|repository| {
+            let key = repository.key.clone();
+            (Some(repository), key)
+        })
+}
+
+pub fn probe_url_package(base: &str) -> Result<UrlPackage, String> {
+    let config = config().ok_or_else(|| "the marketplace is not ready".to_owned())?;
+    let base = if base.ends_with('/') { base.to_owned() } else { format!("{base}/") };
+    if !(base.starts_with("https://") && https_authority_valid(&base)) && !base.starts_with("file://") {
+        return Err("plugin links must use https".to_owned());
+    }
+    let signature = config.fetch_content(&format!("{base}signature"), PLUGIN_SIGNATURE_LIMIT)?;
+    let (repository, key) = signer_of(&config, &signature).ok_or_else(|| "the plugin is not signed by a trusted key".to_owned())?;
+    let files = signed_files(key.as_bytes(), &signature).unwrap_or_default();
+    let digest = files
+        .get("manifest.toml")
+        .ok_or_else(|| "the signature lists no manifest".to_owned())?;
+    let manifest_bytes = config.fetch_content(&format!("{base}manifest.toml"), FILE_LIMIT)?;
+    if hex(&sha256(&manifest_bytes)) != *digest {
+        return Err("the manifest does not match its signature".to_owned());
+    }
+    let manifest = std::str::from_utf8(&manifest_bytes)
+        .ok()
+        .and_then(toml_json::parse)
+        .ok_or_else(|| "the manifest is not valid TOML".to_owned())?;
+    let identifier = manifest.get("id").and_then(Value::as_str).unwrap_or_default();
+    if !valid_plugin_identifier(identifier) {
+        return Err("the manifest has an invalid id".to_owned());
+    }
+    let mut package = serde_json::json!({
+        "id": identifier,
+        "name": manifest.get("name").and_then(Value::as_str).unwrap_or(identifier),
+        "description": manifest.get("description").and_then(Value::as_str).unwrap_or_default(),
+        "version": manifest.get("version").and_then(Value::as_str).unwrap_or_default(),
+        "icon": manifest.get("icon").and_then(Value::as_str).unwrap_or_default(),
+        "authors": manifest.get("authors").cloned().unwrap_or(Value::Array(Vec::new())),
+        "base": base,
+    });
+    let signer = match &repository {
+        Some(repository) => {
+            package["repository"] = Value::String(repository.url.clone());
+            repository.name.clone()
+        }
+        None => "astral".to_owned(),
+    };
+    Ok(UrlPackage {
+        package,
+        signer,
+        fingerprint: fingerprint(&key),
+    })
+}
+
+pub fn refresh_catalog() {
+    refresh(Notify {
+        call: None,
+        context: 0,
+        release: None,
+    });
+}
+
+const ENTRY_LISTS: [&str; 5] = ["plugins", "themes", "icon-packs", "emoji-packs", "font-packs"];
+
+pub fn merge_repository(official: &mut Value, extra: &Value, repository: &Repository) {
+    for list in ENTRY_LISTS {
+        let known: Vec<String> = official
+            .get(list)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect();
+        let additions: Vec<Value> = extra
+            .get(list)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|entry| {
+                entry
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| !known.iter().any(|known| known == id))
+            })
+            .filter_map(|entry| {
+                let base = resolve_against(&repository.url, entry.get("base").and_then(Value::as_str)?)?;
+                let mut entry = entry.clone();
+                let object = entry.as_object_mut()?;
+                object.insert("base".into(), Value::String(base));
+                object.insert("repository".into(), Value::String(repository.url.clone()));
+                object.insert("repository_name".into(), Value::String(repository.name.clone()));
+                Some(entry)
+            })
+            .collect();
+        if let Some(entries) = official.get_mut(list).and_then(Value::as_array_mut) {
+            entries.extend(additions);
+        }
+    }
 }
 
 fn install(package: Value, kind: c_int, notify: Notify) {

@@ -83,6 +83,10 @@ fn safe_path(relative: &str) -> bool {
         && relative.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
 }
 
+pub fn decode_key(text: &[u8]) -> Option<Vec<u8>> {
+    base64(text)
+}
+
 pub fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     let (Some(key), Some(signature)) = (base64(public_key), base64(signature)) else {
         return false;

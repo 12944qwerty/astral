@@ -30,3 +30,15 @@ fn reads_settings_links() {
     assert_eq!(settings_routes("astral://install/plugin/astral.reviewdb"), None);
     assert_eq!(settings_routes("discord://-/settings"), None);
 }
+
+#[test]
+fn reads_percent_encoded_link_queries() {
+    let url = "astral://repo/add?url=https%3A%2F%2Fexample.com%2Findex.toml&key=ab%2Bc%3D&name=My+Repo";
+    assert_eq!(
+        astral_core::app::links::query(url, "url").as_deref(),
+        Some("https://example.com/index.toml")
+    );
+    assert_eq!(astral_core::app::links::query(url, "key").as_deref(), Some("ab+c="));
+    assert_eq!(astral_core::app::links::query(url, "name").as_deref(), Some("My Repo"));
+    assert_eq!(astral_core::app::links::query(url, "missing"), None);
+}

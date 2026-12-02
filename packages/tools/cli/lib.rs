@@ -37,6 +37,7 @@ pub mod signing;
 pub mod stage;
 pub mod test;
 pub mod theos;
+pub mod third_party;
 pub mod vphone;
 pub mod vphone_client;
 pub mod vphone_deploy;

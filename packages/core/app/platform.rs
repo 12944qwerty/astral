@@ -237,9 +237,9 @@ fn offer_pick(arguments: &Arguments) -> Value {
 }
 
 fn verify_signature(directory: &str, main: &str) -> bool {
-    crate::plugins::signatures::verify_directory(signing_key().as_bytes(), directory.as_bytes(), main, |contents| {
-        crate::support::crypto::hex(&crate::support::crypto::sha256(contents)).into_bytes()
-    })
+    let digest = |contents: &[u8]| crate::support::crypto::hex(&crate::support::crypto::sha256(contents)).into_bytes();
+    let verified_by = |key: &str| crate::plugins::signatures::verify_directory(key.as_bytes(), directory.as_bytes(), main, digest);
+    verified_by(signing_key()) || crate::plugins::repositories::trusted_keys().iter().any(|key| verified_by(key))
 }
 
 fn render_image(spec: &Value) -> Value {

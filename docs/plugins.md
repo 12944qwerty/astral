@@ -208,3 +208,15 @@ A theme (TOML) maps ARGB colours to ARGB colours under `[colors]` (gradient stop
 ## Sync
 
 astral's settings page offers a Sync folder under Backup. On iOS you pick any folder in Files, such as one in iCloud Drive; on Android any folder the system document picker offers. astral keeps `astral-sync.toml` there: the same TOML as an exported backup with a `[sync]` footer naming the device and the time it was written. Leaving Discord writes the file; returning to Discord applies it when another device wrote it more recently than anything applied here. There is no server; whatever syncs the folder carries the file.
+
+## Third-party repositories
+
+Anyone can publish addons from their own repository with their own Ed25519 key. A repository is a folder with `index.toml` (the same format as `packages/catalog/index.toml`, with `base` paths relative to it), `index.toml.sig`, and one folder per addon under `plugins/`, `icon-packs/`, `emoji-packs/` or `font-packs/`.
+
+- `cargo astral repo keygen <dir>` writes `repo-signing.pem` (keep it secret) and `repo-signing.pub`.
+- `cargo astral repo sign --key <pem> <dir>` signs every addon in the folder and `index.toml`.
+- `cargo astral repo link --url <https URL of index.toml> --public <pub> --name <name>` prints an `astral://repo/add?...` link.
+
+Opening the link asks the user to trust the repository and shows its key fingerprint. Its addons then appear in the marketplace, are verified with that repository's key when installed, and run as signed. Settings → Marketplace → Repositories lists them; tapping one removes it.
+
+`astral://install/url?url=<plugin folder URL>` installs a single plugin from an https or `file://` folder holding `manifest.toml` and `signature`, if astral's key or a trusted repository's key signed it.
