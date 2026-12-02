@@ -829,10 +829,11 @@ fn mergeable(state: &Row, bubble: bool, header_inside_or_absent: bool) -> bool {
 }
 
 fn column_holds_only_bubble(state: &Row) -> bool {
-    state
-        .column_children
-        .iter()
-        .all(|child| *child == state.header || *child == state.media_host || state.blocks.iter().any(|block| block.id == *child))
+    state.column_children.iter().all(|child| {
+        [state.header, state.media_host, state.reply_bar].contains(child)
+            || state.blocks.iter().any(|block| block.id == *child)
+            || discord_children(*child).is_empty()
+    })
 }
 
 fn write_column_bubble(out: &mut Out, state: &Row, merged: bool, color: u32, radius: f64) {
@@ -1819,6 +1820,21 @@ fn holds_author(node: i32, depth: u32) -> bool {
     depth < 4 && discord_children(node).into_iter().any(|child| holds_author(child, depth + 1))
 }
 
+fn release_moved_header(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, old_header: i32) {
+    if !state.name_shown || old_header == 0 {
+        state.name_shown = false;
+        return;
+    }
+    let new_header = state.header;
+    state.header = old_header;
+    let quoted = find_block(state, state.quoted_in);
+    write_header_layout(out, state, inside, quoted.as_ref(), false, TimePlacement::Header);
+    state.header = new_header;
+    if state.reply_shown != ReplyPlacement::Inside {
+        state.quoted_in = 0;
+    }
+}
+
 fn header_is_current(state: &Row) -> bool {
     state.header != 0 && state.column != 0 && discord_children(state.column).contains(&state.header)
 }
@@ -2112,8 +2128,9 @@ fn bubble_late_blocks(
             remember_known_header(batch, links, state);
         }
         let moved = state.header != header;
-        if moved {
-            state.name_shown = false;
+        if moved && state.name_shown {
+            put_original_once(out, batch.bytes, changed);
+            release_moved_header(out, state, inside, header);
         }
         if !state.bubble || moved {
             if state.has_original {
@@ -2831,7 +2848,8 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                 state.header = 0;
                 remember_header(batch, &links, &authors, state);
                 if state.header != header && state.name_shown {
-                    state.name_shown = false;
+                    put_original_once(out, batch.bytes, changed);
+                    release_moved_header(out, state, inside, header);
                 }
             }
             if state.avatar == 0 {
