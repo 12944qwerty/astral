@@ -2,7 +2,7 @@
 
 #import <UIKit/UIKit.h>
 
-#import "IconPacks.h"
+#import "ImageAssets.h"
 #import "PhoenixImage.h"
 
 static const NSTimeInterval kDefaultDuration = 5.0;
@@ -28,9 +28,7 @@ static NSString *Text(NSDictionary *spec, NSString *key)
 
 static UIImage *IconImage(NSString *uri, BOOL tinted)
 {
-    NSString *name = [uri hasPrefix:@"res://"] ? [uri substringFromIndex:6] : uri;
-    if (!name.length) return nil;
-    UIImage *image = AstralIconPackImage(name) ?: [UIImage imageNamed:name];
+    UIImage *image = AstralDiscordIcon(uri);
     return tinted ? [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] : image;
 }
 

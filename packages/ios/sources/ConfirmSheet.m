@@ -2,6 +2,7 @@
 
 #import <UIKit/UIKit.h>
 
+#import "ImageAssets.h"
 #import "PhoenixImage.h"
 
 static UIFont *DiscordFont(CGFloat size, UIFontWeight weight)
@@ -23,9 +24,7 @@ static UIColor *Blurple(void)
 
 static UIImage *AssetImage(NSString *uri)
 {
-    NSString *name = [uri hasPrefix:@"res://"] ? [uri substringFromIndex:6] : uri;
-    if (!name.length) return nil;
-    return [[UIImage imageNamed:name] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    return [AstralDiscordIcon(uri) imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
 @interface AstralConfirmSheet : UIViewController <UIAdaptivePresentationControllerDelegate>

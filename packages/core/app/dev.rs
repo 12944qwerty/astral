@@ -114,7 +114,7 @@ fn route(current: &App, request: &Value) -> Value {
                 Route::IconPack if !select_pack(current, PackKind::Icons, &identifier) => {
                     return response(BAD_REQUEST, json!({ "error": "no such icon pack" }));
                 }
-                Route::EmojiPack if !current.select_pack(PackKind::Emoji, &identifier) => {
+                Route::EmojiPack if !select_pack(current, PackKind::Emoji, &identifier) => {
                     return response(BAD_REQUEST, json!({ "error": "no such emoji pack" }));
                 }
                 Route::Theme => theme::apply(current, &identifier),

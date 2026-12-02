@@ -732,11 +732,23 @@ pub fn composer_styles(value: &str) -> String {
 }
 
 fn refresh_emoji() {
+    let bytes = {
+        let _held = wire();
+        let mut bytes = Vec::new();
+        collect(&mut bytes, |buffer| unsafe {
+            crate::wire::emoji::astral_wire_refresh_emoji(buffer)
+        });
+        bytes
+    };
+    host::deliver(&bytes);
     host::request(Request::RefreshEmoji);
 }
 
-fn refresh_images(_: &App) {
-    let generation = state::IMAGE_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+fn refresh_images(current: &App) {
+    let pack_shown = current.active_pack(PackKind::Icons) != state::DEFAULT_PACK;
+    state::PACK_ICONS_SHOWN.store(pack_shown, Ordering::Release);
+    let next = state::IMAGE_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    let generation = if pack_shown { next } else { 0 };
     let bytes = {
         let _held = wire();
         let mut bytes = Vec::new();
@@ -780,7 +792,10 @@ fn select_pack(current: &App, kind: PackKind, identifier: &str) -> bool {
         return false;
     }
     match kind {
-        PackKind::Icons => refresh_images(current),
+        PackKind::Icons => {
+            refresh_images(current);
+            crate::settings::navigator::refresh();
+        }
         PackKind::Emoji => refresh_emoji(),
         PackKind::Fonts => {
             host::request(Request::RefreshSettings);

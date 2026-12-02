@@ -649,8 +649,8 @@ authors = [
 [[plugins]]
 id = "astral.discord-status"
 name = "Discord Status"
-version = "0.0.1"
-description = "Tells you when Discord itself is having an outage, from discordstatus.com, so you know it isn't your connection or Unbound."
+version = "0.0.2"
+description = "Tells you when Discord itself is having an outage, from discordstatus.com, so you know it isn't your connection or astral."
 icon = "GlobeEarthIcon"
 base = "plugins/astral.discord-status/"
 authors = [{ name = "adrian", id = "224617799434108928" }]

@@ -223,14 +223,62 @@ local function refuse()
 	open_gate()
 end
 
-local function drop_optimistic_row(message, channel_id)
-	local nonce = type(message) == "table" and message.nonce
-	if type(nonce) ~= "string" then
-		return
-	end
+local function utc_timestamp(ms)
+	local seconds = ms // 1000
+	local days, clock = seconds // 86400, seconds % 86400
+	local shifted = days + 719468
+	local era = shifted // 146097
+	local day_of_era = shifted - era * 146097
+	local year_of_era = (day_of_era - day_of_era // 1460 + day_of_era // 36524 - day_of_era // 146096) // 365
+	local day_of_year = day_of_era - (365 * year_of_era + year_of_era // 4 - year_of_era // 100)
+	local month_index = (5 * day_of_year + 2) // 153
+	local day = day_of_year - (153 * month_index + 2) // 5 + 1
+	local month = month_index < 10 and month_index + 3 or month_index - 9
+	local year = year_of_era + era * 400 + (month <= 2 and 1 or 0)
+	return string.format(
+		"%04d-%02d-%02dT%02d:%02d:%02d.%03d+00:00",
+		year,
+		month,
+		day,
+		clock // 3600,
+		clock % 3600 // 60,
+		clock % 60,
+		ms % 1000
+	)
+end
+
+local function settled_message(message, channel_id)
+	local me = astral.discord.me() or ""
+	local user = astral.discord.user(me) or {}
+	return {
+		id = message.nonce,
+		nonce = message.nonce,
+		channel_id = channel_id,
+		type = 0,
+		content = type(message.content) == "string" and message.content or "",
+		author = {
+			id = me,
+			username = user.username or "",
+			global_name = user.global_name,
+			avatar = user.avatar,
+			discriminator = "0",
+		},
+		timestamp = utc_timestamp(astral.time.now_ms()),
+		attachments = astral.json.array(),
+		embeds = astral.json.array(),
+		mentions = astral.json.array(),
+		mention_roles = astral.json.array(),
+		components = astral.json.array(),
+		pinned = false,
+		tts = false,
+		flags = 0,
+	}
+end
+
+local function remove_locally(id, channel_id)
 	for _, delay in ipairs(CLEANUP_DELAYS_MS) do
 		astral.time.after(delay, function()
-			astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
+			astral.gateway.dispatch("MESSAGE_DELETE", { id = id, channel_id = channel_id })
 		end)
 	end
 end
@@ -243,10 +291,13 @@ astral.net.intercept({
 		if not blocks(channel_id) then
 			return nil
 		end
-		local ok, message = pcall(astral.json.decode, request.body or "")
-		drop_optimistic_row(ok and message or nil, channel_id)
 		refuse()
-		return { status = 204 }
+		local ok, message = pcall(astral.json.decode, request.body or "")
+		if not ok or type(message) ~= "table" or type(message.nonce) ~= "string" then
+			return { status = 204 }
+		end
+		remove_locally(message.nonce, channel_id)
+		return { status = 200, body = astral.json.encode(settled_message(message, channel_id)) }
 	end,
 })
 

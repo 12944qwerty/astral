@@ -40,7 +40,12 @@ pub unsafe extern "C" fn wire_track_images(bytes: *const u8, pointer: *const Spa
     let images = images.get_or_insert_with(HashMap::new);
     for span in spans_of(pointer, count) {
         let data = batch_of(bytes, span);
-        if (span.op == Op::Create && type_is(data, span, b"image")) || (span.op == Op::Update && images.contains_key(&span.id)) {
+        if span.op == Op::Create && type_is(data, span, b"image") {
+            if images.len() < CAPACITY {
+                images.entry(span.id).or_default().clear();
+            }
+            observe(images, data, span);
+        } else if span.op == Op::Update && images.contains_key(&span.id) {
             observe(images, data, span);
         }
         if span.op != Op::Remove {
@@ -69,7 +74,9 @@ pub unsafe extern "C" fn astral_wire_refresh_images(buffer: *mut AstralWireBuffe
     for (id, name) in images.iter().filter(|(_, name)| !name.is_empty()) {
         let mut uri = b"res://".to_vec();
         uri.extend_from_slice(name);
-        uri.extend_from_slice(format!("#{generation}").as_bytes());
+        if generation != 0 {
+            uri.extend_from_slice(format!("#{generation}").as_bytes());
+        }
         out.update(*id, 1);
         out.prop_string(uri_property, &uri);
         updates += 1;

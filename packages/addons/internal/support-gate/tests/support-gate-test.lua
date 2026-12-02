@@ -20,6 +20,9 @@ astral = {
 		guild = function()
 			return { roles = { ["20"] = { hoist = true }, ["10"] = { hoist = false } } }
 		end,
+		user = function()
+			return { username = "adrian", global_name = "adrián", avatar = "abc" }
+		end,
 	},
 	storage = {
 		get = function(key)
@@ -32,6 +35,9 @@ astral = {
 	time = {
 		after = function(_, fn)
 			timers[#timers + 1] = fn
+		end,
+		now_ms = function()
+			return 1796189047638
 		end,
 	},
 	ui = {
@@ -77,6 +83,9 @@ astral = {
 		encode = function(value)
 			return value
 		end,
+		array = function()
+			return {}
+		end,
 	},
 	events = {
 		on = function(_, fn)
@@ -100,8 +109,11 @@ end
 
 local send = intercepts[1].request
 assert(send({ path = "/api/v9/channels/2/messages", body = { nonce = "5" } }) == nil)
-local refused = send({ path = "/api/v9/channels/" .. CHAT .. "/messages", body = { nonce = "5" } })
-assert(refused.status == 204 and toasts[1] == "BLOCKED" and #sheets == 1)
+local refused = send({ path = "/api/v9/channels/" .. CHAT .. "/messages", body = { nonce = "5", content = "help" } })
+assert(refused.status == 200 and toasts[1] == "BLOCKED" and #sheets == 1)
+assert(refused.body.id == "5" and refused.body.nonce == "5" and refused.body.content == "help")
+assert(refused.body.author.id == "1" and refused.body.author.username == "adrian")
+assert(refused.body.timestamp == "2026-12-02T05:24:07.638+00:00", refused.body.timestamp)
 flush()
 assert(#dispatched == 3 and dispatched[3].kind == "MESSAGE_DELETE" and dispatched[3].data.id == "5")
 

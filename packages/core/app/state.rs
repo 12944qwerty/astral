@@ -62,6 +62,7 @@ unsafe impl Sync for App {}
 static APP: OnceLock<App> = OnceLock::new();
 static WIRE: Mutex<()> = Mutex::new(());
 pub static IMAGE_GENERATION: AtomicU32 = AtomicU32::new(0);
+pub static PACK_ICONS_SHOWN: AtomicBool = AtomicBool::new(false);
 pub static REFRESH_DECORATIONS: AtomicBool = AtomicBool::new(false);
 pub static BLOCKED_REQUESTS: AtomicU64 = AtomicU64::new(0);
 

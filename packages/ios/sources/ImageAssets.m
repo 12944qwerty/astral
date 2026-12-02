@@ -110,6 +110,27 @@ static UIImage *AstralImage(NSString *name)
     return image;
 }
 
+static NSBundle *PhoenixBundle(void)
+{
+    static NSBundle *bundle;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *path = [NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"PhoenixFatClient.framework"];
+        bundle = [NSBundle bundleWithPath:path];
+    });
+    return bundle;
+}
+
+UIImage *AstralDiscordIcon(NSString *uri)
+{
+    NSString *name = [uri hasPrefix:@"res://"] ? [uri substringFromIndex:6] : uri;
+    if (!name.length) return nil;
+    UIImage *image = AstralImage(name) ?: [UIImage imageNamed:name];
+    NSBundle *phoenix = PhoenixBundle();
+    if (!image && phoenix) image = [UIImage imageNamed:name inBundle:phoenix compatibleWithTraitCollection:nil];
+    return image;
+}
+
 NSString *AstralRegisterIconSVG(NSString *name, NSString *svg)
 {
     NSString *asset = [kAssetPrefix stringByAppendingString:name];

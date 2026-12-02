@@ -1,12 +1,13 @@
 id = "astral.support-gate"
 name = "Support Gate"
 description = "Reminds members of astral's server that #chat isn't for support and points them to the support forum."
-version = "1.0.0"
+version = "1.0.1"
 icon = "res://ic_mana_warning"
 main = "main.lua"
 permissions = [
 	"discord.guilds",
 	"discord.members",
+	"discord.users",
 	"events.gateway",
 	"messages.local",
 	"net.discord",

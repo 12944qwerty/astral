@@ -1,11 +1,13 @@
 use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
+use std::collections::HashMap;
 use std::ffi::CString;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::cursor::Cursor;
 use super::format::{Span, batch_of, child, spans_of, type_is, wire_child_list, wire_creation, wire_scan};
-use super::out::Out;
+use super::out::{AstralWireBuffer, Out};
 use super::properties;
 
 pub type EmojiResolver = unsafe extern "C" fn(*const c_char, *mut c_char, usize) -> c_int;
@@ -17,8 +19,81 @@ const SCHEME: &[u8] = b"emoji://";
 const REACTION_PREFIX: &[u8] = b"message.reaction:";
 const UNICODE_MARKER: &[u8] = b":unicode:";
 const GLYPH_CAPACITY: usize = 64;
+const TRACKED_NODES: usize = 4096;
+const TRACKED_BYTES: usize = 16 * 1024;
+
+type EmojiProperty = (u16, u8, Vec<u8>);
 
 static RESOLVER: AtomicUsize = AtomicUsize::new(0);
+static TRACKED: Mutex<Option<HashMap<i32, Vec<EmojiProperty>>>> = Mutex::new(None);
+static REACTIONS: Mutex<Option<HashMap<i32, Vec<u8>>>> = Mutex::new(None);
+
+fn remember<T>(map: &Mutex<Option<HashMap<i32, T>>>, id: i32, value: T) {
+    let Ok(mut guard) = map.lock() else { return };
+    let entries = guard.get_or_insert_with(HashMap::new);
+    if entries.len() >= TRACKED_NODES && !entries.contains_key(&id) {
+        entries.clear();
+    }
+    entries.insert(id, value);
+}
+
+fn forget<T>(map: &Mutex<Option<HashMap<i32, T>>>, id: i32) {
+    if let Ok(mut guard) = map.lock()
+        && let Some(entries) = guard.as_mut()
+    {
+        entries.remove(&id);
+    }
+}
+
+fn emoji_properties(bytes: &[u8], span: &Span) -> (bool, Vec<EmojiProperty>) {
+    let properties = properties::current();
+    let mut cursor = Cursor::new(bytes, span.start + 5);
+    if span.op == Op::Create {
+        let type_length = cursor.read16() as usize;
+        cursor.skip(type_length);
+    }
+    let count = cursor.read16();
+    let (mut touched, mut found) = (false, Vec::new());
+    for _ in 0..count {
+        if cursor.failed() {
+            break;
+        }
+        let property = cursor.read16();
+        let tag = cursor.read8();
+        let at = cursor.offset();
+        cursor.skip_value(tag, 0);
+        if cursor.failed() || (property != properties.uri && property != properties.spans) {
+            continue;
+        }
+        touched = true;
+        let Some(value) = bytes.get(at..cursor.offset()) else { continue };
+        if value.len() <= TRACKED_BYTES && value.windows(SCHEME.len()).any(|window| window == SCHEME) {
+            found.push((property, tag, value.to_vec()));
+        }
+    }
+    (touched, found)
+}
+
+fn track_emoji_nodes(bytes: &[u8], spans: &[Span]) {
+    for span in spans {
+        if span.op == Op::Remove {
+            for position in 0..span.child_count {
+                let removed = child(bytes, span, position);
+                forget(&TRACKED, removed);
+                forget(&REACTIONS, removed);
+            }
+            continue;
+        }
+        if span.op != Op::Create && span.op != Op::Update {
+            continue;
+        }
+        match emoji_properties(bytes, span) {
+            (_, found) if !found.is_empty() => remember(&TRACKED, span.id, found),
+            (true, _) => forget(&TRACKED, span.id),
+            _ => {}
+        }
+    }
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_emoji_resolver(resolver: Option<EmojiResolver>) {
@@ -169,6 +244,7 @@ pub unsafe extern "C" fn wire_emoji_batch(
     }
     let data = unsafe { core::slice::from_raw_parts(bytes, length) };
     let scanned = unsafe { core::slice::from_raw_parts(spans, *count) };
+    track_emoji_nodes(data, scanned);
     let candidate = |span: &&Span| (span.op == Op::Create || span.op == Op::Update) && contains_emoji(data, span);
     if !scanned.iter().any(|span| candidate(&span)) {
         return core::ptr::null_mut();
@@ -320,11 +396,98 @@ pub unsafe extern "C" fn wire_reaction_emoji(
         if text == 0 {
             continue;
         }
+        remember(&REACTIONS, text, codepoints.to_vec());
         let Some(url) = resolve(codepoints) else { continue };
         if *changed == 0 {
             out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
         }
         *changed = 1;
         put_reaction_image(out, text, &glyph(codepoints, GLYPH_CAPACITY), &url);
+    }
+}
+
+fn put_plain_reaction(out: &mut Out, text: i32, glyph: &[u8]) {
+    let properties = properties::current();
+    out.update(text, 2);
+    out.prop_unset(properties.spans);
+    out.prop_string(properties.text, glyph);
+}
+
+fn replay_emoji_nodes(out: &mut Out) -> usize {
+    let Ok(guard) = TRACKED.lock() else { return 0 };
+    let mut updates = 0;
+    for (id, tracked) in guard.iter().flatten() {
+        out.update(*id, tracked.len() as u16);
+        for (property, tag, value) in tracked {
+            out.put16(*property);
+            out.put8(*tag);
+            let mut cursor = Cursor::new(value, 0);
+            let mut replaced = false;
+            copy_value(out, &mut cursor, *tag, *property, 0, &mut replaced);
+        }
+        updates += 1;
+    }
+    updates
+}
+
+fn replay_reactions(out: &mut Out) -> usize {
+    let Ok(guard) = REACTIONS.lock() else { return 0 };
+    let mut updates = 0;
+    for (text, codepoints) in guard.iter().flatten() {
+        let glyph = glyph(codepoints, GLYPH_CAPACITY);
+        match resolve(codepoints) {
+            Some(url) => put_reaction_image(out, *text, &glyph, &url),
+            None => put_plain_reaction(out, *text, &glyph),
+        }
+        updates += 1;
+    }
+    updates
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astral_wire_refresh_emoji(buffer: *mut AstralWireBuffer) -> c_int {
+    let Some(buffer) = (unsafe { buffer.as_mut() }) else { return 0 };
+    *buffer = AstralWireBuffer {
+        bytes: core::ptr::null_mut(),
+        length: 0,
+    };
+    let mut out = Out::batch();
+    let nodes = replay_emoji_nodes(&mut out);
+    let reactions = replay_reactions(&mut out);
+    let updates = nodes + reactions;
+    if updates == 0 {
+        out.discard();
+        return 0;
+    }
+    if out.finish(buffer) { updates as c_int } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{REACTIONS, TRACKED, forget, replay_emoji_nodes, track_emoji_nodes};
+    use crate::wire::format::{MAX_SPANS, Span, wire_scan};
+    use crate::wire::out::Out;
+    use crate::wire::properties;
+
+    #[test]
+    fn replays_tracked_emoji_with_their_original_codepoints() {
+        let uri = properties::current().uri;
+        let mut batch = Out::batch();
+        batch.create(9_001, b"image", 1);
+        batch.prop_string(uri, b"emoji://1f4af");
+        let bytes = unsafe { core::slice::from_raw_parts(batch.bytes, batch.length) }.to_vec();
+        batch.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        track_emoji_nodes(&bytes, &spans);
+        let mut out = Out::batch();
+        assert!(replay_emoji_nodes(&mut out) >= 1);
+        let replayed = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        assert!(replayed.windows(13).any(|window| window == b"emoji://1f4af"));
+        forget(&TRACKED, 9_001);
+        forget(&REACTIONS, 9_001);
     }
 }

@@ -48,6 +48,17 @@ fn take_animated_switch(key: &[u8]) -> bool {
     true
 }
 
+const PACK_ICON_PREFIX: &[u8] = b"res://ic_";
+
+fn generational(uri: &[u8]) -> Vec<u8> {
+    let generation = crate::app::state::IMAGE_GENERATION.load(core::sync::atomic::Ordering::Acquire);
+    let pack_shown = crate::app::state::PACK_ICONS_SHOWN.load(core::sync::atomic::Ordering::Acquire);
+    if !pack_shown || generation == 0 || !uri.starts_with(PACK_ICON_PREFIX) || uri.contains(&b'#') {
+        return uri.to_vec();
+    }
+    [uri, format!("#{generation}").as_bytes()].concat()
+}
+
 fn switch_offset(on: bool) -> f64 {
     if on { 28.0 } else { 0.0 }
 }
@@ -546,7 +557,7 @@ fn category_row(
     ];
     let row_id = category_node(out, state, batch, source[0], &row_changes);
     let content = category_node(out, state, batch, source[1], &[]);
-    let mut icon_changes = vec![Change::text(properties.uri, &icon)];
+    let mut icon_changes = vec![Change::text(properties.uri, &generational(&icon))];
     if icon == LOGO_ICON {
         icon_changes.push(Change::drop(properties.tint));
     }
@@ -1105,7 +1116,7 @@ impl Builder<'_> {
         let has_icon = row.icon.as_ref().is_none_or(|icon| !icon.is_empty());
         let icon_source = row.icon.clone().unwrap_or_else(|| b"res://ic_mana_sparkles".to_vec());
         let image_icon = icon_source.starts_with(b"data:") || icon_source == LOGO_ICON;
-        let mut icon_changes = vec![Change::text(properties.uri, &icon_source)];
+        let mut icon_changes = vec![Change::text(properties.uri, &generational(&icon_source))];
         if image_icon {
             icon_changes.push(Change::drop(properties.tint));
         }
@@ -1180,7 +1191,7 @@ impl Builder<'_> {
                 let trailing = self.clone_role(Role::RowTrailing, &[]);
                 let check = self.clone_role(
                     Role::RowChevron,
-                    &[Change::text(properties.uri, b"res://ic_mana_checkmark_large_bold")],
+                    &[Change::text(properties.uri, &generational(b"res://ic_mana_checkmark_large_bold"))],
                 );
                 self.children(trailing, &[check]);
                 children.push(trailing);
@@ -1244,7 +1255,7 @@ impl Builder<'_> {
         self.clone_role(
             Role::RowIcon,
             &[
-                Change::text(properties.uri, source),
+                Change::text(properties.uri, &generational(source)),
                 Change::number(properties.width, size),
                 Change::number(properties.height, size),
                 Change::drop(properties.margin),

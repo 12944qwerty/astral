@@ -12,6 +12,7 @@ use crate::support::bridge::AstralRustString;
 const DEFAULT_THEME: &str = "discord";
 const MARKETPLACE_THEME: c_int = 1;
 const PLUGIN_ICON_PREFIX: &str = "astral_plugin_";
+const PLUGIN_ICON_PIXELS: u32 = 96;
 const PLUGIN_ICON_LIMIT: usize = 16_384;
 const SURFACE_COUNT: usize = 3;
 
@@ -336,15 +337,19 @@ pub fn plugin_icon_path(name: &str) -> String {
         return String::new();
     }
     let directory = format!("{}/plugin-icons", current.state);
-    let path = format!("{directory}/{identifier}.svg");
-    let cached = std::fs::read_to_string(&path).ok();
-    if cached.as_deref() != Some(svg)
-        && (std::fs::create_dir_all(&directory).is_err()
-            || !crate::support::files::write_atomically(std::path::Path::new(&path), svg.as_bytes()))
-    {
-        return String::new();
+    let source = format!("{directory}/{identifier}.svg");
+    let image = format!("{directory}/{identifier}@3x.png");
+    let current_source = std::fs::read_to_string(&source).is_ok_and(|cached| cached == svg);
+    if current_source && std::path::Path::new(&image).is_file() {
+        return image;
     }
-    path
+    let Some(png) = crate::render::svg::png(svg.as_bytes(), PLUGIN_ICON_PIXELS, PLUGIN_ICON_PIXELS) else {
+        return String::new();
+    };
+    let written = std::fs::create_dir_all(&directory).is_ok()
+        && crate::support::files::write_atomically(std::path::Path::new(&image), &png)
+        && crate::support::files::write_atomically(std::path::Path::new(&source), svg.as_bytes());
+    if written { image } else { String::new() }
 }
 
 pub fn plugin_icon_uri(plugin: &Value) -> Option<String> {

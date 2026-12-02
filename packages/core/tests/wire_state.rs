@@ -215,6 +215,26 @@ fn refreshes_tracked_icons_with_a_generation() {
 }
 
 #[test]
+fn refreshes_icons_whose_uri_arrives_after_creation() {
+    let uri = current().uri;
+    let mut out = Out::batch();
+    creation(&mut out, 63, b"image", &[]);
+    out.update(63, 1);
+    out.prop_string(uri, b"res://ic_mana_text_channel");
+    let bytes = bytes_of(out);
+    let mut spans = vec![Span::default(); MAX_SPANS];
+    let mut count = 0;
+    assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+    unsafe { wire_track_images(bytes.as_ptr(), spans.as_ptr(), count) };
+    let mut buffer = AstralWireBuffer {
+        bytes: core::ptr::null_mut(),
+        length: 0,
+    };
+    assert!(unsafe { astral_wire_refresh_images(&mut buffer, 3) } >= 1);
+    assert!(contains(&take(&buffer), b"res://ic_mana_text_channel#3"));
+}
+
+#[test]
 fn eases_tweens_to_completion() {
     wire_tween_in(71, 100.0, 8.0);
     assert!(astral_wire_tweens_active() >= 1);
