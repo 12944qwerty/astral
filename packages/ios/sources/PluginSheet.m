@@ -1,6 +1,7 @@
 #import "PluginSheet.h"
 
 #import <UIKit/UIKit.h>
+#import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
@@ -500,6 +501,8 @@ static NSArray<NSDictionary *> *ItemList(id value)
         view = [self divider];
     else if ([type isEqualToString:@"spacer"])
         view = [self spacer:NumberValue(item, @"size", 8)];
+    else if ([type isEqualToString:@"web"])
+        view = [self web:item];
     if (!view) return nil;
     if (item[@"background"] || item[@"border"]) view = [self card:view item:item];
     view.translatesAutoresizingMaskIntoConstraints = NO;
@@ -762,6 +765,27 @@ static NSArray<NSDictionary *> *ItemList(id value)
     [view.heightAnchor constraintEqualToConstant:NumberValue(item, @"height", 160)].active = YES;
     view.layer.cornerRadius = NumberValue(item, @"radius", 8);
     view.clipsToBounds = YES;
+    return view;
+}
+
+- (UIView *)web:(NSDictionary *)item
+{
+    WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
+    configuration.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
+    configuration.allowsInlineMediaPlayback = YES;
+    WKWebView *view = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    view.opaque = NO;
+    view.backgroundColor = UIColor.clearColor;
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [view.heightAnchor constraintEqualToConstant:NumberValue(item, @"height", 240)].active = YES;
+    view.layer.cornerRadius = NumberValue(item, @"radius", 8);
+    view.clipsToBounds = YES;
+    NSString *html = TextValue(item, @"html");
+    NSURL *url = [NSURL URLWithString:TextValue(item, @"url")];
+    if (html.length)
+        [view loadHTMLString:html baseURL:nil];
+    else if ([url.scheme isEqualToString:@"https"])
+        [view loadRequest:[NSURLRequest requestWithURL:url]];
     return view;
 }
 

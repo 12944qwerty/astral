@@ -285,6 +285,7 @@ object PluginSheet {
             "code" -> code(activity, item, palette)
             "image" -> image(activity, item)
             "video" -> video(activity, item)
+            "web" -> web(activity, item)
             "icon" -> icon(activity, item, palette)
             "row", "column" -> group(rendered, item, item.optString("type") == "row")
             "buttons" -> buttons(rendered, item, palette)
@@ -571,6 +572,32 @@ object PluginSheet {
                     it.setVolume(0f, 0f)
                     start()
                 }
+            }
+        }
+    }
+
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun web(activity: Activity, item: JSONObject): View {
+        val height = dp(activity, item.optInt("height", 240))
+        return android.webkit.WebView(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
+            setBackgroundColor(Color.TRANSPARENT)
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mediaPlaybackRequiresUserGesture = true
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(activity, item.optInt("radius", 8)).toFloat())
+                }
+            }
+            val html = item.optString("html")
+            val address = item.optString("url")
+            if (html.isNotEmpty()) {
+                loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+            } else if (address.startsWith("https://")) {
+                loadUrl(address)
             }
         }
     }

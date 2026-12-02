@@ -141,6 +141,7 @@ local SheetItemType = {
 	Input = "input",
 	Divider = "divider",
 	Spacer = "spacer",
+	Web = "web",
 	Icon = "icon",
 }
 
@@ -851,6 +852,11 @@ function astral.ui.build.divider() end
 ---@param size number
 ---@return astral.SheetItem
 function astral.ui.build.spacer(size) end
+---A web frame: an https URL or an HTML string, drawn `height` points tall (240 by default). Needs `network` and API 0.1.22.
+---@param source string
+---@param fields? table
+---@return astral.SheetItem
+function astral.ui.build.web(source, fields) end
 ---@class astral.MountedView
 ---@field state table
 ---@field update fun(changes: table?)

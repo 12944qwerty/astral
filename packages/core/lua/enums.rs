@@ -144,6 +144,7 @@ lua_enums! {
         Divider = "divider",
         Spacer = "spacer",
         Icon = "icon",
+        Web = "web",
     }
     SheetAlign {
         Start = "start",

@@ -1,4 +1,4 @@
-use crate::lua::enums::{Event, OptionType, Target};
+use crate::lua::enums::{Event, OptionType, SheetItemType, Target};
 use crate::plugins::capability::Capability;
 use core::ffi::c_int;
 use std::collections::BTreeSet;
@@ -689,7 +689,47 @@ unsafe fn sheet_spec(state: *mut LuaState, index: c_int, function: &str) -> Resu
     if spec.to_string().len() > 256 * 1024 {
         return Err(format!("{function}: the sheet exceeds 256 KiB"));
     }
+    match web_items(&spec) {
+        WebItems::None => {}
+        WebItems::Insecure => return Err(format!("{function}: a web item needs an https url or html")),
+        WebItems::Valid => unsafe { require_permission(state, Capability::Network) }
+            .map_err(|error| format!("{function}: web items need the network permission ({error})"))?,
+    }
     Ok(spec)
+}
+
+#[derive(PartialEq, Eq)]
+enum WebItems {
+    None,
+    Valid,
+    Insecure,
+}
+
+fn valid_web_item(item: &Value) -> bool {
+    let html = item["html"].as_str().is_some_and(|html| !html.is_empty());
+    let url = item["url"].as_str().is_some_and(|url| url.starts_with("https://"));
+    html || url
+}
+
+fn web_items(value: &Value) -> WebItems {
+    let mut found = WebItems::None;
+    let mut pending = vec![value];
+    while let Some(current) = pending.pop() {
+        match current {
+            Value::Array(items) => pending.extend(items),
+            Value::Object(fields) => {
+                if fields.get("type").and_then(Value::as_str) == Some(SheetItemType::Web.value()) {
+                    if !valid_web_item(current) {
+                        return WebItems::Insecure;
+                    }
+                    found = WebItems::Valid;
+                }
+                pending.extend(fields.values());
+            }
+            _ => {}
+        }
+    }
+    found
 }
 
 unsafe fn sheet_id(state: *mut LuaState, function: &str) -> Result<u64, String> {

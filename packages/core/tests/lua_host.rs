@@ -888,6 +888,20 @@ fn file_picker_and_dialogs(work: &Path) {
         (ui().sheet["title"].as_str(), ui().sheet["items"][0]["type"].as_str()),
         (Some("Raw"), Some("code"))
     );
+    assert_eq!(
+        eval(
+            "astral.native-ui-test",
+            "local ok, error = pcall(astral.ui.sheet, { title = 'Web', items = { { type = 'web', url = 'http://example.com' } } }, function() end); return tostring(ok) .. ' ' .. tostring(error):match('https url') "
+        ),
+        "false https url"
+    );
+    assert_eq!(
+        eval(
+            "astral.native-ui-test",
+            "local ok, error = pcall(astral.ui.sheet, { title = 'Web', items = { { type = 'row', items = { astral.ui.build.web('<b>hi</b>') } } } }, function() end); return tostring(ok) .. ' ' .. tostring(error):match('network permission')"
+        ),
+        "false network permission"
+    );
     lua_host::sheet_event(ui().opened_sheet, "copy", "data", false);
     assert_eq!(
         eval("astral.native-ui-test", "return astral.storage.get('sheet_event')"),

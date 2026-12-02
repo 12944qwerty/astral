@@ -854,6 +854,15 @@ astral.ui.build = {
 	spacer = function(size)
 		return { type = "spacer", size = size }
 	end,
+	web = function(source, fields)
+		local item = element("web", fields)
+		if type(source) == "string" and source:sub(1, 8) == "https://" then
+			item.url = source
+		else
+			item.html = source
+		end
+		return item
+	end,
 }
 
 local function flattened(items)
