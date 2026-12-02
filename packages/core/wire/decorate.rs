@@ -59,6 +59,7 @@ const CONTENT_PREFIX: &[u8] = b"message.content:";
 const BUBBLE_PADDING: [f32; 4] = [14.0, 10.0, 14.0, 10.0];
 const MEDIA_BLOCK_PADDING: [f32; 4] = [0.0, 8.0, 0.0, 0.0];
 const MEDIA_SIZE_DEPTH: usize = 8;
+const AVATAR_PREFIX: &[u8] = b"message.avatar:";
 const MEDIA_SIZE_NODES: usize = 32;
 const MEDIA_INSET: f32 = 8.0;
 const REPLY_PADDING: [f32; 4] = [8.0, 3.0, 8.0, 3.0];
@@ -1013,6 +1014,9 @@ fn embedded_media_flags(batch: &Batch, id: i32) -> (bool, bool, bool) {
             break;
         }
         let Some(creation) = batch.creation(node) else { continue };
+        if find_string(batch.bytes, creation, properties.accessibility_id).is_some_and(|id| id.starts_with(AVATAR_PREFIX)) {
+            return (false, false, false);
+        }
         video |= type_is(batch.bytes, creation, b"player") && !is_sticker_node(batch, creation);
         image |= (type_is(batch.bytes, creation, b"image") && find_string(batch.bytes, creation, properties.uri).is_some())
             || (type_is(batch.bytes, creation, b"lottie") && is_sticker_node(batch, creation));
