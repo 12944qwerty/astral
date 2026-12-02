@@ -125,6 +125,13 @@ fn reads_records_and_resolves_permissions() {
     assert_eq!(guild["name"], "Botcave");
     assert_eq!(guild["roles"][ROLE]["colors"]["primary_color"], 255);
     assert_eq!(discord::member(GUILD, USER).unwrap()["nick"], "Tester");
+    assert_eq!(discord::stored("members", &format!("{GUILD}:{USER}")).unwrap()["nick"], "Tester");
+    assert_eq!(discord::stored("prefs", "anything"), None);
+    let channels = discord::stored_scan("channels", GUILD, 10);
+    assert_eq!(channels.len(), 1);
+    assert_eq!(channels[0].0, format!("{GUILD}:{CHANNEL}"));
+    assert_eq!(discord::stored_scan("channels", "", 1).len(), 1);
+    assert!(discord::stored_scan("meta", "", 10).is_empty());
     assert_eq!(discord::member_named(GUILD, "Tester").as_deref(), Some(USER));
     assert_eq!(discord::member_named(GUILD, "Test").as_deref(), Some(USER));
     assert_eq!(discord::dm_recipient_named(DM_CHANNEL, "Test").as_deref(), Some(USER));

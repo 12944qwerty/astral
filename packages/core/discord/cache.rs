@@ -1152,3 +1152,90 @@ fn reaction_summary(reaction: &Value) -> Option<Value> {
     summary.insert("me".into(), json!(reaction.get("me").and_then(Value::as_bool).unwrap_or(false)));
     Some(Value::Object(summary))
 }
+
+pub const STORED_TABLES: [&str; 12] = [
+    "guilds",
+    "channels",
+    "channel_topics",
+    "channel_overwrites",
+    "channel_stubs",
+    "guild_emojis",
+    "guild_stickers",
+    "members",
+    "users",
+    "relationships",
+    "messages",
+    "message_channels",
+];
+const MAX_STORED_SCAN: usize = 200;
+const MAX_STORED_KEY: usize = 128;
+
+fn stored_table(table: &str) -> Option<&'static str> {
+    STORED_TABLES.iter().copied().find(|candidate| *candidate == table)
+}
+
+const STORED_ID_WIDTH: usize = 20;
+
+fn padded_key(key: &str) -> String {
+    key.split(':')
+        .map(|segment| {
+            if !segment.is_empty() && segment.len() < STORED_ID_WIDTH && segment.bytes().all(|byte| byte.is_ascii_digit()) {
+                format!("{segment:0>STORED_ID_WIDTH$}")
+            } else {
+                segment.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(":")
+}
+
+fn unpadded_key(key: &str) -> String {
+    key.split(':')
+        .map(|segment| {
+            let trimmed = segment.trim_start_matches('0');
+            if segment.bytes().all(|byte| byte.is_ascii_digit()) && !trimmed.is_empty() {
+                trimmed
+            } else {
+                segment
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(":")
+}
+
+fn stored_value(blob: &[u8]) -> Option<Value> {
+    serde_json::from_slice(blob).ok()
+}
+
+pub fn stored(table: &str, key: &str) -> Option<Value> {
+    let table = stored_table(table)?;
+    if key.is_empty() || key.len() > MAX_STORED_KEY {
+        return None;
+    }
+    with(|state| {
+        let sql = format!("SELECT v FROM {table} WHERE k = ?1");
+        state.column(&sql, &[padded_key(key).as_bytes()]).as_deref().and_then(stored_value)
+    })
+}
+
+pub fn stored_scan(table: &str, prefix: &str, limit: usize) -> Vec<(String, Value)> {
+    let Some(table) = stored_table(table) else { return Vec::new() };
+    if prefix.len() > MAX_STORED_KEY {
+        return Vec::new();
+    }
+    let limit = limit.clamp(1, MAX_STORED_SCAN);
+    with(|state| {
+        let Some(database) = state.database() else { return Vec::new() };
+        let sql = format!("SELECT k, v FROM {table} WHERE k >= ?1 AND substr(k, 1, length(?1)) = ?1 ORDER BY k LIMIT {limit}");
+        let prefix = padded_key(prefix);
+        let mut statement = database.prepare(&sql, &[prefix.as_bytes()]);
+        let mut rows = Vec::new();
+        while statement.step() == sqlite::ROW {
+            let key = unpadded_key(&String::from_utf8_lossy(&statement.text(0)));
+            if let Some(value) = stored_value(&statement.blob(1)) {
+                rows.push((key, value));
+            }
+        }
+        rows
+    })
+}

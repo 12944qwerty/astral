@@ -454,6 +454,52 @@ unsafe fn discord_message(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+fn stored_permissions(table: &str) -> &'static [Capability] {
+    match table {
+        "members" => &[Capability::DiscordMembers],
+        "users" => &[Capability::DiscordUsers],
+        "relationships" => &[Capability::DiscordRelationships],
+        "messages" => &[Capability::DiscordMessages, Capability::DiscordMessagesContent],
+        "message_channels" => &[Capability::DiscordMessages],
+        _ => &[Capability::DiscordGuilds],
+    }
+}
+
+unsafe fn stored_table(state: *mut LuaState, function: &str) -> Result<String, String> {
+    let table = unsafe { check_text(state, 1) }?;
+    if !discord::STORED_TABLES.contains(&table.as_str()) {
+        return Err(format!("{function}: table is one of {}", discord::STORED_TABLES.join(", ")));
+    }
+    for capability in stored_permissions(&table) {
+        unsafe { require_permission(state, *capability) }?;
+    }
+    Ok(table)
+}
+
+unsafe fn discord_stored(state: *mut LuaState) -> Outcome {
+    let table = unsafe { stored_table(state, "astral.discord.stored") }?;
+    let key = unsafe { check_text(state, 2) }?;
+    unsafe { push_optional_json(state, discord::stored(&table, &key)) };
+    Ok(1)
+}
+
+const DEFAULT_STORED_SCAN: usize = 50;
+
+unsafe fn discord_stored_scan(state: *mut LuaState) -> Outcome {
+    let table = unsafe { stored_table(state, "astral.discord.stored_scan") }?;
+    let prefix = unsafe { optional_text(state, 2) }.unwrap_or_default();
+    let limit = unsafe { lua::lua_isinteger(state, 3) != 0 }
+        .then(|| unsafe { lua::to_integer(state, 3) })
+        .and_then(|limit| usize::try_from(limit).ok())
+        .unwrap_or(DEFAULT_STORED_SCAN);
+    let rows: Vec<Value> = discord::stored_scan(&table, &prefix, limit)
+        .into_iter()
+        .map(|(key, value)| serde_json::json!({ "key": key, "value": value }))
+        .collect();
+    unsafe { push_json(state, &Value::Array(rows), 0) };
+    Ok(1)
+}
+
 unsafe fn discord_raw_message(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::DiscordMessages) }?;
     unsafe { require_permission(state, Capability::DiscordMessagesContent) }?;
@@ -923,6 +969,8 @@ lua_function!(astral_lua_storage_set, storage_set);
 lua_function!(astral_lua_storage_remove, storage_remove);
 lua_function!(astral_lua_storage_keys, storage_keys);
 lua_function!(astral_lua_discord_guild, discord_guild);
+lua_function!(astral_lua_discord_stored, discord_stored);
+lua_function!(astral_lua_discord_stored_scan, discord_stored_scan);
 lua_function!(astral_lua_discord_guilds, discord_guilds);
 lua_function!(astral_lua_discord_me, discord_me);
 lua_function!(astral_lua_discord_emoji, discord_emoji);

@@ -1383,6 +1383,17 @@ function astral.discord.message(channel, message) end
 ---@param message_id string
 ---@return table?
 function astral.discord.raw_message(channel_id, message_id) end
+---A record from Discord's on-device store, read-only, or nil. `key` joins ids with `:`. API 0.1.22.
+---@param table "guilds"|"channels"|"channel_topics"|"channel_overwrites"|"channel_stubs"|"guild_emojis"|"guild_stickers"|"members"|"users"|"relationships"|"messages"|"message_channels"
+---@param key string
+---@return table?
+function astral.discord.stored(table, key) end
+---Up to `limit` records (50 by default, at most 200) whose key starts with the whole ids in `prefix`, in key order. API 0.1.22.
+---@param table "guilds"|"channels"|"channel_topics"|"channel_overwrites"|"channel_stubs"|"guild_emojis"|"guild_stickers"|"members"|"users"|"relationships"|"messages"|"message_channels"
+---@param prefix? string
+---@param limit? integer
+---@return { key: string, value: table }[]
+function astral.discord.stored_scan(table, prefix, limit) end
 ---@param id astral.Snowflake
 ---@return astral.User?
 function astral.discord.user(id) end
