@@ -74,7 +74,7 @@ authors = [{ name = "Syncxv", id = "549244932213309442" }, { name = "adrian", id
 [[plugins]]
 id = "astral.message-link-embeds"
 name = "Message Link Embeds"
-version = "0.0.6"
+version = "0.0.7"
 description = "Adds previews to messages that link to other Discord messages."
 icon = "LinkIcon"
 base = "plugins/astral.message-link-embeds/"

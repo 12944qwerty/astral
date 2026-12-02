@@ -12,6 +12,8 @@ local TAG_SURFACE = 0xFF3F4147
 local APP_TAG = 0xFF5865F2
 local MAXIMUM_MEDIA = 4
 local IMAGE_EMBED, GIFV_EMBED = "image", "gifv"
+local LOTTIE_STICKER, GIF_STICKER = 3, 4
+local STICKER_SIZE = 160
 local MAXIMUM_FETCHED = 200
 local FILE_SURFACE = 0xFF1E1F22
 
@@ -219,8 +221,41 @@ local function embed_node(embed)
 	return gifv_node(embed) or embed_image_node(embed)
 end
 
+local function sticker_node(sticker)
+	if type(sticker) ~= "table" or not tostring(sticker.id or ""):match("^%d+$") then
+		return nil
+	end
+	local format = tonumber(sticker.format_type)
+	if format == LOTTIE_STICKER then
+		return {
+			type = astral.InsertNodeType.Lottie,
+			uri = string.format("%sstickers/%s.json", CDN, sticker.id),
+			width = STICKER_SIZE,
+			height = STICKER_SIZE,
+			margin = { 0, 6, 0, 0 },
+		}
+	end
+	local extension = format == GIF_STICKER and "gif" or "png"
+	return {
+		type = astral.InsertNodeType.Image,
+		icon = string.format(
+			"https://media.discordapp.net/stickers/%s.%s?size=%d",
+			sticker.id,
+			extension,
+			STICKER_SIZE
+		),
+		width = STICKER_SIZE,
+		height = STICKER_SIZE,
+		animated = true,
+		margin = { 0, 6, 0, 0 },
+	}
+end
+
 local function media_nodes(message)
 	local nodes = {}
+	for _, sticker in ipairs(message.sticker_items or {}) do
+		nodes[#nodes + 1] = sticker_node(sticker)
+	end
 	for _, attachment in ipairs(message.attachments or {}) do
 		nodes[#nodes + 1] = attachment_node(attachment)
 	end

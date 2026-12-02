@@ -115,8 +115,11 @@ assert(video.type == astral.InsertNodeType.Player and video.muted and video.widt
 assert(column.children[5].children[1].text == "f.zip")
 assert(column.children[6].uri == "https://media.discordapp.net/g.mp4" and #column.children == 6)
 raw["3"].attachments = {}
+raw["3"].sticker_items = { { id = "749054660769218631", format_type = 3 }, { id = "12", format_type = 1 } }
 local embeds_only = build({ message_id = "10", channel_id = "9" })[1].children[2].children
-assert(embeds_only[4].icon == "https://media.discordapp.net/i.png" and embeds_only[4].width == 100)
+assert(embeds_only[3].uri == "https://cdn.discordapp.com/stickers/749054660769218631.json")
+assert(embeds_only[4].icon == "https://media.discordapp.net/stickers/12.png?size=160" and embeds_only[4].animated)
+assert(embeds_only[6].icon == "https://media.discordapp.net/i.png" and embeds_only[6].width == 100)
 assert(#requests == 1 and requests[1].options.path == "/channels/4/messages?around=5&limit=1")
 assert(#build({ message_id = "10", channel_id = "9" }) == 1 and #requests == 1)
 requests[1].fn({ ok = true, body = "fetched" })
