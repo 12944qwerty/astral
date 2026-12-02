@@ -267,6 +267,11 @@ pub extern "C" fn astral_ios_notification_reply(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_complete_date(request: u64, picked: i64, chosen: bool) {
+    app::complete_date(request, chosen.then_some(picked));
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_complete_confirm(request: u64, accepted: bool) {
     app::complete_confirm(request, accepted);
 }

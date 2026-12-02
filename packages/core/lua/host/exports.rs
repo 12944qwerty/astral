@@ -203,6 +203,11 @@ pub unsafe extern "C" fn astral_lua_host_complete_network_request(request: u64, 
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_lua_host_complete_date(request: u64, picked: i64, chosen: c_int) {
+    host::complete_date(request, (chosen != 0).then_some(picked));
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_lua_host_complete_confirm(request: u64, accepted: c_int) {
     host::complete_confirm(request, accepted != 0);
 }

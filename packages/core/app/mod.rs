@@ -527,6 +527,12 @@ pub fn complete_confirm(request: u64, accepted: bool) {
     }
 }
 
+pub fn complete_date(request: u64, picked: Option<i64>) {
+    if request != 0 {
+        lua_host::complete_date(request, picked);
+    }
+}
+
 pub fn complete_web_auth(request: u64, url: Option<String>, cookies: Option<String>, error: Option<String>) {
     web_auth::end(request);
     if request != 0 {

@@ -406,6 +406,17 @@ pub extern "system" fn Java_app_astral_android_Native_notificationReply<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_completeDate<'local>(
+    _: JNIEnv<'local>,
+    _: JClass<'local>,
+    request: jlong,
+    picked: jlong,
+    chosen: jboolean,
+) {
+    app::complete_date(unsigned(request), (chosen == JNI_TRUE).then_some(picked));
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_completeConfirm<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,

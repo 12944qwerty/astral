@@ -57,6 +57,7 @@ pub enum AstralRequestKind {
     KeepAwake,
     ShareText,
     MeasureText,
+    PickDate,
 }
 
 #[repr(C)]
@@ -278,6 +279,9 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         }
         Request::DismissSheets => Outgoing::new(Kind::DismissSheets),
         Request::KeepAwake { on } => Outgoing::new(Kind::KeepAwake).flag(on),
+        Request::PickDate { request, spec } => Outgoing::new(Kind::PickDate)
+            .identifier(request)
+            .texts(&[spec]),
         Request::ShareText { text } => Outgoing::new(Kind::ShareText).texts(&[text]),
         Request::MeasureText {
             text,

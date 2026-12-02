@@ -678,6 +678,50 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun pickDate(request: Long, spec: String) {
+        val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
+        mainHandler.post {
+            val activity = activeActivity()
+            if (options == null || activity == null || activity.isFinishing || activity.isDestroyed) {
+                Native.completeDate(request, 0, false)
+                return@post
+            }
+            var answered = false
+            fun answer(picked: java.util.Calendar?) {
+                if (answered) return
+                answered = true
+                Native.completeDate(request, picked?.timeInMillis ?: 0, picked != null)
+            }
+            val calendar = java.util.Calendar.getInstance()
+            if (options.has("initial") && !options.isNull("initial")) calendar.timeInMillis = options.optLong("initial")
+            val mode = options.optString("mode", "date")
+            fun pickTime() {
+                val dialog = android.app.TimePickerDialog(activity, { _, hour, minute ->
+                    calendar.set(java.util.Calendar.HOUR_OF_DAY, hour)
+                    calendar.set(java.util.Calendar.MINUTE, minute)
+                    answer(calendar)
+                }, calendar.get(java.util.Calendar.HOUR_OF_DAY), calendar.get(java.util.Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(activity))
+                dialog.setOnCancelListener { answer(null) }
+                dialog.show()
+            }
+            if (mode == "time") {
+                pickTime()
+                return@post
+            }
+            val dialog = android.app.DatePickerDialog(activity, { _, year, month, day ->
+                calendar.set(year, month, day)
+                if (mode == "datetime") pickTime() else answer(calendar)
+            }, calendar.get(java.util.Calendar.YEAR), calendar.get(java.util.Calendar.MONTH), calendar.get(java.util.Calendar.DAY_OF_MONTH))
+            if (options.has("minimum") && !options.isNull("minimum")) dialog.datePicker.minDate = options.optLong("minimum")
+            if (options.has("maximum") && !options.isNull("maximum")) dialog.datePicker.maxDate = options.optLong("maximum")
+            val title = options.optString("title")
+            if (title.isNotEmpty()) dialog.setTitle(title)
+            dialog.setOnCancelListener { answer(null) }
+            dialog.show()
+        }
+    }
+
+    @JvmStatic
     fun keepAwake(on: Boolean): Boolean {
         val activity = activeActivity() ?: return false
         mainHandler.post {

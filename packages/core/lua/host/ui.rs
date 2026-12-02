@@ -642,6 +642,45 @@ pub unsafe fn confirm(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+const DATE_MODES: [&str; 3] = ["date", "time", "datetime"];
+
+pub unsafe fn pick_date(state: *mut LuaState) -> Outcome {
+    let plugin = me(state);
+    unsafe { require_permission(state, Capability::UiDialogs) }?;
+    unsafe { check_type(state, 1, lua::TTABLE) }?;
+    unsafe { check_type(state, 2, lua::TFUNCTION) }?;
+    let number = |field: &str| unsafe {
+        lua::get_field(state, 1, field);
+        let value = (lua::lua_isnumber(state, -1) != 0).then(|| lua::to_number(state, -1) as i64);
+        lua::pop(state, 1);
+        value
+    };
+    let mode = unsafe { confirm_text(state, "mode", 16, "date") }?;
+    if !DATE_MODES.contains(&mode.as_str()) {
+        return Err("astral.ui.pick_date: mode is date, time or datetime".into());
+    }
+    let spec = json!({
+        "title": unsafe { confirm_text(state, "title", 120, "") }?,
+        "mode": mode,
+        "initial": number("initial"),
+        "minimum": number("minimum"),
+        "maximum": number("maximum"),
+    });
+    if plugin.date_requests.len() >= 2 {
+        return Err("astral.ui.pick_date: at most 2 open pickers per plugin".into());
+    }
+    if !host::platform_has("pickDate") {
+        return Err("astral.ui.pick_date: date pickers are unavailable on this build".into());
+    }
+    let request = start_request(|plugin| &mut plugin.date_requests, plugin, state, 2);
+    if !host::platform_flag("pickDate", &json!([request, spec])) {
+        abandon_request(|plugin| &mut plugin.date_requests, me(state), state, request);
+        return Err("astral.ui.pick_date: could not show the picker".into());
+    }
+    unsafe { lua::lua_pushinteger(state, request as i64) };
+    Ok(1)
+}
+
 unsafe fn sheet_spec(state: *mut LuaState, index: c_int, function: &str) -> Result<Value, String> {
     unsafe { check_type(state, index, lua::TTABLE) }?;
     let Some(spec) = (unsafe { to_json(state, index, 0) }).filter(Value::is_object) else {

@@ -742,6 +742,17 @@ function astral.ui.alert(title, message) end
 ---@param callback fun(accepted: boolean)
 ---@return integer request
 function astral.ui.confirm(spec, callback) end
+---@class astral.DatePickerSpec
+---@field title? string
+---@field mode? "date"|"time"|"datetime" defaults to "date"
+---@field initial? integer Unix milliseconds shown first, now by default
+---@field minimum? integer Unix milliseconds
+---@field maximum? integer Unix milliseconds
+---Asks for a date or time with the system picker and calls `callback(milliseconds)`, or `callback(nil)` when cancelled. Needs `ui.dialogs` and API 0.1.21.
+---@param spec astral.DatePickerSpec
+---@param callback fun(milliseconds: integer?)
+---@return integer request
+function astral.ui.pick_date(spec, callback) end
 ---@class astral.SheetItem
 ---@field type astral.SheetItemType
 ---@field text? string

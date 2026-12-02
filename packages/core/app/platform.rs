@@ -55,6 +55,7 @@ enum Method {
     PictureInPicture,
     SetAudioRate,
     KeepAwake,
+    PickDate,
     ShareText,
     MeasureText,
 }
@@ -106,6 +107,7 @@ impl Method {
             "pictureInPicture" => Method::PictureInPicture,
             "setAudioRate" => Method::SetAudioRate,
             "keepAwake" => Method::KeepAwake,
+            "pickDate" => Method::PickDate,
             "shareText" => Method::ShareText,
             "measureText" => Method::MeasureText,
             _ => return None,
@@ -117,6 +119,7 @@ impl Method {
             Method::parse(name),
             Some(
                 Method::Confirm
+                    | Method::PickDate
                     | Method::OpenSheet
                     | Method::PickFile
                     | Method::WebAuth
@@ -453,6 +456,13 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         Method::OfferPick => offer_pick(arguments),
         Method::DismissSheets => flag(&host::request(Request::DismissSheets)),
         Method::KeepAwake => flag(&host::request(Request::KeepAwake { on: arguments.flag(0) })),
+        Method::PickDate => {
+            let spec = host::json_text(arguments.at(1));
+            flag(&host::request(Request::PickDate {
+                request: arguments.identifier(0),
+                spec: &spec,
+            }))
+        }
         Method::ShareText => flag(&host::request(Request::ShareText { text: arguments.text(0) })),
         Method::MeasureText => measured_width(host::request(Request::MeasureText {
             text: arguments.text(0),

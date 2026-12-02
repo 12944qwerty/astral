@@ -54,6 +54,7 @@ pub enum Method {
     KeepAwake,
     ShareText,
     MeasureText,
+    PickDate,
     PlaySound,
     StopAudio,
     FetchPickedMedia,
@@ -82,7 +83,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 43] = [
+    const ALL: [Method; 44] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -108,6 +109,7 @@ impl Method {
         Method::KeepAwake,
         Method::ShareText,
         Method::MeasureText,
+        Method::PickDate,
         Method::PlaySound,
         Method::StopAudio,
         Method::FetchPickedMedia,
@@ -156,6 +158,7 @@ impl Method {
             Method::KeepAwake => "keepAwake",
             Method::ShareText => "shareText",
             Method::MeasureText => "measureText",
+            Method::PickDate => "pickDate",
             Method::PlaySound => "playSound",
             Method::StopAudio => "stopAudio",
             Method::FetchPickedMedia => "fetchPickedMedia",
@@ -218,6 +221,7 @@ impl Method {
             Method::KeepAwake => "(Z)Z",
             Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
+            Method::PickDate => "(JLjava/lang/String;)V",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
@@ -230,6 +234,7 @@ impl Method {
                 | Method::KeepAwake
                 | Method::ShareText
                 | Method::MeasureText
+                | Method::PickDate
                 | Method::PictureInPicture
                 | Method::PressNode
                 | Method::InsertComposerText
@@ -584,6 +589,10 @@ impl Bridge for JniBridge {
             Request::SyncWrite { contents } => {
                 into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
             }
+            Request::PickDate { request, spec } => succeeded(&self.locked(
+                Method::PickDate,
+                &[Argument::Long(signed(request)), Argument::Text(spec)],
+            )),
             Request::KeepAwake { on } => {
                 into_reply(self.locked(Method::KeepAwake, &[Argument::Flag(on)]))
             }

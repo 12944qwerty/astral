@@ -48,6 +48,7 @@ object Native {
     @JvmStatic external fun completeFilePick(id: Long, name: String?, data: ByteArray?, error: String?)
 
     @JvmStatic external fun completeConfirm(id: Long, accepted: Boolean)
+    @JvmStatic external fun completeDate(id: Long, picked: Long, chosen: Boolean)
     @JvmStatic external fun sheetEvent(id: Long, action: String, value: String, closed: Boolean)
     @JvmStatic external fun fontFaces(): String
     @JvmStatic external fun notePressedIdentifier(identifier: String)

@@ -251,6 +251,7 @@ pub struct Plugin {
     pub timers: BTreeMap<u64, Timer>,
     pub web_auth_requests: BTreeMap<u64, c_int>,
     pub confirm_requests: BTreeMap<u64, c_int>,
+    pub date_requests: BTreeMap<u64, c_int>,
     pub sheets: BTreeMap<u64, c_int>,
     pub toasts: BTreeMap<u64, c_int>,
     pub file_picks: BTreeMap<u64, c_int>,
@@ -603,6 +604,7 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
         unsafe { lua::release(state, reference) };
     }
     release_all(state, core::mem::take(&mut plugin_ref.confirm_requests).into_values());
+    release_all(state, core::mem::take(&mut plugin_ref.date_requests).into_values());
     for (request, reference) in core::mem::take(&mut plugin_ref.web_auth_requests) {
         platform("cancelWebAuth", &json!([request]));
         unsafe { lua::release(state, reference) };
@@ -1232,6 +1234,22 @@ pub fn complete_confirm(request: u64, accepted: bool) {
     let state = unsafe { push_callback(plugin, reference, true) };
     unsafe { lua::lua_pushboolean(state, c_int::from(accepted)) };
     call_or_stop(plugin, 1, 0, "confirm");
+}
+
+pub fn complete_date(request: u64, picked: Option<i64>) {
+    let _held = lock();
+    let Some((plugin, reference)) = take_callback(|plugin| plugin.date_requests.remove(&request)) else {
+        return;
+    };
+    if !unsafe { (*plugin).running() } {
+        return;
+    }
+    let state = unsafe { push_callback(plugin, reference, true) };
+    match picked {
+        Some(milliseconds) => unsafe { lua::lua_pushinteger(state, milliseconds) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    call_or_stop(plugin, 1, 0, "date picker");
 }
 
 pub fn complete_web_auth(request: u64, url: Option<String>, cookies: Option<String>, error: Option<String>) {

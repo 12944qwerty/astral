@@ -781,6 +781,55 @@ static AstralReply HandleOfferPick(const AstralRequest *request)
     return Flag(AstralOfferPick(AstralDataOfText(request->second), AstralStringOfText(request->first)));
 }
 
+static NSDate *DateOf(id value)
+{
+    return [value isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[value doubleValue] / 1000.0] : nil;
+}
+
+static AstralReply HandlePickDate(const AstralRequest *request)
+{
+    NSDictionary *spec = DictionaryOf(request->first) ?: @{};
+    uint64_t identifier = request->identifier;
+    void (^finish)(NSDate *) = ^(NSDate *date) {
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            astral_ios_complete_date(identifier, date ? (int64_t)llround(date.timeIntervalSince1970 * 1000.0) : 0, date != nil);
+        });
+    };
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *top = TopController();
+        if (!top) {
+            finish(nil);
+            return;
+        }
+        NSString *mode = TextField(spec, @"mode", @"date");
+        UIDatePicker *picker = [UIDatePicker new];
+        picker.preferredDatePickerStyle = UIDatePickerStyleWheels;
+        picker.datePickerMode = [mode isEqualToString:@"time"]       ? UIDatePickerModeTime
+                                : [mode isEqualToString:@"datetime"] ? UIDatePickerModeDateAndTime
+                                                                     : UIDatePickerModeDate;
+        picker.date = DateOf(spec[@"initial"]) ?: NSDate.date;
+        picker.minimumDate = DateOf(spec[@"minimum"]);
+        picker.maximumDate = DateOf(spec[@"maximum"]);
+        UIViewController *content = [UIViewController new];
+        content.view = picker;
+        content.preferredContentSize = CGSizeMake(0, 216);
+        NSString *title = TextField(spec, @"title", @"");
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:title.length ? title : nil
+                                                                       message:nil
+                                                                preferredStyle:UIAlertControllerStyleActionSheet];
+        [alert setValue:content forKey:@"contentViewController"];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Done" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+                   finish(picker.date);
+               }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action) {
+                   finish(nil);
+               }]];
+        alert.popoverPresentationController.sourceView = top.view;
+        [top presentViewController:alert animated:YES completion:nil];
+    });
+    return Flag(YES);
+}
+
 static AstralReply HandleKeepAwake(const AstralRequest *request)
 {
     BOOL on = request->flag;
