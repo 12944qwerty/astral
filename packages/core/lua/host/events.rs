@@ -709,6 +709,10 @@ fn is_composer_image(url: &str) -> bool {
     url.len() <= 512 && (url.starts_with("https://cdn.discordapp.com/") || url.starts_with("https://media.discordapp.net/"))
 }
 
+fn utf16_offset(text: &[u8], byte_offset: usize) -> usize {
+    std::str::from_utf8(&text[..byte_offset]).map_or(0, |prefix| prefix.encode_utf16().count())
+}
+
 pub fn composer_styles(text: &[u8]) -> Value {
     let mut result: Vec<Value> = Vec::new();
     if text.is_empty() || text.len() > 8192 || std::str::from_utf8(text).is_err() {
@@ -766,14 +770,15 @@ pub fn composer_styles(text: &[u8]) -> Value {
                     if (first > 0 && is_utf8_continuation(text[first])) || (end < text.len() && is_utf8_continuation(text[end])) {
                         continue;
                     }
+                    let (from, to) = (utf16_offset(text, first), utf16_offset(text, end));
                     if style == "image" {
                         let Some(image) = run.get("image").and_then(Value::as_str).filter(|image| is_composer_image(image)) else {
                             continue;
                         };
-                        result.push(json!({"start": start, "length": length, "style": style, "image": image}));
+                        result.push(json!({"start": start, "length": length, "from": from, "to": to, "style": style, "image": image}));
                         continue;
                     }
-                    result.push(json!({"start": start, "length": length, "style": style}));
+                    result.push(json!({"start": start, "length": length, "from": from, "to": to, "style": style}));
                 }
             }
             unsafe { lua::lua_settop(state, top) };

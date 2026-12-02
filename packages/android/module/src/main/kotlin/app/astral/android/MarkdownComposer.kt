@@ -61,13 +61,10 @@ object MarkdownComposer {
         val created = ArrayList<Any>()
         for (index in 0 until minOf(runs.length(), 128)) {
             val run = runs.optJSONObject(index) ?: continue
-            val start = run.optInt("start", 0)
-            val length = run.optInt("length", 0)
+            val first = run.optInt("from", -1)
+            val end = run.optInt("to", -1)
             val style = run.optString("style", "")
-            if (start < 1 || length < 1) continue
-            val first = utf16Offset(text.toString(), start - 1) ?: continue
-            val end = utf16Offset(text.toString(), start - 1 + length) ?: continue
-            if (end <= first || end > content.length) continue
+            if (first < 0 || end <= first || end > content.length) continue
             val image = run.optString("image", "")
             val styled = if (style == "image" && image.isNotEmpty()) listOf(ImageRunSpan(image, view)) else spans(style, view.currentTextColor)
             for (span in styled) {
@@ -92,15 +89,6 @@ object MarkdownComposer {
         "subtext" -> listOf(RelativeSizeSpan(0.85f), ForegroundColorSpan(withAlpha(color, 0.65f)))
         "quote" -> listOf(ForegroundColorSpan(withAlpha(color, 0.75f)))
         else -> emptyList()
-    }
-
-    private fun utf16Offset(text: String, byteOffset: Int): Int? {
-        val bytes = text.toByteArray(Charsets.UTF_8)
-        if (byteOffset < 0 || byteOffset > bytes.size) return null
-        val prefix = bytes.copyOfRange(0, byteOffset)
-        val decoded = String(prefix, Charsets.UTF_8)
-        if (!decoded.toByteArray(Charsets.UTF_8).contentEquals(prefix)) return null
-        return decoded.length
     }
 
     private fun withAlpha(color: Int, strength: Float): Int = Color.argb(

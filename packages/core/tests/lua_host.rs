@@ -249,10 +249,10 @@ fn composer_styles(work: &Path) {
     assert_eq!(
         styles,
         json!([
-            {"start": 1, "length": 2, "style": "bold"},
-            {"start": 1, "length": 3, "style": "spoiler"},
-            {"start": 3, "length": 1, "style": "underline"},
-            {"start": 3, "length": 1, "style": "image", "image": "https://cdn.discordapp.com/emojis/1.png"}
+            {"start": 1, "length": 2, "from": 0, "to": 1, "style": "bold"},
+            {"start": 1, "length": 3, "from": 0, "to": 2, "style": "spoiler"},
+            {"start": 3, "length": 1, "from": 1, "to": 2, "style": "underline"},
+            {"start": 3, "length": 1, "from": 1, "to": 2, "style": "image", "image": "https://cdn.discordapp.com/emojis/1.png"}
         ])
     );
     assert_eq!(events::composer_styles("x".repeat(COMPOSER_LIMIT).as_bytes()), json!([]));

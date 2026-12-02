@@ -20,14 +20,6 @@ static BOOL IsComposer(UITextView *textView)
     return NO;
 }
 
-static NSUInteger UTF16Offset(NSData *utf8, NSUInteger byteOffset)
-{
-    if (byteOffset > utf8.length) return NSNotFound;
-    NSData *prefix = [utf8 subdataWithRange:NSMakeRange(0, byteOffset)];
-    NSString *decoded = [[NSString alloc] initWithData:prefix encoding:NSUTF8StringEncoding];
-    return decoded ? decoded.length : NSNotFound;
-}
-
 static NSDictionary *BaseAttributes(NSAttributedString *storage, NSUInteger index)
 {
     NSDictionary *attributes = [storage attributesAtIndex:index effectiveRange:nil];
@@ -208,20 +200,15 @@ static void PlaceRunImages(UITextView *textView, NSArray<NSDictionary *> *images
 static void Paint(UITextView *textView)
 {
     if (!textView.window || textView.markedTextRange || !IsComposer(textView)) return;
-    NSData *utf8 = [textView.text dataUsingEncoding:NSUTF8StringEncoding];
-    if (!utf8) return;
     id styles = AstralTakeJSON(astral_ios_composer_styles(AstralTextOf(textView.text ?: @"")));
     NSArray<NSDictionary *> *runs = [styles isKindOfClass:NSArray.class] ? styles : @[];
     NSMutableArray<NSDictionary *> *styled = [NSMutableArray array];
     NSMutableArray<NSDictionary *> *images = [NSMutableArray array];
     for (NSDictionary *run in runs) {
-        NSUInteger start = [run[@"start"] unsignedIntegerValue];
-        NSUInteger length = [run[@"length"] unsignedIntegerValue];
+        NSUInteger first = [run[@"from"] unsignedIntegerValue];
+        NSUInteger end = [run[@"to"] unsignedIntegerValue];
         NSString *style = [run[@"style"] isKindOfClass:NSString.class] ? run[@"style"] : nil;
-        if (!start || !length || !style) continue;
-        NSUInteger first = UTF16Offset(utf8, start - 1);
-        NSUInteger end = UTF16Offset(utf8, start - 1 + length);
-        if (first == NSNotFound || end == NSNotFound || end <= first || end > textView.textStorage.length) continue;
+        if (!style || end <= first || end > textView.textStorage.length) continue;
         NSValue *range = [NSValue valueWithRange:NSMakeRange(first, end - first)];
         NSString *image = [run[@"image"] isKindOfClass:NSString.class] ? run[@"image"] : nil;
         if ([style isEqualToString:@"image"] && image.length)
