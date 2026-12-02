@@ -2376,6 +2376,19 @@ fn remember_inner_views(batch: &Batch, rows: &mut HashMap<i32, Row>) {
     }
 }
 
+fn follow_inner_padding(batch: &Batch, rows: &mut HashMap<i32, Row>) {
+    let padding = properties::current().padding;
+    for span in batch.spans.iter().filter(|span| span.op == Op::Update) {
+        let Some(quad) = quad_property(batch.bytes, span, padding) else {
+            continue;
+        };
+        for state in rows.values_mut().filter(|state| state.inner == span.id) {
+            state.inner_padding = quad;
+            state.inner_applied = None;
+        }
+    }
+}
+
 fn group_rows(batch: &Batch, rows: &mut HashMap<i32, Row>, out: &mut Out, changed: &mut c_int) {
     remember_inner_views(batch, rows);
     for span in batch
@@ -2528,6 +2541,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
         }
     }
     with_backgrounds(|backgrounds| {
+        follow_inner_padding(batch, &mut backgrounds.rows);
         prune_detached_blocks(batch, backgrounds);
         forget_untagged_blocks(batch, backgrounds, out, changed);
         for span in batch.spans {
@@ -2541,6 +2555,27 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                 continue;
             };
             if batch.was_removed(span.id) || listed.iter().any(|row| row.id == span.id) {
+                continue;
+            }
+            listed.push(ListedRow {
+                id: state.id,
+                message: state.message,
+                user: state.user,
+                content: 0,
+            });
+            row_ids.insert(state.id);
+        }
+        for span in batch.spans.iter().filter(|span| span.op == Op::Create || span.op == Op::Update) {
+            if listed.len() >= ROW_CAPACITY || tracked_value(span.id, TRACK_AUTHOR).is_none() {
+                continue;
+            }
+            let Some(row) = ancestor_row(&backgrounds.rows, &links, span.id) else {
+                continue;
+            };
+            let Some(state) = backgrounds.rows.get(&row).filter(|state| state.has_original) else {
+                continue;
+            };
+            if batch.was_removed(row) || listed.iter().any(|listed| listed.id == row) {
                 continue;
             }
             listed.push(ListedRow {
@@ -2571,7 +2606,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             let Some(row) = listed.iter_mut().find(|row| row.id == id) else {
                 continue;
             };
-            if row.message != 0 && batch.creation(id).is_none() {
+            if row.message != 0 && batch.creation(id).is_none() && batch.creation(span.id).is_none() {
                 continue;
             }
             row.message = message;
