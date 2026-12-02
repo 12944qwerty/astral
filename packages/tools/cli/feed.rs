@@ -9,7 +9,9 @@ use crate::macho;
 
 const FIRST_PHOENIX_MAJOR: u64 = 357;
 const PRIVACY_SUFFIX: &str = "UsageDescription";
-const USAGE: &str = "usage: astral feed app-source --source <app-repo.json> --ipa <astral.ipa> --url <download URL> [--date <ISO date>] [--description <text>]";
+const USAGE: &str = "usage: astral feed app-source --source <app-repo.json> [--template <app-repo.json>] [--ipa <astral.ipa> --url <download URL> [--date <ISO date>] [--description <text>]]";
+const SOURCE_OWN_KEYS: [&str; 2] = ["apps", "news"];
+const APP_OWN_KEYS: [&str; 2] = ["versions", "appPermissions"];
 
 #[derive(Debug, PartialEq)]
 pub struct IpaFacts {
@@ -112,6 +114,44 @@ pub fn add_version(
     Ok(())
 }
 
+pub fn sync_metadata(source: &mut Value, template: &Value) -> Result<(), String> {
+    let (Some(source_object), Some(template_object)) =
+        (source.as_object_mut(), template.as_object())
+    else {
+        return Err("the source and template must be JSON objects".into());
+    };
+    for (key, value) in template_object
+        .iter()
+        .filter(|(key, _)| !SOURCE_OWN_KEYS.contains(&key.as_str()))
+    {
+        source_object.insert(key.clone(), value.clone());
+    }
+    let template_app = template
+        .get("apps")
+        .and_then(Value::as_array)
+        .and_then(|apps| apps.first())
+        .and_then(Value::as_object)
+        .ok_or("the template has no apps")?;
+    let app = source
+        .get_mut("apps")
+        .and_then(Value::as_array_mut)
+        .and_then(|apps| apps.first_mut())
+        .and_then(Value::as_object_mut)
+        .ok_or("the source has no apps")?;
+    for (key, value) in template_app
+        .iter()
+        .filter(|(key, _)| !APP_OWN_KEYS.contains(&key.as_str()))
+    {
+        app.insert(key.clone(), value.clone());
+    }
+    Ok(())
+}
+
+fn read_json(path: &str) -> Result<Value, String> {
+    let text = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+    serde_json::from_str(&text).map_err(|error| format!("{path}: {error}"))
+}
+
 pub fn run(arguments: &[String]) -> Result<(), String> {
     let [command, rest @ ..] = arguments else {
         return Err(USAGE.into());
@@ -121,25 +161,63 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     }
     let flags = Flags::new("feed app-source")
         .string("source", "")
+        .string("template", "")
         .string("ipa", "")
         .string("url", "")
         .string("date", "")
         .string("description", "")
         .parse(rest)?;
-    let (source_path, ipa, url) = (flags.get("source"), flags.get("ipa"), flags.get("url"));
-    if source_path.is_empty() || ipa.is_empty() || url.is_empty() {
+    let (source_path, template, ipa, url) = (
+        flags.get("source"),
+        flags.get("template"),
+        flags.get("ipa"),
+        flags.get("url"),
+    );
+    if source_path.is_empty()
+        || (template.is_empty() && ipa.is_empty())
+        || ipa.is_empty() != url.is_empty()
+    {
         return Err(USAGE.into());
     }
-    let (date, description) = (flags.get("date"), flags.get("description"));
-    let text =
-        std::fs::read_to_string(&source_path).map_err(|error| format!("{source_path}: {error}"))?;
-    let mut source: Value =
-        serde_json::from_str(&text).map_err(|error| format!("{source_path}: {error}"))?;
-    let facts = ipa_facts(Path::new(&ipa))?;
-    add_version(&mut source, &facts, &url, &date, &description)?;
+    let mut source = read_json(&source_path)?;
+    if !template.is_empty() {
+        sync_metadata(&mut source, &read_json(&template)?)?;
+        println!("synced metadata from {template} into {source_path}");
+    }
+    if !ipa.is_empty() {
+        let (date, description) = (flags.get("date"), flags.get("description"));
+        let facts = ipa_facts(Path::new(&ipa))?;
+        add_version(&mut source, &facts, &url, &date, &description)?;
+        println!("added {} ({}) to {source_path}", facts.version, facts.build);
+    }
     let rendered = serde_json::to_string_pretty(&source).map_err(|error| error.to_string())?;
-    std::fs::write(&source_path, rendered + "\n")
-        .map_err(|error| format!("{source_path}: {error}"))?;
-    println!("added {} ({}) to {source_path}", facts.version, facts.build);
-    Ok(())
+    std::fs::write(&source_path, rendered + "\n").map_err(|error| format!("{source_path}: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sync_metadata;
+    use serde_json::json;
+
+    #[test]
+    fn template_metadata_replaces_the_live_source_but_keeps_its_versions() {
+        let mut live = json!({
+            "name": "old", "iconURL": "old.png", "news": ["kept"],
+            "apps": [{"iconURL": "old.png", "versions": [{"version": "1"}], "appPermissions": {"privacy": {"a": "b"}}}],
+        });
+        let template = json!({
+            "name": "new", "iconURL": "new.png", "news": [],
+            "apps": [{"iconURL": "new.png", "versions": [], "appPermissions": {}}],
+        });
+        sync_metadata(&mut live, &template).unwrap();
+        assert_eq!(live["name"], "new");
+        assert_eq!(live["iconURL"], "new.png");
+        assert_eq!(live["news"], json!(["kept"]));
+        assert_eq!(live["apps"][0]["iconURL"], "new.png");
+        assert_eq!(live["apps"][0]["versions"], json!([{"version": "1"}]));
+        assert_eq!(
+            live["apps"][0]["appPermissions"],
+            json!({"privacy": {"a": "b"}})
+        );
+    }
 }

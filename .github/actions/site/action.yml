@@ -36,7 +36,9 @@ runs:
           cp packages/release/app-repo.json site/app-repo.json
         fi
         if [ -n "$IPA" ]; then
-          astral feed app-source --source site/app-repo.json --ipa "$IPA" --url "$IPA_URL" --date "$(date -u +%Y-%m-%d)" --description "$DESCRIPTION"
+          astral feed app-source --source site/app-repo.json --template packages/release/app-repo.json --ipa "$IPA" --url "$IPA_URL" --date "$(date -u +%Y-%m-%d)" --description "$DESCRIPTION"
+        else
+          astral feed app-source --source site/app-repo.json --template packages/release/app-repo.json
         fi
         gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --json tagName,isPrerelease \
           --jq '.[] | select(.isPrerelease and (.tagName | test("-alpha\\."))) | .tagName' | head -1 |
