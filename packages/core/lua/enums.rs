@@ -115,6 +115,10 @@ lua_enums! {
     Event {
         AppForeground = "app.foreground",
         AppBackground = "app.background",
+        AppMemoryWarning = "app.memory_warning",
+        AppScreenshot = "app.screenshot",
+        NetworkOnline = "network.online",
+        NetworkOffline = "network.offline",
         MessageCreate = "message.create",
         MessageFilter = "message.filter",
         Gateway = "gateway",

@@ -1311,8 +1311,16 @@ pub fn complete_file_pick(request: u64, name: Option<&[u8]>, data: Option<&[u8]>
 }
 
 pub fn emit_event(name: &str) {
-    let Some(event @ (Event::AppForeground | Event::AppBackground | Event::PictureInPictureStart | Event::PictureInPictureStop)) =
-        Event::parse(name)
+    let Some(
+        event @ (Event::AppForeground
+        | Event::AppBackground
+        | Event::AppMemoryWarning
+        | Event::AppScreenshot
+        | Event::NetworkOnline
+        | Event::NetworkOffline
+        | Event::PictureInPictureStart
+        | Event::PictureInPictureStop),
+    ) = Event::parse(name)
     else {
         return;
     };

@@ -38,6 +38,10 @@ pub struct AstralLaunch {
 pub enum AstralLifecycle {
     Foreground,
     Background,
+    MemoryWarning,
+    Screenshot,
+    Online,
+    Offline,
 }
 
 impl AstralLifecycle {
@@ -45,6 +49,10 @@ impl AstralLifecycle {
         match self {
             AstralLifecycle::Foreground => Event::AppForeground,
             AstralLifecycle::Background => Event::AppBackground,
+            AstralLifecycle::MemoryWarning => Event::AppMemoryWarning,
+            AstralLifecycle::Screenshot => Event::AppScreenshot,
+            AstralLifecycle::Online => Event::NetworkOnline,
+            AstralLifecycle::Offline => Event::NetworkOffline,
         }
     }
 }

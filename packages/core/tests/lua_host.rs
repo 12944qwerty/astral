@@ -1038,6 +1038,18 @@ fn file_picker_and_dialogs(work: &Path) {
         ),
         "true"
     );
+    let host_events = eval(
+        "astral.native-ui-test",
+        "local seen = {}; for _, name in ipairs({'app.memory_warning', 'app.screenshot', 'network.online', 'network.offline'}) do astral.events.on(name, function(event) seen[#seen + 1] = event; astral.storage.set('host_events', table.concat(seen, ',')) end) end; return 'ok'",
+    );
+    assert_eq!(host_events, "ok");
+    for name in ["app.memory_warning", "app.screenshot", "network.online", "network.offline"] {
+        lua_host::emit_event(name);
+    }
+    assert_eq!(
+        eval("astral.native-ui-test", "return astral.storage.get('host_events')"),
+        "app.memory_warning,app.screenshot,network.online,network.offline"
+    );
     eval("astral.native-ui-test", "astral.storage.remove('event')");
     lua_host::emit_event("app.foreground");
     assert_eq!(eval("astral.native-ui-test", "return astral.storage.get('event') == nil"), "true");

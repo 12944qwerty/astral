@@ -1,5 +1,6 @@
 #include <dlfcn.h>
 #import <Foundation/Foundation.h>
+#import <Network/Network.h>
 #import <UIKit/UIKit.h>
 
 #import "AudioRate.h"
@@ -206,9 +207,47 @@ static void Backgrounded(void)
     astral_ios_mark_hidden();
 }
 
+static void EmitHostEvent(AstralLifecycle event)
+{
+    if (astral_ios_launch_started()) astral_ios_emit_lifecycle(event);
+}
+
+static void ObserveNetwork(void)
+{
+    static nw_path_monitor_t monitor;
+    static nw_path_status_t lastStatus = nw_path_status_invalid;
+    monitor = nw_path_monitor_create();
+    nw_path_monitor_set_queue(monitor, dispatch_get_main_queue());
+    nw_path_monitor_set_update_handler(monitor, ^(nw_path_t path) {
+        nw_path_status_t status = nw_path_get_status(path) == nw_path_status_satisfied ? nw_path_status_satisfied : nw_path_status_unsatisfied;
+        BOOL changed = lastStatus != nw_path_status_invalid && lastStatus != status;
+        lastStatus = status;
+        if (changed) EmitHostEvent(status == nw_path_status_satisfied ? AstralLifecycle_Online : AstralLifecycle_Offline);
+    });
+    nw_path_monitor_start(monitor);
+}
+
+static void ObserveHostEvents(NSNotificationCenter *center)
+{
+    [center addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
+                        object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(__unused NSNotification *notification) {
+                        EmitHostEvent(AstralLifecycle_MemoryWarning);
+                    }];
+    [center addObserverForName:UIApplicationUserDidTakeScreenshotNotification
+                        object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(__unused NSNotification *notification) {
+                        EmitHostEvent(AstralLifecycle_Screenshot);
+                    }];
+    ObserveNetwork();
+}
+
 static void ObserveLifecycle(void)
 {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    ObserveHostEvents(center);
     [center addObserverForName:UIApplicationDidBecomeActiveNotification
                         object:nil
                          queue:NSOperationQueue.mainQueue

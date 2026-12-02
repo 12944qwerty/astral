@@ -198,6 +198,7 @@ object PhoenixBridge {
                     val activity = chain.thisObject as? Activity
                     if (activity != null && activity.javaClass.name == MAIN_ACTIVITY) {
                         currentActivity = WeakReference(activity)
+                        HostEvents.attach(activity)
                         Native.emitEvent("app.foreground")
                     }
                     result

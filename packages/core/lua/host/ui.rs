@@ -1192,7 +1192,12 @@ pub unsafe fn cancel_web_auth(state: *mut LuaState) -> Outcome {
 
 const fn event_permission(event: Event) -> Capability {
     match event {
-        Event::AppForeground | Event::AppBackground => Capability::EventsLifecycle,
+        Event::AppForeground
+        | Event::AppBackground
+        | Event::AppMemoryWarning
+        | Event::AppScreenshot
+        | Event::NetworkOnline
+        | Event::NetworkOffline => Capability::EventsLifecycle,
         Event::MessageCreate => Capability::EventsMessages,
         Event::MessageFilter => Capability::EventsMessagesFilter,
         Event::Gateway => Capability::EventsGateway,
