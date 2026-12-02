@@ -617,3 +617,16 @@ authors = [
 	{ name = "creations", id = "209830981060788225" },
 	{ name = "adrian", id = "224617799434108928" },
 ]
+
+[[plugins]]
+id = "astral.show-timeout-duration"
+name = "Show Timeout Duration"
+version = "0.0.1"
+description = "Shows how much longer a user's timeout will last."
+icon = "TimerIcon"
+base = "plugins/astral.show-timeout-duration/"
+authors = [
+	{ name = "V", id = "343383572805058560" },
+	{ name = "Sqaaakoi", id = "259558259491340288" },
+	{ name = "adrian", id = "224617799434108928" },
+]

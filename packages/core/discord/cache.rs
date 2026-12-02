@@ -321,7 +321,7 @@ impl State {
         found.insert("user_id".into(), json!(user_id));
         found.insert("roles".into(), Value::Array(roles));
         found.insert("nick".into(), string_or(&record, "nick", ""));
-        copy_strings(&record, &mut found, &["joined_at", "avatar"]);
+        copy_strings(&record, &mut found, &["joined_at", "avatar", "communication_disabled_until"]);
         if let Some(flags) = record.get("flags").filter(|flags| flags.is_i64() || flags.is_u64()) {
             found.insert("flags".into(), flags.clone());
         }

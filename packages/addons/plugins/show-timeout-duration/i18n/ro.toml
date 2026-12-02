@@ -1,0 +1,2 @@
+TIMEOUT_REMAINING = "Suspendare: mai rămân {remaining}"
+TIMEOUT_EXPIRES_IN = "Suspendarea expiră în {remaining}"

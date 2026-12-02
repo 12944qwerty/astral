@@ -24,6 +24,7 @@
 ---@field joined_at? string
 ---@field flags? integer
 ---@field avatar? string
+---@field communication_disabled_until? string
 
 ---@class astral.User
 ---@field id astral.Snowflake
