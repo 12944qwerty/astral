@@ -189,11 +189,12 @@ impl Method {
         match self {
             Method::Deliver => "([B)V",
             Method::DiscordRequest => "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
-            Method::PickFile
-            | Method::ShowConfirm
-            | Method::OpenSheet
-            | Method::UpdateSheet
-            | Method::ShowToast => "(JLjava/lang/String;)V",
+            Method::ShowConfirm => {
+                "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+            }
+            Method::PickFile | Method::OpenSheet | Method::UpdateSheet | Method::ShowToast => {
+                "(JLjava/lang/String;)V"
+            }
             Method::CancelFilePick
             | Method::CancelWebAuth
             | Method::CloseSheet
@@ -227,7 +228,8 @@ impl Method {
             Method::KeepAwake | Method::FpsOverlay => "(Z)Z",
             Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
-            Method::PickDate | Method::EditMedia => "(JLjava/lang/String;)V",
+            Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
+            Method::EditMedia => "(JLjava/lang/String;)V",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
@@ -506,10 +508,20 @@ impl Bridge for JniBridge {
             Request::CancelWebAuth { request } => {
                 into_reply(self.locked(Method::CancelWebAuth, &[Argument::Long(signed(request))]))
             }
-            Request::Confirm { request, spec } => succeeded(&self.locked(
-                Method::ShowConfirm,
-                &[Argument::Long(signed(request)), Argument::Text(spec)],
-            )),
+            Request::Confirm { request, spec } => {
+                let confirm = ConfirmText::from_spec(spec);
+                succeeded(&self.locked(
+                    Method::ShowConfirm,
+                    &[
+                        Argument::Long(signed(request)),
+                        Argument::Text(&confirm.title),
+                        Argument::Text(&confirm.message),
+                        Argument::Text(&confirm.confirm),
+                        Argument::Text(&confirm.cancel),
+                        Argument::Text(&confirm.image),
+                    ],
+                ))
+            }
             Request::OpenSheet { sheet, spec } => succeeded(&self.locked(
                 Method::OpenSheet,
                 &[Argument::Long(signed(sheet)), Argument::Text(spec)],
@@ -602,10 +614,20 @@ impl Bridge for JniBridge {
                 Method::EditMedia,
                 &[Argument::Long(signed(request)), Argument::Text(url)],
             )),
-            Request::PickDate { request, spec } => succeeded(&self.locked(
-                Method::PickDate,
-                &[Argument::Long(signed(request)), Argument::Text(spec)],
-            )),
+            Request::PickDate { request, spec } => {
+                let date = DateSpec::from_spec(spec);
+                succeeded(&self.locked(
+                    Method::PickDate,
+                    &[
+                        Argument::Long(signed(request)),
+                        Argument::Text(&date.title),
+                        Argument::Text(&date.mode),
+                        Argument::Long(date.initial),
+                        Argument::Long(date.minimum),
+                        Argument::Long(date.maximum),
+                    ],
+                ))
+            }
             Request::KeepAwake { on } => {
                 into_reply(self.locked(Method::KeepAwake, &[Argument::Flag(on)]))
             }
@@ -649,4 +671,75 @@ impl Bridge for JniBridge {
 
 fn signed(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
+}
+
+const NO_DATE: i64 = i64::MIN;
+
+struct ConfirmText {
+    title: String,
+    message: String,
+    confirm: String,
+    cancel: String,
+    image: String,
+}
+
+fn spec_text(spec: &serde_json::Value, field: &str, fallback: &str) -> String {
+    spec[field]
+        .as_str()
+        .filter(|text| !text.is_empty())
+        .unwrap_or(fallback)
+        .to_owned()
+}
+
+impl ConfirmText {
+    fn from_spec(spec: &str) -> ConfirmText {
+        let spec: serde_json::Value = serde_json::from_str(spec).unwrap_or_default();
+        let details = spec["details"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|detail| detail["text"].as_str())
+            .filter(|text| !text.is_empty())
+            .map(|text| format!("\u{2022} {text}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let message = [
+            spec_text(&spec, "subtitle", ""),
+            spec_text(&spec, "message", ""),
+            details,
+        ]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n");
+        ConfirmText {
+            title: spec_text(&spec, "title", ""),
+            message,
+            confirm: spec_text(&spec, "confirm", "OK"),
+            cancel: spec_text(&spec, "cancel", "Cancel"),
+            image: spec_text(&spec, "image", ""),
+        }
+    }
+}
+
+struct DateSpec {
+    title: String,
+    mode: String,
+    initial: i64,
+    minimum: i64,
+    maximum: i64,
+}
+
+impl DateSpec {
+    fn from_spec(spec: &str) -> DateSpec {
+        let spec: serde_json::Value = serde_json::from_str(spec).unwrap_or_default();
+        let moment = |field: &str| spec[field].as_i64().unwrap_or(NO_DATE);
+        DateSpec {
+            title: spec_text(&spec, "title", ""),
+            mode: spec_text(&spec, "mode", "date"),
+            initial: moment("initial"),
+            minimum: moment("minimum"),
+            maximum: moment("maximum"),
+        }
+    }
 }

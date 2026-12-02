@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object PhoenixBridge {
     private const val GUEST_HOST = "com.discord.nativeapp.bridge.GuestHost"
     private const val RETRY_INTERVAL_MS = 1000L
+    private const val NO_DATE = Long.MIN_VALUE
     private const val TWEEN_FRAME_MS = 16L
     private const val NOTIFICATION_CHANNEL = "astral"
     private var speech: TextToSpeech? = null
@@ -382,11 +383,10 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun showConfirm(request: Long, spec: String) {
-        val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
+    fun showConfirm(request: Long, title: String, message: String, confirm: String, cancel: String, image: String) {
         mainHandler.post {
             val activity = activeActivity()
-            if (options == null || activity == null || activity.isFinishing || activity.isDestroyed) {
+            if (activity == null || activity.isFinishing || activity.isDestroyed) {
                 Native.completeConfirm(request, false)
                 return@post
             }
@@ -397,17 +397,11 @@ object PhoenixBridge {
                 Native.completeConfirm(request, accepted)
             }
             val builder = AlertDialog.Builder(activity)
-                .setTitle(options.optString("title"))
-                .setPositiveButton(options.optString("confirm", "OK")) { _, _ -> answer(true) }
-                .setNegativeButton(options.optString("cancel", "Cancel")) { _, _ -> answer(false) }
+                .setTitle(title)
+                .setPositiveButton(confirm) { _, _ -> answer(true) }
+                .setNegativeButton(cancel) { _, _ -> answer(false) }
                 .setOnDismissListener { answer(false) }
-            val details = options.optJSONArray("details")
-            val lines = (0 until (details?.length() ?: 0)).mapNotNull { details?.optJSONObject(it)?.optString("text") }.filter { it.isNotEmpty() }
-            val message = listOf(options.optString("subtitle"), options.optString("message"), lines.joinToString("\n") { "• $it" })
-                .filter { it.isNotEmpty() }
-                .joinToString("\n\n")
             if (message.isNotEmpty()) builder.setMessage(message)
-            val image = options.optString("image")
             if (image.isNotEmpty()) builder.setView(confirmImage(activity, image))
             builder.show()
         }
@@ -692,11 +686,10 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun pickDate(request: Long, spec: String) {
-        val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
+    fun pickDate(request: Long, title: String, mode: String, initial: Long, minimum: Long, maximum: Long) {
         mainHandler.post {
             val activity = activeActivity()
-            if (options == null || activity == null || activity.isFinishing || activity.isDestroyed) {
+            if (activity == null || activity.isFinishing || activity.isDestroyed) {
                 Native.completeDate(request, 0, false)
                 return@post
             }
@@ -707,8 +700,7 @@ object PhoenixBridge {
                 Native.completeDate(request, picked?.timeInMillis ?: 0, picked != null)
             }
             val calendar = java.util.Calendar.getInstance()
-            if (options.has("initial") && !options.isNull("initial")) calendar.timeInMillis = options.optLong("initial")
-            val mode = options.optString("mode", "date")
+            if (initial != NO_DATE) calendar.timeInMillis = initial
             fun pickTime() {
                 val dialog = android.app.TimePickerDialog(activity, { _, hour, minute ->
                     calendar.set(java.util.Calendar.HOUR_OF_DAY, hour)
@@ -726,9 +718,8 @@ object PhoenixBridge {
                 calendar.set(year, month, day)
                 if (mode == "datetime") pickTime() else answer(calendar)
             }, calendar.get(java.util.Calendar.YEAR), calendar.get(java.util.Calendar.MONTH), calendar.get(java.util.Calendar.DAY_OF_MONTH))
-            if (options.has("minimum") && !options.isNull("minimum")) dialog.datePicker.minDate = options.optLong("minimum")
-            if (options.has("maximum") && !options.isNull("maximum")) dialog.datePicker.maxDate = options.optLong("maximum")
-            val title = options.optString("title")
+            if (minimum != NO_DATE) dialog.datePicker.minDate = minimum
+            if (maximum != NO_DATE) dialog.datePicker.maxDate = maximum
             if (title.isNotEmpty()) dialog.setTitle(title)
             dialog.setOnCancelListener { answer(null) }
             dialog.show()
