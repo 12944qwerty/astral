@@ -58,6 +58,8 @@ const ICON_TAG_SIZE: f64 = 16.0;
 const CONTENT_PREFIX: &[u8] = b"message.content:";
 const BUBBLE_PADDING: [f32; 4] = [14.0, 10.0, 14.0, 10.0];
 const MEDIA_BLOCK_PADDING: [f32; 4] = [0.0, 8.0, 0.0, 0.0];
+const MEDIA_SIZE_DEPTH: usize = 8;
+const MEDIA_SIZE_NODES: usize = 32;
 const MEDIA_INSET: f32 = 8.0;
 const REPLY_PADDING: [f32; 4] = [8.0, 3.0, 8.0, 3.0];
 const NO_PADDING: [f32; 4] = [0.0; 4];
@@ -206,6 +208,14 @@ struct Block {
     children: Vec<i32>,
     wide: bool,
     has_content: bool,
+    sized: Vec<SizedNode>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SizedNode {
+    id: i32,
+    width: f64,
+    height: f64,
 }
 
 #[derive(Default)]
@@ -758,6 +768,9 @@ fn write_block_update(out: &mut Out, block: &Block, shown: bool, merged: bool, c
     for node in &block.children {
         put_unset_width(out, *node, fill);
     }
+    if block.media {
+        write_media_sizes(out, block, shown);
+    }
 }
 
 fn put_corner(out: &mut Out, property: u16, shown: bool, rounded: bool, radius: f64) {
@@ -1180,6 +1193,53 @@ fn remember_block_children(batch: &Batch, block: &mut Block) {
         }
         block.wide |= !block.media && holds_code(batch, node);
         block.children.push(node);
+    }
+}
+
+fn full_width_media(batch: &Batch, block: i32) -> Vec<SizedNode> {
+    let properties = properties::current();
+    let mut sized = Vec::new();
+    let mut queue = vec![(block, 0)];
+    let mut cursor = 0;
+    while cursor < queue.len() && cursor < MEDIA_SIZE_NODES {
+        let (node, depth) = queue[cursor];
+        cursor += 1;
+        if let Some(creation) = batch.creation(node)
+            && let Some(width) = number_property(batch.bytes, creation, properties.width)
+            && let Some(height) = number_property(batch.bytes, creation, properties.height)
+        {
+            sized.push(SizedNode { id: node, width, height });
+        }
+        if depth >= MEDIA_SIZE_DEPTH {
+            continue;
+        }
+        if let Some(list) = batch.list(node) {
+            for child in batch.children(list, MEDIA_SIZE_NODES) {
+                queue.push((child, depth + 1));
+            }
+        }
+    }
+    let widest = sized.iter().map(|node| node.width).fold(0.0, f64::max);
+    sized.retain(|node| node.width == widest);
+    sized
+}
+
+fn inset_size(node: &SizedNode) -> (f64, f64) {
+    let inset = f64::from(MEDIA_INSET) * 2.0;
+    if node.width <= inset {
+        return (node.width, node.height);
+    }
+    let width = node.width - inset;
+    (width, node.height * width / node.width)
+}
+
+fn write_media_sizes(out: &mut Out, block: &Block, inset: bool) {
+    let properties = properties::current();
+    for node in &block.sized {
+        let (width, height) = if inset { inset_size(node) } else { (node.width, node.height) };
+        out.update(node.id, 2);
+        out.prop_number(properties.width, width);
+        out.prop_number(properties.height, height);
     }
 }
 
@@ -1860,6 +1920,9 @@ fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id:
         state.blocks[index].margin = quad;
     }
     remember_block_children(batch, &mut state.blocks[index]);
+    if media {
+        state.blocks[index].sized = full_width_media(batch, id);
+    }
     let primary = !media && text.is_none_or(|block| block.id == id);
     let column = if primary {
         known_parent_of(links, id)
@@ -3114,9 +3177,9 @@ pub unsafe extern "C" fn wire_observe(bytes: *const u8, pointer: *const Span, co
 mod tests {
     use super::{
         Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, create_media_host, detach_media_host, embedded_media_blocks,
-        has_block_content, has_media_wrapper_ancestor, is_embedded_media_block, is_media_block, is_sticker_node, mergeable,
-        merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block,
-        string_is, wants_media_host, write_column_bubble, write_preview_style,
+        full_width_media, has_block_content, has_media_wrapper_ancestor, inset_size, is_embedded_media_block, is_media_block,
+        is_sticker_node, mergeable, merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets,
+        sticker_bubble_block, string_is, wants_media_host, write_column_bubble, write_preview_style,
     };
 
     #[test]
@@ -3261,6 +3324,39 @@ mod tests {
             assert_eq!((spans[0].id, spans[1].id), (93, 84));
             out.discard();
         }
+    }
+
+    #[test]
+    fn full_width_media_shrinks_by_both_insets() {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"view", 0);
+        out.create(2, b"view", 2);
+        out.prop_number(properties.width, 309.0);
+        out.prop_number(properties.height, 206.0);
+        out.create(3, b"image", 2);
+        out.prop_number(properties.width, 309.0);
+        out.prop_number(properties.height, 206.0);
+        out.create(4, b"view", 2);
+        out.prop_number(properties.width, 64.0);
+        out.prop_number(properties.height, 64.0);
+        out.put_children(1, &[2]);
+        out.put_children(2, &[3, 4]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let sized = full_width_media(&batch, 1);
+        assert_eq!(sized.iter().map(|node| node.id).collect::<Vec<_>>(), vec![2, 3]);
+        let (width, height) = inset_size(&sized[0]);
+        assert_eq!(width, 309.0 - f64::from(MEDIA_INSET) * 2.0);
+        assert!((height - 206.0 * width / 309.0).abs() < 1e-9);
     }
 
     #[test]
