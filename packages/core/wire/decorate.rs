@@ -2092,7 +2092,8 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
     } else {
         TimePlacement::Header
     };
-    if time == TimePlacement::Inline && !name {
+    let has_text = text.as_ref().is_some_and(|text| text.id != state.media_host);
+    if time == TimePlacement::Inline && (!name || !has_text) {
         time = TimePlacement::Header;
     }
     let color = if active { style.color } else { state.original_color };
