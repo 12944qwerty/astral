@@ -34,6 +34,7 @@ pub unsafe extern "C" fn astral_wire_resolve_properties(names: *const *const c_c
     } else {
         unsafe { core::slice::from_raw_parts(names, count) }
     };
+    remember_all_names(names);
     let mut resolved = FALLBACK;
     let mut found = 0;
     let mut first_missing: Option<&'static str> = None;
@@ -60,6 +61,28 @@ pub unsafe extern "C" fn astral_wire_resolve_properties(names: *const *const c_c
     }
     replace(resolved);
     found
+}
+
+static ALL_NAMES: std::sync::RwLock<Option<std::collections::HashMap<String, u16>>> = std::sync::RwLock::new(None);
+
+fn remember_all_names(names: &[*const c_char]) {
+    let table = names
+        .iter()
+        .take(usize::from(u16::MAX) + 1)
+        .enumerate()
+        .filter(|(_, name)| !name.is_null())
+        .map(|(index, name)| (unsafe { CStr::from_ptr(*name) }.to_string_lossy().into_owned(), index as u16))
+        .collect();
+    *ALL_NAMES.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(table);
+}
+
+pub fn property_named(name: &str) -> Option<u16> {
+    ALL_NAMES
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_ref()?
+        .get(name)
+        .copied()
 }
 
 fn missing_name(name: &'static str) -> *const c_char {

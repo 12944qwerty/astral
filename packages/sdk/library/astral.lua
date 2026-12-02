@@ -199,6 +199,7 @@ local InsertNodeType = {
 	Lottie = "lottie",
 	Hscroll = "hscroll",
 	Slider = "slider",
+	Native = "native",
 }
 
 ---@enum astral.InsertPosition
@@ -1114,6 +1115,8 @@ function astral.ui.patch(selector, patcher) end
 ---@field action? string passed to on_press when the node is tapped
 ---@field value? number a slider's starting position, 0 to 1; API 0.1.22
 ---@field steps? integer a slider's number of stops, 100 by default; API 0.1.22
+---@field kind? string a `native` node's Phoenix view type, such as "ring"; API 0.1.22
+---@field props? table<string, any> a `native` node's Phoenix properties by name; API 0.1.22
 ---@field pulse? number fades the node in and out forever, one cycle every this many milliseconds (200 to 10000)
 ---@field pulse_delay? number milliseconds the pulse is offset by, to stagger several nodes
 ---@field position? astral.InsertPosition where the nodes go among the target's children

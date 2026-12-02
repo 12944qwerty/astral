@@ -65,6 +65,9 @@ pub const INSERT_PLAYER: c_int = 4;
 pub const INSERT_LOTTIE: c_int = 5;
 pub const INSERT_HSCROLL: c_int = 6;
 pub const INSERT_SLIDER: c_int = 7;
+pub const INSERT_NATIVE: c_int = 8;
+const MAX_NATIVE_PROPS: usize = 24;
+const MAX_NATIVE_DEPTH: u32 = 4;
 const DEFAULT_SLIDER_STEPS: i32 = 100;
 pub const INSERT_CAPACITY: usize = 32;
 
@@ -126,6 +129,8 @@ pub struct AstralInsertNode {
     pub pulse_delay_ms: f64,
     pub value: f64,
     pub steps: i32,
+    pub native_kind: [c_char; 32],
+    pub native_props: [c_char; 1024],
 }
 
 impl AstralInsertNode {
@@ -152,6 +157,8 @@ impl AstralInsertNode {
             pulse_delay_ms: 0.0,
             value: 0.0,
             steps: 0,
+            native_kind: [0; 32],
+            native_props: [0; 1024],
         }
     }
 }
@@ -390,6 +397,7 @@ fn property_count(node: &AstralInsertNode) -> u16 {
     count += 6 * u16::from(node.kind == INSERT_PLAYER && !text_of(&node.uri).is_empty());
     count += 2 * u16::from(node.kind == INSERT_LOTTIE && !text_of(&node.uri).is_empty());
     count += 2 * u16::from(node.kind == INSERT_SLIDER);
+    count += native_props(node).len() as u16;
     if !text_of(&node.tap).is_empty() {
         count += 2;
         count += 2 * u16::from(node.kind == INSERT_VIEW && !text_of(&node.text).is_empty());
@@ -506,6 +514,7 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         INSERT_LOTTIE => b"lottie",
         INSERT_HSCROLL => b"hscroll",
         INSERT_SLIDER => b"slider",
+        INSERT_NATIVE => text_of(&node.native_kind),
         _ => b"view",
     };
     out.put_op(Op::Create);
@@ -538,6 +547,10 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         super::tween::wire_tween_pulse(id, node.pulse_ms, node.pulse_delay_ms);
     } else {
         super::tween::forget_pulse(id);
+    }
+    for (property, value) in native_props(node) {
+        out.put16(property);
+        put_native_value(out, &value);
     }
     if node.kind == INSERT_SLIDER {
         put_slider(out, id, node);
@@ -618,6 +631,95 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         out.put32(1);
         out.put_tag(Tag::String);
         out.put_string(if node.kind == INSERT_SLIDER { b"change" } else { b"press" });
+    }
+}
+
+fn encodable(value: &serde_json::Value, depth: u32) -> bool {
+    match value {
+        serde_json::Value::Bool(_) | serde_json::Value::Number(_) | serde_json::Value::String(_) => true,
+        serde_json::Value::Array(items) => depth < MAX_NATIVE_DEPTH && items.iter().all(|item| encodable(item, depth + 1)),
+        serde_json::Value::Object(fields) => depth < MAX_NATIVE_DEPTH && fields.values().all(|item| encodable(item, depth + 1)),
+        serde_json::Value::Null => false,
+    }
+}
+
+fn property_key(name: &str) -> Option<u16> {
+    super::properties::property_named(name)
+}
+
+fn native_props(node: &AstralInsertNode) -> Vec<(u16, serde_json::Value)> {
+    if node.kind != INSERT_NATIVE {
+        return Vec::new();
+    }
+    let Ok(serde_json::Value::Object(fields)) = serde_json::from_slice::<serde_json::Value>(text_of(&node.native_props)) else {
+        return Vec::new();
+    };
+    let properties = properties::current();
+    let reserved = [properties.accessibility_id, properties.on];
+    let styled = |property: u16| styled_property(node, property);
+    fields
+        .into_iter()
+        .filter_map(|(name, value)| Some((property_key(&name)?, value)))
+        .filter(|(property, value)| !reserved.contains(property) && !styled(*property) && encodable(value, 0))
+        .take(MAX_NATIVE_PROPS)
+        .collect()
+}
+
+fn styled_property(node: &AstralInsertNode, property: u16) -> bool {
+    let properties = properties::current();
+    let has = |field: u32| node.fields & field != 0;
+    (has(COLOR) && property == properties.color)
+        || (has(TINT) && property == properties.tint)
+        || (has(BACKGROUND) && property == properties.background)
+        || (has(RADIUS) && property == properties.radius)
+        || (has(PADDING) && property == properties.padding)
+        || (has(MARGIN) && property == properties.margin)
+        || (has(WIDTH | FILL) && property == properties.width)
+        || (has(HEIGHT | FILL_HEIGHT) && property == properties.height)
+        || (has(FONT_SIZE) && property == properties.font_size)
+}
+
+fn put_native_value(out: &mut Out, value: &serde_json::Value) {
+    match value {
+        serde_json::Value::Bool(flag) => out.put_tag(Tag::flag(*flag)),
+        serde_json::Value::Number(number) => match (number.as_i64(), number.as_f64()) {
+            (Some(integer), _) if i32::try_from(integer).is_ok() => {
+                out.put_tag(Tag::Int);
+                out.put32(integer as i32 as u32);
+            }
+            (Some(integer), _) => {
+                out.put_tag(Tag::Long);
+                out.put(&integer.to_le_bytes());
+            }
+            (None, Some(float)) => {
+                out.put_tag(Tag::Double);
+                out.put(&float.to_le_bytes());
+            }
+            (None, None) => {
+                out.put_tag(Tag::Int);
+                out.put32(0);
+            }
+        },
+        serde_json::Value::String(text) => {
+            out.put_tag(Tag::String);
+            out.put_string(text.as_bytes());
+        }
+        serde_json::Value::Array(items) => {
+            out.put_tag(Tag::Array);
+            out.put32(items.len() as u32);
+            for item in items {
+                put_native_value(out, item);
+            }
+        }
+        serde_json::Value::Object(fields) => {
+            out.put_tag(Tag::Object);
+            out.put32(fields.len() as u32);
+            for (key, item) in fields {
+                out.put_string(key.as_bytes());
+                put_native_value(out, item);
+            }
+        }
+        serde_json::Value::Null => out.put_tag(Tag::Null),
     }
 }
 

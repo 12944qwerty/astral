@@ -19,7 +19,7 @@ use crate::wire::abi::{AstralMentionDecoration, AstralNameContext, AstralNodePat
 use crate::wire::code_blocks::AstralCodeBlockContext;
 use crate::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
 use crate::wire::insert::{
-    AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_PLAYER, INSERT_SLIDER, INSERT_TEXT, INSERT_VIEW,
+    AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_NATIVE, INSERT_PLAYER, INSERT_SLIDER, INSERT_TEXT, INSERT_VIEW,
 };
 use crate::wire::message_menu::AstralMenuEntry;
 
@@ -327,6 +327,30 @@ unsafe fn read_insert_style(state: *mut LuaState, node: &mut AstralInsertNode) {
     }
 }
 
+fn valid_native_kind(kind: &str) -> bool {
+    (1..32).contains(&kind.len()) && kind.bytes().all(|byte| byte.is_ascii_alphabetic())
+}
+
+unsafe fn read_native(state: *mut LuaState, node: &mut AstralInsertNode) -> bool {
+    let Some(kind) = (unsafe { field_text(state, "kind") }).filter(|kind| valid_native_kind(kind)) else {
+        return false;
+    };
+    write_text(&mut node.native_kind, &kind);
+    unsafe { lua::get_field(state, -1, "props") };
+    let props = if unsafe { lua::is_table(state, -1) } {
+        unsafe { crate::lua::json::to_json(state, -1, 0) }
+    } else {
+        None
+    };
+    unsafe { lua::lua_settop(state, -2) };
+    if let Some(props) = props.filter(serde_json::Value::is_object).map(|props| props.to_string())
+        && props.len() < node.native_props.len()
+    {
+        write_text(&mut node.native_props, &props);
+    }
+    true
+}
+
 struct InsertContext<'a> {
     plugin: &'a Plugin,
     identifier: u64,
@@ -354,6 +378,7 @@ unsafe fn read_insert_node(
         Some(InsertNodeType::Lottie) => INSERT_LOTTIE,
         Some(InsertNodeType::Hscroll) => INSERT_HSCROLL,
         Some(InsertNodeType::Slider) => INSERT_SLIDER,
+        Some(InsertNodeType::Native) => INSERT_NATIVE,
         Some(InsertNodeType::View) | None => INSERT_VIEW,
     };
     node.parent = parent;
@@ -368,6 +393,9 @@ unsafe fn read_insert_node(
             .filter(|video| video.len() < 256 && (video.starts_with("content://") || video.starts_with("https://")))
     {
         write_text(&mut node.uri, &video);
+    }
+    if node.kind == INSERT_NATIVE && !unsafe { read_native(state, node) } {
+        node.kind = INSERT_VIEW;
     }
     if node.kind == INSERT_SLIDER {
         node.value = unsafe { patch_number(state, "value", 0.0, 1.0) }.unwrap_or(0.0);

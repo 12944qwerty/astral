@@ -187,6 +187,7 @@ lua_enums! {
         Lottie = "lottie",
         Hscroll = "hscroll",
         Slider = "slider",
+        Native = "native",
     }
     InsertPosition {
         Start = "start",
