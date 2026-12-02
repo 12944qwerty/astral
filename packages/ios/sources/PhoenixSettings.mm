@@ -462,7 +462,9 @@ static void Navigate(void (^work)(void))
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other
 {
     BOOL expression = objc_getAssociatedObject(recognizer.view, &gExpressionTapKey) == recognizer;
-    return expression && [other isKindOfClass:gGuestTap] && other.view && [recognizer.view isDescendantOfView:other.view];
+    if (!expression || !other.view || objc_getAssociatedObject(other.view, &gExpressionTapKey) == other) return NO;
+    BOOL tap = [other isKindOfClass:gGuestTap] || [other isKindOfClass:UITapGestureRecognizer.class];
+    return tap && ([recognizer.view isDescendantOfView:other.view] || [other.view isDescendantOfView:recognizer.view]);
 }
 
 - (void)tapped:(UITapGestureRecognizer *)recognizer

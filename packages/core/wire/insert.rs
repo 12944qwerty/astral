@@ -930,57 +930,87 @@ fn in_picker_preview(bytes: *const u8, spans: &[Span], node: i32) -> bool {
     })
 }
 
-fn remember_gif_tap(state: &State, bytes: *const u8, spans: &[Span], span: &Span, writer: &mut Writer) {
+fn gif_tile_image(bytes: *const u8, spans: &[Span], span: &Span) -> Option<(i32, i32)> {
     let data = batch_of(bytes, span);
-    let properties = properties::current();
-    if !type_is(data, span, b"image") {
-        return;
+    if span.op == Op::Create && type_is(data, span, b"image") {
+        let parent = image_parent(bytes, spans, span.id);
+        return (parent > 0).then_some((parent, span.id));
     }
-    let Some(uri) = find_string(data, span, properties.uri).and_then(|uri| core::str::from_utf8(uri).ok()) else {
-        return;
+    (span.op == Op::SetChildren && span.child_count == 1).then(|| (span.id, child(data, span, 0)))
+}
+
+fn image_uri(bytes: *const u8, spans: &[Span], image: i32) -> Option<String> {
+    let Some(creation) = (unsafe { wire_creation(spans.as_ptr(), spans.len(), image).as_ref() }) else {
+        return super::media::media_of(image);
     };
-    if !valid_gif_url(uri) {
-        return;
+    let data = batch_of(bytes, creation);
+    if !type_is(data, creation, b"image") {
+        return None;
     }
-    let Ok(mut picker) = GIF_PICKER.lock() else { return };
-    let Some(picker) = picker.as_mut() else { return };
-    let Some((_, url)) = picker.sources.iter().rev().find(|(source, _)| source == uri) else {
-        return;
-    };
-    let parent = image_parent(bytes, spans, span.id);
-    if parent <= 0 || state.seen.contains_key(&parent) {
-        return;
-    }
-    let Some(creation) = (unsafe { wire_creation(spans.as_ptr(), spans.len(), parent).as_ref() }) else {
-        return;
-    };
-    if !type_is(batch_of(bytes, creation), creation, b"stack")
-        || !list_children(bytes, spans, parent).is_some_and(|children| children == [span.id])
-    {
-        return;
-    }
+    find_string(data, creation, properties::current().uri)
+        .and_then(|uri| core::str::from_utf8(uri).ok())
+        .map(str::to_owned)
+}
+
+fn single_child_stack(bytes: *const u8, spans: &[Span], parent: i32, image: i32) -> bool {
+    let typed = unsafe { wire_creation(spans.as_ptr(), spans.len(), parent).as_ref() }
+        .is_none_or(|creation| type_is(batch_of(bytes, creation), creation, b"stack"));
+    let children = list_children(bytes, spans, parent).unwrap_or_else(|| super::children::discord_children(parent));
+    typed && children == [image]
+}
+
+fn inside_expression_picker(state: &State, bytes: *const u8, spans: &[Span], parent: i32) -> bool {
     let mut ancestor = image_parent(bytes, spans, parent);
     for _ in 0..PICKER_ANCESTORS {
         if ancestor <= 0 {
-            break;
+            return false;
         }
         if state.seen.get(&ancestor).is_some_and(|id| id == b"xp-sheet") {
-            let url = url.clone();
-            if picker.targets.len() >= GIF_TARGET_CAPACITY
-                && let Some(oldest) = picker.targets.keys().min().copied()
-            {
-                picker.targets.remove(&oldest);
-            }
-            picker.targets.insert(parent, (span.id, url));
-            let mut staged = Out::default();
-            staged.update(parent, 1);
-            staged.prop_string(properties.accessibility_id, format!("{GIF_PICK_IDENTIFIER}{parent}").as_bytes());
-            writer.append(&staged);
-            staged.discard();
-            return;
+            return true;
         }
         ancestor = image_parent(bytes, spans, ancestor);
     }
+    false
+}
+
+fn remember_gif_tap(state: &State, bytes: *const u8, spans: &[Span], span: &Span, writer: &mut Writer) {
+    let Some((parent, image)) = gif_tile_image(bytes, spans, span) else {
+        return;
+    };
+    if state.seen.contains_key(&parent) {
+        return;
+    }
+    let Some(uri) = image_uri(bytes, spans, image).filter(|uri| valid_gif_url(uri)) else {
+        return;
+    };
+    if !single_child_stack(bytes, spans, parent, image) || !inside_expression_picker(state, bytes, spans, parent) {
+        return;
+    }
+    let Ok(mut picker) = GIF_PICKER.lock() else { return };
+    let picker = picker.get_or_insert_with(GifPicker::default);
+    if picker.targets.get(&parent).is_some_and(|(known, _)| *known == image) {
+        return;
+    }
+    let url = picker
+        .sources
+        .iter()
+        .rev()
+        .find(|(source, _)| *source == uri)
+        .map_or(uri, |(_, url)| url.clone());
+    if picker.targets.len() >= GIF_TARGET_CAPACITY
+        && let Some(oldest) = picker.targets.keys().min().copied()
+    {
+        picker.targets.remove(&oldest);
+    }
+    picker.targets.insert(parent, (image, url));
+    let mut staged = Out::default();
+    staged.update(parent, 1);
+    staged.prop_string(
+        properties::current().accessibility_id,
+        format!("{GIF_PICK_IDENTIFIER}{parent}").as_bytes(),
+    );
+    writer.append(&staged);
+    staged.discard();
 }
 
 fn forget_gif_taps(bytes: *const u8, spans: &[Span]) {
@@ -1160,7 +1190,7 @@ pub unsafe extern "C" fn wire_insert_nodes(
         original: unsafe { core::slice::from_raw_parts(bytes, length) },
     };
     with_state(|state| {
-        for span in spans.iter().filter(|span| span.op == Op::Create) {
+        for span in spans.iter().filter(|span| span.op == Op::Create || span.op == Op::SetChildren) {
             remember_gif_tap(state, bytes, spans, span, &mut writer);
         }
         if state.prefixes.is_empty() || INSERTER.get::<NodeInserter>().is_none() {
@@ -1328,5 +1358,50 @@ mod gif_tap_tests {
         batch.discard();
         output.discard();
         removal.discard();
+    }
+
+    #[test]
+    fn gif_taps_route_an_image_attached_in_a_later_batch() {
+        let source = "https://static.klipy.com/later-tile.webp";
+        let properties = properties::current();
+        let mut created = Out::batch();
+        created.create(21, b"image", 1);
+        created.prop_string(properties.uri, source.as_bytes());
+        let mut created_spans = [Span::default(); 4];
+        let count = scan(
+            unsafe { core::slice::from_raw_parts(created.bytes, created.length) },
+            &mut created_spans,
+        )
+        .expect("image");
+        unsafe { crate::wire::media::wire_track_media(created.bytes, created_spans.as_ptr(), count) };
+
+        let mut attached = Out::batch();
+        attached.create(19, b"sheet", 1);
+        attached.prop_string(properties.accessibility_id, b"xp-sheet");
+        attached.create(20, b"stack", 0);
+        attached.put_children(20, &[21]);
+        attached.put_children(19, &[20]);
+        let original = unsafe { core::slice::from_raw_parts(attached.bytes, attached.length) };
+        let mut spans = [Span::default(); 8];
+        let count = scan(original, &mut spans).expect("attach");
+        let spans = &spans[..count];
+        let mut state = State::default();
+        state.note_seen(attached.bytes, spans);
+        let mut output = Out::default();
+        let mut changed = 0;
+        let mut writer = Writer {
+            out: &mut output,
+            changed: &mut changed,
+            original,
+        };
+        for span in spans.iter().filter(|span| span.op == Op::Create || span.op == Op::SetChildren) {
+            remember_gif_tap(&state, attached.bytes, spans, span, &mut writer);
+        }
+
+        assert_eq!(gif_pick_url("expression.gif:20").as_deref(), Some(source));
+        assert_eq!(changed, 1);
+        created.discard();
+        attached.discard();
+        output.discard();
     }
 }

@@ -65,6 +65,10 @@ pub unsafe extern "C" fn wire_track_media(bytes: *const u8, pointer: *const Span
     }
 }
 
+pub fn media_of(node: i32) -> Option<String> {
+    TRACKED.lock().ok()?.as_ref()?.media.get(&node).cloned()
+}
+
 pub fn media_under(identifier: &str) -> Vec<String> {
     let Ok(tracked) = TRACKED.lock() else { return Vec::new() };
     let Some(tracked) = tracked.as_ref() else { return Vec::new() };

@@ -1,6 +1,7 @@
 local GIF_LOCATION = "gif_reply"
 local PICK_WINDOW_MS = 3000
 local CLEANUP_DELAYS_MS = { 150, 1500, 5000 }
+local REPLY_RESTORE_DELAYS_MS = { 200, 800 }
 
 local last_pick = { url = nil, at = 0 }
 
@@ -55,14 +56,67 @@ local function restore_reply(channel_id, message)
 	local channel = { id = reference_channel, guild_id = guild_id }
 	local allowed_mentions = type(message.allowed_mentions) == "table" and message.allowed_mentions or {}
 	local should_mention = allowed_mentions.replied_user ~= false
-	astral.time.after(200, function()
-		astral.gateway.dispatch("CREATE_PENDING_REPLY", {
-			channel = channel,
-			message = cached,
-			shouldMention = should_mention,
-			showMentionToggle = guild_id ~= nil,
-		})
-	end)
+	for _, delay in ipairs(REPLY_RESTORE_DELAYS_MS) do
+		astral.time.after(delay, function()
+			astral.gateway.dispatch("CREATE_PENDING_REPLY", {
+				channel = channel,
+				message = cached,
+				shouldMention = should_mention,
+				showMentionToggle = guild_id ~= nil,
+			})
+		end)
+	end
+end
+
+local function iso_timestamp(milliseconds)
+	local seconds = milliseconds // 1000
+	local days, rest = seconds // 86400, seconds % 86400
+	local era_days = days + 719468
+	local era = era_days // 146097
+	local day_of_era = era_days - era * 146097
+	local year_of_era = (day_of_era - day_of_era // 1460 + day_of_era // 36524 - day_of_era // 146096) // 365
+	local day_of_year = day_of_era - (365 * year_of_era + year_of_era // 4 - year_of_era // 100)
+	local month_index = (5 * day_of_year + 2) // 153
+	local day = day_of_year - (153 * month_index + 2) // 5 + 1
+	local month = month_index < 10 and month_index + 3 or month_index - 9
+	local year = year_of_era + era * 400 + (month <= 2 and 1 or 0)
+	return string.format(
+		"%04d-%02d-%02dT%02d:%02d:%02d.%03d000+00:00",
+		year,
+		month,
+		day,
+		rest // 3600,
+		rest % 3600 // 60,
+		rest % 60,
+		milliseconds % 1000
+	)
+end
+
+local function placeholder_message(id, channel_id, nonce)
+	return {
+		id = id,
+		channel_id = channel_id,
+		type = 0,
+		content = "",
+		nonce = nonce,
+		author = {
+			id = astral.discord.me() or "0",
+			username = "",
+			discriminator = "0",
+			public_flags = 0,
+			flags = 0,
+		},
+		timestamp = iso_timestamp(astral.time.now_ms()),
+		attachments = astral.json.array(),
+		embeds = astral.json.array(),
+		mentions = astral.json.array(),
+		mention_roles = astral.json.array(),
+		mention_everyone = false,
+		components = astral.json.array(),
+		pinned = false,
+		tts = false,
+		flags = 0,
+	}
 end
 
 astral.net.intercept({
@@ -84,13 +138,15 @@ astral.net.intercept({
 			astral.ui.insert_text(message.content .. " ")
 		end
 		restore_reply(channel_id, message)
-		if nonce then
-			for _, delay in ipairs(CLEANUP_DELAYS_MS) do
-				astral.time.after(delay, function()
+		local placeholder = astral.snowflake.from_time(math.tointeger(astral.time.now_ms()) or 0) or "0"
+		for _, delay in ipairs(CLEANUP_DELAYS_MS) do
+			astral.time.after(delay, function()
+				astral.gateway.dispatch("MESSAGE_DELETE", { id = placeholder, channel_id = channel_id })
+				if nonce then
 					astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
-				end)
-			end
+				end
+			end)
 		end
-		return { status = 204 }
+		return { status = 200, body = astral.json.encode(placeholder_message(placeholder, channel_id, nonce)) }
 	end,
 })
