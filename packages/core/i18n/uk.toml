@@ -80,6 +80,7 @@ ASTRAL_PERMISSION_DISCORD_PERMISSIONS = "Читає дозволи учасни�
 ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS = "Читає ваших друзів, блокування та їхні псевдоніми"
 ASTRAL_PERMISSION_DISCORD_USERS = "Читає профілі користувачів"
 ASTRAL_PERMISSION_DISCORD_SETTINGS = "Змінює налаштування Discord на цьому пристрої"
+ASTRAL_PERMISSION_WEB_INJECT = "Запускає скрипти на вебсторінках, які відкриває Discord"
 ASTRAL_PERMISSION_EVENTS_GATEWAY = "Читає та змінює події Discord у реальному часі"
 ASTRAL_PERMISSION_EVENTS_LIFECYCLE = "Отримує події переходу застосунку на передній план і у фон"
 ASTRAL_PERMISSION_EVENTS_MESSAGES = "Отримує метадані нових повідомлень, поки Discord відкритий"

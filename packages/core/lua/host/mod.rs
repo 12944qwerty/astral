@@ -9,6 +9,7 @@ pub mod spans;
 pub mod text_style;
 pub mod timers;
 pub mod ui;
+pub mod web_scripts;
 
 use crate::lua::enums::Event;
 use crate::plugins::capability::Capability;
@@ -257,6 +258,7 @@ pub struct Plugin {
     pub image_rewriters: Vec<(String, c_int)>,
     pub text_transforms: Vec<c_int>,
     pub commands: Vec<Command>,
+    pub web_scripts: Vec<web_scripts::WebScript>,
 }
 
 impl Plugin {
@@ -621,6 +623,7 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
             .into_iter()
             .map(|command| command.reference),
     );
+    plugin_ref.web_scripts.clear();
     release_all(state, core::mem::take(&mut plugin_ref.text_transforms));
     release_all(
         state,

@@ -155,6 +155,11 @@ pub extern "C" fn astral_ios_free(owned: AstralOwned) {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_web_script() -> AstralOwned {
+    AstralOwned::text(astral_core::lua::host::web_scripts::running_document_script())
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_plugins() -> AstralOwned {
     AstralOwned::text(app::plugins())
 }

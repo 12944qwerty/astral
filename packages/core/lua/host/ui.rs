@@ -743,6 +743,42 @@ pub unsafe fn close_toast(state: *mut LuaState) -> Outcome {
     Ok(0)
 }
 
+pub unsafe fn web_inject(state: *mut LuaState) -> Outcome {
+    use crate::lua::host::web_scripts::{MAX_HOSTS, MAX_SCRIPT_BYTES, MAX_SCRIPTS, WebScript, valid_host};
+    unsafe { require_permission(state, Capability::WebInject) }?;
+    unsafe { check_type(state, 1, lua::TTABLE) }?;
+    let options = unsafe { to_json(state, 1, 0) }.unwrap_or(Value::Null);
+    let hosts: Vec<String> = options
+        .get("hosts")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_ascii_lowercase)
+        .collect();
+    if hosts.is_empty() || hosts.len() > MAX_HOSTS || !hosts.iter().all(|host| valid_host(host)) {
+        return Err(format!("astral.web.inject: hosts must be 1 to {MAX_HOSTS} domain names"));
+    }
+    let Some(script) = options.get("script").and_then(Value::as_str).filter(|script| !script.is_empty()) else {
+        return Err("astral.web.inject: script is required".into());
+    };
+    if script.len() > MAX_SCRIPT_BYTES {
+        return Err(format!(
+            "astral.web.inject: script must be no larger than {} KiB",
+            MAX_SCRIPT_BYTES >> 10
+        ));
+    }
+    let plugin = me(state);
+    if plugin.web_scripts.len() >= MAX_SCRIPTS {
+        return Err(format!("astral.web.inject: at most {MAX_SCRIPTS} scripts per plugin"));
+    }
+    plugin.web_scripts.push(WebScript {
+        hosts,
+        script: script.to_owned(),
+    });
+    Ok(0)
+}
+
 pub unsafe fn press_node(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::UiPress) }?;
     let raw = unsafe { check_bytes(state, 1) }?;

@@ -15,6 +15,7 @@
 #import "EnvironmentReport.h"
 #import "HostRequests.h"
 #import "ImageAssets.h"
+#import "WebScripts.h"
 #import "ImageIdentity.h"
 #import "FontPacks.h"
 #import "LuaComposer.h"
@@ -234,6 +235,7 @@ __attribute__((constructor)) static void AstralBootstrap(void)
     AstralArmPhoenixAccessUnlock();
     AstralInstallImageAssets();
     AstralInstallFontPacks();
+    AstralInstallWebScripts();
     NSURL *documents = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     if (!documents) return;
     stateDirectory = [documents.path stringByAppendingPathComponent:@"astral"];

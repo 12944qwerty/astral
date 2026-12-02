@@ -222,6 +222,17 @@ pub extern "system" fn Java_app_astral_android_Native_rewrite<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_webScript<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+) -> jstring {
+    java_text(
+        &mut env,
+        &astral_core::lua::host::web_scripts::running_document_script(),
+    )
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_plugins<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,

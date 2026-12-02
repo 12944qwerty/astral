@@ -80,6 +80,7 @@ capabilities! {
     UiWebAuth = "ui.web_auth", "ASTRAL_PERMISSION_UI_WEB_AUTH", "res://ic_mana_link";
     DiscordUsers = "discord.users", "ASTRAL_PERMISSION_DISCORD_USERS", "res://ic_mana_user";
     DiscordSettings = "discord.settings", "ASTRAL_PERMISSION_DISCORD_SETTINGS", "res://ic_mana_paint_palette";
+    WebInject = "web.inject", "ASTRAL_PERMISSION_WEB_INJECT", "res://ic_mana_window_launch";
     DiscordRelationships = "discord.relationships", "ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS", "res://ic_mana_friends";
     Network = "network", "ASTRAL_PERMISSION_NETWORK", "res://ic_mana_link";
     Storage = "storage", "ASTRAL_PERMISSION_STORAGE", "res://ic_mana_download";

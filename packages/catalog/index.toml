@@ -663,3 +663,16 @@ description = "Lists the files inside zip archives, such as .zip, .jar, .apk and
 icon = "FolderIcon"
 base = "plugins/astral.zip-preview/"
 authors = [{ name = "justjxke", id = "852558183087472640" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.youtube-adblock"
+name = "YouTube Adblock"
+version = "0.0.1"
+description = "Blocks ads in YouTube videos played inside Discord and in the Watch Together activity, using AdGuard's YouTube ad blocker."
+icon = "EyeSlashIcon"
+base = "plugins/astral.youtube-adblock/"
+authors = [
+	{ name = "lillith <3", id = "799319081723232267" },
+	{ name = "V", id = "343383572805058560" },
+	{ name = "adrian", id = "224617799434108928" },
+]

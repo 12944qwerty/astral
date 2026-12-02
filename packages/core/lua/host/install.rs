@@ -120,6 +120,7 @@ entries! {
     update_toast => ui::update_toast,
     close_toast => ui::close_toast,
     press_node => ui::press_node,
+    web_inject => ui::web_inject,
     last_press => ui::last_press,
     image_rewrite => ui::register_image_rewrite,
     text_transform => ui::register_text_transform,
@@ -306,6 +307,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             &[("register", register_command), ("unregister", unregister_command)],
         );
         group(state, plugin, "image", &[("render", render_image)]);
+        group(state, plugin, "web", &[("inject", web_inject)]);
         group(
             state,
             plugin,

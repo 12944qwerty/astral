@@ -1084,6 +1084,10 @@ astral.image = {}
 function astral.image.render(spec) end
 
 astral.background = {}
+astral.web = {}
+---Runs `script` at document start in web pages Discord opens on these hosts or their subdomains.
+---@param options { hosts: string[], script: string }
+function astral.web.inject(options) end
 ---Keeps Discord connected while it is in the background. Returns false where that isn't available.
 ---@param on boolean
 ---@return boolean
