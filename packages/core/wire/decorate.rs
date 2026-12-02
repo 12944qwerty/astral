@@ -1843,6 +1843,30 @@ fn row_for_column(rows: &HashMap<i32, Row>, column: i32) -> Option<i32> {
     rows.values().find(|state| state.column == column).map(|state| state.id)
 }
 
+fn restore_recycled_row(batch: &Batch, out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, changed: &mut c_int) {
+    put_original_once(out, batch.bytes, changed);
+    if state.quote_box != 0
+        && let Some(quoted) = find_block(state, state.quoted_in)
+    {
+        write_quote_move(out, state, &quoted, false, state.applied_radius);
+    }
+    state.name_shown = false;
+    state.time_shown = TimePlacement::Header;
+    if let Some(text) = text_block(state).filter(|text| batch.list(text.id).is_none()) {
+        write_host_layout(out, state, &text);
+    }
+    if state.column != 0 && batch.list(state.column).is_none() {
+        write_column_layout(out, state);
+    }
+    if can_move_time(state) && batch.list(state.time_parent).is_none() {
+        write_time_parent_layout(out, state);
+    }
+    let host = detach_media_host(state);
+    clear_bubble_style(out, state, inside, changed);
+    remove_media_host(out, host);
+    reset_bubble_nodes(state, inside);
+}
+
 fn reset_bubble_nodes(state: &mut Row, inside: &mut Vec<i32>) {
     state.blocks.clear();
     state.shown_blocks = 0;
@@ -2293,6 +2317,27 @@ fn loses_content_identifier(batch: &Batch, span: &Span) -> bool {
         && !find_string(batch.bytes, span, identifier).is_some_and(|text| text.starts_with(CONTENT_PREFIX))
 }
 
+fn prune_detached_blocks(batch: &Batch, backgrounds: &mut Backgrounds) {
+    for state in backgrounds.rows.values_mut().filter(|state| state.column != 0) {
+        let Some(list) = batch.list(state.column) else { continue };
+        let children = batch.children(list, usize::MAX);
+        let (column, host) = (state.column, state.media_host);
+        let detached = |block: &Block| block.parent == column && block.id != host && !children.contains(&block.id);
+        if !state.blocks.iter().any(detached) {
+            continue;
+        }
+        if state.blocks.iter().any(|block| detached(block) && !block.media) {
+            state.name_shown = false;
+            state.time_shown = TimePlacement::Header;
+        }
+        state.blocks.retain(|block| !detached(block));
+        if !state.blocks.iter().any(|block| block.id == state.quoted_in) {
+            state.quoted_in = 0;
+        }
+        state.shown_blocks = state.shown_blocks.min(state.blocks.len());
+    }
+}
+
 fn forget_untagged_blocks(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
     for span in batch.spans.iter().filter(|span| loses_content_identifier(batch, span)) {
         let text_block = backgrounds
@@ -2483,6 +2528,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
         }
     }
     with_backgrounds(|backgrounds| {
+        prune_detached_blocks(batch, backgrounds);
         forget_untagged_blocks(batch, backgrounds, out, changed);
         for span in batch.spans {
             if listed.len() >= ROW_CAPACITY {
@@ -2564,6 +2610,9 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                 state.user = row.user;
                 state.channel = current_channel();
             } else if row.message != 0 {
+                if state.message != 0 && state.message != row.message && state.has_original {
+                    restore_recycled_row(batch, out, state, inside, changed);
+                }
                 if state.message != row.message {
                     state.time_text.clear();
                     remember_timestamp(batch, &links, state);
@@ -3481,6 +3530,53 @@ mod tests {
         let links = HashMap::from([(2, 1), (3, 2)]);
 
         assert_eq!(sticker_bubble_block(&batch, &links, 3), Some(3));
+    }
+
+    #[test]
+    fn restructured_columns_drop_blocks_discord_detached() {
+        let mut batch = Out::batch();
+        batch.put_children(3, &[4, 5]);
+        let bytes = unsafe { core::slice::from_raw_parts(batch.bytes, batch.length) }.to_vec();
+        batch.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let row = Row {
+            id: 1,
+            column: 3,
+            name_shown: true,
+            shown_blocks: 2,
+            blocks: vec![
+                Block {
+                    id: 2,
+                    parent: 3,
+                    ..Block::default()
+                },
+                Block {
+                    id: 4,
+                    parent: 3,
+                    media: true,
+                    ..Block::default()
+                },
+            ],
+            ..Row::default()
+        };
+        let mut backgrounds = super::Backgrounds {
+            rows: HashMap::from([(1, row)]),
+            ..super::Backgrounds::default()
+        };
+
+        super::prune_detached_blocks(&batch, &mut backgrounds);
+
+        let state = &backgrounds.rows[&1];
+        assert_eq!(state.blocks.iter().map(|block| block.id).collect::<Vec<_>>(), vec![4]);
+        assert!(!state.name_shown);
+        assert_eq!(state.shown_blocks, 1);
     }
 
     #[test]
