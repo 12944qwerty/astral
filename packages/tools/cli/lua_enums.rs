@@ -220,5 +220,8 @@ pub fn check(files: &[String]) -> Result<(), String> {
 }
 
 pub fn check_plugins() -> Result<(), String> {
-    check(&repo::tracked_files(&["packages/addons/plugins/*.lua"])?)
+    check(&repo::tracked_files(&[
+        "packages/addons/plugins/*.lua",
+        "packages/addons/internal/*.lua",
+    ])?)
 }

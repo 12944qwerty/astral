@@ -1,5 +1,6 @@
 pub mod backup;
 pub mod capability;
+pub mod internal;
 pub mod marketplace;
 pub mod package;
 pub mod packs;

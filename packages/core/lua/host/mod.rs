@@ -229,6 +229,7 @@ pub struct Plugin {
     pub last_error: String,
     pub signed: bool,
     pub enabled: bool,
+    pub internal: bool,
     pub sandbox: Option<core::ptr::NonNull<Sandbox>>,
     pub state: Option<core::ptr::NonNull<LuaState>>,
     pub switches: Vec<Switch>,
@@ -317,6 +318,7 @@ pub struct Config {
     pub preferred_languages: Vec<String>,
     pub storage_path: String,
     pub discord_directory: String,
+    pub internal_plugins: bool,
 }
 
 #[derive(Default)]
@@ -831,9 +833,34 @@ fn sorted_entries(root: &str) -> Vec<String> {
     entries
 }
 
+fn load_internal(added: &mut Vec<*mut Plugin>) {
+    let Some(root) = host()
+        .directories
+        .first()
+        .and_then(|plugins| crate::plugins::internal::root_beside(plugins))
+    else {
+        return;
+    };
+    for directory in crate::plugins::internal::extract(&root) {
+        let Some(mut plugin) = load(&directory) else { continue };
+        if find(plugin.identifier()).is_some() {
+            continue;
+        }
+        plugin.internal = true;
+        plugin.signed = true;
+        plugin.enabled = true;
+        let plugin = Box::into_raw(plugin);
+        host().plugins.push(plugin);
+        added.push(plugin);
+    }
+}
+
 pub fn scan() {
     let directories = host().directories.clone();
     let mut added = Vec::new();
+    if host().config.internal_plugins {
+        load_internal(&mut added);
+    }
     for root in directories {
         for entry in sorted_entries(&root) {
             let Some(plugin) = load(&format!("{root}/{entry}")) else {
@@ -993,6 +1020,7 @@ pub fn plugins_json() -> Value {
             "authors": authors,
             "directory": plugin.package.directory,
             "signed": plugin.signed,
+            "internal": plugin.internal,
         }));
     }
     Value::Array(list)
@@ -1021,6 +1049,9 @@ pub fn set_enabled(identifier: &str, enabled: bool) {
 
 fn switch(identifier: &str, enabled: bool) {
     let Some(plugin) = find(identifier) else { return };
+    if unsafe { (*plugin).internal } && !enabled {
+        return;
+    }
     unsafe { (*plugin).enabled = enabled };
     store(&format!("{identifier}.enabled"), json!(enabled));
     if enabled {
@@ -1398,6 +1429,9 @@ pub fn remove(identifier: &str) {
 
 fn discard(identifier: &str) {
     let Some(existing) = find(identifier) else { return };
+    if unsafe { (*existing).internal } {
+        return;
+    }
     stop_plugin(existing);
     host().plugins.retain(|plugin| *plugin != existing);
     drop(unsafe { Box::from_raw(existing) });

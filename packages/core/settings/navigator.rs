@@ -208,6 +208,8 @@ pub fn with_spec(model: &Value, body: impl FnOnce(&AstralPageSpec)) {
                 action_primary: boolean(card, "actionPrimary"),
                 on: boolean(card, "on"),
                 failed: boolean(card, "failed"),
+                locked: boolean(card, "locked"),
+                group: keep(optional_text(card, "group")),
             }
         })
         .collect();
@@ -420,6 +422,22 @@ pub fn refresh() {
 
 pub fn open() -> bool {
     enter(false, |navigator| !navigator.routes.is_empty())
+}
+
+pub fn open_routes(routes: &[String]) -> bool {
+    enter(false, |navigator| {
+        while !navigator.routes.is_empty() {
+            navigator.pop();
+        }
+        for route in routes {
+            let depth = navigator.routes.len();
+            navigator.push(route);
+            if navigator.routes.len() == depth {
+                break;
+            }
+        }
+        !navigator.routes.is_empty()
+    })
 }
 
 #[unsafe(no_mangle)]

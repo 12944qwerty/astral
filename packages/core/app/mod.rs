@@ -237,6 +237,7 @@ pub fn start() -> usize {
                 preferred_languages: current.languages.clone(),
                 storage_path: format!("{}/plugin-storage.sqlite", current.state),
                 discord_directory: current.discord_directory.clone(),
+                internal_plugins: true,
             },
         );
         install_decorators();

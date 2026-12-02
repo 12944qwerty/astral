@@ -74,12 +74,12 @@ pub fn plan(probe: &Probe) -> Plan {
     }
 }
 
-const COMMAND_ICON_URL: &str = "https://astral-app.github.io/astral/icon.png";
+pub const ASTRAL_ICON_URL: &str = "https://astral-app.github.io/astral/icon.png";
 
 pub fn command_icon(url: &str) -> Option<String> {
     let path = crate::lua::host::http::url_path(url);
     let icon = path.strip_prefix(&format!("/app-icons/{COMMAND_APPLICATION}/{COMMAND_APPLICATION_ICON}."))?;
-    matches!(icon, "png" | "webp" | "jpg" | "jpeg").then(|| COMMAND_ICON_URL.to_owned())
+    matches!(icon, "png" | "webp" | "jpg" | "jpeg").then(|| ASTRAL_ICON_URL.to_owned())
 }
 
 pub fn rewrite_image(method: &str, host: &str, url: &str) -> Option<String> {

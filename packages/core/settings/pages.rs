@@ -481,6 +481,9 @@ fn author_names(plugin: &Value) -> String {
 }
 
 fn author_avatars(plugin: &Value) -> Vec<Value> {
+    if flag(plugin, "internal") {
+        return vec![json!(crate::app::network::ASTRAL_ICON_URL)];
+    }
     array(plugin, "authors")
         .iter()
         .take(3)
@@ -513,7 +516,11 @@ fn plugin_card(plugin: &Value) -> Value {
         "icon": plugin_icon(plugin),
         "on": plugin_enabled(plugin),
         "failed": flag(plugin, "failed"),
+        "locked": flag(plugin, "internal"),
     });
+    if flag(plugin, "internal") {
+        card["group"] = json!(tr("ASTRAL_REQUIRED_PLUGINS"));
+    }
     if flag(plugin, "failed") {
         card["error"] = json!(tr_with("ASTRAL_STOPPED_AFTER_ERRORS_DETAIL", &[("error", string(plugin, "error"))]));
     }
@@ -524,11 +531,11 @@ fn plugins_page() -> Value {
     let plugins = plugins();
     let current = filter();
     let enabled = plugins.iter().filter(|plugin| plugin_enabled(plugin)).count();
-    let cards: Vec<Value> = plugins
+    let (internal, installed): (Vec<&Value>, Vec<&Value>) = plugins
         .iter()
         .filter(|plugin| matches_filter(plugin, &current))
-        .map(plugin_card)
-        .collect();
+        .partition(|plugin| flag(plugin, "internal"));
+    let cards: Vec<Value> = installed.into_iter().chain(internal).map(plugin_card).collect();
     let chips = json!([
         {"key": "filter.all", "title": tr_with("ASTRAL_FILTER_ALL", &[("count", plugins.len().to_string())]), "selected": current == "all"},
         {"key": "filter.enabled", "title": tr_with("ASTRAL_FILTER_ENABLED", &[("count", enabled.to_string())]), "selected": current == "enabled"},
@@ -605,10 +612,17 @@ fn plugin_page(identifier: &str) -> Value {
             ROW_INFO,
         ));
     }
-    let mut status = vec![with(
-        row("enabled", tr("ASTRAL_ENABLED"), "res://ic_mana_puzzle_piece", ROW_SWITCH),
-        json!({"on": plugin_enabled(&plugin)}),
-    )];
+    let mut status = vec![if flag(&plugin, "internal") {
+        with(
+            row("required", tr("ASTRAL_REQUIRED"), "res://ic_mana_shield", ROW_INFO),
+            json!({"subtitle": tr("ASTRAL_REQUIRED_SUBTITLE")}),
+        )
+    } else {
+        with(
+            row("enabled", tr("ASTRAL_ENABLED"), "res://ic_mana_puzzle_piece", ROW_SWITCH),
+            json!({"on": plugin_enabled(&plugin)}),
+        )
+    }];
     if flag(&plugin, "failed") {
         status.push(with(
             row("error", tr("ASTRAL_STOPPED_AFTER_ERRORS"), "res://ic_mana_bug", ROW_INFO),
@@ -616,10 +630,10 @@ fn plugin_page(identifier: &str) -> Value {
         ));
         status.push(row("retry", tr("ASTRAL_TRY_AGAIN"), "res://ic_mana_refresh", ROW_LINK));
     }
-    let manage = vec![
-        reset_row(),
-        row("uninstall", tr("ASTRAL_UNINSTALL"), "res://ic_mana_trash", ROW_LINK),
-    ];
+    let mut manage = vec![reset_row()];
+    if !flag(&plugin, "internal") {
+        manage.push(row("uninstall", tr("ASTRAL_UNINSTALL"), "res://ic_mana_trash", ROW_LINK));
+    }
     page(
         &string(&plugin, "name"),
         vec![
@@ -1379,6 +1393,9 @@ fn set_enabled(identifier: &str, enabled: bool) {
 }
 
 fn toggle_enabled(identifier: &str, plugin: &Value) {
+    if flag(plugin, "internal") && !flag(plugin, "failed") {
+        return;
+    }
     set_enabled(identifier, flag(plugin, "failed") || !flag(plugin, "enabled"));
 }
 
@@ -1442,7 +1459,7 @@ fn plugin_action(identifier: &str, key: &str, changed: &Changed) -> Option<Strin
         }
     } else if key == "reset" {
         host("resetSettings", &json!([identifier]));
-    } else if key == "uninstall" {
+    } else if key == "uninstall" && !flag(&plugin, "internal") {
         let _ = std::fs::remove_dir_all(string(&plugin, "directory"));
         host("removeStorage", &json!([identifier]));
         host("remove", &json!([identifier]));

@@ -48,6 +48,7 @@ import java.util.concurrent.ConcurrentHashMap
 object PluginSheet {
     private const val INSET_DP = 16
     private const val CORNER_DP = 8
+    private const val DISABLED_ALPHA = 0.5f
     private const val FILL_MINIMUM_DP = 140
     private const val MAXIMUM_INPUT = 4000
     private val sheets = ConcurrentHashMap<Long, Rendered>()
@@ -287,7 +288,7 @@ object PluginSheet {
             }
             else -> return null
         }
-        val wrapped = if (item.has("background")) card(activity, view, item, palette) else view
+        val wrapped = if (item.has("background") || item.has("border")) card(activity, view, item, palette) else view
         val action = item.optString("action")
         if (action.isNotEmpty() && item.optString("type") != "buttons" && item.optString("type") != "input") {
             wrapped.isClickable = true
@@ -630,6 +631,8 @@ object PluginSheet {
                     else -> palette.secondaryButton
                 }
                 background = rounded(fill, dp(activity, CORNER_DP).toFloat())
+                isEnabled = !spec.optBoolean("disabled")
+                alpha = if (isEnabled) 1f else DISABLED_ALPHA
                 val action = spec.optString("action")
                 setOnClickListener { if (action.isNotEmpty()) rendered.event(action, "", false) }
             }
@@ -720,7 +723,12 @@ object PluginSheet {
         val padding = dp(activity, item.optInt("padding", 12))
         return LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(color(item.opt("background"), palette.surface, activity), dp(activity, item.optInt("radius", CORNER_DP)).toFloat())
+            background = rounded(
+                if (item.has("background")) color(item.opt("background"), palette.surface, activity) else Color.TRANSPARENT,
+                dp(activity, item.optInt("radius", CORNER_DP)).toFloat(),
+            ).apply {
+                if (item.has("border")) setStroke(dp(activity, item.optInt("border_width", 1)), color(item.opt("border"), palette.muted, activity))
+            }
             setPadding(padding, padding, padding, padding)
             addView(content)
         }

@@ -9,6 +9,7 @@
 ---@field id astral.Snowflake
 ---@field name string
 ---@field position integer
+---@field hoist boolean shown apart in the member list
 ---@field colors? { primary_color?: integer, secondary_color?: integer, tertiary_color?: integer }
 
 ---@class astral.Guild
@@ -740,7 +741,12 @@ function astral.ui.confirm(spec, callback) end
 ---@field filename? string file name displayed by an `attachment`
 ---@field items? astral.SheetItem[] children of `row` and `column`
 ---@field grow? boolean takes the room left in a `row`, pushing later items to its end
----@field buttons? { label: string, action: string, style: astral.ButtonStyle? }[]
+---@field buttons? { label: string, action: string, style: astral.ButtonStyle?, disabled: boolean? }[] a `disabled` button is greyed out and ignores taps
+---@field background? astral.SheetColor|astral.Argb|string fills the item as a rounded card
+---@field border? astral.SheetColor|astral.Argb|string outlines the item as a rounded card
+---@field border_width? number outline width, 1 by default
+---@field radius? number card corner radius
+---@field padding? number card inner padding
 ---@field direction? astral.Direction how `buttons` are laid out
 ---@field align? astral.SheetAlign where text sits, or `astral.SheetAlign.Top` to top-align a row's children
 ---@field color? astral.SheetColor|astral.Argb|string text or icon colour

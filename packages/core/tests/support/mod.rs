@@ -100,6 +100,10 @@ unsafe extern "C" fn platform_call(
 }
 
 pub fn start_host(root: &Path, handle: *const AstralSettingsHandle, discord: Option<&Path>) {
+    start_host_with(root, handle, discord, false);
+}
+
+pub fn start_host_with(root: &Path, handle: *const AstralSettingsHandle, discord: Option<&Path>, internal_plugins: bool) {
     lua_host::set_platform(Some(platform_call));
     lua_host::start(
         vec![root.join("plugins").to_string_lossy().into_owned()],
@@ -108,6 +112,7 @@ pub fn start_host(root: &Path, handle: *const AstralSettingsHandle, discord: Opt
         Config {
             storage_path: root.join("storage.sqlite").to_string_lossy().into_owned(),
             discord_directory: discord.map(|path| path.to_string_lossy().into_owned()).unwrap_or_default(),
+            internal_plugins,
             ..Config::default()
         },
     );

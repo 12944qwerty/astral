@@ -612,6 +612,31 @@ fn compiled_chunk(source: &str, chunk: &str) -> Vec<u8> {
     bytecode
 }
 
+fn internal_plugins_stay_on(work: &Path) {
+    let root = work.join("internal-host");
+    std::fs::create_dir_all(root.join("plugins")).expect("plugins");
+    support::start_host_with(&root, developer_settings(&root), None, true);
+    let identifier = "astral.support-gate";
+    let listed = lua_host::plugins_json();
+    let gate = listed
+        .as_array()
+        .and_then(|plugins| plugins.iter().find(|plugin| plugin["id"] == identifier))
+        .cloned()
+        .expect("internal plugin listed");
+    assert_eq!((gate["internal"].as_bool(), gate["signed"].as_bool()), (Some(true), Some(true)));
+    assert!(root.join("internal").join(identifier).join("main.lua").is_file());
+    lua_host::set_enabled(identifier, false);
+    lua_host::remove(identifier);
+    let still = lua_host::plugin_list();
+    let entry = still
+        .as_array()
+        .and_then(|plugins| plugins.iter().find(|plugin| plugin["id"] == identifier))
+        .cloned()
+        .expect("internal plugin kept");
+    assert_eq!((entry["enabled"].as_bool(), entry["running"].as_bool()), (Some(true), Some(true)));
+    stop_host();
+}
+
 fn bytecode_only_when_signed(work: &Path) {
     let root = work.join("bytecode-host");
     for name in ["signed", "unsigned"] {
@@ -1654,6 +1679,7 @@ fn lua_host_scenarios() {
     node_patch(&work);
     node_insert(&work);
     bytecode_only_when_signed(&work);
+    internal_plugins_stay_on(&work);
     shared_modules(&work);
     file_picker_and_dialogs(&work);
     gateway_message_events_and_haptics(&work);

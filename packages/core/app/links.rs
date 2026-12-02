@@ -8,6 +8,10 @@ use crate::support::translations::{tr, tr_with};
 
 pub const PROMPT: u64 = u64::MAX - 1;
 const SCHEME: &str = "astral://";
+const SETTINGS: &str = "settings";
+const DISCORD_SETTINGS: &str = "discord://-/settings";
+const SETTINGS_ATTEMPTS: u32 = 20;
+const SETTINGS_RETRY: std::time::Duration = std::time::Duration::from_millis(250);
 const KINDS: [&str; 5] = ["plugin", "theme", "icon-pack", "emoji-pack", "font-pack"];
 
 static PENDING: Mutex<Option<(String, String)>> = Mutex::new(None);
@@ -27,7 +31,34 @@ pub fn install_target(url: &str) -> Option<(String, String)> {
     (KINDS.contains(&kind) && valid).then(|| (kind.to_owned(), identifier.to_owned()))
 }
 
+pub fn settings_routes(url: &str) -> Option<Vec<String>> {
+    let rest = url.strip_prefix(SCHEME)?;
+    let rest = rest.split(['?', '#']).next().unwrap_or_default();
+    let mut parts = rest.trim_matches('/').split('/').filter(|part| !part.is_empty());
+    if parts.next() != Some(SETTINGS) {
+        return None;
+    }
+    let routes: Vec<String> = parts.map(str::to_owned).collect();
+    Some(if routes.is_empty() { vec![String::new()] } else { routes })
+}
+
+fn open_settings(routes: Vec<String>) {
+    crate::lua::host::platform_flag("openURL", &json!([DISCORD_SETTINGS]));
+    std::thread::spawn(move || {
+        for _ in 0..SETTINGS_ATTEMPTS {
+            std::thread::sleep(SETTINGS_RETRY);
+            if crate::settings::navigator::open_routes(&routes) {
+                return;
+            }
+        }
+    });
+}
+
 pub fn open(url: &str) -> bool {
+    if let Some(routes) = settings_routes(url) {
+        open_settings(routes);
+        return true;
+    }
     if install_target(url).is_none() {
         return false;
     }

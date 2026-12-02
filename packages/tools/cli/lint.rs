@@ -2,8 +2,9 @@ use crate::flags::Flags;
 use crate::repo::{self, strings};
 use crate::workflows;
 
-pub const LUA_PATHS: [&str; 4] = [
+pub const LUA_PATHS: [&str; 5] = [
     "packages/addons/plugins",
+    "packages/addons/internal",
     "packages/core/lua",
     "packages/core/tests",
     "packages/sdk",
@@ -226,6 +227,7 @@ fn lint_lua() -> Result<(), String> {
         &strings(&[
             "--quiet",
             "packages/addons/plugins",
+            "packages/addons/internal",
             "packages/core/lua",
             "packages/core/tests",
         ]),

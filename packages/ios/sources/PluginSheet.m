@@ -501,7 +501,7 @@ static NSArray<NSDictionary *> *ItemList(id value)
     else if ([type isEqualToString:@"spacer"])
         view = [self spacer:NumberValue(item, @"size", 8)];
     if (!view) return nil;
-    if (item[@"background"]) view = [self card:view item:item];
+    if (item[@"background"] || item[@"border"]) view = [self card:view item:item];
     view.translatesAutoresizingMaskIntoConstraints = NO;
     if (![type isEqualToString:@"buttons"] && ![type isEqualToString:@"input"]) [self attachAction:item toView:view];
     if (item[@"opacity"]) view.alpha = NumberValue(item, @"opacity", 1);
@@ -781,6 +781,7 @@ static NSArray<NSDictionary *> *ItemList(id value)
             @"info" : @"info.circle.fill",
             @"link" : @"link",
             @"file" : @"doc.fill",
+            @"warning" : @"exclamationmark.triangle.fill",
         };
     });
     CGFloat size = NumberValue(item, @"size", 16);
@@ -839,6 +840,7 @@ static NSArray<NSDictionary *> *ItemList(id value)
         return updated;
     };
     UIButton *button = [UIButton buttonWithConfiguration:configuration primaryAction:nil];
+    button.enabled = ![item[@"disabled"] boolValue];
     [button.heightAnchor constraintEqualToConstant:NumberValue(item, @"height", 40)].active = YES;
     self.actions[[NSValue valueWithNonretainedObject:button]] = TextValue(item, @"action");
     [button addTarget:self action:@selector(pressed:) forControlEvents:UIControlEventTouchUpInside];
@@ -993,8 +995,12 @@ static NSArray<NSDictionary *> *ItemList(id value)
 - (UIView *)card:(UIView *)content item:(NSDictionary *)item
 {
     UIView *card = [UIView new];
-    card.backgroundColor = ColorValue(item[@"background"], SurfaceColor());
+    card.backgroundColor = item[@"background"] ? ColorValue(item[@"background"], SurfaceColor()) : UIColor.clearColor;
     card.layer.cornerRadius = NumberValue(item, @"radius", kCornerRadius);
+    if (item[@"border"]) {
+        card.layer.borderColor = ColorValue(item[@"border"], MutedText()).CGColor;
+        card.layer.borderWidth = NumberValue(item, @"border_width", 1);
+    }
     CGFloat padding = NumberValue(item, @"padding", 12);
     content.translatesAutoresizingMaskIntoConstraints = NO;
     [card addSubview:content];

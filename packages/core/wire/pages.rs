@@ -32,6 +32,7 @@ static ANIMATED_SWITCH: std::sync::Mutex<Option<Vec<u8>>> = std::sync::Mutex::ne
 const SWITCH_ON: u32 = 0xFF58_65F2;
 const SWITCH_OFF: i32 = 0x1F00_0000;
 const THUMB: u32 = 0xFFFF_FFFF;
+const LOCKED_OPACITY: f64 = 0.5;
 const SWITCH_BORDER: i32 = 530_028_447;
 
 pub fn animate_switch(key: &[u8]) {
@@ -159,6 +160,8 @@ pub struct AstralCardSpec {
     pub failed: c_int,
     pub action: *const c_char,
     pub action_primary: c_int,
+    pub locked: c_int,
+    pub group: *const c_char,
 }
 
 #[repr(C)]
@@ -242,6 +245,8 @@ struct Card {
     action_primary: bool,
     on: bool,
     failed: bool,
+    locked: bool,
+    group: Vec<u8>,
 }
 
 struct PageSpec {
@@ -311,6 +316,8 @@ fn page_of(spec: &AstralPageSpec) -> PageSpec {
                 action_primary: card.action_primary != 0,
                 on: card.on != 0,
                 failed: card.failed != 0,
+                locked: card.locked != 0,
+                group: text_or_empty(card.group),
             })
             .collect(),
     }
@@ -1006,6 +1013,10 @@ impl Builder<'_> {
     }
 
     fn switch(&mut self, key: &[u8], on: bool) -> i32 {
+        self.switch_with(key, on, true)
+    }
+
+    fn switch_with(&mut self, key: &[u8], on: bool, interactive: bool) -> i32 {
         let properties = self.properties;
         let animated = take_animated_switch(key);
         let shown = on != animated;
@@ -1023,7 +1034,11 @@ impl Builder<'_> {
         self.out.prop_number(properties.border_width, 1.0);
         self.out.prop_string(properties.direction, b"row");
         self.out.prop_number(properties.height, 28.0);
-        self.events(properties.on, b"press");
+        if interactive {
+            self.events(properties.on, b"press");
+        } else {
+            self.out.prop_number(properties.opacity, LOCKED_OPACITY);
+        }
         self.out.prop_quad(properties.padding, [4.0; 4]);
         self.out.prop_string(properties.press_feedback, b"none");
         self.out.prop_number(properties.radius, 16.0);
@@ -1407,7 +1422,7 @@ impl Builder<'_> {
                 actions_children.push(self.round_button(&settings_key, b"res://ic_mana_settings", 32.0));
             }
             actions_children.push(self.round_button(&overflow_key, b"res://ic_mana_more_horizontal", 32.0));
-            actions_children.push(self.switch(&card.key, card.on));
+            actions_children.push(self.switch_with(&card.key, card.on, !card.locked));
         }
         let actions = self.node(b"view", 4);
         self.out.prop_string(properties.direction, b"row");
@@ -1462,7 +1477,20 @@ impl Builder<'_> {
         if let Some(toolbar) = &page.toolbar {
             children.push(self.reuse_or_build(format!("{toolbar:?}"), |builder| builder.toolbar(toolbar)));
         }
+        let mut group: &[u8] = &[];
         for card in page.cards.iter().take(65 - children.len()) {
+            if !card.group.is_empty() && card.group != group {
+                group = &card.group;
+                children.push(self.clone_role(
+                    Role::SeparatorLine,
+                    &[
+                        Change::text(properties.width, b"fill"),
+                        Change::drop(properties.margin),
+                        Change::drop(properties.padding),
+                    ],
+                ));
+                children.push(self.clone_role(Role::GroupHeader, &[Change::text(properties.text, group)]));
+            }
             children.push(self.reuse_or_build(format!("{card:?}"), |builder| builder.card(card)));
         }
         let list = self.node(b"view", 4);

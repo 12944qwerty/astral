@@ -94,7 +94,9 @@ pub fn test_lua(work: &Path) -> Result<(), String> {
             prelude.clone(),
         ],
     )?;
-    for folder in repo::plugin_folders()? {
+    let mut folders = repo::plugin_folders()?;
+    folders.extend(repo::internal_plugin_folders()?);
+    for folder in folders {
         let manifest = signing::read_manifest(&folder)?;
         let Ok(entries) = std::fs::read_dir(folder.join("tests")) else {
             continue;

@@ -138,8 +138,15 @@ pub fn tracked_files(patterns: &[&str]) -> Result<Vec<String>, String> {
 }
 
 pub fn plugin_folders() -> Result<Vec<PathBuf>, String> {
-    let directory = path(&["packages", "addons", "plugins"]);
-    let mut folders: Vec<PathBuf> = std::fs::read_dir(&directory)
+    folders_with_manifest(&path(&["packages", "addons", "plugins"]))
+}
+
+pub fn internal_plugin_folders() -> Result<Vec<PathBuf>, String> {
+    folders_with_manifest(&path(&["packages", "addons", "internal"]))
+}
+
+fn folders_with_manifest(directory: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut folders: Vec<PathBuf> = std::fs::read_dir(directory)
         .map_err(|error| format!("{}: {error}", directory.display()))?
         .flatten()
         .map(|entry| entry.path())

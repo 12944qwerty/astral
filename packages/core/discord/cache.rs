@@ -287,6 +287,7 @@ impl State {
             entry.insert("permissions".into(), string_or(role, "permissions", "0"));
             entry.insert("color".into(), number_field(role, "color"));
             entry.insert("position".into(), number_field(role, "position"));
+            entry.insert("hoist".into(), json!(role.get("hoist").and_then(Value::as_bool).unwrap_or(false)));
             entry.insert("colors".into(), role_colors(role));
             copy_strings(role, &mut entry, &["icon", "unicode_emoji"]);
             roles.insert(id.to_owned(), Value::Object(entry));

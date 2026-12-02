@@ -81,6 +81,8 @@ typedef struct {
     int failed;
     const char *action;
     int actionPrimary;
+    int locked;
+    const char *group;
 } AstralCardSpec;
 
 typedef struct {

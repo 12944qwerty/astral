@@ -82,6 +82,7 @@ pub fn rules() -> Vec<Rule> {
                         path,
                         &[
                             "packages/addons/plugins/",
+                            "packages/addons/internal/",
                             "packages/core/lua/",
                             "packages/core/tests/",
                         ],
@@ -97,6 +98,7 @@ pub fn rules() -> Vec<Rule> {
                         path,
                         &[
                             "packages/addons/plugins/",
+                            "packages/addons/internal/",
                             "packages/core/lua/",
                             "packages/sdk/",
                         ],
@@ -115,7 +117,13 @@ pub fn rules() -> Vec<Rule> {
         },
         Rule {
             name: "lua enums",
-            affects: |path| lua(path) && under(path, &["packages/addons/plugins/"]),
+            affects: |path| {
+                lua(path)
+                    && under(
+                        path,
+                        &["packages/addons/plugins/", "packages/addons/internal/"],
+                    )
+            },
             run: |files, _| crate::lua_enums::check(files),
         },
         Rule {
@@ -174,6 +182,7 @@ pub fn rules() -> Vec<Rule> {
                         "packages/core/lua/",
                         "packages/core/tests/",
                         "packages/addons/plugins/",
+                        "packages/addons/internal/",
                     ],
                 ) && !native(path)
             },
