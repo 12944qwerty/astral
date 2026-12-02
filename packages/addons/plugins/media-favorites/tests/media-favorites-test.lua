@@ -94,4 +94,12 @@ last = { channel_id = "10", message_id = "21" }
 inserts.build()
 requests[4].callback({ ok = true, body = { { id = "21", embeds = { { type = "gifv" } } } } })
 assert(inserts.build() == nil)
+
+last = { channel_id = "10", message_id = "22" }
+inserts.build()
+requests[5].callback({
+	ok = true,
+	body = { { id = "22", embeds = { { type = "rich", image = { url = "https://m/x.gif?ex=1" } } } } },
+})
+assert(inserts.build() == nil)
 print("media-favorites ok")

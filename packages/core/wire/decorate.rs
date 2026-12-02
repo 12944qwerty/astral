@@ -209,6 +209,8 @@ struct Block {
     children: Vec<i32>,
     wide: bool,
     has_content: bool,
+    sticker: bool,
+    media_node: bool,
     sized: Vec<SizedNode>,
 }
 
@@ -730,8 +732,10 @@ fn write_block_update(out: &mut Out, block: &Block, shown: bool, merged: bool, c
         return;
     }
     let properties = properties::current();
+    let shown = shown && !block.media_node;
     let padding = if block.media { block.padding } else { NO_PADDING };
-    out.update(block.id, if block.media { 5 } else { 4 });
+    let width_count = u16::from(!block.media_node);
+    out.update(block.id, if block.media { 4 } else { 3 } + width_count);
     out.prop_long(properties.background, if shown { i64::from(color) } else { 0 });
     out.prop_number(properties.radius, if shown { radius } else { 0.0 });
     let inner = match (shown, block.media) {
@@ -761,9 +765,9 @@ fn write_block_update(out: &mut Out, block: &Block, shown: bool, merged: bool, c
         out.prop_quad(properties.margin, margin);
     }
     let fill = !shown || block.wide;
-    if fill {
+    if !block.media_node && fill {
         out.prop_string(properties.width, b"fill");
-    } else {
+    } else if !block.media_node {
         out.prop_unset(properties.width);
     }
     for node in &block.children {
@@ -788,7 +792,12 @@ fn write_corners(out: &mut Out, state: &Row, shown: bool, radius: f64) {
     let targets: Vec<i32> = if state.merged {
         vec![state.column]
     } else {
-        state.blocks.iter().filter(|block| block.card == 0).map(|block| block.id).collect()
+        state
+            .blocks
+            .iter()
+            .filter(|block| block.card == 0 && !block.media_node)
+            .map(|block| block.id)
+            .collect()
     };
     for target in targets {
         out.update(target, 4);
@@ -1306,6 +1315,10 @@ fn reply_bar(batch: &Batch, body: i32) -> i32 {
     }
 }
 
+fn reply_preview_type(batch: &Batch, preview: &Span) -> bool {
+    type_is(batch.bytes, preview, b"stack") || type_is(batch.bytes, preview, b"view")
+}
+
 fn remember_reply(batch: &Batch, state: &mut Row, row: i32) {
     let properties = properties::current();
     let body = reply_body(batch, row);
@@ -1318,9 +1331,64 @@ fn remember_reply(batch: &Batch, state: &mut Row, row: i32) {
     else {
         return;
     };
-    if !type_is(batch.bytes, preview_creation, b"stack") {
+    let spine_stack = batch
+        .creation(batch.child_of(bar, 0))
+        .is_some_and(|span| type_is(batch.bytes, span, b"stack"));
+    if !spine_stack || !reply_preview_type(batch, preview_creation) {
         return;
     }
+    state.reply = preview;
+    state.reply_bar = bar;
+    state.bar_children = batch.children(bar_list, BUBBLE_CHILDREN);
+    state.bar_padding = quad_property(batch.bytes, bar_creation, properties.padding).unwrap_or(NO_PADDING);
+    state.bar_margin = quad_property(batch.bytes, bar_creation, properties.margin).unwrap_or(NO_PADDING);
+    state.reply_width_fill = string_is(batch.bytes, preview_creation, properties.width, b"fill");
+}
+
+const RECYCLED_REPLY_DEPTH: usize = HIGHLIGHT_DEPTH + 2;
+
+fn known_children(batch: &Batch, id: i32) -> Vec<i32> {
+    match batch.list(id) {
+        Some(list) => batch.children(list, BUBBLE_CHILDREN),
+        None => super::children::discord_children(id).into_iter().take(BUBBLE_CHILDREN).collect(),
+    }
+}
+
+fn new_reply_bar(batch: &Batch, node: i32) -> Option<(i32, i32)> {
+    let creation = batch.creation(node)?;
+    if !type_is(batch.bytes, creation, b"view") {
+        return None;
+    }
+    let list = batch.list(node).filter(|list| list.child_count == 2)?;
+    let (spine, preview) = (batch.child(list, 0), batch.child(list, 1));
+    let spine_stack = batch.creation(spine).is_some_and(|span| type_is(batch.bytes, span, b"stack"));
+    let preview_shaped = batch.creation(preview).is_some_and(|span| reply_preview_type(batch, span));
+    (spine_stack && preview_shaped).then_some((node, preview))
+}
+
+fn recycled_reply(batch: &Batch, row: i32) -> Option<(i32, i32)> {
+    let mut level = vec![row];
+    for _ in 0..RECYCLED_REPLY_DEPTH {
+        let mut next = Vec::new();
+        for node in level {
+            let children = known_children(batch, node);
+            if let Some(found) = children.first().and_then(|first| new_reply_bar(batch, *first)) {
+                return Some(found);
+            }
+            next.extend(children.into_iter().take(2));
+        }
+        level = next;
+    }
+    None
+}
+
+fn remember_recycled_reply(batch: &Batch, state: &mut Row, row: i32) {
+    let Some((bar, preview)) = recycled_reply(batch, row) else { return };
+    let (Some(bar_creation), Some(bar_list), Some(preview_creation)) = (batch.creation(bar), batch.list(bar), batch.creation(preview))
+    else {
+        return;
+    };
+    let properties = properties::current();
     state.reply = preview;
     state.reply_bar = bar;
     state.bar_children = batch.children(bar_list, BUBBLE_CHILDREN);
@@ -1333,8 +1401,16 @@ fn find_block(state: &Row, id: i32) -> Option<Block> {
     state.blocks.iter().find(|block| block.id == id).cloned()
 }
 
+fn mark_sticker_block(batch: &Batch, state: &mut Row, id: i32) {
+    let media_node = batch.creation(id).is_some_and(|span| is_sticker_node(batch, span));
+    if let Some(block) = state.blocks.iter_mut().find(|block| block.id == id) {
+        block.sticker = true;
+        block.media_node |= media_node;
+    }
+}
+
 fn text_block(state: &Row) -> Option<Block> {
-    state.blocks.iter().find(|block| !block.media).cloned()
+    state.blocks.iter().find(|block| !block.media && !block.sticker).cloned()
 }
 
 fn create_quote_box(out: &mut Out, radius: f64) -> i32 {
@@ -1466,6 +1542,15 @@ fn remove_media_host(out: &mut Out, host: i32) {
     if host != 0 {
         out.put_children(host, &[]);
         out.remove(&[host]);
+    }
+}
+
+fn release_quote_box(out: &mut Out, state: &mut Row) {
+    write_bar_layout(out, state, false);
+    if state.quote_box != 0 {
+        out.put_children(state.quote_box, &[]);
+        out.remove(&[state.quote_box]);
+        state.quote_box = 0;
     }
 }
 
@@ -1637,8 +1722,9 @@ pub unsafe extern "C" fn wire_write_host_layout(out: *mut Out, parent: i32) -> c
 
 fn write_reply_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, mode: ReplyPlacement, color: u32, radius: f64) {
     if state.reply_shown == ReplyPlacement::Inside && mode != ReplyPlacement::Inside {
-        if let Some(quoted) = find_block(state, state.quoted_in) {
-            write_quote_move(out, state, &quoted, false, radius);
+        match find_block(state, state.quoted_in) {
+            Some(quoted) => write_quote_move(out, state, &quoted, false, radius),
+            None => release_quote_box(out, state),
         }
         if !state.name_shown && state.time_shown != TimePlacement::Inline {
             state.quoted_in = 0;
@@ -1849,10 +1935,11 @@ fn row_for_column(rows: &HashMap<i32, Row>, column: i32) -> Option<i32> {
 
 fn restore_recycled_row(batch: &Batch, out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, changed: &mut c_int) {
     put_original_once(out, batch.bytes, changed);
-    if state.quote_box != 0
-        && let Some(quoted) = find_block(state, state.quoted_in)
-    {
-        write_quote_move(out, state, &quoted, false, state.applied_radius);
+    if state.quote_box != 0 {
+        match find_block(state, state.quoted_in) {
+            Some(quoted) => write_quote_move(out, state, &quoted, false, state.applied_radius),
+            None => release_quote_box(out, state),
+        }
     }
     state.name_shown = false;
     state.time_shown = TimePlacement::Header;
@@ -2008,6 +2095,9 @@ fn bubble_late_blocks(
             replace_text_block(state, block);
         }
         remember_block(batch, links, state, block, matches!(kind, LateBlockKind::Media));
+        if matches!(kind, LateBlockKind::Sticker) {
+            mark_sticker_block(batch, state, block);
+        }
         let header = state.header;
         if !header_is_current(state) {
             state.header = 0;
@@ -2699,6 +2789,9 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                     state.time_text.clear();
                     remember_timestamp(batch, &links, state);
                 }
+                if state.reply == 0 {
+                    remember_recycled_reply(batch, state, row.id);
+                }
                 state.message = row.message;
                 state.user = row.user;
                 state.channel = current_channel();
@@ -2722,6 +2815,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                     continue;
                 }
                 remember_block(batch, &links, state, *block, false);
+                mark_sticker_block(batch, state, *block);
                 *block = 0;
             }
             if !header_is_current(state) {

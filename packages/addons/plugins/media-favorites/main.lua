@@ -86,6 +86,9 @@ local function first_media(message)
 			return item_of(video.url, video.proxy_url, video.width, video.height, true)
 		end
 		if type(image) == "table" and image.url then
+			if is_gif(nil, image.url) then
+				return false
+			end
 			return item_of(image.url, image.proxy_url, image.width, image.height, false)
 		end
 	end
