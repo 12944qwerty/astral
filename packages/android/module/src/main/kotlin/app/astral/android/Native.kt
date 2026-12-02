@@ -49,6 +49,7 @@ object Native {
 
     @JvmStatic external fun completeConfirm(id: Long, accepted: Boolean)
     @JvmStatic external fun completeDate(id: Long, picked: Long, chosen: Boolean)
+    @JvmStatic external fun completeMediaEdit(id: Long, saved: Boolean)
     @JvmStatic external fun sheetEvent(id: Long, action: String, value: String, closed: Boolean)
     @JvmStatic external fun fontFaces(): String
     @JvmStatic external fun notePressedIdentifier(identifier: String)

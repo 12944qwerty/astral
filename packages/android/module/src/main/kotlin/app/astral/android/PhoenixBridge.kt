@@ -679,6 +679,19 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun editMedia(request: Long, url: String) {
+        val activity = activeActivity()
+        if (activity == null) {
+            Native.completeMediaEdit(request, false)
+            return
+        }
+        requests.execute {
+            val saved = MediaEditor.saveAndEdit(activity, url)
+            Native.completeMediaEdit(request, saved)
+        }
+    }
+
+    @JvmStatic
     fun pickDate(request: Long, spec: String) {
         val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
         mainHandler.post {

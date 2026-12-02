@@ -56,6 +56,7 @@ pub enum Method {
     ShareText,
     MeasureText,
     PickDate,
+    EditMedia,
     PlaySound,
     StopAudio,
     FetchPickedMedia,
@@ -84,7 +85,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 45] = [
+    const ALL: [Method; 46] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -112,6 +113,7 @@ impl Method {
         Method::ShareText,
         Method::MeasureText,
         Method::PickDate,
+        Method::EditMedia,
         Method::PlaySound,
         Method::StopAudio,
         Method::FetchPickedMedia,
@@ -162,6 +164,7 @@ impl Method {
             Method::ShareText => "shareText",
             Method::MeasureText => "measureText",
             Method::PickDate => "pickDate",
+            Method::EditMedia => "editMedia",
             Method::PlaySound => "playSound",
             Method::StopAudio => "stopAudio",
             Method::FetchPickedMedia => "fetchPickedMedia",
@@ -224,7 +227,7 @@ impl Method {
             Method::KeepAwake | Method::FpsOverlay => "(Z)Z",
             Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
-            Method::PickDate => "(JLjava/lang/String;)V",
+            Method::PickDate | Method::EditMedia => "(JLjava/lang/String;)V",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
@@ -239,6 +242,7 @@ impl Method {
                 | Method::ShareText
                 | Method::MeasureText
                 | Method::PickDate
+                | Method::EditMedia
                 | Method::PictureInPicture
                 | Method::PressNode
                 | Method::InsertComposerText
@@ -594,6 +598,10 @@ impl Bridge for JniBridge {
             Request::SyncWrite { contents } => {
                 into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
             }
+            Request::EditMedia { request, url } => succeeded(&self.locked(
+                Method::EditMedia,
+                &[Argument::Long(signed(request)), Argument::Text(url)],
+            )),
             Request::PickDate { request, spec } => succeeded(&self.locked(
                 Method::PickDate,
                 &[Argument::Long(signed(request)), Argument::Text(spec)],

@@ -59,6 +59,7 @@ pub enum AstralRequestKind {
     ShareText,
     MeasureText,
     PickDate,
+    EditMedia,
 }
 
 #[repr(C)]
@@ -284,6 +285,9 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         Request::PickDate { request, spec } => Outgoing::new(Kind::PickDate)
             .identifier(request)
             .texts(&[spec]),
+        Request::EditMedia { request, url } => Outgoing::new(Kind::EditMedia)
+            .identifier(request)
+            .texts(&[url]),
         Request::ShareText { text } => Outgoing::new(Kind::ShareText).texts(&[text]),
         Request::MeasureText {
             text,

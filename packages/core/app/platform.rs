@@ -56,6 +56,7 @@ enum Method {
     SetAudioRate,
     KeepAwake,
     PickDate,
+    EditMedia,
     ShareText,
     MeasureText,
 }
@@ -108,6 +109,7 @@ impl Method {
             "setAudioRate" => Method::SetAudioRate,
             "keepAwake" => Method::KeepAwake,
             "pickDate" => Method::PickDate,
+            "editMedia" => Method::EditMedia,
             "shareText" => Method::ShareText,
             "measureText" => Method::MeasureText,
             _ => return None,
@@ -120,6 +122,7 @@ impl Method {
             Some(
                 Method::Confirm
                     | Method::PickDate
+                    | Method::EditMedia
                     | Method::OpenSheet
                     | Method::PickFile
                     | Method::WebAuth
@@ -463,6 +466,10 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
                 spec: &spec,
             }))
         }
+        Method::EditMedia => flag(&host::request(Request::EditMedia {
+            request: arguments.identifier(0),
+            url: arguments.text(1),
+        })),
         Method::ShareText => flag(&host::request(Request::ShareText { text: arguments.text(0) })),
         Method::MeasureText => measured_width(host::request(Request::MeasureText {
             text: arguments.text(0),

@@ -681,6 +681,31 @@ pub unsafe fn pick_date(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+const MAX_EDIT_URL: usize = 4096;
+
+pub unsafe fn edit_media(state: *mut LuaState) -> Outcome {
+    let plugin = me(state);
+    unsafe { require_permission(state, Capability::MediaSave) }?;
+    let url = unsafe { check_text(state, 1) }?;
+    unsafe { check_type(state, 2, lua::TFUNCTION) }?;
+    if url.len() > MAX_EDIT_URL || !url.starts_with("https://") {
+        return Err("astral.media.edit: give an https image URL".into());
+    }
+    if !plugin.edit_requests.is_empty() {
+        return Err("astral.media.edit: an editor is already open".into());
+    }
+    if !host::platform_has("editMedia") {
+        return Err("astral.media.edit: the image editor is unavailable on this build".into());
+    }
+    let request = start_request(|plugin| &mut plugin.edit_requests, plugin, state, 2);
+    if !host::platform_flag("editMedia", &json!([request, url])) {
+        abandon_request(|plugin| &mut plugin.edit_requests, me(state), state, request);
+        return Err("astral.media.edit: could not open the editor".into());
+    }
+    unsafe { lua::lua_pushinteger(state, request as i64) };
+    Ok(1)
+}
+
 unsafe fn sheet_spec(state: *mut LuaState, index: c_int, function: &str) -> Result<Value, String> {
     unsafe { check_type(state, index, lua::TTABLE) }?;
     let Some(spec) = (unsafe { to_json(state, index, 0) }).filter(Value::is_object) else {

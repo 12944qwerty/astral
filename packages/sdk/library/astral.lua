@@ -1296,6 +1296,11 @@ function astral.media.picked(uri) end
 ---@param rate number from 0.5 to 3
 ---@return boolean applied false where the build cannot change audio speed
 function astral.media.set_audio_rate(rate) end
+---Opens the system editor to crop and mark up the https image at `url`, saves the result to the photo library and calls `callback(saved)`. Needs `media.save` and API 0.1.22.
+---@param url string
+---@param callback fun(saved: boolean)
+---@return integer request
+function astral.media.edit(url, callback) end
 ---Answers Discord's next photo picker, opened within 20 seconds, with this image instead of showing the picker.
 ---@param bytes string the image file's bytes, up to 1 MiB
 ---@param name string a png, gif, webp or jpg file name

@@ -18,6 +18,7 @@
 #import "EnvironmentReport.h"
 #import "FilePicker.h"
 #import "FpsOverlay.h"
+#import "MediaEditor.h"
 #import "LuaComposer.h"
 #import "NetworkFilter.h"
 #import "NotificationTaps.h"
@@ -785,6 +786,19 @@ static AstralReply HandleOfferPick(const AstralRequest *request)
 static NSDate *DateOf(id value)
 {
     return [value isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[value doubleValue] / 1000.0] : nil;
+}
+
+static AstralReply HandleEditMedia(const AstralRequest *request)
+{
+    NSURL *url = [NSURL URLWithString:AstralStringOfText(request->first) ?: @""];
+    if (![url.scheme isEqualToString:@"https"]) return Flag(NO);
+    uint64_t identifier = request->identifier;
+    AstralEditMedia(url, ^(BOOL saved) {
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            astral_ios_complete_media_edit(identifier, saved);
+        });
+    });
+    return Flag(YES);
 }
 
 static AstralReply HandlePickDate(const AstralRequest *request)

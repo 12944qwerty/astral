@@ -144,6 +144,7 @@ entries! {
     register_command => ui::register_command,
     unregister_command => ui::unregister_command,
     pick_date => ui::pick_date,
+    edit_media => ui::edit_media,
     render_image => ui::render_image,
     outgoing_transform => ui::register_outgoing_transform,
     set_message_text => ui::set_message_text,
@@ -364,6 +365,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("picked_url", picked_video_url),
                 ("offer_pick", offer_pick),
                 ("set_audio_rate", api::astral_lua_media_set_audio_rate),
+                ("edit", edit_media),
             ],
         );
         lua::new_table(state);

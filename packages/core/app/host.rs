@@ -139,6 +139,10 @@ pub enum Request<'a> {
         request: u64,
         spec: &'a str,
     },
+    EditMedia {
+        request: u64,
+        url: &'a str,
+    },
     ShareText {
         text: &'a str,
     },

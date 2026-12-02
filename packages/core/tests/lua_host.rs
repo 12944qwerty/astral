@@ -914,6 +914,13 @@ fn file_picker_and_dialogs(work: &Path) {
         ),
         "false network permission"
     );
+    assert_eq!(
+        eval(
+            "astral.native-ui-test",
+            "local ok, error = pcall(astral.media.edit, 'https://cdn.example/a.png', function() end); return tostring(ok) .. ' ' .. tostring(error):match('media.save')"
+        ),
+        "false media.save"
+    );
     lua_host::sheet_event(ui().opened_sheet, "copy", "data", false);
     assert_eq!(
         eval("astral.native-ui-test", "return astral.storage.get('sheet_event')"),

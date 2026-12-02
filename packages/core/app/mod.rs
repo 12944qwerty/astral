@@ -540,6 +540,12 @@ pub fn complete_confirm(request: u64, accepted: bool) {
     }
 }
 
+pub fn complete_media_edit(request: u64, saved: bool) {
+    if request != 0 {
+        lua_host::complete_media_edit(request, saved);
+    }
+}
+
 pub fn complete_date(request: u64, picked: Option<i64>) {
     if request != 0 {
         lua_host::complete_date(request, picked);
