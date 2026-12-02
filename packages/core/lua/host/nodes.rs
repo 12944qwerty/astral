@@ -113,6 +113,18 @@ pub unsafe extern "C" fn astral_lua_image_rewrite(uri: *const c_char, rewritten:
     1
 }
 
+fn matched_text(identifier: *const core::ffi::c_char) -> Option<String> {
+    if identifier.is_null() {
+        return None;
+    }
+    let raw = unsafe { core::ffi::CStr::from_ptr(identifier) }.to_bytes();
+    let start = raw.windows(TEXT_MARKER.len()).position(|window| window == TEXT_MARKER)? + TEXT_MARKER.len();
+    let text: Vec<u8> = raw[start..].iter().rev().copied().collect();
+    Some(String::from_utf8_lossy(&text).into_owned())
+}
+
+const TEXT_MARKER: &[u8] = crate::wire::patch::TEXT_SUFFIX_PREFIX;
+
 unsafe fn push_patch_target(state: *mut LuaState, target: &AstralPatchTarget, prefix_length: usize, extended: bool) {
     let identifier = unsafe { c_text(target.identifier) };
     unsafe {
@@ -123,6 +135,9 @@ unsafe fn push_patch_target(state: *mut LuaState, target: &AstralPatchTarget, pr
         push_snowflake_field(state, "message_id", target.message_id);
         push_target_author(state, target);
         push_target_channel(state, target);
+        if let Some(text) = matched_text(target.identifier) {
+            set_text(state, "text", &text);
+        }
     }
     if !extended {
         return;

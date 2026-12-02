@@ -955,6 +955,83 @@ static void sourceSizePatchTest(void)
     astral_wire_set_patch_prefixes(NULL, 0);
 }
 
+static int gWithinCalls;
+
+static int hideWithinGrid(const AstralPatchTarget *target, AstralNodePatch *patch)
+{
+    if (strncmp(target->identifier, "within:xp.grid\x1dtext<:", 21) != 0) return 0;
+    if (strcmp(target->identifier + target->key, "ooF") != 0) return 0;
+    gWithinCalls++;
+    patch->fields = AstralPatchHidden;
+    return 1;
+}
+
+static void withinPatchTest(void)
+{
+    AstralWireBuffer out;
+    Batch batch = {.length = 0};
+    const char *prefixes[] = {"within:xp.grid\x1dtext<:"};
+    astral_wire_set_patch_prefixes(prefixes, 1);
+    astral_wire_set_node_patcher(hideWithinGrid);
+    b8(&batch, 1);
+    create(&batch, 1400, "view", 1);
+    b16(&batch, 9);
+    b8(&batch, 6);
+    bstr(&batch, "xp.grid");
+    create(&batch, 1401, "list", 0);
+    create(&batch, 1402, "text", 1);
+    b16(&batch, 499);
+    b8(&batch, 6);
+    bstr(&batch, "Foo");
+    create(&batch, 1403, "text", 1);
+    b16(&batch, 499);
+    b8(&batch, 6);
+    bstr(&batch, "Bar");
+    children(&batch, 1401, 1, (int[]){1402});
+    children(&batch, 1400, 1, (int[]){1401});
+    astral_settings_rewrite(batch.bytes, batch.length, &out);
+    assert(gWithinCalls == 1);
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[2,1402,"));
+    astral_wire_buffer_free(&out);
+
+    Batch created = {.length = 0};
+    b8(&created, 1);
+    create(&created, 1404, "text", 1);
+    b16(&created, 499);
+    b8(&created, 6);
+    bstr(&created, "Foo");
+    astral_settings_rewrite(created.bytes, created.length, &out);
+    astral_wire_buffer_free(&out);
+    assert(gWithinCalls == 1);
+    Batch attached = {.length = 0};
+    b8(&attached, 1);
+    children(&attached, 1401, 2, (int[]){1402, 1404});
+    astral_settings_rewrite(attached.bytes, attached.length, &out);
+    astral_wire_buffer_free(&out);
+    assert(astral_wire_refresh_node_patches(&out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[2,1404,") && gWithinCalls >= 2);
+    astral_wire_buffer_free(&out);
+
+    Batch renamed = {.length = 0};
+    b8(&renamed, 1);
+    b8(&renamed, 2);
+    b32(&renamed, 1404);
+    b16(&renamed, 1);
+    b16(&renamed, 499);
+    b8(&renamed, 6);
+    bstr(&renamed, "Bar");
+    astral_settings_rewrite(renamed.bytes, renamed.length, &out);
+    astral_wire_buffer_free(&out);
+    assert(astral_wire_refresh_node_patches(&out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[2,1404,") && strstr(line, "[322,0,null]"));
+    astral_wire_buffer_free(&out);
+    astral_wire_set_node_patcher(NULL);
+    astral_wire_set_patch_prefixes(NULL, 0);
+}
+
 static int hideLateCard(const AstralPatchTarget *target, AstralNodePatch *patch)
 {
     if (strcmp(target->identifier, "late.card:7") != 0 || !gPatchMode) return 0;
@@ -1266,6 +1343,7 @@ int main(void)
     latePrefixPatchTest();
     lateTextSelectableTest();
     sourceSizePatchTest();
+    withinPatchTest();
     decorationTest();
     gradientTagTest();
     relabelTest();

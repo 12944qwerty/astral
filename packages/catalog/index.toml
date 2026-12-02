@@ -731,7 +731,7 @@ authors = [{ name = "rushii", id = "295190422244950017" }, { name = "adrian", id
 [[plugins]]
 id = "astral.hide-unusable-expressions"
 name = "Hide Unusable Expressions"
-version = "0.0.1"
+version = "0.0.2"
 description = "Leaves emojis and stickers you can't send out of the pickers, instead of showing them locked."
 icon = "ReactionIcon"
 base = "plugins/astral.hide-unusable-expressions/"

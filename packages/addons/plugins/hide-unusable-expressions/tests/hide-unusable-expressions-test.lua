@@ -44,6 +44,12 @@ astral = {
 			assert(options.path == "/users/@me")
 			requests[#requests + 1] = callback
 		end,
+		guilds = function()
+			return { { id = "1", name = "Home" }, { id = "2", name = "Zen 👋" } }
+		end,
+		guild = function(id)
+			return id == "2" and { emojis = { { id = "31" } } } or { emojis = { { id = "11" } } }
+		end,
 		channel_guild = function(channel)
 			if channel ~= "dm" then
 				return "1"
@@ -65,7 +71,7 @@ astral = {
 	},
 	ui = {
 		patch = function(selector, fn)
-			patchers[selector.id] = fn
+			patchers[selector.within and ("within:" .. selector.within) or selector.id] = fn
 		end,
 		refresh = function()
 			refreshes = refreshes + 1

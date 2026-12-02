@@ -153,6 +153,7 @@ struct State {
     known_wrappers: HashMap<i32, Patched>,
     busy_nodes: Vec<i32>,
     refresh_all: bool,
+    anchors: HashMap<i32, Vec<u8>>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -196,11 +197,11 @@ pub unsafe fn c_strings(list: *const *const c_char, count: usize, limit: usize, 
 pub unsafe extern "C" fn astral_wire_set_patch_prefixes(prefixes: *const *const c_char, count: usize) {
     let prefixes = unsafe { c_strings(prefixes, count, MAX_PREFIXES, MAX_PREFIX_LENGTH) };
     TEXT_SUFFIXES.store(
-        prefixes.iter().any(|prefix| prefix.starts_with(TEXT_SUFFIX_PREFIX)),
+        prefixes.iter().any(|prefix| within_inner(prefix).starts_with(TEXT_SUFFIX_PREFIX)),
         core::sync::atomic::Ordering::Relaxed,
     );
     SOURCES.store(
-        prefixes.iter().any(|prefix| prefix.starts_with(SOURCE_PREFIX)),
+        prefixes.iter().any(|prefix| within_inner(prefix).starts_with(SOURCE_PREFIX)),
         core::sync::atomic::Ordering::Relaxed,
     );
     let promoted = with_state(|state| {
@@ -300,9 +301,63 @@ pub fn read_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(&'a [u8], &'
 pub const LABEL_PREFIX: &[u8] = b"label:";
 pub const TEXT_SUFFIX_PREFIX: &[u8] = b"text<:";
 pub const SOURCE_PREFIX: &[u8] = b"source:";
+pub const WITHIN_PREFIX: &[u8] = b"within:";
+const WITHIN_SEPARATOR: u8 = 0x1d;
+const WITHIN_DEPTH: usize = 8;
+const MAX_ANCHORS: usize = 64;
 
 static TEXT_SUFFIXES: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 static SOURCES: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+fn within_inner(prefix: &[u8]) -> &[u8] {
+    within_parts(prefix).map_or(prefix, |(_, inner)| inner)
+}
+
+fn within_parts(prefix: &[u8]) -> Option<(&[u8], &[u8])> {
+    let rest = prefix.strip_prefix(WITHIN_PREFIX)?;
+    let split = rest.iter().position(|byte| *byte == WITHIN_SEPARATOR)?;
+    Some((&rest[..split], &rest[split + 1..]))
+}
+
+fn within_anchors(prefixes: &[Vec<u8>]) -> Vec<&[u8]> {
+    prefixes
+        .iter()
+        .filter_map(|prefix| within_parts(prefix))
+        .map(|(anchor, _)| anchor)
+        .collect()
+}
+
+fn note_anchor(state: &mut State, node: i32, identifier: &[u8]) {
+    if within_anchors(&state.prefixes).contains(&identifier) {
+        if state.anchors.len() >= MAX_ANCHORS {
+            state.anchors.clear();
+        }
+        state.anchors.insert(node, identifier.to_vec());
+    }
+}
+
+fn within_identifier(state: &State, bytes: *const u8, spans: &[Span], node: i32, identifier: &[u8]) -> Option<Vec<u8>> {
+    if state.anchors.is_empty() {
+        return None;
+    }
+    let mut current = node;
+    for _ in 0..WITHIN_DEPTH {
+        let parent = unsafe { super::format::wire_parent_of(bytes, spans.as_ptr(), spans.len(), current) };
+        current = if parent > 0 {
+            parent
+        } else {
+            super::children::wire_discord_parent(current)
+        };
+        if current <= 0 {
+            return None;
+        }
+        if let Some(anchor) = state.anchors.get(&current) {
+            let scoped = [WITHIN_PREFIX, anchor, &[WITHIN_SEPARATOR], identifier].concat();
+            return key_offset(&state.prefixes, &scoped).is_some().then_some(scoped);
+        }
+    }
+    None
+}
 
 fn source_identifier(source: &[u8]) -> Vec<u8> {
     let room = IDENTIFIER_LENGTH - SOURCE_PREFIX.len() - 1;
@@ -649,6 +704,35 @@ fn write_labels(out: &mut Out, labeled: &mut HashMap<i32, Labeled>, owner: i32, 
         wrote = true;
     }
     wrote
+}
+
+fn promote_attached(state: &mut State, bytes: *const u8, spans: &[Span], span: &Span, data: &[u8]) {
+    if state.anchors.is_empty() {
+        return;
+    }
+    let mut promoted = false;
+    for position in 0..span.child_count {
+        let node = child(data, span, position);
+        let Some(identifier) = state.seen.get(&node).map(|seen| seen.identifier.clone()) else {
+            continue;
+        };
+        let Some(scoped) = within_identifier(state, bytes, spans, node, &identifier) else {
+            continue;
+        };
+        if state.patched.len() >= PATCHED_CAPACITY {
+            break;
+        }
+        let Some(mut seen) = state.seen.remove(&node) else { continue };
+        seen.identifier = scoped;
+        state.patched.insert(node, seen);
+        if !state.busy_nodes.contains(&node) {
+            state.busy_nodes.push(node);
+        }
+        promoted = true;
+    }
+    if promoted {
+        wire_mark_refresh_busy();
+    }
 }
 
 fn remember_seen(state: &mut State, seen_in: (*const u8, &[Span]), span: &Span, identifier: &[u8], kind: &[u8]) {
@@ -1210,6 +1294,47 @@ fn relabel_after_child_update(
     write_labels(out, &mut state.labeled, owner, &patch, true);
 }
 
+fn text_matched(identifier: &[u8]) -> bool {
+    within_inner(identifier).starts_with(TEXT_SUFFIX_PREFIX)
+}
+
+fn updated_identifier(state: &State, span: &Span, data: &[u8]) -> Option<Vec<u8>> {
+    let properties = properties::current();
+    let known = state.patched.get(&span.id).or_else(|| state.seen.get(&span.id))?;
+    if matches!(known.identifier.as_slice(), VOICE_MESSAGE | COMPOSER_SEND) {
+        return None;
+    }
+    if text_matched(&known.identifier) {
+        return reversed_text_identifier(super::format::find_string(data, span, properties.text)?);
+    }
+    let identifier = super::format::find_string(data, span, properties.accessibility_id)?;
+    (identifier.len() < IDENTIFIER_LENGTH && !identifier.is_empty()).then(|| identifier.to_vec())
+}
+
+fn retarget(state: &mut State, bytes: *const u8, spans: &[Span], span: &Span, data: &[u8]) {
+    let Some(plain) = updated_identifier(state, span, data) else {
+        return;
+    };
+    let identifier = within_identifier(state, bytes, spans, span.id, &plain).unwrap_or(plain);
+    if !state.patched.contains_key(&span.id) {
+        if key_offset(&state.prefixes, &identifier).is_none() || state.patched.len() >= PATCHED_CAPACITY {
+            if let Some(known) = state.seen.get_mut(&span.id) {
+                known.identifier = identifier;
+            }
+            return;
+        }
+        let Some(known) = state.seen.remove(&span.id) else { return };
+        state.patched.insert(span.id, known);
+    }
+    let Some(known) = state.patched.get_mut(&span.id) else { return };
+    if known.identifier == identifier {
+        return;
+    }
+    known.identifier = identifier;
+    known.written = None;
+    retry_later(state, span.id);
+}
+
 fn retarget_composer_control(state: &mut State, span: &Span, data: &[u8], out: &mut Out) -> bool {
     let properties = properties::current();
     let Some(identifier) = super::format::find_string(data, span, properties.accessibility_id) else {
@@ -1272,6 +1397,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                     state.patched.remove(&removed);
                     state.seen.remove(&removed);
                     state.scaled.remove(&removed);
+                    state.anchors.remove(&removed);
                     state.labeled.remove(&removed);
                     orphan_wrappers(state, removed);
                     state.known_wrappers.remove(&removed);
@@ -1279,7 +1405,10 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 continue;
             }
             if span.op == Op::Update {
-                state.seen.remove(&span.id);
+                if let Some(known) = state.seen.get_mut(&span.id) {
+                    capture_originals(data, span, known, &properties);
+                }
+                retarget(state, bytes, spans, span, data);
                 let mut retargeted = Out::default();
                 if retarget_composer_control(state, span, data, &mut retargeted) {
                     begin_output(out, changed, bytes, length);
@@ -1298,12 +1427,17 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 relabel_after_child_update(state, span, data, bytes, length, out, changed);
                 continue;
             }
+            if span.op == Op::SetChildren {
+                promote_attached(state, bytes, spans, span, data);
+            }
             if span.op != Op::Create {
                 continue;
             }
             let Some((identifier, kind)) = patch_identifier(data, span) else {
                 continue;
             };
+            note_anchor(state, span.id, &identifier);
+            let identifier = within_identifier(state, bytes, spans, span.id, &identifier).unwrap_or(identifier);
             let identifier = identifier.as_slice();
             patch_ancestors(state, bytes, spans, span, identifier, out, changed, length);
             let prefix = key_offset(&state.prefixes, identifier).or_else(|| {

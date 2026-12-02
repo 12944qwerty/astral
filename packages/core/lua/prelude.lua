@@ -770,6 +770,9 @@ function astral.ui.patch(selector, patcher)
 		elseif selector.source then
 			id = "source:" .. tostring(selector.source)
 		end
+		if selector.within then
+			id = "within:" .. tostring(selector.within) .. "\29" .. tostring(id or "")
+		end
 	end
 	return native.patch(id, kind, function(node)
 		local result = patcher(node)

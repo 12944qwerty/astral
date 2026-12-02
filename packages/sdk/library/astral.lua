@@ -936,6 +936,7 @@ function astral.ui.style_text(styler) end
 ---@field label? string patches only: matches nodes without an accessibilityId whose accessibility label is exactly this text
 ---@field text_suffix? string patches only: matches text nodes without an accessibilityId or label whose text ends with this text, such as Discord's "N blocked messages" rows
 ---@field source? string patches only: matches image, player and Lottie nodes without an accessibilityId or label whose source URL starts with this text; API 0.1.19
+---@field within? string patches only: matches only nodes under a node with this accessibilityId, such as "xp.grid"; API 0.1.20
 ---@field type? astral.PatchNodeType
 ---@field path? string steps from each matching node: inserts accept ">" (first child) and "^" (parent); patches accept "^" only, so "^^" patches the grandparent
 
@@ -950,6 +951,7 @@ function astral.ui.style_text(styler) end
 ---@field node? integer the node's id; a new node means Discord drew it again
 ---@field checked? boolean whether a checkbox or switch is on, as Discord drew it
 ---@field label? string the node's accessibility label
+---@field text? string the text a `text_suffix` selector matched; API 0.1.20
 
 ---@class astral.NodePatch
 ---@field background? astral.Color|integer|string
