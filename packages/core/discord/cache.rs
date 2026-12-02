@@ -447,6 +447,9 @@ impl State {
                 found.insert(field.into(), value.clone());
             }
         }
+        if let Some(premium) = record.get("premium_type").filter(|value| value.is_u64()) {
+            found.insert("premium_type".into(), premium.clone());
+        }
         self.remember(cache_key, Some(Value::Object(found)))
     }
 

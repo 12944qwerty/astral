@@ -604,3 +604,16 @@ version = "0.0.1"
 description = "Discord's text in Avenir Next, the geometric sans built into iOS"
 base = "font-packs/avenir-next/"
 authors = [{ name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.character-counter"
+name = "Character Counter"
+version = "0.0.1"
+description = "Shows the current message length and Discord's character limit in the composer."
+icon = "TextIcon"
+base = "plugins/astral.character-counter/"
+authors = [
+	{ name = "thororen", id = "848339671629299742" },
+	{ name = "creations", id = "209830981060788225" },
+	{ name = "adrian", id = "224617799434108928" },
+]

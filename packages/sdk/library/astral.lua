@@ -33,6 +33,7 @@
 ---@field avatar? string
 ---@field avatar_decoration_data? { asset: string }
 ---@field primary_guild? { identity_guild_id: astral.Snowflake, identity_enabled: boolean, tag: string, badge: string }
+---@field premium_type? integer
 
 ---@class astral.MessageReference
 ---@field channel_id astral.Snowflake
