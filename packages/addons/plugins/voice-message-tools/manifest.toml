@@ -1,7 +1,7 @@
 id = "astral.voice-message-tools"
 name = "Voice Message Tools"
 description = "Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages."
-version = "0.0.1"
+version = "0.0.2"
 min_api_version = "0.1.18"
 icon = "MicrophoneIcon"
 main = "main.lua"

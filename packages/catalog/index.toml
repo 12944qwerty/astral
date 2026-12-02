@@ -689,7 +689,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.voice-message-tools"
 name = "Voice Message Tools"
-version = "0.0.1"
+version = "0.0.2"
 description = "Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages."
 icon = "MicrophoneIcon"
 base = "plugins/astral.voice-message-tools/"

@@ -1265,6 +1265,33 @@ fn write_media_sizes(out: &mut Out, block: &Block, inset: bool) {
     }
 }
 
+const VOICE_PLAYER_DEPTH: usize = 6;
+const VOICE_IDENTIFIERS: [&[u8]; 2] = [b"Play", b"Pause"];
+const VOICE_LABEL: &[u8] = b"Voice Message";
+
+fn holds_voice_player(batch: &Batch, node: i32) -> bool {
+    let properties = properties::current();
+    let mut queue = vec![(node, 0)];
+    let mut cursor = 0;
+    while cursor < queue.len() && cursor < MEDIA_SIZE_NODES {
+        let (current, depth) = queue[cursor];
+        cursor += 1;
+        if let Some(creation) = batch.creation(current) {
+            let identifier = find_string(batch.bytes, creation, properties.accessibility_id);
+            let label = find_string(batch.bytes, creation, properties.accessibility_label);
+            if identifier.is_some_and(|id| VOICE_IDENTIFIERS.contains(&id)) || label == Some(VOICE_LABEL) {
+                return true;
+            }
+        }
+        if depth < VOICE_PLAYER_DEPTH
+            && let Some(list) = batch.list(current)
+        {
+            queue.extend((0..list.child_count).map(|position| (batch.child(list, position), depth + 1)));
+        }
+    }
+    false
+}
+
 fn holds_code(batch: &Batch, node: i32) -> bool {
     let is_code = |id: i32| {
         batch
@@ -2038,6 +2065,8 @@ fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id:
     if inside_reply(links, state, id) {
         return;
     }
+    let voice = media && holds_voice_player(batch, id);
+    let media = media && !voice;
     let text = text_block(state);
     if media && text.as_ref().is_some_and(|block| has_ancestor(links, block.id, id)) {
         return;
@@ -2059,6 +2088,7 @@ fn remember_block(batch: &Batch, links: &HashMap<i32, i32>, state: &mut Row, id:
         state.blocks[index].margin = quad;
     }
     remember_block_children(batch, &mut state.blocks[index]);
+    state.blocks[index].sticker |= voice;
     if media {
         state.blocks[index].sized = full_width_media(batch, id);
     }

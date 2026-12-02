@@ -79,6 +79,8 @@ dofile(arg[1])
 
 local play = inserts.Play
 assert(play and inserts.Pause)
+assert(rates[1] == 1)
+rates = {}
 local pill = play.build({ channel_id = "1" })
 assert(pill.children[1].text == "1×" and rates[1] == 1)
 play.press({ channel_id = "1" }, "speed")

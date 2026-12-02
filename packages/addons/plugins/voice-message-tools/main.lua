@@ -72,7 +72,12 @@ local function label(speed)
 	return (speed:gsub("%.0$", "")) .. "×"
 end
 
+local speed_supported = astral.media.set_audio_rate(1) ~= false
+
 local function speed_pill(node)
+	if not speed_supported then
+		return nil
+	end
 	local speed = apply(node.channel_id)
 	return {
 		type = astral.InsertNodeType.View,
