@@ -2221,8 +2221,55 @@ fn clear_bubble_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, cha
     *changed = 1;
 }
 
-fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
+const BUBBLE_PROPERTIES: usize = 9;
+
+fn bubble_properties() -> [u16; BUBBLE_PROPERTIES] {
     let properties = properties::current();
+    [
+        properties.background,
+        properties.radius,
+        properties.padding,
+        properties.margin,
+        properties.width,
+        properties.radius_top_left,
+        properties.radius_top_right,
+        properties.radius_bottom_left,
+        properties.radius_bottom_right,
+    ]
+}
+
+fn forget_block(batch: &Batch, backgrounds: &mut Backgrounds, id: i32, kept: &[u16], out: &mut Out, changed: &mut c_int) {
+    for state in backgrounds.rows.values_mut() {
+        let Some(index) = state.blocks.iter().position(|block| block.id == id) else {
+            continue;
+        };
+        state.blocks.remove(index);
+        state.shown_blocks = state.shown_blocks.min(state.blocks.len());
+        if state.quoted_in == id {
+            state.quoted_in = 0;
+        }
+        let cleared: Vec<u16> = bubble_properties()
+            .into_iter()
+            .filter(|property| !kept.contains(property))
+            .collect();
+        if cleared.is_empty() {
+            continue;
+        }
+        put_original_once(out, batch.bytes, changed);
+        let width = properties::current().width;
+        out.update(id, cleared.len() as u16);
+        for property in cleared {
+            if property == width {
+                out.prop_string(width, b"fill");
+            } else {
+                out.prop_unset(property);
+            }
+        }
+        *changed = 1;
+    }
+}
+
+fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
     for span in batch.spans.iter().filter(|span| span.op == Op::Remove) {
         for position in 0..span.child_count {
             let id = batch.child(span, position);
@@ -2234,30 +2281,32 @@ fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut O
                 clear_bubble_style(out, &mut state, &mut backgrounds.inside, changed);
                 untrack_inside(&mut backgrounds.inside, id);
             }
-            for state in backgrounds.rows.values_mut() {
-                let Some(index) = state.blocks.iter().position(|block| block.id == id) else {
-                    continue;
-                };
-                state.blocks.remove(index);
-                state.shown_blocks = state.shown_blocks.min(state.blocks.len());
-                put_original_once(out, batch.bytes, changed);
-                out.update(id, 9);
-                for property in [
-                    properties.background,
-                    properties.radius,
-                    properties.padding,
-                    properties.margin,
-                    properties.width,
-                    properties.radius_top_left,
-                    properties.radius_top_right,
-                    properties.radius_bottom_left,
-                    properties.radius_bottom_right,
-                ] {
-                    out.prop_unset(property);
-                }
-                *changed = 1;
-            }
+            forget_block(batch, backgrounds, id, &[], out, changed);
         }
+    }
+}
+
+fn loses_content_identifier(batch: &Batch, span: &Span) -> bool {
+    let identifier = properties::current().accessibility_id;
+    span.op == Op::Update
+        && has_property(batch.bytes, span, identifier)
+        && !find_string(batch.bytes, span, identifier).is_some_and(|text| text.starts_with(CONTENT_PREFIX))
+}
+
+fn forget_untagged_blocks(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
+    for span in batch.spans.iter().filter(|span| loses_content_identifier(batch, span)) {
+        let text_block = backgrounds
+            .rows
+            .values()
+            .any(|state| state.blocks.iter().any(|block| block.id == span.id && !block.media));
+        if !text_block {
+            continue;
+        }
+        let kept: Vec<u16> = bubble_properties()
+            .into_iter()
+            .filter(|property| has_property(batch.bytes, span, *property))
+            .collect();
+        forget_block(batch, backgrounds, span.id, &kept, out, changed);
     }
 }
 
@@ -2434,6 +2483,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
         }
     }
     with_backgrounds(|backgrounds| {
+        forget_untagged_blocks(batch, backgrounds, out, changed);
         for span in batch.spans {
             if listed.len() >= ROW_CAPACITY {
                 break;
@@ -3431,6 +3481,65 @@ mod tests {
         let links = HashMap::from([(2, 1), (3, 2)]);
 
         assert_eq!(sticker_bubble_block(&batch, &links, 3), Some(3));
+    }
+
+    #[test]
+    fn recycled_content_views_drop_their_bubble_but_keep_discords_layout() {
+        let properties = properties::current();
+        let mut update = Out::batch();
+        update.update(2, 2);
+        update.prop_unset(properties.accessibility_id);
+        update.prop_quad(properties.padding, [0.0, 0.0, 0.0, 4.0]);
+        let bytes = unsafe { core::slice::from_raw_parts(update.bytes, update.length) }.to_vec();
+        update.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let row = Row {
+            id: 1,
+            bubble: true,
+            blocks: vec![
+                Block { id: 2, ..Block::default() },
+                Block {
+                    id: 4,
+                    media: true,
+                    ..Block::default()
+                },
+            ],
+            ..Row::default()
+        };
+        let mut backgrounds = super::Backgrounds {
+            rows: HashMap::from([(1, row)]),
+            ..super::Backgrounds::default()
+        };
+        let mut out = Out::default();
+        let mut changed = 0;
+
+        super::forget_untagged_blocks(&batch, &mut backgrounds, &mut out, &mut changed);
+
+        assert_eq!(changed, 1);
+        let blocks: Vec<i32> = backgrounds.rows[&1].blocks.iter().map(|block| block.id).collect();
+        assert_eq!(blocks, vec![4]);
+        let output = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut output_spans = vec![Span::default(); MAX_SPANS];
+        let mut output_count = 0;
+        assert_eq!(
+            unsafe { wire_scan(output.as_ptr(), output.len(), output_spans.as_mut_ptr(), &mut output_count) },
+            0
+        );
+        let cleared = output_spans[..output_count]
+            .iter()
+            .rev()
+            .find(|span| span.op == crate::wire::tag::Op::Update && span.id == 2)
+            .expect("block update");
+        assert!(super::has_property(&output, cleared, properties.background));
+        assert!(!super::has_property(&output, cleared, properties.padding));
     }
 
     #[test]
