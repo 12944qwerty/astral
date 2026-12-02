@@ -676,3 +676,12 @@ authors = [
 	{ name = "V", id = "343383572805058560" },
 	{ name = "adrian", id = "224617799434108928" },
 ]
+
+[[plugins]]
+id = "astral.song-link-converter"
+name = "Song Link Converter"
+version = "0.0.1"
+description = "Tapping a Spotify, Apple Music, YouTube Music or Deezer link opens the song in the music service you use instead."
+icon = "MusicIcon"
+base = "plugins/astral.song-link-converter/"
+authors = [{ name = "adrian", id = "224617799434108928" }]

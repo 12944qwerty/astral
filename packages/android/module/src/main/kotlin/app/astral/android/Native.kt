@@ -61,6 +61,7 @@ object Native {
     @JvmStatic external fun processGatewayMessage(message: String): String?
     @JvmStatic external fun needsGatewayEvents(): Boolean
     @JvmStatic external fun rewriteHostCall(frame: ByteArray): ByteArray?
+    @JvmStatic external fun hostCallClaimed(frame: ByteArray): Boolean
     @JvmStatic external fun hostRequestWanted(frame: ByteArray): Boolean
     @JvmStatic external fun interceptHostRequest(frame: ByteArray): ByteArray?
 

@@ -54,6 +54,32 @@ pub fn pick_expression(identifier: &str) -> bool {
     crate::wire::insert::gif_pick_url(identifier).is_some_and(|url| pick_expression_value(Event::GifPick, "url", &url))
 }
 
+pub fn open_link(url: &str) -> bool {
+    let _held = host::lock();
+    for plugin in host::plugins() {
+        for subscription in subscriptions(plugin, |callback| callback.event == Event::LinkOpen) {
+            let Some(reference) = reference_of(plugin, subscription) else {
+                continue;
+            };
+            let state = unsafe { (*plugin).state() };
+            unsafe {
+                lua::push_reference(state, reference);
+                lua::lua_createtable(state, 0, 1);
+                set_text(state, "url", url);
+            }
+            if !host::call_or_stop(plugin, 1, 1, Event::LinkOpen.value()) {
+                continue;
+            }
+            let handled = unsafe { lua::lua_type(state, -1) == lua::TBOOLEAN && lua::lua_toboolean(state, -1) != 0 };
+            unsafe { lua::pop(state, 1) };
+            if handled {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn pick_expression_value(event: Event, field: &str, value: &str) -> bool {
     let channel = crate::wire::ids::current_channel();
     if channel == 0 {

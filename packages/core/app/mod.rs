@@ -115,6 +115,14 @@ fn install_category() {
     strings.push(title);
 }
 
+unsafe extern "C" fn open_link(url: *const u8, length: usize) -> core::ffi::c_int {
+    if url.is_null() || length == 0 {
+        return 0;
+    }
+    let url = String::from_utf8_lossy(unsafe { core::slice::from_raw_parts(url, length) }).into_owned();
+    core::ffi::c_int::from(crate::lua::host::events::open_link(&url))
+}
+
 pub fn install_decorators() {
     use crate::{lua::host::hooks, lua::host::nodes, lua::host::spans, wire};
     wire::decorate::astral_wire_set_decorator(Some(nodes::astral_lua_decorate));
@@ -123,6 +131,7 @@ pub fn install_decorators() {
     wire::patch::astral_wire_set_node_patcher(Some(nodes::astral_lua_patch_node));
     wire::image_rewrite::astral_wire_set_image_rewriter(Some(nodes::astral_lua_image_rewrite));
     wire::host_calls::astral_host_calls_set_image_rewriter(Some(nodes::astral_lua_image_rewrite));
+    wire::host_calls::astral_host_calls_set_link_handler(Some(open_link));
     wire::message_text::astral_wire_set_span_transformer(Some(spans::astral_lua_span_transform));
     wire::insert::astral_wire_set_node_inserter(Some(nodes::astral_lua_insert_nodes));
     wire::message_menu::astral_wire_set_message_menu_provider(Some(nodes::astral_lua_message_menu));

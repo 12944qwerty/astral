@@ -133,6 +133,7 @@ object PhoenixBridge {
                     requests.execute { resendRequest(host, invoke, frame) }
                     return@intercept null
                 }
+                if (runCatching { Native.hostCallClaimed(frame) }.getOrDefault(false)) return@intercept null
                 val rewritten = Native.rewriteHostCall(frame)
                 if (rewritten == null) chain.proceed() else chain.proceed(arrayOf<Any>(rewritten))
             }

@@ -269,6 +269,7 @@ static void WaitForPlugins(void)
 static bool InterceptHostCall(void *context, const uint8_t *frame, size_t length, void *result)
 {
     WaitForPlugins();
+    if (length >= 16 && frame[0] == 1 && astral_host_call_claimed(frame, length)) return true;
     if (length >= 16 && frame[0] == 1 && !gRewriteDisabled.load()) {
         AstralWireBuffer call;
         if (astral_host_call_rewrite(frame, length, &call)) {

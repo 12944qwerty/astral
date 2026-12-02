@@ -385,6 +385,7 @@ typedef int (*AstralImageRewriter)(const char *uri, char *rewritten, size_t capa
 void astral_wire_set_image_rewriter(AstralImageRewriter rewriter);
 void astral_host_calls_set_image_rewriter(AstralImageRewriter rewriter);
 int astral_host_call_rewrite(const uint8_t *frame, size_t length, AstralWireBuffer *buffer);
+int astral_host_call_claimed(const uint8_t *frame, size_t length);
 unsigned astral_host_calls_rewritten(void);
 int astral_wire_pending_mentions(void);
 int astral_wire_retry_mentions(AstralWireBuffer *buffer);

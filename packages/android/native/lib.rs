@@ -559,6 +559,16 @@ pub extern "system" fn Java_app_astral_android_Native_rewriteHostCall<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_hostCallClaimed<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    frame: JByteArray<'local>,
+) -> jboolean {
+    let frame = bytes(&mut env, &frame);
+    jboolean::from(astral_core::wire::host_calls::claimed(&frame))
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_needsGatewayEvents<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,

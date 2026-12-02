@@ -9,12 +9,104 @@ use super::rewriter::{ImageRewriter, Slot};
 const CALL_HEADER: usize = 16;
 const CALL_KIND: u8 = 1;
 
+const BROWSER_MODULE: u16 = 13;
+const BROWSER_OPEN: u32 = 96;
+const LINKING_MODULE: u16 = 37;
+const LINKING_OPEN_URL: u32 = 150;
+const MAX_LINK_BYTES: usize = 4096;
+
+pub type LinkHandler = unsafe extern "C" fn(*const u8, usize) -> c_int;
+
 static REWRITER: Slot = Slot::new();
+static LINK_HANDLER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static REWRITTEN: AtomicU32 = AtomicU32::new(0);
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_host_calls_set_image_rewriter(rewriter: Option<ImageRewriter>) {
     REWRITER.set(rewriter);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_host_calls_set_link_handler(handler: Option<LinkHandler>) {
+    LINK_HANDLER.store(handler.map_or(0, |handler| handler as usize), Ordering::Release);
+}
+
+fn link_handler() -> Option<LinkHandler> {
+    let raw = LINK_HANDLER.load(Ordering::Acquire);
+    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, LinkHandler>(raw) })
+}
+
+fn opens_link(frame: &[u8]) -> bool {
+    let module = u16::from_le_bytes([frame[2], frame[3]]);
+    let method = u32::from_le_bytes([frame[4], frame[5], frame[6], frame[7]]);
+    (module == BROWSER_MODULE && method == BROWSER_OPEN) || (module == LINKING_MODULE && method == LINKING_OPEN_URL)
+}
+
+fn link_in<'a>(cursor: &mut Cursor<'a>, depth: u32) -> Option<&'a [u8]> {
+    if depth > MAX_DEPTH || cursor.failed() {
+        return None;
+    }
+    let tag = cursor.read8();
+    match Tag::parse(tag) {
+        Some(Tag::String) => {
+            let length = cursor.read32() as usize;
+            let text = cursor.take(length)?;
+            let link = text.len() <= MAX_LINK_BYTES && (text.starts_with(b"https://") || text.starts_with(b"http://"));
+            link.then_some(text)
+        }
+        Some(Tag::Array | Tag::Map | Tag::Object) => {
+            let count = cursor.read32();
+            let mut found = None;
+            for _ in 0..count {
+                if cursor.failed() {
+                    return None;
+                }
+                if tag == Tag::Map {
+                    cursor.read16();
+                } else if tag == Tag::Object {
+                    let key_length = cursor.read32() as usize;
+                    cursor.take(key_length)?;
+                }
+                let inner = link_in(cursor, depth + 1);
+                found = found.or(inner);
+            }
+            found
+        }
+        _ => {
+            cursor.skip_value(tag, depth);
+            None
+        }
+    }
+}
+
+fn first_link(arguments: &[u8]) -> Option<&[u8]> {
+    let mut cursor = Cursor::new(arguments, CALL_HEADER);
+    while !cursor.at_end() && !cursor.failed() {
+        if let Some(link) = link_in(&mut cursor, 0) {
+            return Some(link);
+        }
+    }
+    None
+}
+
+pub fn claimed(frame: &[u8]) -> bool {
+    let Some(handler) = link_handler() else { return false };
+    if frame.len() < CALL_HEADER || frame[0] != CALL_KIND || !opens_link(frame) {
+        return false;
+    }
+    let arguments_length = u32::from_le_bytes([frame[12], frame[13], frame[14], frame[15]]) as usize;
+    let Some(arguments) = frame.get(..CALL_HEADER + arguments_length) else {
+        return false;
+    };
+    first_link(arguments).is_some_and(|url| unsafe { handler(url.as_ptr(), url.len()) } != 0)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astral_host_call_claimed(frame: *const u8, length: usize) -> c_int {
+    if frame.is_null() || length == 0 {
+        return 0;
+    }
+    c_int::from(claimed(unsafe { core::slice::from_raw_parts(frame, length) }))
 }
 
 #[unsafe(no_mangle)]
