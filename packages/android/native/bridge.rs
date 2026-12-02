@@ -192,9 +192,11 @@ impl Method {
             Method::ShowConfirm => {
                 "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
             }
-            Method::PickFile | Method::OpenSheet | Method::UpdateSheet | Method::ShowToast => {
-                "(JLjava/lang/String;)V"
-            }
+            Method::PickFile
+            | Method::OpenSheet
+            | Method::UpdateSheet
+            | Method::ShowToast
+            | Method::EditMedia => "(JLjava/lang/String;)V",
             Method::CancelFilePick
             | Method::CancelWebAuth
             | Method::CloseSheet
@@ -222,14 +224,12 @@ impl Method {
             | Method::EnvironmentFacts
             | Method::SyncFolderName
             | Method::SyncRead => "()Ljava/lang/String;",
-            Method::SyncWrite => "(Ljava/lang/String;)Z",
             Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
             Method::KeepAwake | Method::FpsOverlay => "(Z)Z",
-            Method::ShareText => "(Ljava/lang/String;)Z",
+            Method::SyncWrite | Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
-            Method::EditMedia => "(JLjava/lang/String;)V",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
