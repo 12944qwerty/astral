@@ -5,6 +5,7 @@
 
 #import "AstralCore.h"
 #import "FilePicker.h"
+#import "PhoenixImage.h"
 #import "Tooltips.h"
 #include "PhoenixWire.h"
 
@@ -129,12 +130,22 @@ static UIViewController *TopController(void)
     return nil;
 }
 
+static const NSTimeInterval kOverlayEscapeSeconds = 0.3;
+
+static BOOL EscapeOverlay(UIViewController *overlay)
+{
+    return overlay && ([overlay accessibilityPerformEscape] || [overlay.view accessibilityPerformEscape]);
+}
+
 void AstralDismissMessageMenu(dispatch_block_t completion)
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *top = TopController();
         if (top.presentingViewController) {
             [top dismissViewControllerAnimated:YES completion:completion];
+        } else if (top.view.window != AstralPhoenixWindow() && EscapeOverlay(top)) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOverlayEscapeSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(),
+                           completion);
         } else {
             completion();
         }
