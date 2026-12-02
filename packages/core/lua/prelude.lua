@@ -388,6 +388,49 @@ local function snowflake_integer(id)
 	return value
 end
 
+local function resume_task(task, ...)
+	local ok, failure = coroutine.resume(task, ...)
+	if not ok then
+		error(failure, 0)
+	end
+end
+
+function astral.async(fn, ...)
+	local task = coroutine.create(fn)
+	resume_task(task, ...)
+	return task
+end
+
+function astral.await(start, ...)
+	local task, main = coroutine.running()
+	if main then
+		error("astral.await: call it inside astral.async", 2)
+	end
+	local finished, waiting, results = false, false, nil
+	local arguments = table.pack(...)
+	arguments.n = arguments.n + 1
+	arguments[arguments.n] = function(...)
+		if finished then
+			return
+		end
+		finished = true
+		results = table.pack(...)
+		if waiting then
+			resume_task(task)
+		end
+	end
+	start(table.unpack(arguments, 1, arguments.n))
+	if not finished then
+		waiting = true
+		coroutine.yield()
+	end
+	return table.unpack(results, 1, results.n)
+end
+
+function astral.sleep(milliseconds)
+	astral.await(astral.time.after, milliseconds)
+end
+
 astral.snowflake = {
 	EPOCH = DISCORD_EPOCH,
 	timestamp = function(id)

@@ -220,3 +220,17 @@ Anyone can publish addons from their own repository with their own Ed25519 key. 
 Opening the link asks the user to trust the repository and shows its key fingerprint. Its addons then appear in the marketplace, are verified with that repository's key when installed, and run as signed. Settings → Marketplace → Repositories lists them; tapping one removes it.
 
 `astral://install/url?url=<plugin folder URL>` installs a single plugin from an https or `file://` folder holding `manifest.toml` and `signature`, if astral's key or a trusted repository's key signed it.
+
+## Async tasks
+
+`astral.async(fn, ...)` runs `fn` as a task. Inside it, `astral.await(start, ...)` calls `start(..., done)` and pauses until `done` is called, returning its arguments, so any callback-last API reads top to bottom; `astral.sleep(ms)` pauses for a while (API 0.1.21).
+
+```lua
+astral.async(function()
+	local response = astral.await(astral.discord.request, { path = "/users/@me" })
+	if response.ok and astral.await(astral.ui.confirm, { title = "Continue?" }) then
+		astral.sleep(500)
+		astral.ui.toast("Done")
+	end
+end)
+```

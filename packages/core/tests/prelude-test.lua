@@ -115,4 +115,32 @@ assert(astral.base64.decode("eyJsb2NhdGlvbiI6ImdpZl9yZXBseSJ9") == '{"location":
 assert(astral.base64.decode(astral.base64.encode("\0\255ab")) == "\0\255ab")
 assert(astral.base64.decode("**") == nil)
 
+local pending = {}
+astral.time = astral.time or {}
+astral.time.after = function(_, callback)
+	pending[#pending + 1] = callback
+end
+local order = {}
+local task = astral.async(function(label)
+	order[#order + 1] = label
+	local immediate = astral.await(function(value, done)
+		done(value * 2)
+	end, 21)
+	order[#order + 1] = immediate
+	astral.sleep(10)
+	order[#order + 1] = "slept"
+	local first, second = astral.await(function(done)
+		pending[#pending + 1] = function()
+			done("a", "b")
+		end
+	end)
+	order[#order + 1] = first .. second
+end, "start")
+assert(#order == 2 and order[1] == "start" and order[2] == 42)
+pending[1]()
+assert(order[3] == "slept")
+pending[2]()
+assert(order[4] == "ab" and coroutine.status(task) == "dead")
+assert(not pcall(astral.await, function() end))
+
 print("prelude ok")
