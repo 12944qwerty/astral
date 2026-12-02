@@ -1,4 +1,0 @@
-#!/bin/bash
-set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
-mbx run --quiet --release --manifest-path packages/tools/Cargo.toml -- check --staged

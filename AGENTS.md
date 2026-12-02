@@ -1,6 +1,6 @@
 # astral
 
-- Run `cargo astral format`, `lint` and `test` before committing (the pre-commit hook in `.githooks` runs lint and tests); the tests build the ViewWire host test under ASan and UBSan and run every plugin's Lua tests.
+- Run the checks a change needs before committing (`cargo astral format`, `lint`, `test --only lua|rust|native`); there is no pre-commit hook, and CI runs the full suite. The native tests build the ViewWire host test under ASan and UBSan.
 - Use mr-boxington (`mbx`) for Rust builds, checks and tests, including cross compilation and release builds. Run `mbx setup --yes` locally so plain Cargo commands use it too.
 - astral is always written lowercase in visible text, docs and commits.
 - Commit as `type(scope): subject`, with scope `ios`, `core`, `plugins`, `sdk`, `themes`, `catalog`, `tools` or `docs`.

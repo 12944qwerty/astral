@@ -134,19 +134,6 @@ fn check_file(path: PathBuf) -> Check {
     })
 }
 
-fn check_hooks() -> Result<String, String> {
-    let hooks = repo::output(
-        &repo::path(&[]),
-        "git",
-        &strings(&["config", "core.hooksPath"]),
-    )
-    .unwrap_or_default();
-    if hooks.trim() != ".githooks" {
-        return Err(format!("hooks path is {:?}", hooks.trim()));
-    }
-    Ok(".githooks".into())
-}
-
 fn check_vendor() -> Result<String, String> {
     if !repo::path(&["vendor", "lua", "lua.h"]).exists() {
         return Err("missing vendor/lua/lua.h".into());
@@ -308,12 +295,6 @@ fn check_disk() -> Result<String, String> {
 
 fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis> {
     let mut items = vec![
-        diagnosis(
-            "git hooks",
-            true,
-            Box::new(check_hooks),
-            "run: git config core.hooksPath .githooks",
-        ),
         diagnosis(
             "vendored sources",
             true,
