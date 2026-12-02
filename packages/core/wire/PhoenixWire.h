@@ -119,6 +119,7 @@ typedef struct {
     uint32_t tint;
     uint32_t sheen;
     uint32_t joinsBadge;
+    uint32_t trailing;
 } AstralTag;
 
 typedef size_t (*AstralDecorator)(const AstralDecorationContext *context, AstralTag *tags, size_t capacity);

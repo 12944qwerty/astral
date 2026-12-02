@@ -401,6 +401,7 @@ function Color:luminance() end
 ---@field tint? astral.ColorLike
 ---@field sheen? boolean
 ---@field joins_badge? boolean
+---@field trailing? boolean
 
 ---@class astral.BuiltPill
 ---@field text string
@@ -412,6 +413,7 @@ function Color:luminance() end
 ---@field tint? astral.Argb
 ---@field sheen? boolean
 ---@field joins_badge? boolean
+---@field trailing? boolean
 
 ---@class astral.Pill
 ---@field text string
@@ -447,6 +449,10 @@ function Pill:sheen(enabled) end
 ---@param enabled? boolean
 ---@return astral.Pill
 function Pill:joins_badge(enabled) end
+---Places the pill after the message timestamp instead of before it.
+---@param enabled? boolean
+---@return astral.Pill
+function Pill:trailing(enabled) end
 ---Makes the pill tappable; the decorator's `on_press(node, action)` receives `action`.
 ---@param action string
 ---@return astral.Pill

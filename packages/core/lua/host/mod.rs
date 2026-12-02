@@ -705,7 +705,7 @@ pub fn sync_patch_prefixes() {
 }
 
 fn wire_insert_prefix(insert: &NodeInsert) -> String {
-    let is_path = !insert.kind.is_empty() && insert.kind.bytes().all(|step| step == b'>' || step == b'^');
+    let is_path = !insert.kind.is_empty() && insert.kind.bytes().all(|step| matches!(step, b'>' | b'^' | b'+'));
     if is_path {
         format!("{}{INSERT_PATH_SEPARATOR}{}", insert.prefix, insert.kind)
     } else {

@@ -241,6 +241,7 @@ function Pill:init(text, options)
 	self.text_color = options.text_color and Color.from(options.text_color) or nil
 	self.shines = options.sheen == true
 	self.joins = options.joins_badge == true
+	self.after_time = options.trailing == true
 end
 
 function Pill:color(color)
@@ -276,6 +277,11 @@ function Pill:joins_badge(enabled)
 	return self
 end
 
+function Pill:trailing(enabled)
+	self.after_time = enabled ~= false
+	return self
+end
+
 function Pill:on_press(action)
 	self.action = action
 	return self
@@ -287,7 +293,13 @@ end
 
 function Pill:build()
 	if self.icon then
-		return { icon = self.icon, text = self.text, tint = self.tint and self.tint.value or nil, action = self.action }
+		return {
+			icon = self.icon,
+			text = self.text,
+			tint = self.tint and self.tint.value or nil,
+			action = self.action,
+			trailing = self.after_time or nil,
+		}
 	end
 	if self.shape == astral.Shape.Text then
 		return {
@@ -307,6 +319,7 @@ function Pill:build()
 		action = self.action,
 		sheen = self.shines or nil,
 		joins_badge = self.joins or nil,
+		trailing = self.after_time or nil,
 	}
 	if #stops >= 2 then
 		built.colors = {}

@@ -510,7 +510,8 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
         put_text(out, node, text);
     }
     if node.kind == INSERT_IMAGE && !uri.is_empty() {
-        out.prop_string(properties.uri, uri);
+        let resolved = super::decorate::icon_uri(uri).unwrap_or_default();
+        out.prop_string(properties.uri, &resolved);
     }
     if node.kind == INSERT_LOTTIE && !uri.is_empty() {
         out.prop_string(properties.src, uri);
@@ -767,7 +768,7 @@ fn evaluate(out: &mut Out, prefixes: &[Vec<u8>], id: i32, target: &mut Target, k
 }
 
 fn valid_steps(steps: &[u8]) -> bool {
-    !steps.is_empty() && steps.iter().all(|step| *step == b'>' || *step == b'^')
+    !steps.is_empty() && steps.iter().all(|step| matches!(step, b'>' | b'^' | b'+'))
 }
 
 fn split_path(prefix: &[u8]) -> Option<(&[u8], &[u8])> {
@@ -783,14 +784,33 @@ fn path_steps<'a>(prefix: &'a [u8], identifier: &[u8]) -> Option<&'a [u8]> {
     valid_steps(steps).then_some(steps)
 }
 
+fn parent_of(bytes: *const u8, spans: &[Span], node: i32) -> i32 {
+    let parent = unsafe { wire_parent_of(bytes, spans.as_ptr(), spans.len(), node) };
+    if parent > 0 { parent } else { wire_discord_parent(node) }
+}
+
+fn next_sibling(bytes: *const u8, spans: &[Span], node: i32) -> i32 {
+    let parent = parent_of(bytes, spans, node);
+    if parent <= 0 {
+        return 0;
+    }
+    let siblings = list_children(bytes, spans, parent).unwrap_or_else(|| known_children(parent));
+    siblings
+        .iter()
+        .position(|sibling| *sibling == node)
+        .and_then(|index| siblings.get(index + 1).copied())
+        .unwrap_or(0)
+}
+
 fn follow_path(bytes: *const u8, spans: &[Span], mut node: i32, steps: &[u8]) -> i32 {
     for step in steps {
         if node <= 0 {
             break;
         }
         node = if *step == b'^' {
-            let parent = unsafe { wire_parent_of(bytes, spans.as_ptr(), spans.len(), node) };
-            if parent > 0 { parent } else { wire_discord_parent(node) }
+            parent_of(bytes, spans, node)
+        } else if *step == b'+' {
+            next_sibling(bytes, spans, node)
         } else {
             list_children(bytes, spans, node)
                 .and_then(|children| children.first().copied())

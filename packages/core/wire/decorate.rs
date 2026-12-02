@@ -96,6 +96,7 @@ pub struct AstralTag {
     pub tint: u32,
     pub sheen: u32,
     pub joins_badge: u32,
+    pub trailing: u32,
 }
 
 impl AstralTag {
@@ -112,6 +113,7 @@ impl AstralTag {
             tint: 0,
             sheen: 0,
             joins_badge: 0,
+            trailing: 0,
         }
     }
 }
@@ -2519,7 +2521,7 @@ fn encoded_icon(path: &[u8]) -> Option<Vec<u8>> {
     Some(uri)
 }
 
-fn icon_uri(icon: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn icon_uri(icon: &[u8]) -> Option<Vec<u8>> {
     let Some(path) = icon.strip_prefix(b"file://") else {
         return Some(icon.to_vec());
     };
@@ -2794,7 +2796,7 @@ fn write_tags(out: &mut Out, parent: i32, children: &[i32], tags: &[AstralTag], 
         if root == 0 {
             continue;
         }
-        if tag.shape == TAG_TEXT {
+        if tag.shape == TAG_TEXT || tag.trailing != 0 {
             slot.trailing.push(root);
         } else {
             slot.roots.push(root);

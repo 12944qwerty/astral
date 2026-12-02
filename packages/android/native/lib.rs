@@ -1,3 +1,5 @@
+use workspace_hack as _;
+
 mod apk_signer;
 mod bridge;
 mod facts;

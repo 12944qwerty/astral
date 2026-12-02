@@ -1,5 +1,7 @@
 #![allow(clippy::missing_safety_doc)]
 
+use workspace_hack as _;
+
 mod bridge;
 #[cfg(target_vendor = "apple")]
 mod facts;

@@ -1,3 +1,5 @@
+use workspace_hack as _;
+
 pub mod android;
 pub mod android_compat;
 pub mod apt_repo;

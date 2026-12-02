@@ -1,5 +1,7 @@
 #![allow(clippy::missing_safety_doc)]
 
+use workspace_hack as _;
+
 pub mod app;
 pub mod diagnostics;
 pub mod discord;
