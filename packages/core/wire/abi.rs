@@ -118,6 +118,7 @@ pub const PATCH_SELECTABLE: u32 = 1 << 11;
 pub const PATCH_LABEL_TEXT: u32 = 1 << 12;
 pub const PATCH_LABEL_COLOR: u32 = 1 << 13;
 pub const PATCH_LABEL_TINT: u32 = 1 << 14;
+pub const PATCH_SIZE_SCALE: u32 = 1 << 15;
 pub const PATCH_LABEL_CAPACITY: usize = 32;
 pub const PATCH_GRADIENT_STOPS: usize = 8;
 
@@ -140,6 +141,7 @@ pub struct AstralNodePatch {
     pub label_text: [c_char; PATCH_LABEL_CAPACITY],
     pub label_color: u32,
     pub label_tint: u32,
+    pub size_scale: f64,
 }
 
 #[repr(C)]

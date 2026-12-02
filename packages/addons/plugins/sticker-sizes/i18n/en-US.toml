@@ -1,0 +1,2 @@
+SCALE = "Sticker size"
+SCALE_SUBTITLE = "How large stickers show in chat, against Discord's own size."

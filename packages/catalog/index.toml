@@ -718,3 +718,12 @@ description = "Sort GIFs into your own collections and open them from the GIF pi
 icon = "GifIcon"
 base = "plugins/astral.gif-collections/"
 authors = [{ name = "creations", id = "209830981060788225" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.sticker-sizes"
+name = "Sticker Sizes"
+version = "0.0.1"
+description = "Shows stickers in chat at the size you pick."
+icon = "StickerIcon"
+base = "plugins/astral.sticker-sizes/"
+authors = [{ name = "rushii", id = "295190422244950017" }, { name = "adrian", id = "224617799434108928" }]

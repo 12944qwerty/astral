@@ -276,7 +276,8 @@ typedef enum {
     AstralPatchSelectable = 1 << 11,
     AstralPatchLabelText = 1 << 12,
     AstralPatchLabelColor = 1 << 13,
-    AstralPatchLabelTint = 1 << 14
+    AstralPatchLabelTint = 1 << 14,
+    AstralPatchSizeScale = 1 << 15
 } AstralPatchField;
 
 typedef struct {
@@ -296,6 +297,7 @@ typedef struct {
     char labelText[32];
     uint32_t labelColor;
     uint32_t labelTint;
+    double sizeScale;
 } AstralNodePatch;
 
 typedef struct {

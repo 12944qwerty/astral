@@ -908,6 +908,50 @@ static void nodePatchTest(void)
     astral_wire_set_patch_prefixes(NULL, 0);
 }
 
+static int scaleSticker(const AstralPatchTarget *target, AstralNodePatch *patch)
+{
+    if (strncmp(target->identifier, "source:https://cdn.example/stickers/", 36) != 0) return 0;
+    assert(strcmp(target->type, "image") == 0 && target->key == 36);
+    patch->fields = AstralPatchSizeScale;
+    patch->sizeScale = 1.5;
+    return 1;
+}
+
+static void putNumber(Batch *batch, uint16_t property, double value)
+{
+    b16(batch, property);
+    b8(batch, 5);
+    memcpy(batch->bytes + batch->length, &value, sizeof(value));
+    batch->length += sizeof(value);
+}
+
+static void sourceSizePatchTest(void)
+{
+    AstralWireBuffer out;
+    Batch batch = {.length = 0};
+    const char *prefixes[] = {"source:https://cdn.example/stickers/"};
+    astral_wire_set_patch_prefixes(prefixes, 1);
+    astral_wire_set_node_patcher(scaleSticker);
+    b8(&batch, 1);
+    create(&batch, 1300, "view", 2);
+    putNumber(&batch, 553, 160);
+    putNumber(&batch, 235, 160);
+    create(&batch, 1301, "image", 3);
+    b16(&batch, 542);
+    b8(&batch, 6);
+    bstr(&batch, "https://cdn.example/stickers/9.png");
+    putNumber(&batch, 553, 160);
+    putNumber(&batch, 235, 160);
+    children(&batch, 1300, 1, (int[]){1301});
+    assert(astral_settings_rewrite(batch.bytes, batch.length, &out));
+    assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
+    assert(strstr(line, "[2,1301,[[553,5,240],[235,5,240]]]"));
+    assert(strstr(line, "[2,1300,[[553,5,240],[235,5,240]]]"));
+    astral_wire_buffer_free(&out);
+    astral_wire_set_node_patcher(NULL);
+    astral_wire_set_patch_prefixes(NULL, 0);
+}
+
 static int hideLateCard(const AstralPatchTarget *target, AstralNodePatch *patch)
 {
     if (strcmp(target->identifier, "late.card:7") != 0 || !gPatchMode) return 0;
@@ -1215,6 +1259,7 @@ int main(void)
     composerSendPatchTest();
     latePrefixPatchTest();
     lateTextSelectableTest();
+    sourceSizePatchTest();
     decorationTest();
     gradientTagTest();
     relabelTest();

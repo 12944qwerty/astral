@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use super::abi::{
     AstralNodePatch, AstralPatchTarget, Callback, PATCH_BACKGROUND, PATCH_BORDER, PATCH_GRADIENT, PATCH_HIDDEN, PATCH_LABEL_COLOR,
     PATCH_LABEL_TEXT, PATCH_LABEL_TINT, PATCH_MARGIN, PATCH_OPACITY, PATCH_PADDING, PATCH_RADIUS, PATCH_SEE_THROUGH, PATCH_SELECTABLE,
-    PATCH_TEXT_COLOR, PATCH_TEXT_SCALE, current_channel, wire_message_author, wire_row_message,
+    PATCH_SIZE_SCALE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE, current_channel, wire_message_author, wire_row_message,
 };
 use super::cursor::Cursor;
 use super::format::{Span, batch_of, child, spans_of, type_is, wire_child_list, wire_creation};
@@ -197,6 +197,10 @@ pub unsafe extern "C" fn astral_wire_set_patch_prefixes(prefixes: *const *const 
         prefixes.iter().any(|prefix| prefix.starts_with(TEXT_SUFFIX_PREFIX)),
         core::sync::atomic::Ordering::Relaxed,
     );
+    SOURCES.store(
+        prefixes.iter().any(|prefix| prefix.starts_with(SOURCE_PREFIX)),
+        core::sync::atomic::Ordering::Relaxed,
+    );
     let promoted = with_state(|state| {
         state.prefixes = prefixes;
         promote_seen(state)
@@ -285,8 +289,15 @@ pub fn read_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(&'a [u8], &'
 
 pub const LABEL_PREFIX: &[u8] = b"label:";
 pub const TEXT_SUFFIX_PREFIX: &[u8] = b"text<:";
+pub const SOURCE_PREFIX: &[u8] = b"source:";
 
 static TEXT_SUFFIXES: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+static SOURCES: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+fn source_identifier(source: &[u8]) -> Vec<u8> {
+    let room = IDENTIFIER_LENGTH - SOURCE_PREFIX.len() - 1;
+    [SOURCE_PREFIX, &source[..source.len().min(room)]].concat()
+}
 
 fn reversed_text_identifier(text: &[u8]) -> Option<Vec<u8>> {
     (text.len() + TEXT_SUFFIX_PREFIX.len() < IDENTIFIER_LENGTH)
@@ -305,7 +316,13 @@ fn patch_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(Vec<u8>, &'a [u
     let count = cursor.read16();
     let mut label = None;
     let mut text = None;
+    let mut source = None;
     let wants_text = kind == b"text" && TEXT_SUFFIXES.load(core::sync::atomic::Ordering::Relaxed);
+    let source_property = match kind {
+        b"image" | b"player" if SOURCES.load(core::sync::atomic::Ordering::Relaxed) => Some(properties.uri),
+        b"lottie" if SOURCES.load(core::sync::atomic::Ordering::Relaxed) => Some(properties.src),
+        _ => None,
+    };
     for _ in 0..count {
         if cursor.failed() {
             break;
@@ -315,6 +332,11 @@ fn patch_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(Vec<u8>, &'a [u
         if wants_text && tag == Tag::String && property == properties.text {
             let length = cursor.read32() as usize;
             text = Some(cursor.take(length)?);
+            continue;
+        }
+        if tag == Tag::String && Some(property) == source_property {
+            let length = cursor.read32() as usize;
+            source = Some(cursor.take(length)?);
             continue;
         }
         if tag == Tag::String && (property == properties.accessibility_id || property == properties.accessibility_label) {
@@ -330,6 +352,9 @@ fn patch_identifier<'a>(bytes: &'a [u8], span: &Span) -> Option<(Vec<u8>, &'a [u
     }
     if let Some(label) = label.filter(|label| label.len() + LABEL_PREFIX.len() + 1 < IDENTIFIER_LENGTH) {
         return Some(([LABEL_PREFIX, label, &[LABEL_END]].concat(), kind));
+    }
+    if let Some(source) = source {
+        return Some((source_identifier(source), kind));
     }
     reversed_text_identifier(text?).map(|identifier| (identifier, kind))
 }
@@ -679,6 +704,7 @@ fn slot_mask(fields: u32) -> u32 {
             Slot::Width.bit() | Slot::Height.bit() | Slot::Clip.bit() | Slot::Flex.bit() | Slot::MinWidth.bit() | Slot::Hidden.bit(),
         ),
         (PATCH_GRADIENT, Slot::Gradient.bit()),
+        (PATCH_SIZE_SCALE, Slot::Width.bit() | Slot::Height.bit()),
     ]
     .iter()
     .filter(|(field, _)| fields & field != 0)
@@ -691,7 +717,23 @@ fn put_long(out: &mut Out, property: u16, value: u32) {
     out.put(&i64::from(value).to_le_bytes());
 }
 
-fn put_patched(out: &mut Out, slot: Slot, patch: &AstralNodePatch, properties: &AstralWireProperties) {
+fn original_number(raw: Option<&RawProp>) -> Option<f64> {
+    let raw = raw?;
+    match Tag::parse(raw.tag)? {
+        Tag::Double => Some(f64::from_le_bytes(raw.value.get(..8)?.try_into().ok()?)),
+        Tag::Int => Some(f64::from(i32::from_le_bytes(raw.value.get(..4)?.try_into().ok()?))),
+        _ => None,
+    }
+}
+
+fn put_scaled_size(out: &mut Out, slot: Slot, raw: Option<&RawProp>, scale: f64, properties: &AstralWireProperties) {
+    match original_number(raw) {
+        Some(size) => out.prop_number(slot.property(properties), size * scale),
+        None => put_original(out, slot, raw, properties),
+    }
+}
+
+fn put_patched(out: &mut Out, slot: Slot, patch: &AstralNodePatch, original: Option<&RawProp>, properties: &AstralWireProperties) {
     let hidden = patch.fields & PATCH_HIDDEN != 0;
     let property = slot.property(properties);
     match slot {
@@ -703,6 +745,7 @@ fn put_patched(out: &mut Out, slot: Slot, patch: &AstralNodePatch, properties: &
         Slot::BorderColor => put_long(out, property, patch.border_color),
         Slot::BorderWidth => out.prop_number(property, patch.border_width),
         Slot::TextColor => put_long(out, property, patch.text_color),
+        Slot::Width | Slot::Height if !hidden => put_scaled_size(out, slot, original, patch.size_scale, properties),
         Slot::Width | Slot::Height | Slot::Flex | Slot::MinWidth => out.prop_number(property, 0.0),
         Slot::Clip | Slot::Hidden => {
             out.put16(property);
@@ -745,7 +788,7 @@ fn write_patch(out: &mut Out, id: i32, patched: &mut Patched, patch: &AstralNode
     out.update(id, touched.count_ones() as u16);
     for slot in Slot::ALL.into_iter().filter(|slot| touched & slot.bit() != 0) {
         if wanted & slot.bit() != 0 {
-            put_patched(out, slot, patch, &properties);
+            put_patched(out, slot, patch, patched.originals[slot.index()].as_ref(), &properties);
         } else {
             put_original(out, slot, patched.originals[slot.index()].as_ref(), &properties);
         }
@@ -1059,13 +1102,14 @@ fn wrapper_originals(
 }
 
 fn write_wrappers(out: &mut Out, wrappers: Option<&mut Vec<(i32, Patched)>>, patch: &AstralNodePatch) -> bool {
-    let hidden_only = AstralNodePatch {
-        fields: patch.fields & PATCH_HIDDEN,
+    let outer = AstralNodePatch {
+        fields: patch.fields & (PATCH_HIDDEN | PATCH_SIZE_SCALE),
+        size_scale: patch.size_scale,
         ..AstralNodePatch::default()
     };
     let mut wrote = false;
     for (id, patched) in wrappers.into_iter().flatten() {
-        wrote |= write_patch(out, *id, patched, &hidden_only);
+        wrote |= write_patch(out, *id, patched, &outer);
     }
     wrote
 }

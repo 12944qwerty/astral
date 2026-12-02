@@ -7,7 +7,9 @@ use std::sync::{Arc, Mutex};
 use astral_core::lua::host::http::{HttpRequest, HttpResponse};
 use astral_core::lua::host::{self as lua_host, events, http, nodes, ui};
 use astral_core::support::sqlite_api::{self as sqlite, Database};
-use astral_core::wire::abi::{AstralNodePatch, AstralPatchTarget, PATCH_BACKGROUND, PATCH_HIDDEN, PATCH_PADDING, PATCH_RADIUS};
+use astral_core::wire::abi::{
+    AstralNodePatch, AstralPatchTarget, PATCH_BACKGROUND, PATCH_HIDDEN, PATCH_PADDING, PATCH_RADIUS, PATCH_SIZE_SCALE,
+};
 use astral_core::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
 use astral_core::wire::insert::{AstralInsertNode, INSERT_CAPACITY, INSERT_TEXT};
 use astral_core::wire::message_menu::AstralMenuEntry;
@@ -411,7 +413,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.18' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.19' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -438,7 +440,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.18");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.19");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -537,13 +539,16 @@ fn node_patch(work: &Path) {
         &root,
         "patcher",
         &manifest("astral.node-patch-test", &["ui.patch"]),
-        "astral.ui.patch({ id = 'demo.card:', type = 'view' }, function(node)\n  if node.key == 'hide' then return { hidden = true } end\n  if node.author_id == '100000000000000001' then return { text_color = 0xFF00FF00 } end\n  return { background = '#5865F2', radius = 6, padding = 4 }\nend)\n",
+        "astral.ui.patch({ id = 'demo.card:', type = 'view' }, function(node)\n  if node.key == 'hide' then return { hidden = true } end\n  if node.key == 'big' then return { size_scale = 1.5 } end\n  if node.key == 'huge' then return { size_scale = 9 } end\n  if node.author_id == '100000000000000001' then return { text_color = 0xFF00FF00 } end\n  return { background = '#5865F2', radius = 6, padding = 4 }\nend)\n",
     );
     start_host(&root, developer_settings(&root), None);
     let card = patched(c"demo.card:42", c"view", 0).expect("card");
     assert_eq!((card.background, card.radius, card.padding[3]), (0xFF58_65F2, 6.0, 4.0));
     assert_eq!(card.fields, PATCH_BACKGROUND | PATCH_RADIUS | PATCH_PADDING);
     assert_eq!(patched(c"demo.card:hide", c"view", 0).expect("hidden").fields, PATCH_HIDDEN);
+    let big = patched(c"demo.card:big", c"view", 0).expect("scaled");
+    assert_eq!((big.fields, big.size_scale), (PATCH_SIZE_SCALE, 1.5));
+    assert!(patched(c"demo.card:huge", c"view", 0).is_none());
     assert_eq!(
         patched(c"demo.card:7", c"view", 100_000_000_000_000_001)
             .expect("authored")

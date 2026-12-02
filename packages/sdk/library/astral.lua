@@ -934,6 +934,7 @@ function astral.ui.style_text(styler) end
 ---@field id? string accessibilityId prefix, such as "message.content:"
 ---@field label? string patches only: matches nodes without an accessibilityId whose accessibility label is exactly this text
 ---@field text_suffix? string patches only: matches text nodes without an accessibilityId or label whose text ends with this text, such as Discord's "N blocked messages" rows
+---@field source? string patches only: matches image, player and Lottie nodes without an accessibilityId or label whose source URL starts with this text; API 0.1.19
 ---@field type? astral.PatchNodeType
 ---@field path? string steps from each matching node: inserts accept ">" (first child) and "^" (parent); patches accept "^" only, so "^^" patches the grandparent
 
@@ -960,6 +961,7 @@ function astral.ui.style_text(styler) end
 ---@field text_color? astral.Color|integer|string
 ---@field hidden? boolean
 ---@field text_scale? number 0.5 to 3, scales every text inside the node
+---@field size_scale? number 0.25 to 3, multiplies the fixed width and height of the node and the single-child views wrapping it; API 0.1.19
 ---@field gradient? { angle?: number, colors: (astral.Color|integer|string)[] } a background gradient of up to 8 colours
 ---@field see_through? boolean children painted with this node's own background turn transparent, so a new background shows through
 ---@field label? { text?: string, color?: astral.Color|integer|string, tint?: astral.Color|integer|string } sets the text and colour of the texts inside the node and tints its images; the patcher runs again when Discord flips `checked`

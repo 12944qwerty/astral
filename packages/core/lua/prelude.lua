@@ -767,6 +767,8 @@ function astral.ui.patch(selector, patcher)
 			id = "label:" .. tostring(selector.label) .. "\31"
 		elseif selector.text_suffix then
 			id = "text<:" .. tostring(selector.text_suffix):reverse()
+		elseif selector.source then
+			id = "source:" .. tostring(selector.source)
 		end
 	end
 	return native.patch(id, kind, function(node)
