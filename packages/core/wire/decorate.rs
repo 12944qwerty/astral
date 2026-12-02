@@ -2940,6 +2940,31 @@ fn batch_of_length<'a>(bytes: *const u8, pointer: *const Span, count: usize, len
     }
 }
 
+fn name_sticker_buttons(batch: &Batch, out: &mut Out, changed: &mut c_int) {
+    let accessibility = properties::current().accessibility_id;
+    for span in batch
+        .spans
+        .iter()
+        .filter(|span| span.op == Op::SetChildren && span.child_count == 1)
+    {
+        let only = batch.child(span, 0);
+        let Some(sticker) = batch
+            .creation(only)
+            .and_then(|creation| super::identifiers::sticker_media(batch.bytes, creation))
+        else {
+            continue;
+        };
+        let Some(button) = batch.creation(span.id) else { continue };
+        if super::identifiers::accessibility_id(batch.bytes, button).is_some() {
+            continue;
+        }
+        put_original_once(out, batch.bytes, changed);
+        out.update(span.id, 1);
+        let name = format!("{}{sticker}", super::identifiers::STICKER_BUTTON_PREFIX);
+        out.prop_string(accessibility, name.as_bytes());
+    }
+}
+
 #[unsafe(export_name = "wireDecorate")]
 pub unsafe extern "C" fn wire_decorate(
     bytes: *const u8,
@@ -2961,6 +2986,7 @@ pub unsafe extern "C" fn wire_decorate(
         return;
     }
     let batch = batch_of_length(bytes, pointer, count, length);
+    name_sticker_buttons(&batch, out, changed);
     propagate_avatars(&batch);
     message_backgrounds(&batch, out, changed);
     if let Some(decorator) = decorator {

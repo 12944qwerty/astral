@@ -333,6 +333,18 @@ fn identifier_of(node: i32) -> Option<String> {
     Some(String::from_utf8_lossy(&buffer[..end]).into_owned())
 }
 
+static LAST_PRESS: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+pub fn last_press() -> Option<String> {
+    LAST_PRESS.lock().ok()?.clone()
+}
+
+pub fn remember_press(identifier: &str) {
+    if let Ok(mut last) = LAST_PRESS.lock() {
+        *last = Some(identifier.to_owned());
+    }
+}
+
 pub fn press(node: i32) -> Option<pressable::Pressable> {
     let identifier = identifier_of(node)?;
     if crate::lua::host::events::pick_expression(&identifier) {

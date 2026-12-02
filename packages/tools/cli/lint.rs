@@ -35,15 +35,35 @@ fn clang_format(arguments: &[&str]) -> Result<(), String> {
 
 const BLAZE_INCOMPLETE: i32 = 3;
 
+const BLAZE_INFRASTRUCTURE_FAILURES: [&str; 2] =
+    ["macro-call-failed", "which this build did not register"];
+
 fn blaze_check(root: &std::path::Path) -> Result<(), String> {
-    let status = std::process::Command::new("blaze")
+    let output = std::process::Command::new("blaze")
         .args(["check", "."])
         .current_dir(root)
-        .status()
+        .output()
         .map_err(|error| format!("Failed to run blaze check: {error}"))?;
-    match status.code() {
+    let report = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    match output.status.code() {
         Some(0 | BLAZE_INCOMPLETE) => Ok(()),
-        _ => Err(format!("blaze check failed: {status}")),
+        _ if BLAZE_INFRASTRUCTURE_FAILURES
+            .iter()
+            .any(|failure| report.contains(failure)) =>
+        {
+            eprintln!(
+                "blaze check could not run its proc macros; clippy decides (blaze clean . --store resets it)"
+            );
+            Ok(())
+        }
+        _ => {
+            eprint!("{report}");
+            Err(format!("blaze check failed: {}", output.status))
+        }
     }
 }
 

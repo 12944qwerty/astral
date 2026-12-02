@@ -64,6 +64,7 @@ static const char gRoutedKey = 0;
 static const char gExpressionTapKey = 0;
 static NSString *const kStickerIdentifierPrefix = @"expression.sticker:";
 static NSString *const kGifIdentifierPrefix = @"expression.gif:";
+static NSString *const kMessageStickerIdentifierPrefix = @"message.sticker:";
 static const char gFallbackTapKey = 0;
 static NSString *gCaptureDirectory;
 static dispatch_queue_t gCaptureQueue;
@@ -611,7 +612,8 @@ static void SetIdentifier(UIView *view, SEL selector, NSString *identifier)
         });
         return;
     }
-    BOOL expression = [identifier hasPrefix:kStickerIdentifierPrefix] || [identifier hasPrefix:kGifIdentifierPrefix];
+    BOOL expression = [identifier hasPrefix:kStickerIdentifierPrefix] || [identifier hasPrefix:kGifIdentifierPrefix] ||
+                      [identifier hasPrefix:kMessageStickerIdentifierPrefix];
     if (pressable == AstralPressable_Ignored && !expression) return;
     __weak UIView *weakView = view;
     dispatch_async(dispatch_get_main_queue(), ^{

@@ -488,7 +488,7 @@ authors = [
 [[plugins]]
 id = "astral.expression-tools"
 name = "Expression Tools"
-version = "0.0.3"
+version = "0.0.4"
 description = "Useful tools for custom emojis and stickers."
 icon = "ReactionIcon"
 base = "plugins/astral.expression-tools/"

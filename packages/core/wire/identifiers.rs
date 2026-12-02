@@ -4,14 +4,19 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::cursor::Cursor;
-use super::format::{MAX_SPANS, Span, scan};
+use super::format::{MAX_SPANS, Span, child, find_string, scan, type_is};
 use super::properties;
 
 const MAX_IDENTIFIERS: usize = 2048;
 const MAX_IDENTIFIER: usize = 112;
 const ROUTABLE: [&[u8]; 4] = [b"astral.", b"settings.row.astral", b"expression.sticker:", b"expression.gif:"];
 
+pub const STICKER_BUTTON_PREFIX: &str = "message.sticker:";
+const STICKER_PATH: &[u8] = b"/stickers/";
+const STICKER_HOSTS: [&[u8]; 2] = [b"https://cdn.discordapp.com", b"https://media.discordapp.net"];
+
 static NAMED: Mutex<Option<HashMap<i32, Vec<u8>>>> = Mutex::new(None);
+static STICKER_MEDIA: Mutex<Option<HashMap<i32, u64>>> = Mutex::new(None);
 
 fn routable(text: &[u8]) -> bool {
     ROUTABLE.iter().any(|prefix| text.starts_with(prefix))
@@ -40,6 +45,53 @@ pub(crate) fn accessibility_id<'a>(bytes: &'a [u8], span: &Span) -> Option<&'a [
     None
 }
 
+pub fn sticker_of_url(url: &[u8]) -> Option<u64> {
+    let rest = STICKER_HOSTS
+        .iter()
+        .find_map(|host| url.strip_prefix(*host))?
+        .strip_prefix(STICKER_PATH)?;
+    let digits = rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
+    let id = core::str::from_utf8(&rest[..digits]).ok()?.parse().ok()?;
+    (digits > 0 && rest.get(digits) == Some(&b'.')).then_some(id)
+}
+
+pub(crate) fn sticker_media(bytes: &[u8], span: &Span) -> Option<u64> {
+    let properties = properties::current();
+    let url = if type_is(bytes, span, b"lottie") {
+        find_string(bytes, span, properties.src)
+    } else if type_is(bytes, span, b"image") {
+        find_string(bytes, span, properties.uri)
+    } else {
+        None
+    }?;
+    sticker_of_url(url)
+}
+
+fn note_sticker_media(bytes: &[u8], span: &Span) {
+    let Ok(mut media) = STICKER_MEDIA.lock() else { return };
+    let media = media.get_or_insert_with(HashMap::new);
+    match sticker_media(bytes, span) {
+        Some(sticker) => {
+            if media.len() >= MAX_IDENTIFIERS && !media.contains_key(&span.id) {
+                media.clear();
+            }
+            media.insert(span.id, sticker);
+        }
+        None => {
+            media.remove(&span.id);
+        }
+    }
+}
+
+fn sticker_button(bytes: &[u8], span: &Span) -> Option<Vec<u8>> {
+    if span.child_count != 1 {
+        return None;
+    }
+    let only = child(bytes, span, 0);
+    let sticker = STICKER_MEDIA.lock().ok()?.as_ref()?.get(&only).copied()?;
+    Some(format!("{STICKER_BUTTON_PREFIX}{sticker}").into_bytes())
+}
+
 pub fn note(bytes: &[u8]) {
     if bytes.first() != Some(&1) {
         return;
@@ -55,8 +107,19 @@ pub fn note(bytes: &[u8]) {
             }
             continue;
         }
+        if span.op == Op::SetChildren {
+            if let Some(name) = sticker_button(&bytes[..span.end], span)
+                && !named.get(&span.id).is_some_and(|current| routable(current))
+            {
+                named.insert(span.id, name);
+            }
+            continue;
+        }
         if span.op != Op::Create && span.op != Op::Update {
             continue;
+        }
+        if span.op == Op::Create {
+            note_sticker_media(&bytes[..span.end], span);
         }
         let Some(text) = accessibility_id(&bytes[..span.end], span) else {
             if span.op == Op::Create {

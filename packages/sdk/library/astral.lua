@@ -853,6 +853,9 @@ function astral.ui.image_rewrite(prefix, rewrite) end
 ---@param identifier string
 ---@return boolean pressed
 function astral.ui.press(identifier) end
+---The identifier of the last Discord node astral names that the user pressed, such as "message.sticker:<id>".
+---@return string?
+function astral.ui.last_press() end
 ---The text in the chat input right now.
 ---@return string
 function astral.ui.composer_text() end

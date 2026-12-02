@@ -15,7 +15,7 @@ pub fn snowflake_text(value: &str) -> bool {
     !value.is_empty() && value.len() <= 20 && value.bytes().all(|byte| byte.is_ascii_digit())
 }
 
-const DISCORD_BODY_LIMIT: usize = 256 << 10;
+const DISCORD_BODY_LIMIT: usize = 1 << 20;
 const MESSAGE_ACTION_LABEL_LIMIT: usize = 63;
 
 fn me(state: *mut LuaState) -> &'static mut Plugin {
@@ -758,6 +758,14 @@ pub unsafe fn press_node(state: *mut LuaState) -> Outcome {
         return Err("astral.ui.press: identifier has control characters".into());
     }
     unsafe { push_flag(state, host::platform_flag("pressNode", &json!([wanted, prefix]))) }
+}
+
+pub unsafe fn last_press(state: *mut LuaState) -> Outcome {
+    match crate::app::last_press() {
+        Some(identifier) => unsafe { lua::push_str(state, &identifier) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
 }
 
 pub unsafe fn register_image_rewrite(state: *mut LuaState) -> Outcome {
@@ -1675,11 +1683,11 @@ fn discord_request_options(mut options: Value) -> Result<Value, &'static str> {
         None | Some(Value::Null) => {}
         Some(_) if method == "GET" => return Err("astral.discord.request: GET requests cannot have a body"),
         Some(Value::String(body)) if body.len() <= DISCORD_BODY_LIMIT => {}
-        Some(Value::String(_)) => return Err("astral.discord.request: body must be no larger than 256 KiB"),
+        Some(Value::String(_)) => return Err("astral.discord.request: body must be no larger than 1 MiB"),
         Some(body) => {
             let encoded = body.to_string();
             if encoded.len() > DISCORD_BODY_LIMIT {
-                return Err("astral.discord.request: body must be no larger than 256 KiB");
+                return Err("astral.discord.request: body must be no larger than 1 MiB");
             }
             options["body"] = json!(encoded);
         }

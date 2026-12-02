@@ -41,6 +41,10 @@ fn reference_of(plugin: *mut Plugin, subscription: u64) -> Option<c_int> {
 }
 
 pub fn pick_expression(identifier: &str) -> bool {
+    if identifier.starts_with(crate::wire::identifiers::STICKER_BUTTON_PREFIX) {
+        crate::app::remember_press(identifier);
+        return false;
+    }
     if let Some(sticker) = identifier
         .strip_prefix("expression.sticker:")
         .filter(|sticker| is_snowflake(sticker))
