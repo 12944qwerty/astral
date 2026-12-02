@@ -17,6 +17,7 @@
 #import "EmojiComposer.h"
 #import "EnvironmentReport.h"
 #import "FilePicker.h"
+#import "FpsOverlay.h"
 #import "LuaComposer.h"
 #import "NetworkFilter.h"
 #import "NotificationTaps.h"
@@ -836,6 +837,12 @@ static AstralReply HandleKeepAwake(const AstralRequest *request)
     dispatch_async(dispatch_get_main_queue(), ^{
         UIApplication.sharedApplication.idleTimerDisabled = on;
     });
+    return Flag(YES);
+}
+
+static AstralReply HandleFpsOverlay(const AstralRequest *request)
+{
+    AstralShowFpsOverlay(request->flag);
     return Flag(YES);
 }
 

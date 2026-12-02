@@ -736,6 +736,9 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun fpsOverlay(on: Boolean): Boolean = FpsOverlay.show(activeActivity(), on)
+
+    @JvmStatic
     fun shareText(text: String): Boolean {
         val activity = activeActivity() ?: return false
         if (text.isEmpty()) return false

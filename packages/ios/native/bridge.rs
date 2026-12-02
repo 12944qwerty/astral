@@ -55,6 +55,7 @@ pub enum AstralRequestKind {
     SyncWrite,
     CloseToast,
     KeepAwake,
+    FpsOverlay,
     ShareText,
     MeasureText,
     PickDate,
@@ -279,6 +280,7 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         }
         Request::DismissSheets => Outgoing::new(Kind::DismissSheets),
         Request::KeepAwake { on } => Outgoing::new(Kind::KeepAwake).flag(on),
+        Request::FpsOverlay { on } => Outgoing::new(Kind::FpsOverlay).flag(on),
         Request::PickDate { request, spec } => Outgoing::new(Kind::PickDate)
             .identifier(request)
             .texts(&[spec]),

@@ -52,6 +52,7 @@ pub enum Method {
     Speak,
     SetAudioRate,
     KeepAwake,
+    FpsOverlay,
     ShareText,
     MeasureText,
     PickDate,
@@ -83,7 +84,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 44] = [
+    const ALL: [Method; 45] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -107,6 +108,7 @@ impl Method {
         Method::Speak,
         Method::SetAudioRate,
         Method::KeepAwake,
+        Method::FpsOverlay,
         Method::ShareText,
         Method::MeasureText,
         Method::PickDate,
@@ -156,6 +158,7 @@ impl Method {
             Method::Speak => "speak",
             Method::SetAudioRate => "setAudioRate",
             Method::KeepAwake => "keepAwake",
+            Method::FpsOverlay => "fpsOverlay",
             Method::ShareText => "shareText",
             Method::MeasureText => "measureText",
             Method::PickDate => "pickDate",
@@ -218,7 +221,7 @@ impl Method {
             Method::SyncWrite => "(Ljava/lang/String;)Z",
             Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
-            Method::KeepAwake => "(Z)Z",
+            Method::KeepAwake | Method::FpsOverlay => "(Z)Z",
             Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::PickDate => "(JLjava/lang/String;)V",
@@ -232,6 +235,7 @@ impl Method {
             Method::DispatchGateway
                 | Method::SetAudioRate
                 | Method::KeepAwake
+                | Method::FpsOverlay
                 | Method::ShareText
                 | Method::MeasureText
                 | Method::PickDate
@@ -257,6 +261,7 @@ impl Method {
             | Method::InsertComposerText
             | Method::SyncWrite
             | Method::KeepAwake
+            | Method::FpsOverlay
             | Method::ShareText
             | Method::PictureInPicture => Returns::Flag,
             Method::PasteText
@@ -595,6 +600,9 @@ impl Bridge for JniBridge {
             )),
             Request::KeepAwake { on } => {
                 into_reply(self.locked(Method::KeepAwake, &[Argument::Flag(on)]))
+            }
+            Request::FpsOverlay { on } => {
+                into_reply(self.locked(Method::FpsOverlay, &[Argument::Flag(on)]))
             }
             Request::ShareText { text } => {
                 into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))

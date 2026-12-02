@@ -17,6 +17,7 @@ object HostEvents {
 
     fun attach(activity: Activity) {
         watchScreenshots(activity)
+        FpsOverlay.attach(activity)
         if (installed) return
         installed = true
         val context = activity.applicationContext

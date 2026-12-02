@@ -305,6 +305,9 @@ pub fn mark_hidden() {
 }
 
 pub fn mark_ready() {
+    if crate::settings::pages::stored_value("fps-overlay").and_then(|value| value.as_bool()) == Some(true) {
+        pages::show_fps_overlay(true);
+    }
     guard_file(crate::diagnostics::launch_guard::astral_launch_guard_succeed);
     guard_file(crate::diagnostics::exit_record::astral_exit_record_clear);
 }

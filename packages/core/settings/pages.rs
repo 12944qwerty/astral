@@ -391,6 +391,10 @@ fn general_page(context: &Context) -> Value {
                         row("staff-devtools", tr("ASTRAL_STAFF_DEVTOOLS"), "res://ic_mana_wrench", ROW_SWITCH),
                         json!({"on": setting("staff-devtools"), "subtitle": staff_subtitle}),
                     ),
+                    with(
+                        row("fps-overlay", tr("ASTRAL_FPS_OVERLAY"), "res://ic_mana_bug", ROW_SWITCH),
+                        json!({"on": setting("fps-overlay"), "subtitle": tr("ASTRAL_FPS_OVERLAY_SUBTITLE")}),
+                    ),
                 ],
             ),
             section(
@@ -1725,6 +1729,10 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
         "switch.staff-devtools" => {
             toggle("staff-devtools");
             return simple("restartGatewaySession", &json!([]));
+        }
+        "switch.fps-overlay" => {
+            toggle("fps-overlay");
+            return simple("fpsOverlay", &json!([setting("fps-overlay")]));
         }
         "switch.safe-mode" => {
             toggle("safe-mode");

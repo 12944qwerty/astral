@@ -71,6 +71,7 @@ enum Method {
     ImportBackup,
     SoftRestart,
     RestartGatewaySession,
+    FpsOverlay,
     OpenReport,
     Notify,
 }
@@ -129,6 +130,7 @@ impl Method {
             "importBackup" => Method::ImportBackup,
             "softRestart" => Method::SoftRestart,
             "restartGatewaySession" => Method::RestartGatewaySession,
+            "fpsOverlay" => Method::FpsOverlay,
             "openReport" => Method::OpenReport,
             "notify" => Method::Notify,
             _ => return None,
@@ -355,6 +357,7 @@ fn dispatch(current: &App, method: Method, arguments: &Arguments, reply: Option<
             host::request(Request::RestartGatewaySession);
             Value::Null
         }
+        Method::FpsOverlay => json!(show_fps_overlay(arguments.flag(0))),
         Method::OpenReport => {
             reports::open_report(arguments.count(0));
             Value::Null
@@ -409,4 +412,8 @@ pub fn configure(current: &App) {
 
 pub fn refresh_catalog_if_due(force: bool) {
     crate::settings::pages::refresh_catalog_if_due(super::now_seconds(), force, std::sync::Arc::new(super::refresh_settings));
+}
+
+pub fn show_fps_overlay(on: bool) -> bool {
+    host::request(Request::FpsOverlay { on }).flag()
 }

@@ -132,6 +132,9 @@ pub enum Request<'a> {
     KeepAwake {
         on: bool,
     },
+    FpsOverlay {
+        on: bool,
+    },
     PickDate {
         request: u64,
         spec: &'a str,
