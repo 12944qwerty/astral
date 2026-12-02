@@ -825,6 +825,14 @@ fn mergeable(state: &Row, bubble: bool, header_inside_or_absent: bool) -> bool {
         && state.blocks.iter().all(|block| block.parent == state.column)
         && state.blocks.iter().any(|block| block.media)
         && state.blocks.iter().any(|block| !block.media)
+        && column_holds_only_bubble(state)
+}
+
+fn column_holds_only_bubble(state: &Row) -> bool {
+    state
+        .column_children
+        .iter()
+        .all(|child| *child == state.header || *child == state.media_host || state.blocks.iter().any(|block| block.id == *child))
 }
 
 fn write_column_bubble(out: &mut Out, state: &Row, merged: bool, color: u32, radius: f64) {
