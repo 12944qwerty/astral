@@ -1,8 +1,13 @@
 local GIF_LOCATION = "gif_reply"
+local PICK_WINDOW_MS = 3000
+local CLEANUP_DELAYS_MS = { 150, 1500, 5000 }
+
+local last_pick = { url = nil, at = 0 }
 
 astral.events.on(astral.Event.GifPick, function(pick)
 	if type(pick.url) == "string" and pick.url ~= "" then
 		astral.ui.insert_text(pick.url .. " ")
+		last_pick = { url = pick.url, at = astral.time.now_ms() }
 	end
 	pcall(astral.ui.focus_composer)
 	return true
@@ -74,14 +79,17 @@ astral.net.intercept({
 		local channel_id = request.path:match("/channels/(%d+)/messages")
 		local nonce = type(message.nonce) == "string" and message.nonce
 			or (math.type(message.nonce) == "integer" and tostring(message.nonce) or nil)
-		if type(message.content) == "string" and message.content ~= "" then
+		local just_picked = last_pick.url == message.content and astral.time.now_ms() - last_pick.at < PICK_WINDOW_MS
+		if type(message.content) == "string" and message.content ~= "" and not just_picked then
 			astral.ui.insert_text(message.content .. " ")
 		end
 		restore_reply(channel_id, message)
 		if nonce then
-			astral.time.after(150, function()
-				astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
-			end)
+			for _, delay in ipairs(CLEANUP_DELAYS_MS) do
+				astral.time.after(delay, function()
+					astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
+				end)
+			end
 		end
 		return { status = 204 }
 	end,

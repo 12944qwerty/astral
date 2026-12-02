@@ -97,6 +97,13 @@ local function rewrite_passthrough(key)
 	end
 end
 
+local function rewrite_animated_sticker(url)
+	if not url:find("passthrough=false", 1, true) then
+		return nil
+	end
+	return rewrite_passthrough("stickers")(url)
+end
+
 local function rewrite_decoration(url)
 	if not url:match("/avatar%-decoration%-presets/a_") then
 		return nil
@@ -127,7 +134,7 @@ local REWRITES = {
 	["icons/"] = rewrite_hashed("servers"),
 	["role-icons/"] = rewrite_hashed("servers"),
 	["emojis/"] = rewrite_emoji,
-	["stickers/"] = rewrite_passthrough("stickers"),
+	["stickers/"] = rewrite_animated_sticker,
 	["avatar-decoration-presets/"] = rewrite_decoration,
 	["assets/profile_effects/"] = rewrite_profile_effect,
 }

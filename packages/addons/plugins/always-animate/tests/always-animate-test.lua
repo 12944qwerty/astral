@@ -80,9 +80,10 @@ assert(
 assert(decorations("https://cdn.discordapp.com/avatar-decoration-presets/1.png?size=96") == nil)
 local stickers = media
 assert(
-	stickers("https://media.discordapp.net/stickers/4.png?size=160")
+	stickers("https://media.discordapp.net/stickers/4.png?size=160&passthrough=false")
 		== "https://media.discordapp.net/stickers/4.png?size=160&passthrough=true"
 )
+assert(stickers("https://media.discordapp.net/stickers/4.webp?size=160&quality=lossless") == nil)
 local banners = cdn
 assert(
 	banners("https://cdn.discordapp.com/banners/9/a_f.png")

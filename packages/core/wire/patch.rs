@@ -150,6 +150,7 @@ struct State {
     labeled: HashMap<i32, Labeled>,
     wrappers: HashMap<i32, Vec<(i32, Patched)>>,
     orphaned: HashMap<i32, Patched>,
+    known_wrappers: HashMap<i32, Patched>,
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -1011,7 +1012,13 @@ fn only_child_count(spans: &[Span], parent: i32) -> Option<u32> {
         .map(|span| span.child_count)
 }
 
-fn collect_wrappers(bytes: *const u8, spans: &[Span], id: i32, properties: &AstralWireProperties) -> Vec<(i32, Patched)> {
+fn collect_wrappers(
+    known: &mut HashMap<i32, Patched>,
+    bytes: *const u8,
+    spans: &[Span],
+    id: i32,
+    properties: &AstralWireProperties,
+) -> Vec<(i32, Patched)> {
     let mut wrappers = Vec::new();
     let mut current = id;
     while wrappers.len() < WRAPPER_DEPTH {
@@ -1019,14 +1026,36 @@ fn collect_wrappers(bytes: *const u8, spans: &[Span], id: i32, properties: &Astr
         if parent <= 0 || only_child_count(spans, parent) != Some(1) {
             break;
         }
-        let creation = unsafe { super::format::wire_creation(spans.as_ptr(), spans.len(), parent).as_ref() };
-        let Some(creation) = creation else { break };
-        let mut patched = Patched::default();
-        capture_originals(batch_of(bytes, creation), creation, &mut patched, properties);
+        let Some(patched) = wrapper_originals(known, bytes, spans, parent, properties) else {
+            break;
+        };
         wrappers.push((parent, patched));
         current = parent;
     }
     wrappers
+}
+
+fn wrapper_originals(
+    known: &mut HashMap<i32, Patched>,
+    bytes: *const u8,
+    spans: &[Span],
+    id: i32,
+    properties: &AstralWireProperties,
+) -> Option<Patched> {
+    let creation = unsafe { super::format::wire_creation(spans.as_ptr(), spans.len(), id).as_ref() };
+    let Some(creation) = creation else {
+        return known.get(&id).map(|remembered| Patched {
+            originals: remembered.originals.clone(),
+            ..Patched::default()
+        });
+    };
+    let mut patched = Patched::default();
+    capture_originals(batch_of(bytes, creation), creation, &mut patched, properties);
+    if known.len() >= MAX_KNOWN_WRAPPERS {
+        known.clear();
+    }
+    known.insert(id, patched.clone());
+    Some(patched)
 }
 
 fn write_wrappers(out: &mut Out, wrappers: Option<&mut Vec<(i32, Patched)>>, patch: &AstralNodePatch) -> bool {
@@ -1042,6 +1071,7 @@ fn write_wrappers(out: &mut Out, wrappers: Option<&mut Vec<(i32, Patched)>>, pat
 }
 
 const MAX_ORPHANED: usize = 64;
+const MAX_KNOWN_WRAPPERS: usize = 64;
 
 fn orphan_wrappers(state: &mut State, removed: i32) {
     let Some(wrappers) = state.wrappers.remove(&removed) else { return };
@@ -1188,6 +1218,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                     state.scaled.remove(&removed);
                     state.labeled.remove(&removed);
                     orphan_wrappers(state, removed);
+                    state.known_wrappers.remove(&removed);
                 }
                 continue;
             }
@@ -1226,6 +1257,9 @@ pub unsafe extern "C" fn wire_patch_nodes(
             });
             let Some(prefix) = prefix else {
                 remember_seen(state, (bytes, spans), span, identifier, kind);
+                if matches!(identifier, VOICE_MESSAGE | COMPOSER_SEND) {
+                    collect_wrappers(&mut state.known_wrappers, bytes, spans, span.id, &properties);
+                }
                 continue;
             };
             if state.patched.len() >= PATCHED_CAPACITY && !state.patched.contains_key(&span.id) {
@@ -1251,7 +1285,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 }
             }
             collect_labels(&mut state.labeled, bytes, spans, span.id);
-            let wrappers = collect_wrappers(bytes, spans, span.id, &properties);
+            let wrappers = collect_wrappers(&mut state.known_wrappers, bytes, spans, span.id, &properties);
             restore_orphans(state, &wrappers, out, changed, bytes, length);
             if !wrappers.is_empty() {
                 state.wrappers.insert(span.id, wrappers);

@@ -1,5 +1,6 @@
 local composer, build, gateway, change
 local timers, refreshes = {}, 0
+local composer_text = ""
 local values = {}
 astral = {
 	i18n = {
@@ -35,6 +36,9 @@ astral = {
 		refresh = function()
 			refreshes = refreshes + 1
 		end,
+		composer_text = function()
+			return composer_text
+		end,
 	},
 	events = {
 		on = function(_, fn)
@@ -62,11 +66,12 @@ local function flush()
 end
 
 assert(build() == nil)
+composer_text = "hi 👋"
 composer("hi 👋")
 composer("hi 👋")
-assert(#timers == 1)
+assert(#timers == 2)
 flush()
-assert(refreshes == 1)
+assert(refreshes == 1 and #timers == 1)
 local row = build()
 local pill = row.children[1]
 assert(row.absolute and pill.children[1].text == "5/2000")
@@ -80,6 +85,7 @@ assert(build().children[1].children[1].color == 0xFFED4245)
 values.colorEffects = false
 change()
 assert(build().children[1].children[1].color == 0xFF5865F2)
-composer("")
-assert(build() == nil)
+composer_text = ""
+flush()
+assert(build() == nil and refreshes > 1)
 print("character-counter ok")

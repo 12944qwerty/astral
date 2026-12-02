@@ -1,4 +1,5 @@
 local interceptor, inserted, dispatched, pick, focused
+local insertions = 0
 local timers = {}
 astral = {
 	log = function() end,
@@ -44,9 +45,13 @@ astral = {
 		end,
 		insert_text = function(text)
 			inserted = text
+			insertions = insertions + 1
 		end,
 	},
 	time = {
+		now_ms = function()
+			return 1000
+		end,
 		after = function(delay, fn)
 			if delay == 0 then
 				fn()
@@ -88,20 +93,23 @@ local answer = interceptor.request({
 	body = "body",
 })
 assert(answer.status == 204 and answer.body == nil)
-assert(dispatched == nil and timers[1].delay == 150)
-timers[1].run()
-assert(inserted == "https://klipy.com/gifs/a ")
-assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "77" and dispatched.data.channel_id == "5")
+assert(insertions == 1 and inserted == "https://klipy.com/gifs/a ")
+assert(dispatched == nil and #timers == 3 and timers[1].delay == 150 and timers[3].delay == 5000)
+for _, timer in ipairs(timers) do
+	timer.run()
+	assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "77" and dispatched.data.channel_id == "5")
+end
+timers = {}
 local reply = interceptor.request({
 	path = "/api/v9/channels/5/messages",
 	headers = { ["X-Context-Properties"] = "gif" },
 	body = "reply_body",
 })
 assert(reply.status == 204 and reply.body == nil and inserted == "https://klipy.com/gifs/reply ")
-assert(#timers == 3 and timers[3].delay < timers[2].delay)
-timers[3].run()
-assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "78")
+assert(#timers == 4 and timers[1].delay == 200)
 timers[2].run()
+assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "78")
+timers[1].run()
 assert(dispatched.kind == "CREATE_PENDING_REPLY")
 assert(dispatched.data.channel.id == "5" and dispatched.data.channel.guild_id == "7")
 assert(dispatched.data.message.id == "6")
@@ -113,8 +121,8 @@ local missing = interceptor.request({
 	body = "missing_link",
 })
 assert(missing.status == 204 and missing.body == nil and inserted == previous_inserted)
-assert(timers[4].delay == 150)
-timers[4].run()
+assert(timers[5].delay == 150)
+timers[5].run()
 assert(dispatched.kind == "MESSAGE_DELETE" and dispatched.data.id == "79" and dispatched.data.channel_id == "5")
 assert(pick({ channel_id = "5" }) and inserted == previous_inserted)
 print("gif-paste ok")

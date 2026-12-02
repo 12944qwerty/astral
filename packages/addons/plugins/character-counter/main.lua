@@ -7,6 +7,7 @@ local COUNTER_RIGHT = 28
 local COUNTER_LIFT = -26
 local SURFACE = 0x1FFFFFFF
 local REFRESH_MS = 80
+local EMPTY_CHECK_MS = 500
 local TONES = {
 	primary = 0xFF5865F2,
 	muted = 0xFFF2F3F5,
@@ -69,11 +70,35 @@ local function refresh_soon()
 	end)
 end
 
+local watching = false
+
+local function watch_for_empty()
+	if watching then
+		return
+	end
+	watching = true
+	astral.time.after(EMPTY_CHECK_MS, function()
+		watching = false
+		if length == 0 then
+			return
+		end
+		if astral.ui.composer_text() == "" then
+			length = 0
+			astral.ui.refresh()
+		else
+			watch_for_empty()
+		end
+	end)
+end
+
 astral.ui.composer(function(text)
 	local counted = utf16_length(text)
 	if counted ~= length then
 		length = counted
 		refresh_soon()
+	end
+	if length > 0 then
+		watch_for_empty()
 	end
 	return {}
 end)
