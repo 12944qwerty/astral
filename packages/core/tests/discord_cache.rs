@@ -10,6 +10,7 @@ const ROLE: &str = "300000000000000001";
 const CHANNEL: &str = "400000000000000001";
 const MESSAGE: &str = "500000000000000001";
 const EMOJI: &str = "600000000000000001";
+const DM_CHANNEL: &str = "400000000000000002";
 
 fn padded(id: &str) -> String {
     format!("{id:0>20}")
@@ -73,6 +74,12 @@ fn build_store() {
         }),
     );
     insert(&database, "channels", &format!("{}:{}", padded(GUILD), padded(CHANNEL)), &json!({}));
+    insert(
+        &database,
+        "channels",
+        &format!("{}:{}", padded("0"), padded(DM_CHANNEL)),
+        &json!({"recipient_ids": [OWNER, USER]}),
+    );
     insert(&database, "relationships", &padded(USER), &json!({"type": 1, "nickname": "Pal"}));
     insert(
         &database,
@@ -120,6 +127,8 @@ fn reads_records_and_resolves_permissions() {
     assert_eq!(discord::member(GUILD, USER).unwrap()["nick"], "Tester");
     assert_eq!(discord::member_named(GUILD, "Tester").as_deref(), Some(USER));
     assert_eq!(discord::member_named(GUILD, "Test").as_deref(), Some(USER));
+    assert_eq!(discord::dm_recipient_named(DM_CHANNEL, "Test").as_deref(), Some(USER));
+    assert_eq!(discord::dm_recipient_named(DM_CHANNEL, "Nobody"), None);
     assert_eq!(discord::channel_guild(CHANNEL).as_deref(), Some(GUILD));
     assert_eq!(discord::message_channel(MESSAGE).as_deref(), Some(CHANNEL));
     assert_eq!(

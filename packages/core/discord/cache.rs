@@ -364,6 +364,26 @@ impl State {
         self.remember_text(cache_key, user)
     }
 
+    fn dm_recipient_named(&mut self, channel_id: &str, name: &str) -> Option<String> {
+        if !snowflake(channel_id) || name.is_empty() {
+            return None;
+        }
+        let record = self.record("SELECT v FROM channels WHERE k LIKE '%:' || ?", &key(channel_id), true)?;
+        let listed = array(&record, "recipient_ids").iter().filter_map(Value::as_str).map(str::to_owned);
+        let embedded = array(&record, "recipients")
+            .iter()
+            .filter_map(|recipient| recipient.get("id").and_then(Value::as_str))
+            .map(str::to_owned);
+        let recipients: Vec<String> = listed.chain(embedded).collect();
+        recipients.into_iter().find(|id| {
+            self.user(id).is_some_and(|user| {
+                ["global_name", "username"]
+                    .iter()
+                    .any(|field| user.get(*field).and_then(Value::as_str) == Some(name))
+            })
+        })
+    }
+
     fn owner_of(&mut self, cache_key: String, sql: &str, id: &str) -> Option<String> {
         if !snowflake(id) {
             return None;
@@ -839,6 +859,10 @@ pub fn member(guild_id: &str, user_id: &str) -> Option<Value> {
 
 pub fn member_named(guild_id: &str, name: &str) -> Option<String> {
     with(|state| state.member_named(guild_id, name))
+}
+
+pub fn dm_recipient_named(channel_id: &str, name: &str) -> Option<String> {
+    with(|state| state.dm_recipient_named(channel_id, name))
 }
 
 pub fn channel_name(channel_id: &str) -> Option<String> {

@@ -641,8 +641,13 @@ pub unsafe extern "C" fn astral_lua_typing(context: *const AstralNameContext, de
     }
     let channel = snowflake(context.channel_id);
     let text = unsafe { c_text(context.text) };
-    let Some(guild) = guild_of(&channel) else { return 0 };
-    let Some(user) = crate::discord::cache::member_named(&guild, &text) else {
+    let guild = guild_of(&channel).unwrap_or_default();
+    let named = if guild.is_empty() {
+        crate::discord::cache::dm_recipient_named(&channel, &text)
+    } else {
+        crate::discord::cache::member_named(&guild, &text)
+    };
+    let Some(user) = named else {
         return 0;
     };
     let fields = [
