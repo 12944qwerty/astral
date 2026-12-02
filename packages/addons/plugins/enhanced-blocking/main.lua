@@ -1,3 +1,6 @@
+local DEFAULT_PAGE = 50
+local WIDE_PAGE = 100
+
 local settings = astral.settings.section("Enhanced Blocking")
 
 settings:text(
@@ -118,10 +121,49 @@ local function hides_fetched(message)
 	return astral.settings.values.replies and type(referenced) == "table" and hidden_user(referenced.id) or false
 end
 
+local pages = {}
+
+local function with_page_size(url, size)
+	if url:find("[?&]limit=") then
+		return (url:gsub("([?&]limit=)%d+", "%1" .. size))
+	end
+	return url .. (url:find("?", 1, true) and "&" or "?") .. "limit=" .. size
+end
+
+local function widen_page(request)
+	local url = request.url or ""
+	if url:find("[?&]around=") then
+		return nil
+	end
+	local size = tonumber(url:match("[?&]limit=(%d+)")) or DEFAULT_PAGE
+	if size >= WIDE_PAGE then
+		return nil
+	end
+	pages[request.id] = { size = size, after = url:find("[?&]after=") ~= nil }
+	return { url = with_page_size(url, WIDE_PAGE) }
+end
+
+local function trimmed(messages, page)
+	if not page or #messages <= page.size then
+		return messages
+	end
+	local first = page.after and #messages - page.size + 1 or 1
+	local kept = astral.json.array()
+	for index = first, first + page.size - 1 do
+		kept[#kept + 1] = messages[index]
+	end
+	return kept
+end
+
 astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/channels/%d+/messages$",
-	response = function(_, response)
+	request = widen_page,
+	response = function(request, response)
+		local page = request.id and pages[request.id]
+		if page then
+			pages[request.id] = nil
+		end
 		if response.status ~= 200 then
 			return nil
 		end
@@ -130,15 +172,21 @@ astral.net.intercept({
 			return nil
 		end
 		refresh_rules()
-		local kept = astral.json.array()
+		local visible = astral.json.array()
 		for _, message in ipairs(messages) do
 			if not hides_fetched(message) then
-				kept[#kept + 1] = message
+				visible[#visible + 1] = message
 			end
 		end
+		local kept = trimmed(visible, page)
 		if #kept == #messages then
 			return nil
 		end
 		return { body = astral.json.encode(kept) }
 	end,
 })
+
+astral.events.on(astral.Event.Gateway, function()
+	astral.time.after(0, astral.ui.refresh)
+	return nil
+end, { "READY", "RELATIONSHIP_ADD", "RELATIONSHIP_UPDATE", "RELATIONSHIP_REMOVE" })

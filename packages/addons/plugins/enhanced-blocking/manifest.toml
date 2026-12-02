@@ -1,7 +1,7 @@
 id = "astral.enhanced-blocking"
 name = "Enhanced Blocking"
 description = "Hides messages by user, keyword or reply author, including people you blocked, edits and messages already loaded."
-version = "0.0.4"
+version = "0.0.5"
 icon = "EyeSlashIcon"
 main = "main.lua"
 permissions = [
@@ -11,6 +11,7 @@ permissions = [
 	"discord.messages.content",
 	"discord.relationships",
 	"net.discord",
+	"events.gateway",
 ]
 
 [[authors]]

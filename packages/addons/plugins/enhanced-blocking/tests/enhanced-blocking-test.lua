@@ -1,5 +1,6 @@
 local callbacks = {}
 local values = {}
+local timers, refreshes = {}, 0
 
 astral = {
 	settings = {
@@ -16,9 +17,15 @@ astral = {
 		end,
 	},
 	events = {
-		on = function(event, callback)
+		on = function(event, callback, types)
 			callbacks[event] = callback
+			callbacks[event .. ".types"] = types
 			return 1
+		end,
+	},
+	time = {
+		after = function(_, fn)
+			timers[#timers + 1] = fn
 		end,
 	},
 	net = {
@@ -41,6 +48,9 @@ astral = {
 		patch = function(selector, patcher)
 			assert(selector == "message-row")
 			callbacks.patch = patcher
+		end,
+		refresh = function()
+			refreshes = refreshes + 1
 		end,
 	},
 	discord = {
@@ -113,4 +123,33 @@ local fetched = callbacks.intercept.response({}, {
 })
 assert(#fetched.body == 1 and fetched.body[1].id == "2")
 assert(callbacks.intercept.response({}, { status = 500, body = {} }) == nil)
+
+local intercept = callbacks.intercept
+local base = "https://discord.com/api/v9/channels/1/messages"
+assert(intercept.request({ id = 1, url = base .. "?limit=50" }).url == base .. "?limit=100")
+assert(intercept.request({ id = 2, url = base .. "?before=9&limit=50" }).url == base .. "?before=9&limit=100")
+assert(intercept.request({ id = 3, url = base .. "?after=9&limit=2" }).url == base .. "?after=9&limit=100")
+assert(intercept.request({ id = 4, url = base }).url == base .. "?limit=100")
+assert(intercept.request({ id = 5, url = base .. "?around=9&limit=50" }) == nil)
+assert(intercept.request({ id = 6, url = base .. "?limit=100" }) == nil)
+
+local function page(count)
+	local messages = {}
+	for index = 1, count do
+		messages[index] = { id = tostring(index), author = { id = "111111111111111111" }, content = "kept" }
+	end
+	messages[2].author.id = "345678901234567890"
+	return messages
+end
+local newest = intercept.response({ id = 1 }, { status = 200, body = page(60) })
+assert(#newest.body == 50 and newest.body[1].id == "1" and newest.body[2].id == "3")
+local nearest = intercept.response({ id = 3 }, { status = 200, body = page(6) })
+assert(#nearest.body == 2 and nearest.body[1].id == "5" and nearest.body[2].id == "6")
+assert(intercept.response({ id = 2 }, { status = 200, body = { page(3)[1] } }) == nil)
+
+local gateway = callbacks["gateway"]
+assert(gateway and callbacks["gateway.types"][1] == "READY")
+assert(gateway({ type = "READY", data = {} }) == nil)
+timers[1]()
+assert(refreshes == 1)
 print("enhanced-blocking ok")
