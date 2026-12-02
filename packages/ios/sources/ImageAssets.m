@@ -1,5 +1,6 @@
 #import "ImageAssets.h"
 
+#import <CommonCrypto/CommonDigest.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
@@ -121,13 +122,45 @@ static NSBundle *PhoenixBundle(void)
     return bundle;
 }
 
+static NSDictionary<NSString *, NSString *> *SharedImagePaths(void)
+{
+    static NSDictionary<NSString *, NSString *> *paths;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *index = [PhoenixBundle() pathForResource:@"rn_shared_images" ofType:@"txt"];
+        NSString *text = index ? [NSString stringWithContentsOfFile:index encoding:NSUTF8StringEncoding error:nil] : nil;
+        NSMutableDictionary<NSString *, NSString *> *found = [NSMutableDictionary dictionary];
+        for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+            NSArray<NSString *> *fields = [line componentsSeparatedByString:@"\t"];
+            if (fields.count >= 2) found[fields[0]] = fields[1];
+        }
+        paths = found;
+    });
+    return paths;
+}
+
+static NSString *CatalogName(NSString *relative)
+{
+    NSData *path = [relative dataUsingEncoding:NSUTF8StringEncoding];
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(path.bytes, (CC_LONG)path.length, digest);
+    NSMutableString *name = [NSMutableString stringWithString:@"metro_"];
+    for (size_t index = 0; index < CC_SHA256_DIGEST_LENGTH; index++) [name appendFormat:@"%02x", digest[index]];
+    return name;
+}
+
+static UIImage *SharedImage(NSString *name)
+{
+    NSString *relative = SharedImagePaths()[name];
+    return relative ? [UIImage imageNamed:CatalogName(relative)] : nil;
+}
+
 UIImage *AstralDiscordIcon(NSString *uri)
 {
     NSString *name = [uri hasPrefix:@"res://"] ? [uri substringFromIndex:6] : uri;
     if (!name.length) return nil;
     UIImage *image = AstralImage(name) ?: [UIImage imageNamed:name];
-    NSBundle *phoenix = PhoenixBundle();
-    if (!image && phoenix) image = [UIImage imageNamed:name inBundle:phoenix compatibleWithTraitCollection:nil];
+    if (!image) image = SharedImage(name);
     return image;
 }
 
