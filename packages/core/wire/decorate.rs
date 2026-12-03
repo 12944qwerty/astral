@@ -503,7 +503,7 @@ fn property_value<'a>(bytes: &'a [u8], span: &Span, wanted: u16, accepts: impl F
     None
 }
 
-fn number_property(bytes: &[u8], span: &Span, wanted: u16) -> Option<f64> {
+pub(crate) fn number_property(bytes: &[u8], span: &Span, wanted: u16) -> Option<f64> {
     let mut cursor = property_value(bytes, span, wanted, |tag| tag == Tag::Double)?;
     Some(f64::from_le_bytes(cursor.take(8)?.try_into().ok()?))
 }

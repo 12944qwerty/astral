@@ -6,7 +6,8 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::cursor::Cursor;
-use super::format::{Span, batch_of, child, spans_of, type_is, wire_child_list, wire_creation, wire_scan};
+use super::decorate::number_property;
+use super::format::{Span, batch_of, child, find_string, spans_of, type_is, wire_child_list, wire_creation, wire_scan};
 use super::out::{AstralWireBuffer, Out};
 use super::properties;
 
@@ -21,12 +22,17 @@ const UNICODE_MARKER: &[u8] = b":unicode:";
 const GLYPH_CAPACITY: usize = 64;
 const TRACKED_NODES: usize = 4096;
 const TRACKED_BYTES: usize = 16 * 1024;
+const REACTION_SIZE: f64 = 20.0;
+const LONE_GLYPH_MIN_SIZE: f64 = 24.0;
+const LONE_GLYPH_MAX_BYTES: usize = 32;
+const VARIATION_SELECTOR: &[u8] = b"-fe0f";
 
 type EmojiProperty = (u16, u8, Vec<u8>);
+type TrackedGlyph = (Vec<u8>, f64);
 
 static RESOLVER: AtomicUsize = AtomicUsize::new(0);
 static TRACKED: Mutex<Option<HashMap<i32, Vec<EmojiProperty>>>> = Mutex::new(None);
-static REACTIONS: Mutex<Option<HashMap<i32, Vec<u8>>>> = Mutex::new(None);
+static REACTIONS: Mutex<Option<HashMap<i32, TrackedGlyph>>> = Mutex::new(None);
 
 fn remember<T>(map: &Mutex<Option<HashMap<i32, T>>>, id: i32, value: T) {
     let Ok(mut guard) = map.lock() else { return };
@@ -281,7 +287,7 @@ pub unsafe extern "C" fn wire_emoji_batch(
 }
 
 fn reaction_codepoints<'a>(bytes: &'a [u8], span: &Span) -> Option<&'a [u8]> {
-    let identifier = super::format::find_string(bytes, span, properties::current().accessibility_id)?;
+    let identifier = find_string(bytes, span, properties::current().accessibility_id)?;
     let rest = identifier.strip_prefix(REACTION_PREFIX)?;
     if rest.is_empty() {
         return None;
@@ -356,7 +362,7 @@ pub unsafe extern "C" fn wire_glyph_of(codepoints: *const c_char, out: *mut c_ch
     }
 }
 
-fn put_reaction_image(out: &mut Out, text: i32, glyph: &[u8], url: &[u8]) {
+fn put_reaction_image(out: &mut Out, text: i32, glyph: &[u8], url: &[u8], size: f64) {
     let properties = properties::current();
     out.update(text, 1);
     out.put16(properties.spans);
@@ -369,7 +375,7 @@ fn put_reaction_image(out: &mut Out, text: i32, glyph: &[u8], url: &[u8]) {
     out.put_tag(Tag::Map);
     out.put32(2);
     out.prop_string(properties.uri, url);
-    out.prop_number(properties.size, 20.0);
+    out.prop_number(properties.size, size);
 }
 
 #[unsafe(export_name = "wireReactionEmoji")]
@@ -396,14 +402,90 @@ pub unsafe extern "C" fn wire_reaction_emoji(
         if text == 0 {
             continue;
         }
-        remember(&REACTIONS, text, codepoints.to_vec());
+        remember(&REACTIONS, text, (codepoints.to_vec(), REACTION_SIZE));
         let Some(url) = resolve(codepoints) else { continue };
         if *changed == 0 {
             out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
         }
         *changed = 1;
-        put_reaction_image(out, text, &glyph(codepoints, GLYPH_CAPACITY), &url);
+        put_reaction_image(out, text, &glyph(codepoints, GLYPH_CAPACITY), &url, REACTION_SIZE);
     }
+    for span in spans.iter().filter(|span| span.op == Op::Create) {
+        let Some((codepoints, size)) = lone_glyph(batch_of(bytes, span), span) else {
+            continue;
+        };
+        remember(&REACTIONS, span.id, (codepoints.clone(), size));
+        let Some((_, url)) = resolve_glyph(&codepoints) else { continue };
+        if *changed == 0 {
+            out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
+        }
+        *changed = 1;
+        put_reaction_image(out, span.id, &glyph(&codepoints, GLYPH_CAPACITY), &url, size);
+    }
+}
+
+fn is_emoji_scalar(point: u32) -> bool {
+    matches!(point, 0x20E3 | 0x2190..=0x2BFF | 0x3030 | 0x303D | 0x3297 | 0x3299 | 0x1F000..=0x1FAFF)
+}
+
+fn is_emoji_joiner(character: char) -> bool {
+    matches!(character, '\u{200D}' | '\u{FE0F}' | '\u{E0020}'..='\u{E007F}' | '0'..='9' | '#' | '*')
+}
+
+fn glyph_codepoints(text: &[u8]) -> Option<Vec<u8>> {
+    if text.is_empty() || text.len() > LONE_GLYPH_MAX_BYTES {
+        return None;
+    }
+    let text = core::str::from_utf8(text).ok()?;
+    let mut emoji = false;
+    let mut points = Vec::new();
+    for character in text.chars() {
+        let point = character as u32;
+        if is_emoji_scalar(point) {
+            emoji = true;
+        } else if !is_emoji_joiner(character) {
+            return None;
+        }
+        points.push(format!("{point:x}"));
+    }
+    emoji.then(|| points.join("-").into_bytes())
+}
+
+fn lone_glyph(bytes: &[u8], span: &Span) -> Option<TrackedGlyph> {
+    let properties = properties::current();
+    if !type_is(bytes, span, b"text") || find_string(bytes, span, properties.accessibility_id).is_some() {
+        return None;
+    }
+    let size = number_property(bytes, span, properties.font_size)?;
+    if size < LONE_GLYPH_MIN_SIZE {
+        return None;
+    }
+    Some((glyph_codepoints(find_string(bytes, span, properties.text)?)?, size))
+}
+
+fn without_variation_selector(codepoints: &[u8]) -> Vec<u8> {
+    let mut stripped = Vec::with_capacity(codepoints.len());
+    let mut rest = codepoints;
+    while !rest.is_empty() {
+        if rest.starts_with(VARIATION_SELECTOR) {
+            rest = &rest[VARIATION_SELECTOR.len()..];
+            continue;
+        }
+        stripped.push(rest[0]);
+        rest = &rest[1..];
+    }
+    stripped
+}
+
+fn resolve_glyph(codepoints: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+    if let Some(url) = resolve(codepoints) {
+        return Some((codepoints.to_vec(), url));
+    }
+    let stripped = without_variation_selector(codepoints);
+    if stripped == codepoints {
+        return None;
+    }
+    resolve(&stripped).map(|url| (stripped, url))
 }
 
 fn put_plain_reaction(out: &mut Out, text: i32, glyph: &[u8]) {
@@ -433,10 +515,10 @@ fn replay_emoji_nodes(out: &mut Out) -> usize {
 fn replay_reactions(out: &mut Out) -> usize {
     let Ok(guard) = REACTIONS.lock() else { return 0 };
     let mut updates = 0;
-    for (text, codepoints) in guard.iter().flatten() {
+    for (text, (codepoints, size)) in guard.iter().flatten() {
         let glyph = glyph(codepoints, GLYPH_CAPACITY);
-        match resolve(codepoints) {
-            Some(url) => put_reaction_image(out, *text, &glyph, &url),
+        match resolve_glyph(codepoints) {
+            Some((_, url)) => put_reaction_image(out, *text, &glyph, &url, *size),
             None => put_plain_reaction(out, *text, &glyph),
         }
         updates += 1;
@@ -464,7 +546,7 @@ pub unsafe extern "C" fn astral_wire_refresh_emoji(buffer: *mut AstralWireBuffer
 
 #[cfg(test)]
 mod tests {
-    use super::{REACTIONS, TRACKED, forget, replay_emoji_nodes, track_emoji_nodes};
+    use super::{REACTIONS, TRACKED, forget, glyph_codepoints, replay_emoji_nodes, track_emoji_nodes, without_variation_selector};
     use crate::wire::format::{MAX_SPANS, Span, wire_scan};
     use crate::wire::out::Out;
     use crate::wire::properties;
@@ -489,5 +571,16 @@ mod tests {
         assert!(replayed.windows(13).any(|window| window == b"emoji://1f4af"));
         forget(&TRACKED, 9_001);
         forget(&REACTIONS, 9_001);
+    }
+
+    #[test]
+    fn reads_codepoints_of_a_lone_emoji_glyph() {
+        assert_eq!(glyph_codepoints("😀".as_bytes()).as_deref(), Some(&b"1f600"[..]));
+        assert_eq!(glyph_codepoints("❤️".as_bytes()).as_deref(), Some(&b"2764-fe0f"[..]));
+        assert_eq!(glyph_codepoints("1️⃣".as_bytes()).as_deref(), Some(&b"31-fe0f-20e3"[..]));
+        assert_eq!(glyph_codepoints(b"hi"), None);
+        assert_eq!(glyph_codepoints(b"12"), None);
+        assert_eq!(glyph_codepoints("😀 ok".as_bytes()), None);
+        assert_eq!(without_variation_selector(b"2764-fe0f"), b"2764".to_vec());
     }
 }
