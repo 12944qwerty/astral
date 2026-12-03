@@ -84,14 +84,22 @@ assert(hidden(emoji, "12"))
 assert(hidden(emoji, "13"))
 assert(hidden(emoji, "31"))
 assert(hidden(emoji, "11", "dm"))
-assert(not hidden(emoji, "99") and not hidden(emoji, "404"))
-assert(not hidden(sticker, "21") and hidden(sticker, "41") and not hidden(sticker, "404"))
+assert(hidden(emoji, "99") and hidden(emoji, "404"))
+assert(not hidden(sticker, "21") and hidden(sticker, "41") and hidden(sticker, "404"))
+local header = patchers["within:xp.grid"]
+local function header_hidden(text, channel)
+	local patch = header({ text = text, channel_id = channel or "100" })
+	return patch != nil and patch.hidden == true
+end
+assert(not header_hidden("Home") and header_hidden("Zen 👋") and not header_hidden("Unknown"))
 
 premium(2)
 assert(not hidden(emoji, "12"))
 assert(hidden(emoji, "31"))
+assert(hidden(emoji, "404") and header_hidden("Zen 👋"))
 permissions = (1 << 18) | (1 << 37)
 assert(not hidden(emoji, "31") and not hidden(sticker, "41"))
+assert(not hidden(emoji, "404") and not header_hidden("Zen 👋"))
 assert(not hidden(emoji, "31", "dm"))
 assert(hidden(emoji, "13"))
 
