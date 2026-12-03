@@ -504,7 +504,7 @@ fn view<'a>(view: *const AstralImageView) -> Option<Image<'a>> {
     parse(unsafe { view.as_ref() }?)
 }
 
-fn phoenix_access_gate(image: &Image) -> Option<[u64; 2]> {
+fn phoenix_access_gate(image: &Image) -> Option<Vec<u64>> {
     use super::phoenix_gate;
     let mut strings = Vec::new();
     for section in &image.strings {
@@ -555,19 +555,19 @@ fn phoenix_access_gate(image: &Image) -> Option<[u64; 2]> {
         &descriptors,
     )
     .ok()
-    .map(|entries| entries.map(|entry| entry - image.text_base))
+    .map(|entries| entries.into_iter().map(|entry| entry - image.text_base).collect())
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn astral_locate_phoenix_access_gate(image: *const AstralImageView, out: *mut u64, capacity: usize) -> usize {
-    if out.is_null() || capacity < 2 {
+    if out.is_null() || capacity < super::phoenix_gate::MAX_EVALUATORS {
         return 0;
     }
     let Some(entries) = view(image).and_then(|image| phoenix_access_gate(&image)) else {
         return 0;
     };
-    unsafe { core::slice::from_raw_parts_mut(out, 2) }.copy_from_slice(&entries);
-    2
+    unsafe { core::slice::from_raw_parts_mut(out, entries.len()) }.copy_from_slice(&entries);
+    entries.len()
 }
 
 #[unsafe(no_mangle)]

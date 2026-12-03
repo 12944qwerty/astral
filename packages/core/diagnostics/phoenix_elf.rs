@@ -133,7 +133,7 @@ impl<'a> Elf<'a> {
         }
         let (addr, offset, size) = self.section(".text").ok_or("no .text section")?;
         let code = self.data.get(offset as usize..(offset + size) as usize).ok_or("truncated .text")?;
-        phoenix_gate::evaluators(code, addr, &self.function_starts(), &descriptors).map(Vec::from)
+        phoenix_gate::evaluators(code, addr, &self.function_starts(), &descriptors)
     }
 }
 

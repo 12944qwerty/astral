@@ -40,10 +40,8 @@ fn evaluators(data: &[u8]) -> Result<Vec<u64>, String> {
     let mut found = [0u64; MAX_EVALUATORS];
     let count =
         unsafe { astral_locate_phoenix_access_gate(&view, found.as_mut_ptr(), found.len()) };
-    if count != 2 {
-        return Err(
-            "the Phoenix access gate did not resolve to exactly two validated evaluators".into(),
-        );
+    if count == 0 {
+        return Err("the Phoenix access gate did not resolve to a validated evaluator".into());
     }
     Ok(found[..count].to_vec())
 }

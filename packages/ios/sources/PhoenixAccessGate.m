@@ -25,7 +25,7 @@ static NSDictionary<NSString *, id> *Unlock(const struct mach_header *image)
     uint64_t evaluators[kMaxEvaluators];
     size_t evaluatorCount = astral_locate_phoenix_access_gate(&view, evaluators, kMaxEvaluators);
     result[@"evaluators"] = @(evaluatorCount);
-    if (evaluatorCount != kMaxEvaluators) {
+    if (evaluatorCount == 0) {
         result[@"skipped"] = @"gate-not-validated";
         return result;
     }

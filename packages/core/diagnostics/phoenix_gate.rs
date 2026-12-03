@@ -9,6 +9,7 @@ pub fn experiment_offsets(bytes: &[u8]) -> impl Iterator<Item = usize> + '_ {
         .then_some(offset)
     })
 }
+pub const MAX_EVALUATORS: usize = 2;
 pub const RETURN_TRUE: [u8; 8] = [0x20, 0x00, 0x80, 0x52, 0xc0, 0x03, 0x5f, 0xd6];
 
 pub fn decode_address_reference(words: &[[u8; 4]], index: usize, base: u64) -> Option<u64> {
@@ -26,7 +27,7 @@ pub fn decode_address_reference(words: &[[u8; 4]], index: usize, base: u64) -> O
     })
 }
 
-fn decode_guard(words: &[[u8; 4]]) -> Option<&[[u8; 4]]> {
+fn decode_fallthrough_guard(words: &[[u8; 4]]) -> Option<Vec<u32>> {
     let prefix = words.get(..words.len().min(20))?;
     let end = prefix.windows(4).position(|tail| {
         let load = u32::from_le_bytes(tail[0]);
@@ -49,10 +50,55 @@ fn decode_guard(words: &[[u8; 4]]) -> Option<&[[u8; 4]]> {
                 && 2 + index + 1 + ((branch >> 5) & 0x7ffff) as usize == end - 2
         })
         .count();
-    (checks == 2).then_some(signature)
+    (checks == 2).then(|| signature.iter().map(|word| u32::from_le_bytes(*word)).collect())
 }
 
-pub fn evaluators(text: &[u8], base: u64, starts: &[u64], descriptors: &[u64]) -> Result<[u64; 2], String> {
+const PATCHED_WORDS: usize = RETURN_TRUE.len() / 4;
+const RETURN_NONE: [u32; 2] = [0x5280_0040, 0xd65f_03c0];
+
+fn opens_frame(word: u32) -> bool {
+    word & 0xff80_03ff == 0xd100_03ff || word & 0xffc0_7fff == 0xa980_7bfd
+}
+
+fn conditional_branch(word: u32) -> Option<(i64, u32)> {
+    let signed = |value: u32, bits: u32| i64::from(((value << (32 - bits)) as i32) >> (32 - bits));
+    if word & 0xff00_0010 == 0x5400_0000 || word & 0x7e00_0000 == 0x3400_0000 {
+        return Some((signed((word >> 5) & 0x7ffff, 19), word & !(0x7ffff << 5)));
+    }
+    if word & 0x7e00_0000 == 0x3600_0000 {
+        return Some((signed((word >> 5) & 0x3fff, 14), word & !(0x3fff << 5)));
+    }
+    None
+}
+
+fn decode_early_return_guard(words: &[[u8; 4]]) -> Option<Vec<u32>> {
+    let words: Vec<u32> = words.iter().map(|word| u32::from_le_bytes(*word)).collect();
+    let end = words.iter().take(24).position(|word| opens_frame(*word))?;
+    let mut target = None;
+    let mut branches = 0;
+    let mut signature = Vec::with_capacity(end);
+    for (index, word) in words[..end].iter().enumerate().skip(PATCHED_WORDS) {
+        let Some((offset, masked)) = conditional_branch(*word) else {
+            signature.push(*word);
+            continue;
+        };
+        let destination = index as i64 + offset;
+        if *target.get_or_insert(destination) != destination {
+            return None;
+        }
+        branches += 1;
+        signature.push(masked);
+    }
+    let target = usize::try_from(target?).ok()?;
+    let returns_none = words.get(target..target + 2) == Some(&RETURN_NONE[..]);
+    (branches >= 2 && returns_none).then_some(signature)
+}
+
+fn decode_guard(words: &[[u8; 4]]) -> Option<Vec<u32>> {
+    decode_fallthrough_guard(words).or_else(|| decode_early_return_guard(words))
+}
+
+pub fn evaluators(text: &[u8], base: u64, starts: &[u64], descriptors: &[u64]) -> Result<Vec<u64>, String> {
     let words = text.as_chunks::<4>().0;
     let mut candidates = Vec::new();
     for (index, start) in starts.iter().enumerate() {
@@ -78,12 +124,16 @@ pub fn evaluators(text: &[u8], base: u64, starts: &[u64], descriptors: &[u64]) -
     if anchored.iter().any(|(_, other, _)| other != signature) {
         return Err("Phoenix access experiment has conflicting evaluator guards".into());
     }
-    let found: Vec<_> = candidates
+    let found: Vec<u64> = candidates
         .iter()
         .filter(|(_, other, _)| other == signature)
         .map(|(start, _, _)| *start)
         .collect();
-    found
-        .try_into()
-        .map_err(|found: Vec<u64>| format!("Phoenix access gate has {} validated evaluators; expected exactly 2", found.len()))
+    if !(1..=MAX_EVALUATORS).contains(&found.len()) {
+        return Err(format!(
+            "Phoenix access gate has {} validated evaluators; expected 1 to {MAX_EVALUATORS}",
+            found.len()
+        ));
+    }
+    Ok(found)
 }

@@ -104,8 +104,9 @@ fn refuses_unanchored_incomplete_and_ambiguous_pairs() {
     let guard = text[..48].to_vec();
     text[0x200..0x230].copy_from_slice(&guard);
     assert!(evaluators(&text, BASE, &starts, &[DESCRIPTOR]).is_err());
-    text[..48].fill(0);
+    text[0x100..0x130].fill(0);
     text[0x200..0x230].fill(0);
+    text[0x140..0x148].fill(0);
     assert!(evaluators(&text, BASE, &starts, &[DESCRIPTOR]).is_err());
 }
 
@@ -114,4 +115,48 @@ fn follows_new_experiment_dates_without_matching_other_phoenix_experiments() {
     let bytes = b"2026-11-phoenix-app-access2027-06-phoenix-app-access2027-06-phoenix-rollout";
     assert_eq!(experiment_offsets(bytes).collect::<Vec<_>>(), vec![0, 26]);
     assert!(experiment_offsets(b"garbage-phoenix-app-access").next().is_none());
+}
+
+const EARLY_RETURN_GUARD: [u32; 22] = [
+    0x5291_6008,
+    0xf868_6808,
+    0xf100_091f,
+    0x5400_0220,
+    0x5293_af08,
+    0xf868_6808,
+    0xb100_051f,
+    0x5400_01a0,
+    0x528c_baa8,
+    0x3868_6808,
+    0x3700_0148,
+    0x5284_5008,
+    0x3868_6808,
+    0x7100_051f,
+    0x5400_00c1,
+    0xd101_c3ff,
+    0x9000_0033,
+    0x9102_0273,
+    0xd503_201f,
+    0xd503_201f,
+    0x5280_0040,
+    0xd65f_03c0,
+];
+
+#[test]
+fn recognizes_a_single_evaluator_with_early_return_guards() {
+    let mut text = vec![0; 0x200];
+    write_words(&mut text, 0, &EARLY_RETURN_GUARD);
+    let starts = [BASE, BASE + 0x100];
+    assert_eq!(evaluators(&text, BASE, &starts, &[DESCRIPTOR]).unwrap(), [BASE]);
+    text[..8].copy_from_slice(&RETURN_TRUE);
+    assert_eq!(evaluators(&text, BASE, &starts, &[DESCRIPTOR]).unwrap(), [BASE]);
+}
+
+#[test]
+fn refuses_early_return_guards_that_branch_elsewhere() {
+    let mut guard = EARLY_RETURN_GUARD;
+    guard[14] = 0x5400_00a1;
+    let mut text = vec![0; 0x200];
+    write_words(&mut text, 0, &guard);
+    assert!(evaluators(&text, BASE, &[BASE, BASE + 0x100], &[DESCRIPTOR]).is_err());
 }
