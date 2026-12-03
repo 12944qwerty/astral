@@ -3,7 +3,8 @@ use serde_json::json;
 
 #[test]
 fn turns_release_notes_into_sheet_items() {
-    let items = items("### Added\n\n- core: add `astral.ui.pick_date` (#410)\n- plain line\n\n### Fixed\n\n- **bold** fix\n\n3 internal changes.");
+    let items =
+        items("### Added\n\n- core: add `astral.ui.pick_date` (#410)\n- plain line\n\n### Fixed\n\n- **bold** fix\n\n3 internal changes.");
     assert_eq!(items[0], json!({"type": "heading", "text": "ADDED"}));
     assert_eq!(
         items[1],

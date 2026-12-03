@@ -5,6 +5,7 @@ pub mod android_compat;
 pub mod apt_repo;
 pub mod avd;
 pub mod axml;
+pub mod bench_lua;
 pub mod catalog;
 pub mod check;
 pub mod compat;

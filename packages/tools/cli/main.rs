@@ -1,9 +1,9 @@
 use std::process::ExitCode;
 
 use astral_tools::{
-    android, android_compat, apt_repo, avd, check, compat, create, dev, device, doctor, feed, fuzz,
-    headers, i18n, ipa, lint, palette, readme, release_notes, sideload, signing, stage, test,
-    theos, third_party, vphone,
+    android, android_compat, apt_repo, avd, bench_lua, check, compat, create, dev, device, doctor,
+    feed, fuzz, headers, i18n, ipa, lint, palette, readme, release_notes, sideload, signing, stage,
+    test, theos, third_party, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -35,6 +35,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         apt_repo::run,
     ),
     ("bench", "bench [captured batch ...]", fuzz::bench),
+    (
+        "bench-lua",
+        "bench-lua [--runs N] [--write]",
+        bench_lua::run,
+    ),
     (
         "build-ipa",
         "build-ipa --ipa <decrypted Discord.ipa> [--deb <astral.deb>] [--output <astral.ipa>]",

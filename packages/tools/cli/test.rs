@@ -47,9 +47,9 @@ fn pluto_runner_sources() -> Result<Vec<std::path::PathBuf>, String> {
     Ok(sources)
 }
 
-fn compile_runner_object(source: &Path, object: &Path) -> Result<(), String> {
+fn compile_runner_object(source: &Path, object: &Path, optimization: &str) -> Result<(), String> {
     let status = std::process::Command::new("c++")
-        .args(["-std=c++17", "-O1", "-w", "-DLUA_USE_POSIX", "-c"])
+        .args(["-std=c++17", optimization, "-w", "-DLUA_USE_POSIX", "-c"])
         .arg(source)
         .arg("-o")
         .arg(object)
@@ -63,6 +63,10 @@ fn compile_runner_object(source: &Path, object: &Path) -> Result<(), String> {
 }
 
 pub fn build_lua(_work: &Path) -> Result<String, String> {
+    build_pluto("-O1")
+}
+
+pub fn build_pluto(optimization: &str) -> Result<String, String> {
     let pluto = repo::path(&["vendor", "pluto"]);
     let revision = repo::output(
         &pluto,
@@ -70,7 +74,8 @@ pub fn build_lua(_work: &Path) -> Result<String, String> {
         &strings(&["rev-parse", "--short=12", "HEAD"]),
     )?;
     let directory = repo::path(&["target", "pluto-runner"]);
-    let binary = directory.join(format!("pluto-{}", revision.trim()));
+    let level = optimization.trim_start_matches('-');
+    let binary = directory.join(format!("pluto-{}-{level}", revision.trim()));
     if binary.exists() {
         return Ok(repo::text(&binary));
     }
@@ -78,7 +83,7 @@ pub fn build_lua(_work: &Path) -> Result<String, String> {
         .map_err(|error| format!("{}: {error}", directory.display()))?;
     let sources = pluto_runner_sources()?;
     let objects: Vec<std::path::PathBuf> = (0..sources.len())
-        .map(|index| directory.join(format!("runner-{index}.o")))
+        .map(|index| directory.join(format!("runner-{level}-{index}.o")))
         .collect();
     let workers = std::thread::available_parallelism().map_or(4, usize::from);
     let pairs: Vec<_> = sources.iter().zip(&objects).collect();
@@ -89,7 +94,9 @@ pub fn build_lua(_work: &Path) -> Result<String, String> {
                 scope.spawn(move || {
                     chunk
                         .iter()
-                        .filter_map(|(source, object)| compile_runner_object(source, object).err())
+                        .filter_map(|(source, object)| {
+                            compile_runner_object(source, object, optimization).err()
+                        })
                         .collect::<Vec<_>>()
                 })
             })
