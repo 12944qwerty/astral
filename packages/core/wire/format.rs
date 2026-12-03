@@ -6,6 +6,7 @@ use super::index;
 
 pub const MAX_SPANS: usize = 8192;
 const SPAN_HEADER: usize = 1 + 4;
+const EDIT_HEADER: usize = 4 + 4;
 pub const BATCH_VERSION: u8 = 1;
 
 #[repr(C)]
@@ -108,7 +109,7 @@ fn scan_span(cursor: &mut Cursor, span: &mut Span) -> bool {
                 if cursor.failed() {
                     break;
                 }
-                cursor.skip(8);
+                cursor.skip(EDIT_HEADER);
                 let count = cursor.read32() as usize;
                 cursor.skip(count.saturating_mul(4));
             }
@@ -208,6 +209,35 @@ pub unsafe extern "C" fn wire_parent_of(bytes: *const u8, pointer: *const Span, 
         }
     }
     0
+}
+
+pub fn edited_parent_of(bytes: *const u8, pointer: *const Span, count: usize, id: i32) -> i32 {
+    spans(pointer, count)
+        .iter()
+        .rev()
+        .filter(|span| span.op == Op::EditChildren)
+        .find(|span| edited_children(span_bytes(bytes, span), span).contains(&id))
+        .map_or(0, |span| span.id)
+}
+
+pub fn edited_children(bytes: &[u8], span: &Span) -> Vec<i32> {
+    let mut cursor = Cursor::new(bytes, span.start + SPAN_HEADER);
+    let edits = cursor.read32();
+    let mut added = Vec::new();
+    for _ in 0..edits {
+        cursor.skip(EDIT_HEADER);
+        let count = cursor.read32();
+        for _ in 0..count {
+            if cursor.failed() {
+                return added;
+            }
+            added.push(cursor.read32() as i32);
+        }
+        if cursor.failed() {
+            break;
+        }
+    }
+    added
 }
 
 #[unsafe(export_name = "wireCreation")]

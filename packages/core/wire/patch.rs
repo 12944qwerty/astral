@@ -222,19 +222,39 @@ fn retry_later(state: &mut State, id: i32) {
     wire_mark_refresh_busy();
 }
 
-fn promote_seen(state: &mut State) -> bool {
-    let matching: Vec<i32> = state
+fn note_known_anchors(state: &mut State) {
+    let known: Vec<(i32, Vec<u8>)> = state
         .seen
         .iter()
-        .filter(|(_, seen)| key_offset(&state.prefixes, &seen.identifier).is_some())
-        .map(|(id, _)| *id)
+        .map(|(id, seen)| (*id, seen.identifier.clone()))
+        .chain(state.patched.iter().map(|(id, patched)| (*id, patched.identifier.clone())))
+        .collect();
+    for (id, identifier) in known {
+        note_anchor(state, id, &identifier);
+    }
+}
+
+fn promote_seen(state: &mut State) -> bool {
+    note_known_anchors(state);
+    let matching: Vec<(i32, Option<Vec<u8>>)> = state
+        .seen
+        .iter()
+        .filter_map(|(id, seen)| {
+            if key_offset(&state.prefixes, &seen.identifier).is_some() {
+                return Some((*id, None));
+            }
+            within_identifier(state, core::ptr::null(), &[], *id, &seen.identifier).map(|scoped| (*id, Some(scoped)))
+        })
         .collect();
     let mut promoted = false;
-    for id in matching {
+    for (id, scoped) in matching {
         if state.patched.len() >= PATCHED_CAPACITY {
             break;
         }
-        if let Some(seen) = state.seen.remove(&id) {
+        if let Some(mut seen) = state.seen.remove(&id) {
+            if let Some(scoped) = scoped {
+                seen.identifier = scoped;
+            }
             state.patched.insert(id, seen);
             promoted = true;
         }
@@ -336,18 +356,25 @@ fn note_anchor(state: &mut State, node: i32, identifier: &[u8]) {
     }
 }
 
+fn within_parent(bytes: *const u8, spans: &[Span], node: i32) -> i32 {
+    let parent = unsafe { super::format::wire_parent_of(bytes, spans.as_ptr(), spans.len(), node) };
+    if parent > 0 {
+        return parent;
+    }
+    let edited = super::format::edited_parent_of(bytes, spans.as_ptr(), spans.len(), node);
+    if edited > 0 {
+        return edited;
+    }
+    super::children::wire_discord_parent(node)
+}
+
 fn within_identifier(state: &State, bytes: *const u8, spans: &[Span], node: i32, identifier: &[u8]) -> Option<Vec<u8>> {
     if state.anchors.is_empty() {
         return None;
     }
     let mut current = node;
     for _ in 0..WITHIN_DEPTH {
-        let parent = unsafe { super::format::wire_parent_of(bytes, spans.as_ptr(), spans.len(), current) };
-        current = if parent > 0 {
-            parent
-        } else {
-            super::children::wire_discord_parent(current)
-        };
+        current = within_parent(bytes, spans, current);
         if current <= 0 {
             return None;
         }
@@ -706,13 +733,19 @@ fn write_labels(out: &mut Out, labeled: &mut HashMap<i32, Labeled>, owner: i32, 
     wrote
 }
 
+fn attached_children(span: &Span, data: &[u8]) -> Vec<i32> {
+    if span.op == Op::EditChildren {
+        return super::format::edited_children(data, span);
+    }
+    (0..span.child_count).map(|position| child(data, span, position)).collect()
+}
+
 fn promote_attached(state: &mut State, bytes: *const u8, spans: &[Span], span: &Span, data: &[u8]) {
     if state.anchors.is_empty() {
         return;
     }
     let mut promoted = false;
-    for position in 0..span.child_count {
-        let node = child(data, span, position);
+    for node in attached_children(span, data) {
         let Some(identifier) = state.seen.get(&node).map(|seen| seen.identifier.clone()) else {
             continue;
         };
@@ -1427,7 +1460,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 relabel_after_child_update(state, span, data, bytes, length, out, changed);
                 continue;
             }
-            if span.op == Op::SetChildren {
+            if span.op == Op::SetChildren || span.op == Op::EditChildren {
                 promote_attached(state, bytes, spans, span, data);
             }
             if span.op != Op::Create {
