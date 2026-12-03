@@ -61,6 +61,14 @@ fn version() -> String {
     platform(|platform| platform.version.clone())
 }
 
+fn version_with_commit() -> String {
+    let commit = crate::app::state::app().map(|app| app.commit.clone()).unwrap_or_default();
+    match commit.as_str() {
+        "" | "unknown" => version(),
+        commit => format!("{} · {commit}", version()),
+    }
+}
+
 fn call_host(method: &str, arguments: &Value, callback: AstralCallback) -> Value {
     let Some(host) = platform(|platform| platform.host) else {
         drop(crate::support::host_callback::adopt_reply(callback));
@@ -368,7 +376,7 @@ fn general_page(context: &Context) -> Value {
                 vec![
                     with(
                         row("version", tr("ASTRAL_VERSION"), "res://ic_mana_circle_information", ROW_INFO),
-                        json!({"detail": version()}),
+                        json!({"detail": version_with_commit()}),
                     ),
                     with(
                         row("discord", "Discord", "res://ic_mana_mobile_phone_settings", ROW_INFO),

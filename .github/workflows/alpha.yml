@@ -23,18 +23,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  label:
+    name: Name the alpha
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.label.outputs.commit }}
+      order: ${{ steps.label.outputs.order }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Read the commit and its time
+        id: label
+        run: |
+          set -euo pipefail
+          echo "commit=$(git rev-parse --short=9 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "order=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: label
     uses: ./.github/workflows/artifacts.yml
     with:
       android_channel: alpha
-      package_suffix: ~alpha.${{ github.run_number }}
-      build_suffix: ${{ github.run_number }}
+      package_suffix: ~alpha.${{ needs.label.outputs.order }}+g${{ needs.label.outputs.commit }}
+      build_suffix: ${{ needs.label.outputs.order }}
     secrets:
       DKRYPT_API_KEY: ${{ secrets.DKRYPT_API_KEY }}
 
   publish:
     name: Publish the pre-release and feeds
-    needs: build
+    needs: [label, build]
     runs-on: ubuntu-latest
     concurrency:
       group: pages
@@ -63,28 +82,29 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.label.outputs.commit }}
         run: |
           set -euo pipefail
           version=$(cat version.txt)
-          tag="v${version}-alpha.${GITHUB_RUN_NUMBER}"
+          tag="v${version}-alpha.${COMMIT}"
           mkdir -p assets
-          release="astral-${version}-alpha.${GITHUB_RUN_NUMBER}"
+          release="astral-${version}-alpha.${COMMIT}"
           cp "$(find artifacts/astral-deb -name '*_iphoneos-arm64.deb' | head -1)" "assets/${release}.deb"
           cp "$(find artifacts/astral-deb -name '*_iphoneos-arm64e.deb' | head -1)" "assets/${release}-roothide.deb"
-          cp artifacts/astral-ipa/astral.ipa "assets/astral-${version}-alpha.${GITHUB_RUN_NUMBER}.ipa"
+          cp artifacts/astral-ipa/astral.ipa "assets/${release}.ipa"
           cp artifacts/astral-android/astral-module.apk assets/
           (cd artifacts/astral-android/sideload && zip -q "$GITHUB_WORKSPACE/assets/astral.apks" ./*.apk)
           changes="$(astral release-notes)"
-          notes="Alpha build from $(git rev-parse --short HEAD). Pre-release: may break.
+          notes="Alpha build from ${COMMIT}. Pre-release: may break.
 
           ${changes}
 
           - iOS: sideload the IPA, add the AltStore source https://astral-app.github.io/astral/app-repo.json, or add the APT repo https://astral-app.github.io/astral/repo/ on a jailbroken device (the -roothide deb is for roothide jailbreaks).
           - Android: install astral.apks with SAI or another split installer, or the module APK with LSPosed."
-          gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" --title "astral ${version} alpha ${GITHUB_RUN_NUMBER}" --notes "$notes"
+          gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" --title "astral ${version} alpha ${COMMIT}" --notes "$notes"
           gh release upload "$tag" assets/*
           gh release edit "$tag" --draft=false
-          ipa="assets/astral-${version}-alpha.${GITHUB_RUN_NUMBER}.ipa"
+          ipa="assets/${release}.ipa"
           {
             echo "tag=$tag"
             echo "ipa=$ipa"
@@ -118,7 +138,7 @@ jobs:
           token: ${{ github.token }}
           ipa: ${{ steps.release.outputs.ipa }}
           ipa-url: ${{ steps.release.outputs.ipa_url }}
-          description: astral ${{ steps.release.outputs.version }} alpha ${{ github.run_number }}
+          description: astral ${{ steps.release.outputs.version }} alpha ${{ needs.label.outputs.commit }}
 
   pages:
     name: Deploy the feeds
