@@ -30,7 +30,7 @@ ENV ANDROID_NDK_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl gnupg git jq zip unzip xz-utils make build-essential pkg-config \
-        fakeroot perl python3 mold openjdk-21-jdk-headless \
+        fakeroot perl python3 python3-venv mold openjdk-21-jdk-headless \
     && rm -rf /var/lib/apt/lists/* \
     && git config --system --add safe.directory '*'
 
