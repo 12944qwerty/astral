@@ -42,22 +42,22 @@ jobs:
           message=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA" --jq .commit.message)
           types=$(printf '%s\n' "$message" | sed -n 's/^ *update-type: *//p' | sort -u)
           if [ -z "$types" ]; then
-            if printf '%s\n' "$files" | grep -qv '^vendor/'; then
+            if grep -qv '^vendor/' <<<"$files"; then
               echo "#$pr carries no update metadata and is not a submodule bump; leaving it for review."
               exit 0
             fi
-          elif printf '%s\n' "$types" | grep -qv -e '^version-update:semver-patch$' -e '^version-update:semver-minor$'; then
+          elif grep -qv -e '^version-update:semver-patch$' -e '^version-update:semver-minor$' <<<"$types"; then
             echo "#$pr includes a major or unknown update ($types); leaving it for review."
             exit 0
           fi
 
           runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?per_page=100" \
             --jq '.check_runs[] | select(.name != "Merge dependency updates once checks pass") | "\(.status) \(.conclusion // "none") \(.name)"')
-          if printf '%s\n' "$runs" | grep -qv '^completed '; then
+          if grep -qv '^completed ' <<<"$runs"; then
             echo "#$pr still has checks running; a later run merges it."
             exit 0
           fi
-          if printf '%s\n' "$runs" | grep -qvE '^completed (success|skipped|neutral) '; then
+          if grep -qvE '^completed (success|skipped|neutral) ' <<<"$runs"; then
             echo "#$pr has failing checks:"
             printf '%s\n' "$runs" | grep -vE '^completed (success|skipped|neutral) '
             exit 0

@@ -32,7 +32,7 @@ jobs:
         run: |
           native=true
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if ! git diff --name-only "$BASE" HEAD | grep -qvE '^(packages/(addons|catalog|sdk)/|docs/|[^/]*\.md$)'; then
+            if ! grep -qvE '^(packages/(addons|catalog|sdk)/|docs/|[^/]*\.md$)' < <(git diff --name-only "$BASE" HEAD); then
               native=false
             fi
           fi
@@ -59,7 +59,8 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          backend: local
+          backend: github
+          cache-key-suffix: ${{ github.job }}-${{ matrix.part }}
 
       - name: Build the astral CLI
         run: |
@@ -169,7 +170,8 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          backend: local
+          backend: github
+          cache-key-suffix: ${{ github.job }}
 
       - name: Build the astral CLI
         run: |
@@ -205,7 +207,8 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          backend: local
+          backend: github
+          cache-key-suffix: ${{ github.job }}
 
       - name: Build the astral CLI
         run: |
@@ -241,7 +244,8 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          backend: local
+          backend: github
+          cache-key-suffix: ${{ github.job }}
 
       - name: Build the astral CLI
         run: |
@@ -279,7 +283,8 @@ jobs:
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
-          backend: local
+          backend: github
+          cache-key-suffix: ${{ github.job }}
 
       - name: Check extension JavaScript and locale data
         run: |
