@@ -1,4 +1,4 @@
-local OPTIMISTIC_ROW_DELAY_MS = 150
+local OPTIMISTIC_ROW_DELAYS_MS = { 150, 1000, 3000 }
 local PREVIEW_SIZE = 80
 local PREVIEW_LIFT = 64
 local STICKER_SIZE = 76
@@ -83,9 +83,11 @@ local function cancel_picker_send(message, channel_id)
 	local nonce = type(message.nonce) == "string" and message.nonce
 		or (math.type(message.nonce) == "integer" and tostring(message.nonce) or nil)
 	if nonce then
-		astral.time.after(OPTIMISTIC_ROW_DELAY_MS, function()
-			astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
-		end)
+		for _, delay in ipairs(OPTIMISTIC_ROW_DELAYS_MS) do
+			astral.time.after(delay, function()
+				astral.gateway.dispatch("MESSAGE_DELETE", { id = nonce, channel_id = channel_id })
+			end)
+		end
 	end
 	return { status = 204 }
 end

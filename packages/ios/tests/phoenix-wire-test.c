@@ -903,7 +903,7 @@ static void nodePatchTest(void)
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
     assert(strstr(
         line,
-        "[2,900,[[322,0,null],[332,0,null],[287,0,null],[553,0,null],[235,0,null],[123,0,null],[198,0,null],[301,0,null],[236,0,null]]]"));
+        "[2,900,[[322,5,1],[332,0,null],[287,0,null],[553,0,null],[235,0,null],[123,1,false],[198,0,null],[301,0,null],[236,1,false]]]"));
     astral_wire_buffer_free(&out);
     astral_wire_request_node_patch_refresh();
     assert(astral_wire_refresh_node_patches(&out) == 0);
@@ -1026,7 +1026,7 @@ static void withinPatchTest(void)
     astral_wire_buffer_free(&out);
     assert(astral_wire_refresh_node_patches(&out));
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
-    assert(strstr(line, "[2,1404,") && strstr(line, "[322,0,null]"));
+    assert(strstr(line, "[2,1404,") && strstr(line, "[322,5,1]"));
     astral_wire_buffer_free(&out);
     astral_wire_set_node_patcher(NULL);
     astral_wire_set_patch_prefixes(NULL, 0);
@@ -1075,7 +1075,7 @@ static void composerSendPatchTest(void)
     bstr(&batch, "send");
     assert(astral_settings_rewrite(batch.bytes, batch.length, &out));
     assert(astral_wire_summarise(out.bytes, out.length, sink, NULL) > 0);
-    assert(strstr(line, "[236,0,null]") && strstr(line, "[2,730,") && !strstr(line, "[236,2,true]"));
+    assert(strstr(line, "[236,1,false]") && strstr(line, "[2,730,") && !strstr(line, "[236,2,true]"));
     astral_wire_buffer_free(&out);
     astral_wire_set_node_patcher(NULL);
     astral_wire_set_patch_prefixes(NULL, 0);

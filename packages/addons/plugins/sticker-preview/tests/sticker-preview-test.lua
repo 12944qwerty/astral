@@ -99,7 +99,7 @@ local answer = interceptor.request({
 })
 assert(answer.status == 204 and answer.body == nil and dispatched == nil)
 assert(composer == "")
-assert(#delayed == 1)
+assert(#delayed == 3)
 delayed[1]()
 assert(dispatched.data.id == "5")
 assert(composer == "" and send.build(channel).action == "send_9")

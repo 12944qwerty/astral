@@ -908,13 +908,18 @@ fn put_patched(out: &mut Out, slot: Slot, patch: &AstralNodePatch, original: Opt
 }
 
 fn put_original(out: &mut Out, slot: Slot, raw: Option<&RawProp>, properties: &AstralWireProperties) {
+    if raw.is_none() && slot == Slot::Opacity {
+        out.prop_number(slot.property(properties), 1.0);
+        return;
+    }
     out.put16(slot.property(properties));
-    match raw {
-        Some(raw) => {
+    match (raw, slot) {
+        (Some(raw), _) => {
             out.put8(raw.tag);
             out.put(&raw.value);
         }
-        None => out.put_tag(Tag::Null),
+        (None, Slot::Hidden | Slot::Clip) => out.put_tag(Tag::False),
+        (None, _) => out.put_tag(Tag::Null),
     }
 }
 
@@ -1286,6 +1291,43 @@ fn take_hidden_wrapper(state: &mut State, id: i32) -> Option<Patched> {
     None
 }
 
+fn release_reparented_wrapper(
+    state: &mut State,
+    wrapper: i32,
+    children: &[i32],
+    out: &mut Out,
+    changed: &mut c_int,
+    bytes: *const u8,
+    length: usize,
+) {
+    if children.is_empty() {
+        return;
+    }
+    if let Some(mut hidden) = state.orphaned.remove(&wrapper) {
+        begin_output(out, changed, bytes, length);
+        write_patch(out, wrapper, &mut hidden, &AstralNodePatch::default());
+        return;
+    }
+    let Some((owner, position)) = state.wrappers.iter().find_map(|(owner, wrappers)| {
+        wrappers
+            .iter()
+            .position(|(id, patched)| *id == wrapper && patched.applied != 0)
+            .map(|position| (*owner, position))
+    }) else {
+        return;
+    };
+    let Some(wrappers) = state.wrappers.get_mut(&owner) else { return };
+    let still_wraps = children
+        .iter()
+        .any(|child| *child == owner || wrappers.iter().any(|(id, _)| id == child));
+    if still_wraps {
+        return;
+    }
+    let (_, mut hidden) = wrappers.remove(position);
+    begin_output(out, changed, bytes, length);
+    write_patch(out, wrapper, &mut hidden, &AstralNodePatch::default());
+}
+
 fn restore_orphans(state: &mut State, wrappers: &[(i32, Patched)], out: &mut Out, changed: &mut c_int, bytes: *const u8, length: usize) {
     for (id, _) in wrappers {
         let Some(mut hidden) = take_hidden_wrapper(state, *id) else {
@@ -1479,6 +1521,9 @@ pub unsafe extern "C" fn wire_patch_nodes(
             }
             if span.op == Op::SetChildren || span.op == Op::EditChildren {
                 promote_attached(state, bytes, spans, span, data);
+            }
+            if span.op == Op::SetChildren {
+                release_reparented_wrapper(state, span.id, &attached_children(span, data), out, changed, bytes, length);
             }
             if span.op != Op::Create {
                 continue;
