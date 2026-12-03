@@ -776,7 +776,12 @@ pub(crate) fn start_plugin(plugin: *mut Plugin) -> bool {
         }
     };
     if let Some(error) = loaded {
-        report(plugin, "load", &String::from_utf8_lossy(&error));
+        let message = String::from_utf8_lossy(&error).into_owned();
+        if compiled && message.contains(STALE_BYTECODE) {
+            reinstall_stale(plugin, &message);
+        } else {
+            report(plugin, "load", &message);
+        }
         fail_and_stop(plugin);
         return false;
     }
@@ -786,6 +791,16 @@ pub(crate) fn start_plugin(plugin: *mut Plugin) -> bool {
     }
     trace_running();
     true
+}
+
+const STALE_BYTECODE: &str = "bad binary format";
+
+fn reinstall_stale(plugin: *mut Plugin, message: &str) {
+    let identifier = unsafe { (*plugin).identifier().to_owned() };
+    developer_log(&format!(
+        "{identifier} was compiled for another Lua runtime; reinstalling it: {message}"
+    ));
+    std::thread::spawn(move || crate::settings::pages::reinstall_plugin(&identifier));
 }
 
 fn run_prelude(plugin: *mut Plugin) -> bool {

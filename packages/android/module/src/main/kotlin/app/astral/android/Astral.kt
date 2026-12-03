@@ -52,6 +52,7 @@ class Astral : XposedModule() {
         Native.attachBridge(PhoenixBridge::class.java)
         Native.initialize(names, param.applicationInfo.dataDir, resources.absolutePath, languages, discordVersion(), environment)
         runCatching { ResourceImages.install(this, param.applicationInfo, resources) }.onFailure { Log.error("Failed to install astral's images", it) }
+        JavaCrashTrace.install(param.applicationInfo.dataDir)
         Capture.configure(param.applicationInfo.dataDir)
         Capture.recordPropertyNames(names)
         PhoenixBridge.install(this, param.classLoader)

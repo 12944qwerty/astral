@@ -17,6 +17,8 @@ struct Listing {
     description: String,
     #[serde(default)]
     icon: String,
+    #[serde(default)]
+    min_api_version: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -76,6 +78,11 @@ fn drift() -> Result<Vec<String>, String> {
             ("version", &entry.version, &manifest.version),
             ("description", &entry.description, &manifest.description),
             ("icon", &entry.icon, &want_icon),
+            (
+                "min_api_version",
+                &entry.min_api_version,
+                &manifest.min_api_version,
+            ),
         ] {
             if catalog != wanted {
                 drift.push(format!(

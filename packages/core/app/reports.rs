@@ -138,7 +138,16 @@ pub fn record_plugin_failure(identifier: &str, name: &str, error: &str) {
     send_pending();
 }
 
+fn carries_detail(kind: &str, description: &str, trace: &str) -> bool {
+    let description = description.trim();
+    !trace.trim().is_empty()
+        || !(description.is_empty() || description.eq_ignore_ascii_case(kind) || description.eq_ignore_ascii_case("crash"))
+}
+
 pub fn record_process_exit(kind: &str, timestamp: i64, reason: i64, description: &str, trace: &str) {
+    if !carries_detail(kind, description, trace) {
+        return;
+    }
     let mut detail = description.to_owned();
     if !trace.is_empty() {
         if !detail.is_empty() {

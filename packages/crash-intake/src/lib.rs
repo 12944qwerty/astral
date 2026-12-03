@@ -68,6 +68,13 @@ fn environment(source: Option<&Value>) -> Value {
     Value::Object(cleaned)
 }
 
+const PLACEHOLDER_DETAILS: [&str; 2] = ["crash", "no system diagnostic details were available."];
+
+fn actionable(kind: &str, detail: &str) -> bool {
+    let detail = detail.trim().to_ascii_lowercase();
+    kind == "plugin" || !(detail.is_empty() || detail == kind || PLACEHOLDER_DETAILS.contains(&detail.as_str()))
+}
+
 fn cleaned_report(raw: &Value) -> Option<Value> {
     let kind = clipped(raw.get("kind"), 16);
     let fingerprint = clipped(raw.get("fingerprint"), 32);
@@ -80,11 +87,15 @@ fn cleaned_report(raw: &Value) -> Option<Value> {
     if !PLATFORMS.contains(&platform.as_str()) {
         return None;
     }
+    let detail = clipped(raw.get("detail"), MAX_DETAIL);
+    if !actionable(&kind, &detail) {
+        return None;
+    }
     Some(json!({
         "kind": kind,
         "fingerprint": fingerprint,
         "title": title,
-        "detail": clipped(raw.get("detail"), MAX_DETAIL),
+        "detail": detail,
         "plugin": clipped(raw.get("plugin"), MAX_FIELD),
         "environment": environment,
     }))

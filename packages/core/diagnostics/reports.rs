@@ -88,7 +88,7 @@ fn normalized(saved: &Value) -> Option<Value> {
     );
     report.insert("title".into(), json!(title));
     report.insert("detail".into(), json!(detail));
-    for key in ["id", "plugin"] {
+    for key in ["id", "plugin", "exit"] {
         if let Some(value) = clean(saved.get(key)) {
             report.insert(key.into(), json!(value));
         }
@@ -168,10 +168,11 @@ pub fn add(report: &Value) -> bool {
     let guard = FILE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let Some(file) = guard.as_ref() else { return false };
     let mut reports = load(file);
-    if reports
-        .iter()
-        .any(|existing| existing.get("fingerprint") == report.get("fingerprint"))
-    {
+    let duplicate = |existing: &Value| match report.get("exit") {
+        Some(exit) => existing.get("exit") == Some(exit),
+        None => existing.get("fingerprint") == report.get("fingerprint"),
+    };
+    if reports.iter().any(duplicate) {
         return false;
     }
     reports.insert(0, report);
@@ -213,6 +214,18 @@ pub fn unexpected_exit(identifier: &str, mut environment: Value, running: Value)
     }))
 }
 
+const SIGNATURE_LINES: usize = 3;
+
+fn crash_signature(detail: &str) -> String {
+    detail
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .take(SIGNATURE_LINES)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 pub fn process_exit(
     kind: &str,
     time: i64,
@@ -222,7 +235,7 @@ pub fn process_exit(
     active: &str,
     running: Option<Value>,
 ) -> bool {
-    if (kind != "crash" && kind != "hang") || time <= 0 {
+    if (kind != "crash" && kind != "hang") || time <= 0 || detail.trim().is_empty() {
         return false;
     }
     let mut title = if kind == "hang" {
@@ -237,8 +250,9 @@ pub fn process_exit(
         "kind": kind,
         "time": time,
         "reason": reason,
-        "detail": if detail.trim().is_empty() { "No system diagnostic details were available." } else { detail },
-        "fingerprint": fingerprint(&format!("exit:{kind}:{time}:{reason}")),
+        "detail": detail,
+        "exit": format!("{kind}:{time}:{reason}"),
+        "fingerprint": fingerprint(&format!("exit:{kind}:{}", crash_signature(detail))),
         "environment": environment,
     });
     if !active.is_empty() {

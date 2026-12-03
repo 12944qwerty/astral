@@ -12,9 +12,35 @@ object ExitDiagnostics {
     private const val MAXIMUM_TRACE_BYTES = 8192
     private val recorded = AtomicBoolean(false)
 
+    private const val MINIMUM_TOMBSTONE_TEXT = 6
+    private const val MAXIMUM_TOMBSTONE_LINES = 40
+
     private fun anrTrace(exit: ApplicationExitInfo): String =
         runCatching { exit.traceInputStream?.use { input -> input.readNBytes(MAXIMUM_TRACE_BYTES).toString(Charsets.UTF_8) } }
             .getOrNull().orEmpty()
+
+    private fun tombstoneText(exit: ApplicationExitInfo): String {
+        val bytes = runCatching { exit.traceInputStream?.use { input -> input.readNBytes(MAXIMUM_TRACE_BYTES * 4) } }.getOrNull() ?: return ""
+        val lines = mutableListOf<String>()
+        val run = StringBuilder()
+        for (byte in bytes) {
+            val character = byte.toInt() and 0xFF
+            if (character in 0x20..0x7E) {
+                run.append(character.toChar())
+                continue
+            }
+            if (run.length >= MINIMUM_TOMBSTONE_TEXT) lines.add(run.toString())
+            run.setLength(0)
+            if (lines.size >= MAXIMUM_TOMBSTONE_LINES) break
+        }
+        return lines.joinToString("\n").take(MAXIMUM_TRACE_BYTES)
+    }
+
+    private fun trace(exit: ApplicationExitInfo): String = when (exit.reason) {
+        ApplicationExitInfo.REASON_ANR -> anrTrace(exit)
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> tombstoneText(exit)
+        else -> JavaCrashTrace.take(exit.timestamp)
+    }
 
     fun record(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !recorded.compareAndSet(false, true)) return
@@ -28,8 +54,7 @@ object ExitDiagnostics {
                 ApplicationExitInfo.REASON_ANR -> "hang"
                 else -> continue
             }
-            val trace = if (exit.reason == ApplicationExitInfo.REASON_ANR) anrTrace(exit) else ""
-            Native.recordExitReport(kind, exit.timestamp / 1000, exit.reason, exit.description.orEmpty(), trace)
+            Native.recordExitReport(kind, exit.timestamp / 1000, exit.reason, exit.description.orEmpty(), trace(exit))
         }
     }
 }

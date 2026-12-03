@@ -32,6 +32,7 @@ fn reports_dedupe_cap_and_render() {
     assert!(process_exit("hang", 100, 2, "stuck", environment.clone(), "astral.c", None));
     assert!(!process_exit("hang", 100, 2, "stuck", environment.clone(), "astral.c", None));
     assert!(!process_exit("other", 100, 2, "", environment.clone(), "", None));
+    assert!(!process_exit("crash", 150, 4, "  ", environment.clone(), "", None));
     let reports = list();
     assert_eq!(reports[0]["title"], "Discord stopped responding while astral.c was running");
     assert_eq!(reports[1]["environment"]["plugins"], json!(["astral.b"]));
@@ -74,5 +75,11 @@ fn reports_dedupe_cap_and_render() {
         .find(|report| report["fingerprint"] == fingerprint.as_str())
         .unwrap();
     assert_eq!(linked["issue"]["number"], 12);
+    let trace = "java.lang.IllegalStateException: boom\n\tat a.b.c(C.kt:1)";
+    assert!(process_exit("crash", 300, 4, trace, environment.clone(), "", None));
+    assert!(process_exit("crash", 400, 4, trace, environment.clone(), "", None));
+    assert!(!process_exit("crash", 400, 4, trace, environment.clone(), "", None));
+    let crashes = list();
+    assert_eq!(crashes[0]["fingerprint"], crashes[1]["fingerprint"]);
     std::fs::remove_dir_all(root).unwrap();
 }
