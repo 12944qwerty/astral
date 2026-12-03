@@ -1,7 +1,7 @@
 id = "astral.picker-video-previews"
 name = "Picker Video Previews"
 description = "Plays videos when you long-press them in the media picker, instead of showing a still frame."
-version = "0.0.3"
+version = "0.0.4"
 min_api_version = "0.1.7"
 icon = "VideoIcon"
 main = "main.lua"

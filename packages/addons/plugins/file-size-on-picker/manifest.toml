@@ -1,7 +1,7 @@
 id = "astral.file-size-on-picker"
 name = "File Size On Picker"
 description = "Shows file sizes on media picker thumbnails."
-version = "0.0.2"
+version = "0.0.3"
 icon = "ImageIcon"
 main = "main.lua"
 permissions = ["media.picker", "ui.insert"]

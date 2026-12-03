@@ -1,7 +1,7 @@
 id = "astral.chat-bubbles"
 name = "Chat Bubbles"
 description = "Draws a rounded bubble behind each message."
-version = "0.0.7"
+version = "0.0.8"
 min_api_version = "0.1.0"
 icon = "ChatDotsIcon"
 main = "main.lua"

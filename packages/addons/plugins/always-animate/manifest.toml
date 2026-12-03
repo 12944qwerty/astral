@@ -1,7 +1,7 @@
 id = "astral.always-animate"
 name = "Always Animate"
 description = "Animates anything that can be animated: avatars, decorations, nameplates, profile effects, server icons, emojis, stickers and GIFs."
-version = "0.0.6"
+version = "0.0.7"
 min_api_version = "0.1.10"
 icon = "ReactionIcon"
 main = "main.lua"

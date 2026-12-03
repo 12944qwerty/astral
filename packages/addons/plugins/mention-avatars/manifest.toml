@@ -1,7 +1,7 @@
 id = "astral.mention-avatars"
 name = "Mention Avatars"
 description = "Shows user avatars and role icons inside mentions."
-version = "0.0.1"
+version = "0.0.2"
 icon = "UserCircleIcon"
 main = "main.lua"
 permissions = ["discord.messages", "discord.guilds"]

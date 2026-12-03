@@ -1,7 +1,7 @@
 id = "astral.local-notifications"
 name = "Local Notifications"
 description = "Notifies you of mentions and DMs on installs where Discord's push notifications do not arrive, by keeping Discord connected in the background. iOS only."
-version = "0.0.4"
+version = "0.0.5"
 icon = "BellIcon"
 main = "main.lua"
 permissions = ["events.gateway", "events.lifecycle", "ui.notifications", "background", "discord.guilds", "discord.api"]

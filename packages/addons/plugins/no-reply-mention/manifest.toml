@@ -1,7 +1,7 @@
 id = "astral.no-reply-mention"
 name = "No Reply Mention"
 description = "Disable reply mentions by default."
-version = "0.0.3"
+version = "0.0.4"
 icon = "ArrowAngleLeftUpIcon"
 main = "main.lua"
 permissions = ["net.discord", "discord.messages", "ui.patch"]

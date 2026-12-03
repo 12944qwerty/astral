@@ -1,7 +1,7 @@
 id = "astral.clear-urls"
 name = "Clear URLs"
 description = "Removes tracking garbage from URLs before you send them."
-version = "0.0.2"
+version = "0.0.3"
 icon = "LinkIcon"
 main = "main.lua"
 permissions = ["discord.messages.send"]

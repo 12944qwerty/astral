@@ -1,4 +1,4 @@
-signature = "ommVdMBBQqMLCBtqzMKl93+iAt2XCncvaADtgm7nqyFF7/WNygon6QCT9jHGFh1rWY2YAUFWZB/jYqtYGWvPDQ=="
+signature = "wPejmj4hknmuNcNsb4dCKi2wsiBfZdaqAdHlYOR++KSEDJW/P0vNoMA5X8pedNk7/EE7YkcmaMd9YzceeoFpBw=="
 
 [files]
 "i18n/bg.toml" = "4ebea663ca4b75290ffd840590f894b026974884e0e180265f6c8881e14871cb"
@@ -34,5 +34,5 @@ signature = "ommVdMBBQqMLCBtqzMKl93+iAt2XCncvaADtgm7nqyFF7/WNygon6QCT9jHGFh1rWY2
 "i18n/zh-TW.toml" = "3141efa6362c1146337bb03690bec01543c8d5b68ccf281f6b97a6b01a3a7f57"
 "main.lua" = "61bb5290dff0bc7ce7727f37888d87b09034751329a975f608512c8f1ae6b002"
 "main.luac" = "dfbf4a55cf355ab99434748398b6883cc80b934de0d3e2e99566f48df0bdd1a8"
-"manifest.toml" = "c9bd9c127f4c68f9e9b2093c453d43fb245074b40596c1586891ef1254cb3622"
+"manifest.toml" = "1ddfb650f17ddea53cbf211c58c8c57974791402f14bc02515a58e22bc563ec9"
 "sprout.png" = "2a2238bbfce0e88133d85dd437740dd5bdebb4cb3119ca056e138e9af8aedc0b"

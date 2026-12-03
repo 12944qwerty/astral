@@ -1,7 +1,7 @@
 id = "astral.highlight-replies"
 name = "Highlight Replies"
 description = "Highlights replies to your messages like mentions, even when the reply didn't ping you."
-version = "0.0.2"
+version = "0.0.3"
 icon = "ArrowAngleLeftUpIcon"
 main = "main.lua"
 permissions = ["discord.messages"]

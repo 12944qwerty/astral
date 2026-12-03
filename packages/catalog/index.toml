@@ -7,7 +7,7 @@ passive = []
 [[plugins]]
 id = "astral.fix-gif-download"
 name = "Fix GIF Downloads"
-version = "0.0.1"
+version = "0.0.2"
 description = "Save Discord GIFs as GIF files instead of videos."
 icon = "GifIcon"
 base = "plugins/astral.fix-gif-download/"
@@ -16,7 +16,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.sticker-preview"
 name = "Sticker Preview"
-version = "0.0.11"
+version = "0.0.12"
 description = "Displays a preview of a selected sticker instead of sending it immediately."
 icon = "StickerIcon"
 base = "plugins/astral.sticker-preview/"
@@ -25,7 +25,7 @@ authors = [{ name = "Im_Banana", id = "635250116688871425" }, { name = "adrian",
 [[plugins]]
 id = "astral.gif-paste"
 name = "GIF Paste"
-version = "0.0.6"
+version = "0.0.7"
 description = "Makes GIF picker selections paste a link into the chat box instead of sending immediately."
 icon = "GifIcon"
 base = "plugins/astral.gif-paste/"
@@ -34,7 +34,7 @@ authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "2
 [[plugins]]
 id = "astral.reviewdb"
 name = "ReviewDB"
-version = "0.0.6"
+version = "0.0.7"
 description = "Leave reviews on other users' profiles and see what others think of you."
 icon = "StarIcon"
 base = "plugins/astral.reviewdb/"
@@ -47,7 +47,7 @@ authors = [
 [[plugins]]
 id = "astral.always-animate"
 name = "Always Animate"
-version = "0.0.6"
+version = "0.0.7"
 description = "Animates anything that can be animated: avatars, decorations, nameplates, profile effects, server icons, emojis, stickers and GIFs."
 icon = "ReactionIcon"
 base = "plugins/astral.always-animate/"
@@ -56,7 +56,7 @@ authors = [{ name = "Fiery", id = "890228870559698955" }, { name = "adrian", id 
 [[plugins]]
 id = "astral.local-notifications"
 name = "Local Notifications"
-version = "0.0.4"
+version = "0.0.5"
 description = "Notifies you of mentions and DMs on installs where Discord's push notifications do not arrive, by keeping Discord connected in the background. iOS only."
 icon = "BellIcon"
 base = "plugins/astral.local-notifications/"
@@ -65,7 +65,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.preview-message"
 name = "Preview Message"
-version = "0.0.6"
+version = "0.0.7"
 description = "Preview a message before sending it."
 icon = "ChatDotsIcon"
 base = "plugins/astral.preview-message/"
@@ -74,7 +74,7 @@ authors = [{ name = "Syncxv", id = "549244932213309442" }, { name = "adrian", id
 [[plugins]]
 id = "astral.message-link-embeds"
 name = "Message Link Embeds"
-version = "0.0.7"
+version = "0.0.8"
 description = "Adds previews to messages that link to other Discord messages."
 icon = "LinkIcon"
 base = "plugins/astral.message-link-embeds/"
@@ -89,7 +89,7 @@ authors = [
 [[plugins]]
 id = "astral.gif-provider-switcher"
 name = "GIF Provider Switcher"
-version = "0.0.3"
+version = "0.0.4"
 description = "Search GIFs from Tenor or Giphy instead of Klipy, and switch providers right from the GIF picker."
 icon = "ReactionIcon"
 base = "plugins/astral.gif-provider-switcher/"
@@ -102,7 +102,7 @@ authors = [
 [[plugins]]
 id = "astral.cross-mod-badges"
 name = "Cross Mod Badges"
-version = "0.0.2"
+version = "0.0.3"
 description = "Shows the badges people have from other client mods, such as Vencord, Aliucord and BetterDiscord, on their profile."
 icon = "UserCircleIcon"
 base = "plugins/astral.cross-mod-badges/"
@@ -111,7 +111,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.pronoundb"
 name = "PronounDB"
-version = "0.0.5"
+version = "0.0.6"
 description = "Adds pronouns to user messages using PronounDB."
 icon = "UserCircleIcon"
 base = "plugins/astral.pronoundb/"
@@ -127,7 +127,7 @@ authors = [
 [[plugins]]
 id = "astral.declutter"
 name = "Declutter"
-version = "0.0.14"
+version = "0.0.15"
 description = "Hides buttons, upsells and profile decorations you never use: gift and call buttons, Quests, Nitro, avatar decorations, server tags and more."
 icon = "EyeSlashIcon"
 base = "plugins/astral.declutter/"
@@ -141,7 +141,7 @@ authors = [
 [[plugins]]
 id = "astral.message-logger"
 name = "Message Logger"
-version = "0.0.6"
+version = "0.0.7"
 description = "Keeps deleted and edited messages in the chat, and lists deleted server channels."
 icon = "EyeSlashIcon"
 base = "plugins/astral.message-logger/"
@@ -159,7 +159,7 @@ authors = [
 [[plugins]]
 id = "astral.channel-typing-indicators"
 name = "Channel Typing Indicators"
-version = "0.1.4"
+version = "0.1.5"
 description = "Shows animated typing dots and avatars beside channels where people are typing."
 icon = "ChatDotsIcon"
 base = "plugins/astral.channel-typing-indicators/"
@@ -173,7 +173,7 @@ authors = [
 [[plugins]]
 id = "astral.message-latency"
 name = "Message Latency"
-version = "0.0.6"
+version = "0.0.7"
 description = "Marks messages that took at least the selected threshold to send."
 icon = "BellIcon"
 base = "plugins/astral.message-latency/"
@@ -182,7 +182,7 @@ authors = [{ name = "arHSM", id = "841509053422632990" }, { name = "adrian", id 
 [[plugins]]
 id = "astral.new-member-sprout"
 name = "New Member Sprout"
-version = "0.0.3"
+version = "0.0.4"
 description = "Shows desktop's new member sprout beside people who joined the server in the last week, with its tooltip."
 icon = "UserPlusIcon"
 base = "plugins/astral.new-member-sprout/"
@@ -191,7 +191,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.force-owner-crown"
 name = "Force Owner Crown"
-version = "0.0.3"
+version = "0.0.4"
 description = "Always show the owner crown on the server owner's messages."
 icon = "CrownIcon"
 base = "plugins/astral.force-owner-crown/"
@@ -205,7 +205,7 @@ authors = [
 [[plugins]]
 id = "astral.unsuppress-embeds"
 name = "Unsuppress Embeds"
-version = "0.0.2"
+version = "0.0.3"
 description = "Adds a message long-press row that brings back suppressed link embeds."
 icon = "EmbedIcon"
 base = "plugins/astral.unsuppress-embeds/"
@@ -218,7 +218,7 @@ authors = [
 [[plugins]]
 id = "astral.view-raw"
 name = "View Raw"
-version = "0.0.5"
+version = "0.0.6"
 description = "View and copy raw data for messages, channels, guilds, and user profiles."
 icon = "TextIcon"
 base = "plugins/astral.view-raw/"
@@ -233,7 +233,7 @@ authors = [
 [[plugins]]
 id = "astral.no-reply-mention"
 name = "No Reply Mention"
-version = "0.0.3"
+version = "0.0.4"
 description = "Disable reply mentions by default."
 icon = "ArrowAngleLeftUpIcon"
 base = "plugins/astral.no-reply-mention/"
@@ -248,7 +248,7 @@ authors = [
 [[plugins]]
 id = "astral.tone-indicators"
 name = "Tone Indicators"
-version = "0.0.2"
+version = "0.0.3"
 description = "Turns tone tags such as /j and /srs into pills that spell out what they mean."
 icon = "TextIcon"
 base = "plugins/astral.tone-indicators/"
@@ -257,7 +257,7 @@ authors = [{ name = "justjxke", id = "852558183087472640" }, { name = "adrian", 
 [[plugins]]
 id = "astral.message-text-size"
 name = "Message Text Size"
-version = "0.0.2"
+version = "0.0.3"
 description = "Makes the text of chat messages bigger or smaller, leaving the rest of Discord as it is."
 icon = "TextIcon"
 base = "plugins/astral.message-text-size/"
@@ -266,7 +266,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.chat-bubbles"
 name = "Chat Bubbles"
-version = "0.0.7"
+version = "0.0.8"
 description = "Draws a rounded bubble behind each message."
 icon = "ChatDotsIcon"
 base = "plugins/astral.chat-bubbles/"
@@ -279,7 +279,7 @@ authors = [
 [[plugins]]
 id = "astral.clear-urls"
 name = "Clear URLs"
-version = "0.0.2"
+version = "0.0.3"
 description = "Removes tracking garbage from URLs before you send them."
 icon = "LinkIcon"
 base = "plugins/astral.clear-urls/"
@@ -288,7 +288,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.text-replace"
 name = "Text Replace"
-version = "0.0.3"
+version = "0.0.4"
 description = "Replace text in messages before you send them."
 icon = "TextIcon"
 base = "plugins/astral.text-replace/"
@@ -297,7 +297,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.mention-haptics"
 name = "Mention Haptics"
-version = "0.0.5"
+version = "0.0.6"
 description = "Taps your phone when a new message mentions you or arrives in a DM while Discord is open."
 icon = "BellIcon"
 base = "plugins/astral.mention-haptics/"
@@ -306,7 +306,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.enhanced-blocking"
 name = "Enhanced Blocking"
-version = "0.0.5"
+version = "0.0.6"
 description = "Hides messages by user, keyword or reply author, including people you blocked, edits and messages already loaded."
 icon = "EyeSlashIcon"
 base = "plugins/astral.enhanced-blocking/"
@@ -315,7 +315,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.highlight-replies"
 name = "Highlight Replies"
-version = "0.0.2"
+version = "0.0.3"
 description = "Highlights replies to your messages like mentions, even when the reply didn't ping you."
 icon = "ArrowAngleLeftUpIcon"
 base = "plugins/astral.highlight-replies/"
@@ -324,7 +324,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.translate"
 name = "Translate"
-version = "0.0.5"
+version = "0.0.6"
 description = "Translate messages."
 icon = "LanguageIcon"
 base = "plugins/astral.translate/"
@@ -333,7 +333,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.live-markdown"
 name = "Live Markdown"
-version = "0.0.5"
+version = "0.0.6"
 description = "Shows markdown as you type it in the message box: bold, italics, underline, strikethrough, code, spoilers, headings, quotes and custom emoji."
 icon = "TextIcon"
 base = "plugins/astral.live-markdown/"
@@ -342,7 +342,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.more-user-tags"
 name = "More User Tags"
-version = "0.0.6"
+version = "0.0.7"
 description = "Adds tags for webhooks and moderative roles."
 base = "plugins/astral.more-user-tags/"
 authors = [
@@ -357,7 +357,7 @@ authors = [
 [[plugins]]
 id = "astral.show-me-your-name"
 name = "Show Me Your Name"
-version = "0.0.4"
+version = "0.0.5"
 description = "Display usernames next to display names, or show usernames only."
 base = "plugins/astral.show-me-your-name/"
 authors = [
@@ -370,7 +370,7 @@ authors = [
 [[plugins]]
 id = "astral.settings-theme"
 name = "Settings Theme"
-version = "0.0.2"
+version = "0.0.3"
 description = "Shows your Nitro or custom app theme behind User Settings and every page in it, which Discord leaves plain."
 icon = "PaintPaletteIcon"
 base = "plugins/astral.settings-theme/"
@@ -379,7 +379,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.mention-avatars"
 name = "Mention Avatars"
-version = "0.0.1"
+version = "0.0.2"
 description = "Shows user avatars and role icons inside mentions."
 icon = "UserCircleIcon"
 base = "plugins/astral.mention-avatars/"
@@ -392,7 +392,7 @@ authors = [
 [[plugins]]
 id = "astral.role-color-everywhere"
 name = "Role Color Everywhere"
-version = "0.0.3"
+version = "0.0.4"
 description = "Colors mentions, typing names, voice users, reaction users, poll voters, and role headers."
 icon = "PaintPaletteIcon"
 base = "plugins/astral.role-color-everywhere/"
@@ -410,7 +410,7 @@ authors = [
 [[plugins]]
 id = "astral.typing-avatars"
 name = "Typing Avatars"
-version = "0.0.3"
+version = "0.0.4"
 description = "Shows the avatars of people typing in the channel."
 icon = "UserCircleIcon"
 base = "plugins/astral.typing-avatars/"
@@ -423,7 +423,7 @@ authors = [
 [[plugins]]
 id = "astral.reaction-avatars"
 name = "Reaction Avatars"
-version = "0.0.2"
+version = "0.0.3"
 description = "Shows the people who reacted beside each message reaction."
 icon = "ReactionIcon"
 base = "plugins/astral.reaction-avatars/"
@@ -439,7 +439,7 @@ authors = [
 [[plugins]]
 id = "astral.anonymise-filenames"
 name = "Anonymise File Names"
-version = "0.0.1"
+version = "0.0.2"
 description = "Replaces the names of files you upload with random characters, a fixed name or a timestamp, keeping the extension."
 icon = "FileIcon"
 base = "plugins/astral.anonymise-filenames/"
@@ -448,7 +448,7 @@ authors = [{ name = "fawn", id = "336678828233588736" }, { name = "adrian", id =
 [[plugins]]
 id = "astral.blur-nsfw"
 name = "Blur NSFW"
-version = "0.0.2"
+version = "0.0.3"
 description = "Blurs attachments and embedded media in age-restricted channels until you tap them."
 icon = "EyeSlashIcon"
 base = "plugins/astral.blur-nsfw/"
@@ -457,7 +457,7 @@ authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "2
 [[plugins]]
 id = "astral.selectable-bios"
 name = "Selectable Bios"
-version = "0.0.1"
+version = "0.0.2"
 description = "Lets you select and copy any part of someone's profile bio."
 icon = "TextIcon"
 base = "plugins/astral.selectable-bios/"
@@ -466,7 +466,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.dearrow"
 name = "Dearrow"
-version = "0.0.1"
+version = "0.0.2"
 description = "Makes YouTube embed titles and thumbnails less sensationalist, powered by DeArrow."
 icon = "ImageIcon"
 base = "plugins/astral.dearrow/"
@@ -475,7 +475,7 @@ authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "2
 [[plugins]]
 id = "astral.custom-commands"
 name = "Custom Commands"
-version = "0.0.1"
+version = "0.0.2"
 description = "Create slash commands that send saved text, images, and videos."
 icon = "KeyboardIcon"
 base = "plugins/astral.custom-commands/"
@@ -488,7 +488,7 @@ authors = [
 [[plugins]]
 id = "astral.expression-tools"
 name = "Expression Tools"
-version = "0.0.4"
+version = "0.0.5"
 description = "Useful tools for custom emojis and stickers."
 icon = "ReactionIcon"
 base = "plugins/astral.expression-tools/"
@@ -503,7 +503,7 @@ authors = [
 [[plugins]]
 id = "astral.file-size-on-picker"
 name = "File Size On Picker"
-version = "0.0.2"
+version = "0.0.3"
 description = "Shows file sizes on media picker thumbnails."
 icon = "ImageIcon"
 base = "plugins/astral.file-size-on-picker/"
@@ -512,7 +512,7 @@ authors = [{ name = "mafu", id = "519760564755365888" }, { name = "adrian", id =
 [[plugins]]
 id = "astral.irc-colors"
 name = "IRC Colors"
-version = "0.0.2"
+version = "0.0.3"
 description = "Gives everyone in chat their own username color, picked from their user id like in IRC clients."
 icon = "PaintPaletteIcon"
 base = "plugins/astral.irc-colors/"
@@ -525,7 +525,7 @@ authors = [
 [[plugins]]
 id = "astral.picker-video-previews"
 name = "Picker Video Previews"
-version = "0.0.3"
+version = "0.0.4"
 description = "Plays videos when you long-press them in the media picker, instead of showing a still frame."
 icon = "VideoIcon"
 base = "plugins/astral.picker-video-previews/"
@@ -534,7 +534,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.shiki-codeblocks"
 name = "Shiki Codeblocks"
-version = "0.0.3"
+version = "0.0.4"
 description = "Highlights code blocks with VS Code-style syntax colors."
 icon = "TextIcon"
 base = "plugins/astral.shiki-codeblocks/"
@@ -547,7 +547,7 @@ authors = [
 [[plugins]]
 id = "astral.picture-in-picture"
 name = "Picture In Picture"
-version = "0.0.6"
+version = "0.0.7"
 description = "Adds a picture in picture button to videos and video embeds such as YouTube in the media viewer, so they keep playing in a floating window."
 icon = "VideoIcon"
 base = "plugins/astral.picture-in-picture/"
@@ -608,7 +608,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.character-counter"
 name = "Character Counter"
-version = "0.0.3"
+version = "0.0.4"
 description = "Shows the current message length and Discord's character limit in the composer."
 icon = "TextIcon"
 base = "plugins/astral.character-counter/"
@@ -621,7 +621,7 @@ authors = [
 [[plugins]]
 id = "astral.show-timeout-duration"
 name = "Show Timeout Duration"
-version = "0.0.1"
+version = "0.0.2"
 description = "Shows how much longer a user's timeout will last."
 icon = "TimerIcon"
 base = "plugins/astral.show-timeout-duration/"
@@ -634,7 +634,7 @@ authors = [
 [[plugins]]
 id = "astral.platform-indicators"
 name = "Platform Indicators"
-version = "0.0.1"
+version = "0.0.2"
 description = "Shows which platforms users are online on, such as desktop, mobile, web, console or VR, in the member list, profiles and messages."
 icon = "LaptopPhoneIcon"
 base = "plugins/astral.platform-indicators/"
@@ -649,7 +649,7 @@ authors = [
 [[plugins]]
 id = "astral.discord-status"
 name = "Discord Status"
-version = "0.0.2"
+version = "0.0.3"
 description = "Tells you when Discord itself is having an outage, from discordstatus.com, so you know it isn't your connection or astral."
 icon = "GlobeEarthIcon"
 base = "plugins/astral.discord-status/"
@@ -658,7 +658,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.zip-preview"
 name = "Zip Preview"
-version = "0.0.1"
+version = "0.0.2"
 description = "Lists the files inside zip archives, such as .zip, .jar, .apk and .ipa, from the message's long-press menu, without downloading them."
 icon = "FolderIcon"
 base = "plugins/astral.zip-preview/"
@@ -667,7 +667,7 @@ authors = [{ name = "justjxke", id = "852558183087472640" }, { name = "adrian", 
 [[plugins]]
 id = "astral.youtube-adblock"
 name = "YouTube Adblock"
-version = "0.0.1"
+version = "0.0.2"
 description = "Blocks ads in YouTube videos played inside Discord and in the Watch Together activity, using AdGuard's YouTube ad blocker."
 icon = "EyeSlashIcon"
 base = "plugins/astral.youtube-adblock/"
@@ -680,7 +680,7 @@ authors = [
 [[plugins]]
 id = "astral.song-link-converter"
 name = "Song Link Converter"
-version = "0.0.1"
+version = "0.0.2"
 description = "Tapping a Spotify, Apple Music, YouTube Music or Deezer link opens the song in the music service you use instead."
 icon = "MusicIcon"
 base = "plugins/astral.song-link-converter/"
@@ -689,7 +689,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.voice-message-tools"
 name = "Voice Message Tools"
-version = "0.0.2"
+version = "0.0.3"
 description = "Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages."
 icon = "MicrophoneIcon"
 base = "plugins/astral.voice-message-tools/"
@@ -704,7 +704,7 @@ authors = [
 [[plugins]]
 id = "astral.media-favorites"
 name = "Media Favorites"
-version = "0.0.2"
+version = "0.0.3"
 description = "Lets you favorite any image or video from the media viewer, so it shows up with your favorite GIFs."
 icon = "StarIcon"
 base = "plugins/astral.media-favorites/"
@@ -713,7 +713,7 @@ authors = [{ name = "mantikafasi", id = "287555395151593473" }, { name = "adrian
 [[plugins]]
 id = "astral.gif-collections"
 name = "GIF Collections"
-version = "0.0.1"
+version = "0.0.2"
 description = "Sort GIFs into your own collections and open them from the GIF picker."
 icon = "GifIcon"
 base = "plugins/astral.gif-collections/"
@@ -722,7 +722,7 @@ authors = [{ name = "creations", id = "209830981060788225" }, { name = "adrian",
 [[plugins]]
 id = "astral.sticker-sizes"
 name = "Sticker Sizes"
-version = "0.0.1"
+version = "0.0.2"
 description = "Shows stickers in chat at the size you pick."
 icon = "StickerIcon"
 base = "plugins/astral.sticker-sizes/"
@@ -731,7 +731,7 @@ authors = [{ name = "rushii", id = "295190422244950017" }, { name = "adrian", id
 [[plugins]]
 id = "astral.hide-unusable-expressions"
 name = "Hide Unusable Expressions"
-version = "0.0.2"
+version = "0.0.3"
 description = "Leaves emojis and stickers you can't send out of the pickers, instead of showing them locked."
 icon = "ReactionIcon"
 base = "plugins/astral.hide-unusable-expressions/"

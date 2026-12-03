@@ -1,7 +1,7 @@
 id = "astral.sticker-sizes"
 name = "Sticker Sizes"
 description = "Shows stickers in chat at the size you pick."
-version = "0.0.1"
+version = "0.0.2"
 min_api_version = "0.1.19"
 icon = "StickerIcon"
 main = "main.lua"

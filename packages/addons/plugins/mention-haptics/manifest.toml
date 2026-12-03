@@ -1,7 +1,7 @@
 id = "astral.mention-haptics"
 name = "Mention Haptics"
 description = "Taps your phone when a new message mentions you or arrives in a DM while Discord is open."
-version = "0.0.5"
+version = "0.0.6"
 icon = "BellIcon"
 main = "main.lua"
 permissions = ["events.messages", "ui.haptics", "discord.guilds", "discord.relationships"]

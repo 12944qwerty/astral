@@ -1,7 +1,7 @@
 id = "astral.live-markdown"
 name = "Live Markdown"
 description = "Shows markdown as you type it in the message box: bold, italics, underline, strikethrough, code, spoilers, headings, quotes and custom emoji."
-version = "0.0.5"
+version = "0.0.6"
 min_api_version = "0.1.0"
 icon = "TextIcon"
 main = "main.lua"

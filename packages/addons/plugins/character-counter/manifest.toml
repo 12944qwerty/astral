@@ -1,7 +1,7 @@
 id = "astral.character-counter"
 name = "Character Counter"
 description = "Shows the current message length and Discord's character limit in the composer."
-version = "0.0.3"
+version = "0.0.4"
 min_api_version = "0.0.0"
 icon = "TextIcon"
 main = "main.lua"

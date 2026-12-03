@@ -1,7 +1,7 @@
 id = "astral.hide-unusable-expressions"
 name = "Hide Unusable Expressions"
 description = "Leaves emojis and stickers you can't send out of the pickers, instead of showing them locked."
-version = "0.0.2"
+version = "0.0.3"
 min_api_version = "0.1.20"
 icon = "ReactionIcon"
 main = "main.lua"
