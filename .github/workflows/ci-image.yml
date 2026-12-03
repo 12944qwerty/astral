@@ -27,7 +27,7 @@ jobs:
       contents: read
       packages: write
     env:
-      REGISTRY: ghcr.io/${{ github.repository_owner }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/astral-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -64,10 +64,9 @@ jobs:
         run: |-
           set -euo pipefail
           for target in ios android; do
-            image="$REGISTRY/astral-ci-$target"
-            docker build --target "$target" --tag "$image:latest" --tag "$image:$SHA" .github/ci-image
-            docker push "$image:$SHA"
-            docker push "$image:latest"
+            docker build --target "$target" --tag "$IMAGE:$target" --tag "$IMAGE:$target-$SHA" .github/ci-image
+            docker push "$IMAGE:$target-$SHA"
+            docker push "$IMAGE:$target"
           done
 
       - name: Report the digests to pin
@@ -79,7 +78,7 @@ jobs:
             echo "### CI images"
             echo
             for target in ios android; do
-              digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/astral-ci-$target:$SHA")
+              digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$target-$SHA")
               echo "- $target: \`${digest}\`"
             done
           } >> "$GITHUB_STEP_SUMMARY"
