@@ -5,14 +5,6 @@ use crate::lint;
 use crate::repo::{self, strings};
 use crate::signing;
 
-fn lua_platform() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "-DLUA_USE_MACOSX"
-    } else {
-        "-DLUA_USE_LINUX"
-    }
-}
-
 pub fn test_wire(work: &Path) -> Result<(), String> {
     let ios = repo::path(&["packages", "ios"]);
     let binary = repo::text(&work.join("phoenix-wire-test"));
@@ -30,20 +22,95 @@ pub fn test_wire(work: &Path) -> Result<(), String> {
         repo::text(&repo::path(&["packages", "core", "wire"]))
     ));
     arguments.push(crate::fuzz::core_library(false)?);
-    arguments.extend(strings(&["-lm", "-o", &binary]));
+    arguments.extend(strings(&["-lm", crate::fuzz::cxx_runtime(), "-o", &binary]));
     repo::run(&ios, "clang", &arguments)?;
     repo::run(&ios, &binary, &[])
 }
 
-pub fn build_lua(work: &Path) -> Result<String, String> {
-    let binary = repo::text(&work.join("lua"));
-    let onelua = repo::text(&repo::path(&["vendor", "lua", "onelua.c"]));
-    repo::run(
-        &repo::path(&[]),
-        "cc",
-        &strings(&["-O1", lua_platform(), "-w", "-o", &binary, &onelua, "-lm"]),
+fn pluto_runner_sources() -> Result<Vec<std::path::PathBuf>, String> {
+    let mut sources = Vec::new();
+    for directory in [
+        repo::path(&["vendor", "pluto", "src"]),
+        repo::path(&["vendor", "pluto", "src", "vendor", "Soup", "soup"]),
+    ] {
+        let entries = std::fs::read_dir(&directory)
+            .map_err(|error| format!("{}: {error}", directory.display()))?;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let compiled = path.extension().is_some_and(|extension| extension == "cpp");
+            if compiled && path.file_stem().is_some_and(|stem| stem != "luac") {
+                sources.push(path);
+            }
+        }
+    }
+    sources.sort();
+    Ok(sources)
+}
+
+fn compile_runner_object(source: &Path, object: &Path) -> Result<(), String> {
+    let status = std::process::Command::new("c++")
+        .args(["-std=c++17", "-O1", "-w", "-DLUA_USE_POSIX", "-c"])
+        .arg(source)
+        .arg("-o")
+        .arg(object)
+        .status()
+        .map_err(|error| format!("c++ for {}: {error}", source.display()))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("could not compile {}", source.display()))
+    }
+}
+
+pub fn build_lua(_work: &Path) -> Result<String, String> {
+    let pluto = repo::path(&["vendor", "pluto"]);
+    let revision = repo::output(
+        &pluto,
+        "git",
+        &strings(&["rev-parse", "--short=12", "HEAD"]),
     )?;
-    Ok(binary)
+    let directory = repo::path(&["target", "pluto-runner"]);
+    let binary = directory.join(format!("pluto-{}", revision.trim()));
+    if binary.exists() {
+        return Ok(repo::text(&binary));
+    }
+    std::fs::create_dir_all(&directory)
+        .map_err(|error| format!("{}: {error}", directory.display()))?;
+    let sources = pluto_runner_sources()?;
+    let objects: Vec<std::path::PathBuf> = (0..sources.len())
+        .map(|index| directory.join(format!("runner-{index}.o")))
+        .collect();
+    let workers = std::thread::available_parallelism().map_or(4, usize::from);
+    let pairs: Vec<_> = sources.iter().zip(&objects).collect();
+    let failures: Vec<String> = std::thread::scope(|scope| {
+        let handles: Vec<_> = pairs
+            .chunks(pairs.len().div_ceil(workers))
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .filter_map(|(source, object)| compile_runner_object(source, object).err())
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().unwrap_or_default())
+            .collect()
+    });
+    if let Some(failure) = failures.first() {
+        return Err(failure.clone());
+    }
+    let mut arguments: Vec<String> = objects.iter().map(|object| repo::text(object)).collect();
+    arguments.extend(strings(&["-o", &repo::text(&binary), "-lm", "-lresolv"]));
+    if cfg!(target_os = "linux") {
+        arguments.extend(strings(&["-ldl", "-lpthread"]));
+    } else {
+        arguments.push("-lreadline".into());
+    }
+    repo::run(&repo::path(&[]), "c++", &arguments)?;
+    Ok(repo::text(&binary))
 }
 
 pub fn enum_table() -> String {

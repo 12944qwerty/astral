@@ -129,16 +129,16 @@ local function wildcard(pattern, value)
 		local star = pattern:find("*", pattern_index, true)
 		if not star then
 			local suffix = pattern:sub(pattern_index)
-			if value:sub(value_index, value_index + #suffix - 1) ~= suffix then
+			if value:sub(value_index, value_index + #suffix - 1) != suffix then
 				return false
 			end
 			return value_index + #suffix - 1 == #value
 		end
 		local literal = pattern:sub(pattern_index, star - 1)
-		if value:sub(value_index, value_index + #literal - 1) ~= literal then
+		if value:sub(value_index, value_index + #literal - 1) != literal then
 			return false
 		end
-		value_index = value_index + #literal
+		value_index += #literal
 		local next_star = pattern:find("*", star + 1, true)
 		local next_literal = pattern:sub(star + 1, next_star and next_star - 1 or #pattern)
 		if next_literal == "" then
@@ -157,9 +157,7 @@ local function wildcard(pattern, value)
 end
 
 local function decode_key(value)
-	return value:gsub("%+", " "):gsub("%%(%x%x)", function(hex)
-		return string.char(tonumber(hex, 16))
-	end)
+	return value:gsub("%+", " "):gsub("%%(%x%x)", |hex| -> string.char(tonumber(hex, 16)))
 end
 
 local function rule_matches(rule, key, host)
@@ -231,7 +229,7 @@ local function clean_url(value)
 		position = query_separator + 1
 	end
 	local query_text = table.concat(kept, "&")
-	return scheme .. authority .. (path or "") .. (query_text ~= "" and "?" .. query_text or "") .. fragment
+	return scheme .. authority .. (path or "") .. (query_text != "" and $"?{query_text}" or "") .. fragment
 end
 
 local function clean_urls(content)
@@ -257,7 +255,7 @@ end
 
 astral.messages.transform(function(content)
 	local cleaned = clean_urls(content)
-	if cleaned ~= content then
+	if cleaned != content then
 		return cleaned
 	end
 end)

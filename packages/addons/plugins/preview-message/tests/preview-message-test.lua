@@ -1,7 +1,7 @@
 local build, press, gateway, watch, opened, selector
 local timers = {}
 local folder = arg[1]:match("(.*/)") or "./"
-package.path = folder .. "?.lua;" .. package.path
+package.path = $"{folder}?.lua;{package.path}"
 local text = "hello **world** :wave: https://cdn.discordapp.com/attachments/1/2/photo.png "
 	.. "https://cdn.discordapp.com/attachments/1/3/loop.gif?size=96 "
 	.. "https://cdn.discordapp.com/attachments/1/4/clip.mp4?ex=1 "
@@ -13,9 +13,7 @@ astral = {
 	SheetAlign = { Top = "top", Center = "center" },
 	SheetColor = { Muted = "muted" },
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	events = {
 		on = function(_, fn)
@@ -23,12 +21,8 @@ astral = {
 		end,
 	},
 	discord = {
-		me = function()
-			return nil
-		end,
-		channel_guild = function(channel)
-			return channel == "31" and "32" or nil
-		end,
+		me = || -> nil,
+		channel_guild = |channel| -> channel == "31" and "32" or nil,
 		guild = function(id)
 			assert(id == "32")
 			return {
@@ -66,9 +60,7 @@ astral = {
 			watch = fn
 		end,
 		refresh = function() end,
-		composer_text = function()
-			return text
-		end,
+		composer_text = || -> text,
 		sheet = function(spec)
 			opened = spec
 			return { close = function() end }

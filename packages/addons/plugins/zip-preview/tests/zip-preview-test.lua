@@ -4,9 +4,9 @@ astral = {
 	i18n = {
 		t = function(key, vars)
 			if key == "PREVIEW_FILE" then
-				return "Show Files in " .. vars.name
+				return $"Show Files in {vars.name}"
 			elseif key == "FILE_COUNT" then
-				return vars.count .. " files"
+				return $"{vars.count} files"
 			end
 			return key
 		end,
@@ -14,14 +14,10 @@ astral = {
 	SheetItemType = { Text = "text", Row = "row" },
 	SheetColor = { Muted = "muted" },
 	base64 = {
-		decode = function(text)
-			return text
-		end,
+		decode = |text| -> text,
 	},
 	discord = {
-		raw_message = function(_, id)
-			return messages[id]
-		end,
+		raw_message = |_, id| -> messages[id],
 	},
 	net = {
 		request = function(options, callback)

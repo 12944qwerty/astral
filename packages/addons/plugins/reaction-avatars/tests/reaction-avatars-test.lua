@@ -14,16 +14,14 @@ local messages = {
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = { switch = function() end, choice = function() end, number = function() end },
 	json = {
 		decode = function(text)
 			local list = {}
 			for id, avatar in text:gmatch('{"id":"(%d+)","avatar":"?([%w]*)"?}') do
-				list[#list + 1] = { id = id, avatar = avatar ~= "null" and avatar ~= "" and avatar or nil }
+				list[#list + 1] = { id = id, avatar = avatar != "null" and avatar != "" and avatar or nil }
 			end
 			local retry = text:match('"retry_after":([%d.]+)')
 			if retry then
@@ -33,9 +31,7 @@ astral = {
 		end,
 	},
 	time = {
-		now_ms = function()
-			return now
-		end,
+		now_ms = || -> now,
 		after = function(delay, callback)
 			timers[#timers + 1] = { delay = delay, callback = callback }
 		end,
@@ -49,7 +45,7 @@ astral = {
 		decorate = function() end,
 		relabel = function() end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 		insert = function(selector, _, fn)
 			assert(selector == "message.reaction:")
@@ -58,9 +54,7 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		message = function(_, id)
-			return messages[id]
-		end,
+		message = |_, id| -> messages[id],
 		request = function(options, callback)
 			requests[#requests + 1] = { options = options, callback = callback }
 		end,

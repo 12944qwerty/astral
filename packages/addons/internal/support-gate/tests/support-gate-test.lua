@@ -6,28 +6,16 @@ local refreshes = 0
 
 astral = {
 	i18n = {
-		t = function(key, values)
-			return values and (key .. ":" .. values.seconds) or key
-		end,
+		t = |key, values| -> values and ($"{key}:{values.seconds}") or key,
 	},
 	discord = {
-		me = function()
-			return "1"
-		end,
-		member = function(guild_id)
-			return guild_id == GUILD and { roles = roles } or nil
-		end,
-		guild = function()
-			return { roles = { ["20"] = { hoist = true }, ["10"] = { hoist = false } } }
-		end,
-		user = function()
-			return { username = "adrian", global_name = "adrián", avatar = "abc" }
-		end,
+		me = || -> "1",
+		member = |guild_id| -> guild_id == GUILD and { roles = roles } or nil,
+		guild = || -> { roles = { ["20"] = { hoist = true }, ["10"] = { hoist = false } } },
+		user = || -> { username = "adrian", global_name = "adrián", avatar = "abc" },
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
@@ -36,9 +24,7 @@ astral = {
 		after = function(_, fn)
 			timers[#timers + 1] = fn
 		end,
-		now_ms = function()
-			return 1796189047638
-		end,
+		now_ms = || -> 1796189047638,
 	},
 	ui = {
 		toast = function(text)
@@ -63,7 +49,7 @@ astral = {
 			insert, press = build, on_press
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 	net = {
@@ -77,15 +63,9 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(body)
-			return body
-		end,
-		encode = function(value)
-			return value
-		end,
-		array = function()
-			return {}
-		end,
+		decode = |body| -> body,
+		encode = |value| -> value,
+		array = || -> {},
 	},
 	events = {
 		on = function(_, fn)
@@ -109,7 +89,7 @@ end
 
 local send = intercepts[1].request
 assert(send({ path = "/api/v9/channels/2/messages", body = { nonce = "5" } }) == nil)
-local refused = send({ path = "/api/v9/channels/" .. CHAT .. "/messages", body = { nonce = "5", content = "help" } })
+local refused = send({ path = $"/api/v9/channels/{CHAT}/messages", body = { nonce = "5", content = "help" } })
 assert(refused.status == 200 and toasts[1] == "BLOCKED" and #sheets == 1)
 assert(refused.body.id == "5" and refused.body.nonce == "5" and refused.body.content == "help")
 assert(refused.body.author.id == "1" and refused.body.author.username == "adrian")
@@ -128,15 +108,15 @@ end
 assert(footer_button(gate).label == "ACCEPT" and not footer_button(gate).disabled)
 gate.handler("accept")
 assert(stored.accepted == "1" and gate.closed)
-assert(send({ path = "/api/v9/channels/" .. CHAT .. "/messages", body = {} }) == nil)
+assert(send({ path = $"/api/v9/channels/{CHAT}/messages", body = {} }) == nil)
 
 stored.accepted = nil
 local upload = intercepts[2].request
-assert(upload({ path = "/api/v9/channels/" .. CHAT .. "/attachments" }).status == 403)
+assert(upload({ path = $"/api/v9/channels/{CHAT}/attachments" }).status == 403)
 sheets[#sheets]:close()
 
 roles = { "20" }
-assert(send({ path = "/api/v9/channels/" .. CHAT .. "/messages", body = {} }) == nil)
+assert(send({ path = $"/api/v9/channels/{CHAT}/messages", body = {} }) == nil)
 assert(insert({ channel_id = CHAT }) == nil)
 
 roles = { "10" }

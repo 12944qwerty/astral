@@ -22,9 +22,7 @@ local strings = {
 }
 astral = {
 	i18n = {
-		t = function(key)
-			return strings[key] or key
-		end,
+		t = |key| -> strings[key] or key,
 	},
 	settings = {
 		choice = function(key, _title, _choices, default)
@@ -32,9 +30,7 @@ astral = {
 			return values[key]
 		end,
 		switch = function(key, _title, default)
-			if values[key] == nil then
-				values[key] = default
-			end
+			values[key] ??= default
 			return values[key]
 		end,
 		get = function(key, fallback)
@@ -45,9 +41,7 @@ astral = {
 		end,
 	},
 	time = {
-		now_ms = function()
-			return now_milliseconds
-		end,
+		now_ms = || -> now_milliseconds,
 	},
 	storage = {
 		get = function(key, fallback)
@@ -62,9 +56,7 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		message = function()
-			return { content = message_content }
-		end,
+		message = || -> { content = message_content },
 	},
 	ui = {
 		message_action = function(label, callback, options)
@@ -91,9 +83,7 @@ astral = {
 		set_text = function(_channel, message, text, options)
 			displayed[message] = text and { text = text, note = options and options.note } or nil
 		end,
-		get_text = function(message)
-			return displayed[message] and displayed[message].text
-		end,
+		get_text = |message| -> displayed[message] and displayed[message].text,
 	},
 	net = {
 		request = function(options, callback)

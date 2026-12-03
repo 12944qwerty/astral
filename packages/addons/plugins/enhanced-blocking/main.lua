@@ -23,9 +23,9 @@ local keywords = {}
 
 local function lines(value, maximum_count, maximum_length)
 	local result = {}
-	for line in (value .. "\n"):gmatch("(.-)\n") do
-		line = line:gsub("\r", ""):match("^%s*(.-)%s*$")
-		if line ~= "" and #line <= maximum_length then
+	for raw in ($"{value}\n"):gmatch("(.-)\n") do
+		local line = raw:gsub("\r", ""):match("^%s*(.-)%s*$")
+		if line != "" and #line <= maximum_length then
 			result[#result + 1] = line
 			if #result >= maximum_count then
 				break
@@ -38,7 +38,7 @@ end
 local function refresh_rules()
 	local users = astral.settings.values.users or ""
 	local words = astral.settings.values.keywords or ""
-	if users ~= cached_users then
+	if users != cached_users then
 		cached_users = users
 		hidden_users = {}
 		for _, id in ipairs(lines(users, 400, 20)) do
@@ -47,14 +47,14 @@ local function refresh_rules()
 			end
 		end
 	end
-	if words ~= cached_keywords then
+	if words != cached_keywords then
 		cached_keywords = words
 		keywords = lines(words, 64, 128)
 	end
 end
 
 local function hidden_user(id)
-	if type(id) ~= "string" then
+	if type(id) != "string" then
 		return false
 	end
 	return hidden_users[id] == true or (astral.settings.values.blocked and astral.discord.relationship(id) == "blocked")
@@ -72,7 +72,7 @@ end
 
 local function referenced_author(message)
 	local reference = message and message.reference
-	if type(reference) ~= "table" or not reference.channel_id or not reference.message_id then
+	if type(reference) != "table" or not reference.channel_id or not reference.message_id then
 		return nil
 	end
 	local referenced = astral.discord.message(reference.channel_id, reference.message_id)
@@ -111,7 +111,7 @@ astral.events.on(astral.Event.MessageFilter, function(message)
 end)
 
 local function hides_fetched(message)
-	if type(message) ~= "table" or type(message.author) ~= "table" then
+	if type(message) != "table" or type(message.author) != "table" then
 		return false
 	end
 	if hidden_user(message.author.id) or (type(message.content) == "string" and hides_content(message.content)) then
@@ -125,7 +125,7 @@ local pages = {}
 
 local function with_page_size(url, size)
 	if url:find("[?&]limit=") then
-		return (url:gsub("([?&]limit=)%d+", "%1" .. size))
+		return (url:gsub("([?&]limit=)%d+", $"%1{size}"))
 	end
 	return url .. (url:find("?", 1, true) and "&" or "?") .. "limit=" .. size
 end
@@ -139,7 +139,7 @@ local function widen_page(request)
 	if size >= WIDE_PAGE then
 		return nil
 	end
-	pages[request.id] = { size = size, after = url:find("[?&]after=") ~= nil }
+	pages[request.id] = { size = size, after = url:find("[?&]after=") != nil }
 	return { url = with_page_size(url, WIDE_PAGE) }
 end
 
@@ -164,11 +164,11 @@ astral.net.intercept({
 		if page then
 			pages[request.id] = nil
 		end
-		if response.status ~= 200 then
+		if response.status != 200 then
 			return nil
 		end
 		local messages = astral.json.decode(response.body)
-		if type(messages) ~= "table" then
+		if type(messages) != "table" then
 			return nil
 		end
 		refresh_rules()

@@ -4,16 +4,12 @@ local timers = 0
 local members = {}
 astral = {
 	i18n = {
-		t = function(key, values)
-			return (key:gsub("^TIMEOUT_REMAINING$", (values or {}).remaining .. " timeout remaining"))
-		end,
+		t = |key, values| -> (key:gsub("^TIMEOUT_REMAINING$", (values or {}).remaining .. " timeout remaining")),
 	},
 	time = {
-		now_ms = function()
-			return now
-		end,
+		now_ms = || -> now,
 		every = function()
-			timers = timers + 1
+			timers += 1
 			return timers
 		end,
 	},
@@ -39,9 +35,7 @@ dofile(arg[1])
 local function node(user)
 	return {
 		user_id = user,
-		member = function()
-			return members[user]
-		end,
+		member = || -> members[user],
 	}
 end
 

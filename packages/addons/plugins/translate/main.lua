@@ -4,13 +4,13 @@ local language_codes = {}
 local language_options = {}
 local source_options = { astral.settings.option("auto", t("AUTO_DETECT")) }
 local api_base_url = "https://translate.unbound.rip"
-local callback_url = api_base_url .. "/auth/callback"
-local authorization_url = api_base_url .. "/auth/login"
+local callback_url = $"{api_base_url}/auth/callback"
+local authorization_url = $"{api_base_url}/auth/login"
 
 for _, language in ipairs(languages) do
 	local code, name, native_name = language[1], language[2], language[3]
 	language_codes[code] = true
-	local title = native_name ~= name and name .. " (" .. native_name .. ")" or name
+	local title = native_name != name and $"{name} ({native_name})" or name
 	language_options[#language_options + 1] = astral.settings.option(code, title)
 	source_options[#source_options + 1] = astral.settings.option(code, title)
 end
@@ -97,13 +97,13 @@ end
 
 local function save_session(payload)
 	if
-		type(payload) ~= "table"
-		or type(payload.accessToken) ~= "string"
+		type(payload) != "table"
+		or type(payload.accessToken) != "string"
 		or payload.accessToken == ""
-		or type(payload.refreshToken) ~= "string"
+		or type(payload.refreshToken) != "string"
 		or payload.refreshToken == ""
-		or type(payload.expiresIn) ~= "number"
-		or payload.expiresIn ~= payload.expiresIn
+		or type(payload.expiresIn) != "number"
+		or payload.expiresIn != payload.expiresIn
 		or payload.expiresIn <= 0
 		or payload.expiresIn > 31536000
 	then
@@ -161,8 +161,8 @@ end
 
 local function json_object(fields)
 	local parts = {}
-	for key, value in pairs(fields) do
-		parts[#parts + 1] = json_string(key) .. ":" .. json_string(value)
+	for key, value in fields do
+		parts[#parts + 1] = $"{json_string(key)}:{json_string(value)}"
 	end
 	return "{" .. table.concat(parts, ",") .. "}"
 end
@@ -190,12 +190,12 @@ local function response_error(response, fallback)
 		response
 		and type(response.json) == "table"
 		and type(response.json.error) == "string"
-		and response.json.error ~= ""
+		and response.json.error != ""
 	then
 		return response.json.error
 	end
 	if response and tonumber(response.status) then
-		return fallback .. " (HTTP " .. tostring(response.status) .. ")"
+		return $"{fallback} (HTTP {tostring(response.status)})"
 	end
 	return fallback
 end
@@ -204,7 +204,7 @@ local auth_generation = 0
 local active_auth_request
 
 local function invalidate_auth()
-	auth_generation = auth_generation + 1
+	auth_generation += 1
 	local pending_request = active_auth_request
 	active_auth_request = nil
 	if pending_request then
@@ -214,10 +214,10 @@ local function invalidate_auth()
 end
 
 local function complete_login(response, generation)
-	if generation ~= auth_generation then
+	if generation != auth_generation then
 		return
 	end
-	if not response or not response.ok or type(response.json) ~= "table" then
+	if not response or not response.ok or type(response.json) != "table" then
 		show_error(response_error(response, "Discord login failed"))
 		return
 	end
@@ -233,17 +233,17 @@ local function connect_account()
 	local callback_completed = false
 	local ok, request_id = pcall(astral.ui.web_auth, authorization_url, callback_url, function(url, cookies, error)
 		callback_completed = true
-		if generation ~= auth_generation then
+		if generation != auth_generation then
 			return
 		end
 		active_auth_request = nil
 		if error then
-			if error ~= "cancelled" then
+			if error != "cancelled" then
 				show_error("Could not finish Discord sign-in")
 			end
 			return
 		end
-		if type(url) ~= "string" or url == "" then
+		if type(url) != "string" or url == "" then
 			show_error("Discord sign-in did not return a callback")
 			return
 		end
@@ -251,14 +251,14 @@ local function connect_account()
 			return
 		end
 		local headers = { Accept = "application/json" }
-		if type(cookies) == "string" and cookies ~= "" then
+		if type(cookies) == "string" and cookies != "" then
 			headers.Cookie = cookies
 		end
 		request_json(url, "GET", nil, headers, function(response)
 			complete_login(response, generation)
 		end)
 	end)
-	if not ok or type(request_id) ~= "number" then
+	if not ok or type(request_id) != "number" then
 		show_error("Could not open Discord sign-in")
 		return
 	end
@@ -278,9 +278,7 @@ astral.settings.on_change("account_action", function(action)
 end)
 
 local function url_encode(value)
-	return value:gsub("([^A-Za-z0-9%-._~])", function(character)
-		return string.format("%%%02X", string.byte(character))
-	end)
+	return value:gsub("([^A-Za-z0-9%-._~])", |character| -> string.format("%%%02X", string.byte(character)))
 end
 
 local function anonymous_url(service, content, source, target)
@@ -294,21 +292,21 @@ local function anonymous_url(service, content, source, target)
 			.. query
 	end
 	local from = source == "auto" and "autodetect" or source
-	return "https://api.mymemory.translated.net/get?langpair=" .. url_encode(from .. "|" .. target) .. "&q=" .. query
+	return "https://api.mymemory.translated.net/get?langpair=" .. url_encode($"{from}|{target}") .. "&q=" .. query
 end
 
 local function read_google(payload)
-	if type(payload) ~= "table" then
+	if type(payload) != "table" then
 		return nil
 	end
 	local first = payload[1]
-	if type(first) == "string" and first ~= "" then
+	if type(first) == "string" and first != "" then
 		return { text = first }
 	end
-	if type(first) ~= "table" then
+	if type(first) != "table" then
 		return nil
 	end
-	if type(first[1]) == "string" and first[1] ~= "" then
+	if type(first[1]) == "string" and first[1] != "" then
 		return { text = first[1], detected = first[2] }
 	end
 	local parts = {}
@@ -321,50 +319,50 @@ local function read_google(payload)
 end
 
 local function read_my_memory(payload)
-	if type(payload) ~= "table" or tonumber(payload.responseStatus) ~= 200 then
+	if type(payload) != "table" or tonumber(payload.responseStatus) != 200 then
 		return nil
 	end
 	local data = payload.responseData
-	if type(data) ~= "table" or type(data.translatedText) ~= "string" or data.translatedText == "" then
+	if type(data) != "table" or type(data.translatedText) != "string" or data.translatedText == "" then
 		return nil
 	end
 	return { text = data.translatedText, detected = data.detectedLanguage }
 end
 
 local function read_unbound(payload)
-	if type(payload) ~= "table" then
+	if type(payload) != "table" then
 		return nil
 	end
 	local first = type(payload.translations) == "table" and payload.translations[1] or nil
 	local text = payload.translatedText or (type(first) == "table" and (first.translatedText or first.text))
-	if type(text) ~= "string" or text == "" then
+	if type(text) != "string" or text == "" then
 		return nil
 	end
 	local detected = payload.detectedLanguage
 	if type(detected) == "table" then
 		detected = detected.language
 	end
-	if type(detected) ~= "string" and type(first) == "table" then
+	if type(detected) != "string" and type(first) == "table" then
 		detected = first.detectedSourceLanguage
 	end
 	return { text = text, detected = detected }
 end
 
 local function save_translation(translation, destination)
-	if type(translation.text) ~= "string" or translation.text == "" then
+	if type(translation.text) != "string" or translation.text == "" then
 		show_error("Translation service returned an empty result")
 		return
 	end
-	if astral.settings.get("display", "toast") ~= "inline" then
+	if astral.settings.get("display", "toast") != "inline" then
 		pcall(astral.ui.copy, translation.text)
 		show_toast(t("TRANSLATED"), translation.text)
 		return
 	end
 	local from = type(translation.detected) == "string" and translation.detected or destination.source
 	local note = astral.settings.get("showLanguages", true)
-			and ("(" .. language_label(from) .. " -> " .. language_label(destination.target) .. ")")
+			and ($"({language_label(from)} -> {language_label(destination.target)})")
 		or nil
-	local text = destination.content .. "\n" .. translation.text
+	local text = $"{destination.content}\n{translation.text}"
 	astral.messages.set_text(destination.channel_id, destination.message_id, text, { note = note })
 end
 
@@ -416,19 +414,19 @@ local function refresh_session(callback)
 	refresh_callbacks = { callback }
 	refresh_in_flight_token = refresh_token
 	request_json(
-		api_base_url .. "/auth/refresh",
+		$"{api_base_url}/auth/refresh",
 		"POST",
 		json_object({ refreshToken = refresh_token }),
 		nil,
 		function(response)
-			if refresh_in_flight_token ~= refresh_token then
+			if refresh_in_flight_token != refresh_token then
 				return
 			end
-			if stored("refresh_token") ~= refresh_token then
+			if stored("refresh_token") != refresh_token then
 				local current_access_token = stored("access_token")
 				complete_refresh(
-					current_access_token ~= "" and current_access_token or nil,
-					current_access_token ~= "" and nil or "Discord account changed while refreshing Translate"
+					current_access_token != "" and current_access_token or nil,
+					current_access_token != "" and nil or "Discord account changed while refreshing Translate"
 				)
 				return
 			end
@@ -446,10 +444,10 @@ end
 
 local function send_unbound(content, source, target, access_token, retried, destination)
 	request_json(
-		api_base_url .. "/translate",
+		$"{api_base_url}/translate",
 		"POST",
 		json_object({ q = content, source = source, target = target }),
-		{ Authorization = "Bearer " .. access_token },
+		{ Authorization = $"Bearer {access_token}" },
 		function(response)
 			if response and tonumber(response.status) == 401 and not retried then
 				refresh_session(function(retry_token, refresh_failure)
@@ -461,7 +459,7 @@ local function send_unbound(content, source, target, access_token, retried, dest
 				end)
 				return
 			end
-			if not response or not response.ok or type(response.json) ~= "table" then
+			if not response or not response.ok or type(response.json) != "table" then
 				show_error(response_error(response, "Translate API request failed"))
 				return
 			end
@@ -481,7 +479,7 @@ end
 local function translate_unbound(content, source, target, destination)
 	local access_token = stored("access_token")
 	local expires_at = astral.storage.get("expires_at_ms", 0)
-	if access_token ~= "" and type(expires_at) == "number" and expires_at - 15000 > astral.time.now_ms() then
+	if access_token != "" and type(expires_at) == "number" and expires_at - 15000 > astral.time.now_ms() then
 		send_unbound(content, source, target, access_token, false, destination)
 		return
 	end
@@ -503,22 +501,22 @@ local function translatable(node)
 		return false
 	end
 	local message = node:message()
-	return message ~= nil and type(message.content) == "string" and message.content ~= ""
+	return message != nil and type(message.content) == "string" and message.content != ""
 end
 
 local function translated(node)
-	return astral.messages.get_text(node.message_id) ~= nil
+	return astral.messages.get_text(node.message_id) != nil
 end
 
 local function translate_message(node)
 	local message = node:message()
 	local content = message and message.content
-	if type(content) ~= "string" or content == "" then
+	if type(content) != "string" or content == "" then
 		show_toast("Translate", "This message has no cached text to translate")
 		return
 	end
 	local service = astral.settings.get("service", "auto")
-	local has_account = stored("refresh_token") ~= ""
+	local has_account = stored("refresh_token") != ""
 	local use_unbound = service == "unbound" or service == "auto" and has_account
 	local maximum_bytes = use_unbound and 16000 or 400
 	if #content > maximum_bytes then
@@ -527,7 +525,7 @@ local function translate_message(node)
 	end
 	local source = astral.settings.get("source", "auto")
 	local target = astral.settings.get("target", "en")
-	if source ~= "auto" and not language_codes[source] then
+	if source != "auto" and not language_codes[source] then
 		source = "auto"
 	end
 	if not language_codes[target] then

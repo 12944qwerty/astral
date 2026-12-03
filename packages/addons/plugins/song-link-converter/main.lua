@@ -53,9 +53,7 @@ local function read_music_link(url)
 end
 
 local function url_encode(text)
-	return (text:gsub("[^%w%-_%.~]", function(character)
-		return string.format("%%%02X", character:byte())
-	end))
+	return (text:gsub("[^%w%-_%.~]", |character| -> string.format("%%%02X", character:byte())))
 end
 
 local function unescape(text)
@@ -73,7 +71,7 @@ local function joined(artist, title)
 		return nil
 	end
 	artist = artist and artist:match("^%s*(.-)%s*$")
-	return (artist and artist ~= "") and (artist .. " " .. title) or title
+	return (artist and artist != "") and ($"{artist} {title}") or title
 end
 
 local function fetch(url, done)
@@ -96,7 +94,7 @@ local function search_query(link, done)
 			done(result and joined(result.artistName, result.trackName or result.collectionName) or nil)
 		end)
 	elseif link.service == "youtubeMusic" then
-		fetch("https://www.youtube.com/oembed?format=json&url=" .. url_encode(link.url), function(response)
+		fetch($"https://www.youtube.com/oembed?format=json&url={url_encode(link.url)}", function(response)
 			local found = response and type(response.json) == "table" and response.json or nil
 			local author = found and type(found.author_name) == "string" and found.author_name:gsub(" %- Topic$", "")
 			done(found and joined(author, found.title) or nil)
@@ -121,7 +119,7 @@ astral.events.on(astral.Event.LinkOpen, function(event)
 		if query then
 			astral.ui.open(string.format(SEARCHES[target], url_encode(query)))
 		else
-			astral.log("Failed to convert music link " .. event.url .. ": no metadata")
+			astral.log($"Failed to convert music link {event.url}: no metadata")
 			astral.ui.open(event.url)
 		end
 	end)

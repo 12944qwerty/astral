@@ -5,7 +5,7 @@ astral = {
 	i18n = {
 		t = function(key, vars)
 			if key == "OUTAGE_BODY" then
-				return vars.name .. " (" .. vars.status .. ")"
+				return $"{vars.name} ({vars.status})"
 			end
 			return key
 		end,
@@ -17,9 +17,7 @@ astral = {
 		end,
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
@@ -59,14 +57,14 @@ dofile(arg[1])
 local function incident(id, impact)
 	return {
 		id = id,
-		name = "API " .. id,
+		name = $"API {id}",
 		status = "investigating",
 		impact = impact,
-		shortlink = "https://stspg.io/" .. id,
+		shortlink = $"https://stspg.io/{id}",
 	}
 end
 
-assert(timers[1].ms == 15000 and intervals[1].ms == 300000 and foreground ~= nil)
+assert(timers[1].ms == 15000 and intervals[1].ms == 300000 and foreground != nil)
 timers[1].fn()
 requests[1].callback({
 	status = 200,

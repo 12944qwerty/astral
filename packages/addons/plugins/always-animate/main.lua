@@ -1,7 +1,7 @@
 local t = astral.i18n.t
 local CDN = "https://cdn.discordapp.com/"
 local MEDIA = "https://media.discordapp.net/"
-local COLLECTIBLES = CDN .. "media/v1/collectibles-shop/"
+local COLLECTIBLES = $"{CDN}media/v1/collectibles-shop/"
 local TEXT_AND_IMAGES = 6
 local GIF_AUTO_PLAY = { TEXT_AND_IMAGES, 11, 1 }
 local ANIMATE_EMOJI = { TEXT_AND_IMAGES, 14, 1 }
@@ -20,21 +20,21 @@ local TOGGLES = {
 }
 
 for _, toggle in ipairs(TOGGLES) do
-	astral.settings.switch(toggle.key, t(toggle.title), true, { subtitle = t(toggle.title .. "_SUBTITLE") })
+	astral.settings.switch(toggle.key, t(toggle.title), true, { subtitle = t($"{toggle.title}_SUBTITLE") })
 end
 
 local function enabled(key)
-	return astral.settings.values[key] ~= false
+	return astral.settings.values[key] != false
 end
 
 local function with_query(url, key, value)
 	local base, query = url:match("^([^?]*)%??(.*)$")
-	local pattern = "([?&]?)" .. key .. "=[^&]*"
-	if query:find("^" .. key .. "=") or query:find("&" .. key .. "=") then
-		local updated = query:gsub(pattern, "%1" .. key .. "=" .. value)
-		return updated ~= query and (base .. "?" .. updated) or nil
+	local pattern = $"([?&]?){key}=[^&]*"
+	if query:find($"^{key}=") or query:find($"&{key}=") then
+		local updated = query:gsub(pattern, $"%1{key}={value}")
+		return updated != query and ($"{base}?{updated}") or nil
 	end
-	return base .. "?" .. (query == "" and "" or query .. "&") .. key .. "=" .. value
+	return base .. "?" .. (query == "" and "" or $"{query}&") .. key .. "=" .. value
 end
 
 local function with_animated(url)
@@ -59,12 +59,12 @@ local function emoji_is_animated(url)
 end
 
 local function animated_hash(url)
-	return url:match("/(a_%x+)%.%a+") ~= nil
+	return url:match("/(a_%x+)%.%a+") != nil
 end
 
 local function banner_owner_is_server(url)
 	local id = url:match("/banners/(%d+)/")
-	return id ~= nil and astral.discord.guild(id) ~= nil
+	return id != nil and astral.discord.guild(id) != nil
 end
 
 local function rewrite_hashed(key)
@@ -116,7 +116,7 @@ local function rewrite_collectible(url)
 		return nil
 	end
 	local base = url:match("^(" .. COLLECTIBLES:gsub("%p", "%%%0") .. "%d+)/static$")
-	return base and (base .. "/animated?animated=true") or nil
+	return base and ($"{base}/animated?animated=true") or nil
 end
 
 local function rewrite_profile_effect(url)
@@ -145,7 +145,7 @@ local function rewrite_any(host)
 			return rewrite_collectible(url)
 		end
 		local path = url:sub(#host + 1)
-		for prefix, rewrite in pairs(REWRITES) do
+		for prefix, rewrite in REWRITES do
 			if path:sub(1, #prefix) == prefix then
 				return rewrite(url)
 			end

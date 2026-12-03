@@ -14,9 +14,7 @@ astral = {
 		end,
 	},
 	base64 = {
-		decode = function(text)
-			return text == "gif" and '{"location":"gif_reply"}' or (text and "{}" or nil)
-		end,
+		decode = |text| -> text == "gif" and '{"location":"gif_reply"}' or (text and "{}" or nil),
 	},
 	snowflake = {
 		from_time = function(milliseconds)
@@ -25,12 +23,8 @@ astral = {
 		end,
 	},
 	json = {
-		encode = function(value)
-			return value
-		end,
-		array = function()
-			return { array = true }
-		end,
+		encode = |value| -> value,
+		array = || -> { array = true },
 		decode = function(text)
 			if text == '{"location":"gif_reply"}' then
 				return { location = "gif_reply" }
@@ -57,13 +51,11 @@ astral = {
 		end,
 		insert_text = function(text)
 			inserted = text
-			insertions = insertions + 1
+			insertions += 1
 		end,
 	},
 	time = {
-		now_ms = function()
-			return 1000
-		end,
+		now_ms = || -> 1000,
 		after = function(delay, fn)
 			if delay == 0 then
 				fn()
@@ -73,9 +65,7 @@ astral = {
 		end,
 	},
 	discord = {
-		me = function()
-			return "42"
-		end,
+		me = || -> "42",
 		raw_message = function(channel_id, message_id)
 			assert(channel_id == "5" and message_id == "6")
 			return { id = message_id, channel_id = channel_id, content = "quoted message" }

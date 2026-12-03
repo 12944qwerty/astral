@@ -11,9 +11,7 @@ local colorize
 astral = {
 	PatchNodeType = { Text = "text" },
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
@@ -22,15 +20,9 @@ astral = {
 		switch = function() end,
 	},
 	discord = {
-		guild = function()
-			return { roles = { r = { colors = { primary_color = 0x112233 } } } }
-		end,
-		member = function()
-			return { roles = { "r" } }
-		end,
-		channel_guild = function(channel)
-			return channel == "gc" and "g" or nil
-		end,
+		guild = || -> { roles = { r = { colors = { primary_color = 0x112233 } } } },
+		member = || -> { roles = { "r" } },
+		channel_guild = |channel| -> channel == "gc" and "g" or nil,
 	},
 	ui = {
 		patch = function(_, callback)
@@ -66,11 +58,11 @@ assert(colorize({}) == nil)
 
 values.onlyInDms = true
 assert(colorize({ author_id = "1", channel_id = "gc" }) == nil)
-assert(colorize({ author_id = "1" }) ~= nil)
+assert(colorize({ author_id = "1" }) != nil)
 values.onlyInDms = false
 values.onlyWithoutColor = true
 assert(colorize({ author_id = "1", channel_id = "gc" }) == nil)
 
 values.seed = "shuffle"
-assert(colorize({ author_id = "224617799434108928" }) ~= color)
+assert(colorize({ author_id = "224617799434108928" }) != color)
 print("irc-colors ok")

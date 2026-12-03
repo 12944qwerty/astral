@@ -50,7 +50,7 @@ local TONE_TAGS = {
 }
 local TONES = {}
 for _, tag in ipairs(TONE_TAGS) do
-	TONES[tag] = t("TONE_" .. tag:upper())
+	TONES[tag] = t($"TONE_{tag:upper()}")
 end
 local PILL = 0x33949BA4
 
@@ -65,7 +65,7 @@ local function custom_tones()
 	local tones = {}
 	for line in tostring(astral.settings.get("custom", "") or ""):gmatch("[^\n]+") do
 		local tag, meaning = line:match("^%s*/?(%a+)%s*=%s*(.-)%s*$")
-		if tag and #tag <= 6 and meaning ~= "" then
+		if tag and #tag <= 6 and meaning != "" then
 			tones[tag:lower()] = meaning
 		end
 	end
@@ -78,13 +78,13 @@ local function meaning_of(tag, custom)
 end
 
 local function pill(tag, meaning, base)
-	local text = astral.settings.get("explain", true) and (tag .. " " .. meaning:lower()) or tag
+	local text = astral.settings.get("explain", true) and ($"{tag} {meaning:lower()}") or tag
 	return { text = text, bg = PILL, bg_radius = 4, color = base.color, weight = 600, link = base.link }
 end
 
 local function split_span(span, custom, out)
 	local text = span.text
-	if type(text) ~= "string" or span._raw or not text:find("/", 1, true) then
+	if type(text) != "string" or span._raw or not text:find("/", 1, true) then
 		out[#out + 1] = span
 		return false
 	end
@@ -101,7 +101,7 @@ local function split_span(span, custom, out)
 				out[#out + 1] =
 					{ text = text:sub(emitted, start - 1), color = span.color, weight = span.weight, link = span.link }
 			end
-			out[#out + 1] = pill("/" .. tag, meaning, span)
+			out[#out + 1] = pill($"/{tag}", meaning, span)
 			changed = true
 			emitted = finish + 1
 		end

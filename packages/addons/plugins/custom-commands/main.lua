@@ -45,7 +45,7 @@ local function fill(response, values)
 		local name, default = inside:match("^%s*([%w_-]+)%s*=%s*(.-)%s*$")
 		name = name or inside:match("^%s*([%w_-]+)%s*$")
 		if not name then
-			return "{{" .. inside .. "}}"
+			return $"\{\{{inside}}}"
 		end
 		local value = values[name:lower()]
 		if value == nil or value == "" then
@@ -60,7 +60,7 @@ local function validate(command, list, original)
 	if not tostring(command.name or ""):match("^[a-z0-9_-]+$") or #command.name > 32 then
 		return t("INVALID_NAME")
 	end
-	if command.name ~= original and find(list, command.name) then
+	if command.name != original and find(list, command.name) then
 		return t("DUPLICATE_NAME")
 	end
 	if #(command.description or "") > DESCRIPTION_LIMIT then
@@ -87,16 +87,14 @@ local function register(command)
 			required = argument.default == nil,
 		}
 	end
-	table.sort(options, function(left, right)
-		return left.required and not right.required
-	end)
+	table.sort(options, |left, right| -> left.required and not right.required)
 	options[#options + 1] = {
 		name = EPHEMERAL,
 		description = t("EPHEMERAL_DESCRIPTION"),
 		type = astral.OptionType.Boolean,
 		required = false,
 	}
-	local description = command.description ~= "" and command.description
+	local description = command.description != "" and command.description
 		or t("DEFAULT_DESCRIPTION", { name = command.name })
 	astral.commands.register({
 		name = command.name,
@@ -134,7 +132,7 @@ local function content_type(name)
 	if video[extension] then
 		return video[extension]
 	end
-	return extension == "jpg" and "image/jpeg" or "image/" .. extension
+	return extension == "jpg" and "image/jpeg" or $"image/{extension}"
 end
 
 local open_list
@@ -157,7 +155,7 @@ local function open_editor(original)
 			},
 			{
 				type = astral.SheetItemType.Text,
-				text = t("COMMAND_NAME") .. (draft.name ~= "" and (": /" .. draft.name) or ""),
+				text = t("COMMAND_NAME") .. (draft.name != "" and ($": /{draft.name}") or ""),
 			},
 			{
 				type = astral.SheetItemType.Input,
@@ -168,7 +166,7 @@ local function open_editor(original)
 			},
 			{
 				type = astral.SheetItemType.Text,
-				text = t("DESCRIPTION_OPTIONAL") .. (draft.description ~= "" and (": " .. draft.description) or ""),
+				text = t("DESCRIPTION_OPTIONAL") .. (draft.description != "" and ($": {draft.description}") or ""),
 			},
 			{
 				type = astral.SheetItemType.Input,
@@ -180,7 +178,7 @@ local function open_editor(original)
 			{ type = astral.SheetItemType.Text, text = t("RESPONSE") },
 			{
 				type = astral.SheetItemType.Code,
-				text = draft.response ~= "" and draft.response or unquoted(t("RESPONSE_PLACEHOLDER")),
+				text = draft.response != "" and draft.response or unquoted(t("RESPONSE_PLACEHOLDER")),
 			},
 			{
 				type = astral.SheetItemType.Input,
@@ -192,7 +190,7 @@ local function open_editor(original)
 			{ type = astral.SheetItemType.Text, text = unquoted(t("RESPONSE_HELP")) },
 		}
 		local names = {}
-		for _, argument in ipairs(arguments(draft.response)) do
+		for _position, argument in ipairs(arguments(draft.response)) do
 			names[#names + 1] = argument.name
 		end
 		if #names > 0 then
@@ -260,7 +258,7 @@ local function open_editor(original)
 			else
 				current[#current + 1] = draft
 			end
-			if original and original ~= draft.name then
+			if original and original != draft.name then
 				astral.commands.unregister(original)
 			end
 			local ok = pcall(store, current)
@@ -302,7 +300,7 @@ open_list = function()
 	for _, command in ipairs(saved()) do
 		items[#items + 1] = {
 			type = astral.SheetItemType.Row,
-			action = "edit:" .. command.name,
+			action = $"edit:{command.name}",
 			items = {
 				{ type = astral.SheetItemType.Text, text = t("COMMAND_TITLE", { name = command.name }) },
 			},

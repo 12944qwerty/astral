@@ -3,9 +3,7 @@ package.loaded["lib.server-themes"] = true
 local values = {}
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	log = function() end,
 	settings = {
@@ -21,7 +19,7 @@ astral = {
 	},
 	ui = {
 		patch = function(selector, fn)
-			patches[selector.id or ("label:" .. selector.label)] = fn
+			patches[selector.id or ($"label:{selector.label}")] = fn
 		end,
 	},
 	events = {
@@ -35,12 +33,8 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(text)
-			return load("return " .. text)()
-		end,
-		encode = function(value)
-			return value
-		end,
+		decode = |text| -> load($"return {text}")(),
+		encode = |value| -> value,
 	},
 }
 dofile(arg[1])
@@ -71,5 +65,5 @@ local profile = intercepts[2].response({}, {
 	status = 200,
 	body = "{user = {collectibles = {}}, user_profile = {collectibles = {{type = 1}}}}",
 })
-assert(profile and profile.body.user_profile.collectibles == nil and profile.body.user.collectibles ~= nil)
+assert(profile and profile.body.user_profile.collectibles == nil and profile.body.user.collectibles != nil)
 print("declutter ok")

@@ -20,26 +20,18 @@ astral = {
 	log = function() end,
 	settings = {},
 	i18n = {
-		t = function(key)
-			return strings[key] or key
-		end,
+		t = |key| -> strings[key] or key,
 	},
 	discord = {
-		raw_message = function(channel, message)
-			return channel == "9" and message == "1" and { id = "1", content = "**hi**" } or nil
-		end,
+		raw_message = |channel, message| -> channel == "9" and message == "1" and { id = "1", content = "**hi**" } or nil,
 		request = function(options, callback)
 			request = options.path
 			callback({ ok = true, body = '{"id":"9"}' })
 		end,
 	},
 	json = {
-		decode = function()
-			return { id = "9" }
-		end,
-		encode = function(value, options)
-			return (options and options.indent == 2) and ('{"id":"' .. value.id .. '"}') or "?"
-		end,
+		decode = || -> { id = "9" },
+		encode = |value, options| -> (options and options.indent == 2) and ($"\{\"id\":\"{value.id}\"}") or "?",
 	},
 	ui = {
 		message_action = function(title, fn, options)

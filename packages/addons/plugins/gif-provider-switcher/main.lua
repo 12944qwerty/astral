@@ -12,17 +12,13 @@ settings:choice("provider", t("PROVIDER"), {
 
 local function encode(text)
 	return (
-		tostring(text or ""):gsub("[^%w%-_%.~]", function(character)
-			return string.format("%%%02X", character:byte())
-		end)
+		tostring(text or ""):gsub("[^%w%-_%.~]", |character| -> string.format("%%%02X", character:byte()))
 	)
 end
 
 local function query_of(url, key)
-	local value = url:match("[?&]" .. key .. "=([^&]*)")
-	return value and value:gsub("+", " "):gsub("%%(%x%x)", function(hex)
-		return string.char(tonumber(hex, 16))
-	end) or nil
+	local value = url:match($"[?&]{key}=([^&]*)")
+	return value and value:gsub("+", " "):gsub("%%(%x%x)", |hex| -> string.char(tonumber(hex, 16))) or nil
 end
 
 local function tenor_gif(item)
@@ -66,7 +62,7 @@ end
 local function provider_url(provider, kind, query)
 	if provider == "tenor" then
 		if kind == "trending" then
-			return "https://api.tenor.com/v1/trending?media_filter=minimal&limit=" .. LIMIT .. "&key=" .. TENOR_KEY
+			return $"https://api.tenor.com/v1/trending?media_filter=minimal&limit={LIMIT}&key={TENOR_KEY}"
 		end
 		return "https://api.tenor.com/v1/search?media_filter=minimal&limit="
 			.. LIMIT
@@ -76,9 +72,9 @@ local function provider_url(provider, kind, query)
 			.. encode(query)
 	end
 	if kind == "trending" then
-		return "https://api.giphy.com/v1/gifs/trending?limit=" .. LIMIT .. "&api_key=" .. GIPHY_KEY
+		return $"https://api.giphy.com/v1/gifs/trending?limit={LIMIT}&api_key={GIPHY_KEY}"
 	end
-	return "https://api.giphy.com/v1/gifs/search?limit=" .. LIMIT .. "&api_key=" .. GIPHY_KEY .. "&q=" .. encode(query)
+	return $"https://api.giphy.com/v1/gifs/search?limit={LIMIT}&api_key={GIPHY_KEY}&q={encode(query)}"
 end
 
 local function gifs_from(provider, body)
@@ -103,7 +99,7 @@ local function answer(request, kind)
 		return nil
 	end
 	astral.net.request({ url = provider_url(provider, kind, query) }, function(response)
-		if not response or tonumber(response.status) ~= 200 or not response.json then
+		if not response or tonumber(response.status) != 200 or not response.json then
 			astral.net.release(request.id)
 			return
 		end
@@ -119,15 +115,11 @@ end
 astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/gifs/search$",
-	request = function(request)
-		return answer(request, "search")
-	end,
+	request = |request| -> answer(request, "search"),
 })
 
 astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/gifs/trending%-gifs$",
-	request = function(request)
-		return answer(request, "trending")
-	end,
+	request = |request| -> answer(request, "trending"),
 })

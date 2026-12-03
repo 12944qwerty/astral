@@ -11,18 +11,12 @@ end
 
 astral = {
 	i18n = {
-		t = function(key, fields)
-			return fields and (key .. ":" .. fields.speed) or key
-		end,
+		t = |key, fields| -> fields and ($"{key}:{fields.speed}") or key,
 	},
 	settings = {
 		values = values,
-		section = function()
-			return section
-		end,
-		option = function(value, title)
-			return { value = value, title = title }
-		end,
+		section = || -> section,
+		option = |value, title| -> { value = value, title = title },
 		set = function(key, value)
 			values[key] = value
 		end,
@@ -31,9 +25,7 @@ astral = {
 		end,
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
@@ -49,7 +41,7 @@ astral = {
 			inserts[selector.id] = { build = build, press = press }
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 	net = {
@@ -58,12 +50,8 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(value)
-			return value
-		end,
-		encode = function(value)
-			return value
-		end,
+		decode = |value| -> value,
+		encode = |value| -> value,
 	},
 	events = {
 		on = function(_, fn)

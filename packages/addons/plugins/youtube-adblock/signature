@@ -1,8 +1,8 @@
-signature = "DbET1XlMWkySYGf+GKGi/cRBo/vd2DOQ4ACyTcgZNDfaWN4n4a00cPNH+lC8Qf8V+sRXxyet9Eq0loQ37byRDw=="
+signature = "twuv/MIvFrMTCCxIrfCB2kBKrjWx3nL58RfELFNoZmAUfNfF/N3oBRgDpvS+/dzpBDVwpY40NVba0CdeVE6QDQ=="
 
 [files]
 "lib/adblock.lua" = "0542d01529aa10337f740d2b13a1287a6a1c835e96e3114b655aa6844a7c1613"
-"lib/adblock.luac" = "e03e58401ab53169367d5f0f0062dae1432cf8707fb8c5d3cd9734bdbe6022ed"
+"lib/adblock.luac" = "bc68cf6f4ab9d76e4a0eea5c1b8d96a3a8eb6b692dd00cf29f2a6732c7ea1ff2"
 "main.lua" = "143e5f20f2dea03b9ecc4420b85438cc95b5083289520b250745d18675a44795"
-"main.luac" = "87f1240ef1e274f20f3f689c78fd636ac017a3be8904a63133bfb148eecc0313"
+"main.luac" = "5bd26ad57f29b5fa4cd6ee15a0a645fac14fb05a8b5747f7284aa4e8a6d43eed"
 "manifest.toml" = "68521042dd34ca2bbaa7aaa930638b9c8c72988abefdb1bcca37ab1e49d763ba"

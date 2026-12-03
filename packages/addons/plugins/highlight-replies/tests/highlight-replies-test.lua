@@ -4,9 +4,7 @@ astral = {
 	TextKind = { Message = "message" },
 	Color = {
 		Blurple = {
-			with_alpha = function(_, alpha)
-				return alpha * 0x1000000 + 0x5865F2
-			end,
+			with_alpha = |_, alpha| -> alpha * 0x1000000 + 0x5865F2,
 		},
 	},
 	ui = {

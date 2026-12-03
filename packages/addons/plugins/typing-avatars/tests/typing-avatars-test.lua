@@ -4,9 +4,7 @@ local users = { u1 = { id = "u1", avatar = "abc" } }
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = { switch = function() end, choice = function() end, number = function() end },
 	ui = {
@@ -21,12 +19,8 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		user = function(id)
-			return users[id]
-		end,
-		member = function(guild, id)
-			return guild == "g1" and id == "u1" and { avatar = "srv" } or nil
-		end,
+		user = |id| -> users[id],
+		member = |guild, id| -> guild == "g1" and id == "u1" and { avatar = "srv" } or nil,
 	},
 }
 

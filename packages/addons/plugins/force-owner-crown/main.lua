@@ -6,7 +6,7 @@ astral.ui.decorate(astral.Target.MessageAuthor, function(node)
 		return nil
 	end
 	local guild = node:guild()
-	if not guild or guild.owner_id ~= node.user_id then
+	if not guild or guild.owner_id != node.user_id then
 		return nil
 	end
 	return astral.Pill(astral.i18n.t("SERVER_OWNER"), { icon = CROWN, tint = GOLD }):on_press("crown")

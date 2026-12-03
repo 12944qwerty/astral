@@ -9,23 +9,15 @@ astral = {
 	},
 	log = function() end,
 	settings = {
-		get = function(key, fallback)
-			return values[key] or fallback
-		end,
-		option = function(value)
-			return value
-		end,
+		get = |key, fallback| -> values[key] or fallback,
+		option = |value| -> value,
 		section = function()
 			return { choice = function() end }
 		end,
 	},
 	json = {
-		array = function()
-			return {}
-		end,
-		encode = function(value)
-			return value
-		end,
+		array = || -> {},
+		encode = |value| -> value,
 	},
 	net = {
 		HOLD = "hold",

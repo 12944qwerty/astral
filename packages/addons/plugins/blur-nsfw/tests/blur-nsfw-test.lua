@@ -13,9 +13,7 @@ astral = {
 			end
 			return values[key]
 		end,
-		section = function()
-			return section
-		end,
+		section = || -> section,
 	},
 	events = {
 		on = function(_, fn)
@@ -28,17 +26,11 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(text)
-			return load("return " .. text)()
-		end,
-		encode = function(value)
-			return value
-		end,
+		decode = |text| -> load($"return {text}")(),
+		encode = |value| -> value,
 	},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 }
 dofile(arg[1])

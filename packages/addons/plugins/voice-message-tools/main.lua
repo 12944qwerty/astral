@@ -48,7 +48,7 @@ end
 
 local function apply(channel_id)
 	local speed = speed_for(channel_id)
-	if speed ~= applied then
+	if speed != applied then
 		applied = speed
 		astral.media.set_audio_rate(tonumber(speed) or 1)
 	end
@@ -59,7 +59,7 @@ local function step(channel_id)
 	local next = next_speed(speed_for(channel_id))
 	if astral.settings.values.perChat and channel_id then
 		local speeds = chat_speeds()
-		speeds[channel_id] = next ~= astral.settings.values.speed and next or nil
+		speeds[channel_id] = next != astral.settings.values.speed and next or nil
 		astral.storage.set(CHAT_SPEEDS, speeds)
 	else
 		astral.settings.set("speed", next)
@@ -72,7 +72,7 @@ local function label(speed)
 	return (speed:gsub("%.0$", "")) .. "×"
 end
 
-local speed_supported = astral.media.set_audio_rate(1) ~= false
+local speed_supported = astral.media.set_audio_rate(1) != false
 
 local function speed_pill(node)
 	if not speed_supported then
@@ -108,7 +108,7 @@ end
 
 local function audio_name(name)
 	local extension = type(name) == "string" and name:match("%.([%w]+)$")
-	return extension ~= nil and AUDIO_EXTENSIONS[extension:lower()] == true
+	return extension != nil and AUDIO_EXTENSIONS[extension:lower()] == true
 end
 
 local function is_audio(attachment)
@@ -117,11 +117,11 @@ local function is_audio(attachment)
 end
 
 local function as_voice(message)
-	if type(message) ~= "table" or ((message.flags or 0) & IS_VOICE_MESSAGE) ~= 0 then
+	if type(message) != "table" or ((message.flags or 0) & IS_VOICE_MESSAGE) != 0 then
 		return false
 	end
 	local attachments = message.attachments
-	if type(attachments) ~= "table" or #attachments == 0 or not is_audio(attachments[1]) then
+	if type(attachments) != "table" or #attachments == 0 or not is_audio(attachments[1]) then
 		return false
 	end
 	message.flags = (message.flags or 0) | IS_VOICE_MESSAGE
@@ -134,7 +134,7 @@ end
 
 local function sendable_as_voice(message)
 	local attachments = type(message) == "table" and message.attachments
-	if type(attachments) ~= "table" or #attachments == 0 or message.flags then
+	if type(attachments) != "table" or #attachments == 0 or message.flags then
 		return false
 	end
 	if type(message.content) == "string" and message.content:match("%S") then
@@ -172,15 +172,15 @@ astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/channels/%d+/messages$",
 	response = function(_, response)
-		if not astral.settings.values.showAudio or response.status ~= 200 then
+		if not astral.settings.values.showAudio or response.status != 200 then
 			return nil
 		end
 		local ok, messages = pcall(astral.json.decode, response.body or "")
-		if not ok or type(messages) ~= "table" then
+		if not ok or type(messages) != "table" then
 			return nil
 		end
 		local changed = false
-		for _, message in ipairs(messages) do
+		for _position, message in ipairs(messages) do
 			changed = as_voice(message) or changed
 		end
 		return changed and { body = astral.json.encode(messages) } or nil

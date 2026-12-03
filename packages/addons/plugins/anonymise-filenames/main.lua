@@ -31,7 +31,7 @@ local function anonymise(filename)
 	local suffix = extension(filename)
 	if method == "consistent" then
 		local name = tostring(astral.settings.get("name", DEFAULT_NAME) or ""):match("^%s*(.-)%s*$")
-		return (name ~= "" and name or DEFAULT_NAME) .. suffix
+		return (name != "" and name or DEFAULT_NAME) .. suffix
 	elseif method == "timestamp" then
 		return tostring(astral.time.now_ms()) .. suffix
 	end
@@ -63,7 +63,7 @@ local function rewrite(field)
 			return nil
 		end
 		local body = astral.json.decode(request.body)
-		if type(body) ~= "table" or not rename_all(body[field]) then
+		if type(body) != "table" or not rename_all(body[field]) then
 			return nil
 		end
 		return { body = astral.json.encode(body) }

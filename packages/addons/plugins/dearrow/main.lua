@@ -19,7 +19,7 @@ local order = {}
 local flipped = {}
 
 local function video_id(url)
-	if type(url) ~= "string" then
+	if type(url) != "string" then
 		return nil
 	end
 	local host, path = url:match("^https?://([^/]+)(/[^#]*)")
@@ -43,18 +43,18 @@ local function video_id(url)
 end
 
 local function embed_video(embed)
-	if type(embed) ~= "table" or type(embed.provider) ~= "table" or embed.provider.name ~= "YouTube" then
+	if type(embed) != "table" or type(embed.provider) != "table" or embed.provider.name != "YouTube" then
 		return nil
 	end
 	return video_id(type(embed.video) == "table" and embed.video.url or nil) or video_id(embed.url)
 end
 
 local function clean_title(title)
-	return (" " .. title):gsub("(%s)>(%S)", "%1%2"):sub(2)
+	return ($" {title}"):gsub("(%s)>(%S)", "%1%2"):sub(2)
 end
 
 local function parse(id, response)
-	if type(response) ~= "table" then
+	if type(response) != "table" then
 		return false
 	end
 	local found = {}
@@ -90,15 +90,15 @@ end
 local function apply(embed, found)
 	local replace = astral.settings.get("replace", "all")
 	local changed = false
-	if found.title and replace ~= "thumbnails" and embed.title ~= found.title then
+	if found.title and replace != "thumbnails" and embed.title != found.title then
 		embed.title = found.title
 		changed = true
 	end
 	if
 		found.thumbnail
-		and replace ~= "titles"
+		and replace != "titles"
 		and type(embed.thumbnail) == "table"
-		and embed.thumbnail.url ~= found.thumbnail
+		and embed.thumbnail.url != found.thumbnail
 	then
 		embed.thumbnail.url = found.thumbnail
 		embed.thumbnail.proxy_url = found.thumbnail
@@ -108,11 +108,11 @@ local function apply(embed, found)
 end
 
 local function copy(value)
-	if type(value) ~= "table" then
+	if type(value) != "table" then
 		return value
 	end
 	local result = {}
-	for key, item in pairs(value) do
+	for key, item in value do
 		result[key] = copy(item)
 	end
 	return result
@@ -129,12 +129,12 @@ local function remember(message)
 end
 
 local function rebrand(message, missing)
-	if type(message) ~= "table" or type(message.embeds) ~= "table" or not message.id then
+	if type(message) != "table" or type(message.embeds) != "table" or not message.id then
 		return false
 	end
 	local videos = false
 	for _, embed in ipairs(message.embeds) do
-		videos = videos or embed_video(embed) ~= nil
+		videos = videos or embed_video(embed) != nil
 	end
 	if not videos then
 		return false
@@ -197,7 +197,7 @@ local function redraw_videos(missing)
 			if not branding[id] then
 				return
 			end
-			for message_id, stored in pairs(messages) do
+			for message_id, stored in messages do
 				for _, embed in ipairs(stored.embeds or {}) do
 					if embed_video(embed) == id then
 						redraw(message_id)
@@ -228,15 +228,15 @@ astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/channels/%d+/messages$",
 	response = function(_, response)
-		if response.status ~= 200 then
+		if response.status != 200 then
 			return nil
 		end
 		local list = astral.json.decode(response.body)
-		if type(list) ~= "table" then
+		if type(list) != "table" then
 			return nil
 		end
 		local changed = false
-		for _, message in ipairs(list) do
+		for _position, message in ipairs(list) do
 			changed = rebrand(message, held) or changed
 		end
 		if next(held) then
@@ -249,7 +249,7 @@ astral.net.intercept({
 })
 
 local function has_video(node)
-	return astral.settings.get("show_toggle", true) == true and messages[node.message_id] ~= nil
+	return astral.settings.get("show_toggle", true) == true and messages[node.message_id] != nil
 end
 
 astral.ui.message_action(t("SHOW_ORIGINAL_EMBED"), function(node)
@@ -257,9 +257,7 @@ astral.ui.message_action(t("SHOW_ORIGINAL_EMBED"), function(node)
 	redraw(node.message_id)
 end, {
 	icon = "res://ic_mana_refresh",
-	when = function(node)
-		return has_video(node) and wanted(node.message_id)
-	end,
+	when = |node| -> has_video(node) and wanted(node.message_id),
 })
 
 astral.ui.message_action(t("DEARROW_EMBED"), function(node)
@@ -267,7 +265,5 @@ astral.ui.message_action(t("DEARROW_EMBED"), function(node)
 	redraw(node.message_id)
 end, {
 	icon = "res://ic_mana_image",
-	when = function(node)
-		return has_video(node) and not wanted(node.message_id)
-	end,
+	when = |node| -> has_video(node) and not wanted(node.message_id),
 })

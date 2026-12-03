@@ -36,7 +36,7 @@ local function author_name(message)
 end
 
 local function avatar_url(author)
-	if type(author.avatar) == "string" and author.avatar ~= "" then
+	if type(author.avatar) == "string" and author.avatar != "" then
 		return string.format("%savatars/%s/%s.png?size=80", CDN, author.id, author.avatar)
 	end
 	local index = author.id and (tonumber(author.id:sub(-6)) or 0) % 6 or 0
@@ -68,7 +68,7 @@ local function body(content)
 	if #cut > 0 and cut:byte(#cut) >= 0xC0 then
 		cut = cut:sub(1, -2)
 	end
-	return cut .. "…"
+	return $"{cut}…"
 end
 
 local function role_color(guild_id, user_id)
@@ -85,7 +85,7 @@ local function role_color(guild_id, user_id)
 		local role = guild.roles[role_id]
 		local value = role and role.colors and tonumber(role.colors.primary_color) or 0
 		local position = role and tonumber(role.position) or -1
-		if value ~= 0 and position > best then
+		if value != 0 and position > best then
 			best, color = position, 0xFF000000 + value
 		end
 	end
@@ -94,7 +94,7 @@ end
 
 local function guild_tag(author)
 	local tag = type(author.primary_guild) == "table" and author.primary_guild or nil
-	if not tag or tag.identity_enabled == false or type(tag.tag) ~= "string" or tag.tag == "" then
+	if not tag or tag.identity_enabled == false or type(tag.tag) != "string" or tag.tag == "" then
 		return nil
 	end
 	local children = {}
@@ -185,7 +185,7 @@ local function file_node(attachment)
 end
 
 local function attachment_node(attachment)
-	if type(attachment.url) ~= "string" then
+	if type(attachment.url) != "string" then
 		return nil
 	end
 	local kind = tostring(attachment.content_type or "")
@@ -200,7 +200,7 @@ end
 
 local function gifv_node(embed)
 	local video = type(embed.video) == "table" and embed.video or nil
-	if embed.type ~= GIFV_EMBED or not video or type(video.proxy_url or video.url) ~= "string" then
+	if embed.type != GIFV_EMBED or not video or type(video.proxy_url or video.url) != "string" then
 		return nil
 	end
 	return video_node(video.proxy_url or video.url, video.width, video.height)
@@ -208,21 +208,21 @@ end
 
 local function embed_image_node(embed)
 	local image = type(embed.thumbnail) == "table" and embed.thumbnail or nil
-	if embed.type ~= IMAGE_EMBED or not image or type(image.proxy_url or image.url) ~= "string" then
+	if embed.type != IMAGE_EMBED or not image or type(image.proxy_url or image.url) != "string" then
 		return nil
 	end
 	return image_node({ proxy_url = image.proxy_url, url = image.url, width = image.width, height = image.height })
 end
 
 local function embed_node(embed)
-	if type(embed) ~= "table" then
+	if type(embed) != "table" then
 		return nil
 	end
 	return gifv_node(embed) or embed_image_node(embed)
 end
 
 local function sticker_node(sticker)
-	if type(sticker) ~= "table" or not tostring(sticker.id or ""):match("^%d+$") then
+	if type(sticker) != "table" or not tostring(sticker.id or ""):match("^%d+$") then
 		return nil
 	end
 	local format = tonumber(sticker.format_type)
@@ -294,7 +294,7 @@ local function remember(key, message)
 		fetched, fetched_count = {}, 0
 	end
 	fetched[key] = message
-	fetched_count = fetched_count + 1
+	fetched_count += 1
 end
 
 local function fetch(link, key)
@@ -314,7 +314,7 @@ local function fetch(link, key)
 end
 
 local function linked_message(link)
-	local key = link.channel .. ":" .. link.message
+	local key = $"{link.channel}:{link.message}"
 	local linked = astral.discord.raw_message(link.channel, link.message) or fetched[key]
 	if type(linked) == "table" then
 		return linked
@@ -327,7 +327,7 @@ end
 
 local function card(link)
 	local linked = linked_message(link)
-	if type(linked) ~= "table" then
+	if type(linked) != "table" then
 		return nil
 	end
 	linked.id = linked.id or link.message
@@ -337,7 +337,7 @@ local function card(link)
 		children = { header(link, linked, author) },
 	}
 	local text = body(linked.content)
-	if text ~= "" then
+	if text != "" then
 		column.children[#column.children + 1] =
 			{ type = astral.InsertNodeType.Text, text = text, size = 16, color = TEXT, fill = true }
 	end
@@ -353,7 +353,7 @@ local function card(link)
 		padding = { 12, 10, 12, 10 },
 		margin = { 0, 6, 0, 0 },
 		fill = true,
-		action = link.channel .. ":" .. link.message,
+		action = $"{link.channel}:{link.message}",
 		children = {
 			{
 				type = astral.InsertNodeType.Image,

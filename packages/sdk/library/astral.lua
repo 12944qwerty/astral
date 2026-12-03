@@ -141,8 +141,8 @@ local SheetItemType = {
 	Input = "input",
 	Divider = "divider",
 	Spacer = "spacer",
-	Web = "web",
 	Icon = "icon",
+	Web = "web",
 }
 
 ---@enum astral.SheetAlign

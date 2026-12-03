@@ -16,7 +16,7 @@ local function days_from_civil(year, month, day)
 end
 
 local function parse_iso_ms(text)
-	if type(text) ~= "string" then
+	if type(text) != "string" then
 		return nil
 	end
 	local year, month, day, hour, minute, second, rest =

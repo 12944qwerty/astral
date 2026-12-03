@@ -13,18 +13,12 @@ astral = {
 			end
 			return values[key]
 		end,
-		section = function()
-			return section
-		end,
-		option = function(value)
-			return value
-		end,
+		section = || -> section,
+		option = |value| -> value,
 		number = function() end,
 	},
 	time = {
-		now_ms = function()
-			return 1700000000000
-		end,
+		now_ms = || -> 1700000000000,
 	},
 	net = {
 		intercept = function(definition)
@@ -32,17 +26,11 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(text)
-			return load("return " .. text)()
-		end,
-		encode = function(value)
-			return value
-		end,
+		decode = |text| -> load($"return {text}")(),
+		encode = |value| -> value,
 	},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 }
 dofile(arg[1])

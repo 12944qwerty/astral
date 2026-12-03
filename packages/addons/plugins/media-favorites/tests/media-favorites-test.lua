@@ -3,19 +3,15 @@ local last = { channel_id = "10", message_id = "20" }
 
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	ui = {
-		last_message = function()
-			return last
-		end,
+		last_message = || -> last,
 		insert = function(_, build, press)
 			inserts.build, inserts.press = build, press
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 	discord = {
@@ -24,17 +20,11 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(value)
-			return value
-		end,
+		decode = |value| -> value,
 	},
 	base64 = {
-		decode = function(value)
-			return value
-		end,
-		encode = function(value)
-			return value
-		end,
+		decode = |value| -> value,
+		encode = |value| -> value,
 	},
 	toasts = {
 		success = function(text)
@@ -45,9 +35,7 @@ astral = {
 		end,
 	},
 	time = {
-		now_ms = function()
-			return 1000 * 300
-		end,
+		now_ms = || -> 1000 * 300,
 	},
 	InsertNodeType = { View = "view", Image = "image" },
 	InsertPosition = { Start = "start" },
@@ -84,8 +72,8 @@ local patch = requests[3].options
 assert(patch.method == "PATCH" and patch.body.settings:sub(1, 3) == "OLD")
 local appended = patch.body.settings:sub(4)
 local expected_favorite = "\8\1" .. "\18\15https://p/x.png" .. "\24\2" .. "\32\3" .. "\40\172\2"
-local expected_entry = "\10\15https://a/x.png" .. "\18" .. string.char(#expected_favorite) .. expected_favorite
-local expected = "\18" .. string.char(#expected_entry + 2) .. "\10" .. string.char(#expected_entry) .. expected_entry
+local expected_entry = $"\10\15https://a/x.png\18{string.char(#expected_favorite)}{expected_favorite}"
+local expected = $"\18{string.char(#expected_entry + 2)}\10{string.char(#expected_entry)}{expected_entry}"
 assert(appended == expected)
 requests[3].callback({ ok = true })
 assert(toasts[1] == "ADDED")

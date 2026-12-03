@@ -21,14 +21,10 @@ local guilds = {
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
-		switch = function(_, _, default)
-			return default
-		end,
+		switch = |_, _, default| -> default,
 		choice = function() end,
 		number = function() end,
 	},
@@ -44,12 +40,8 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		message = function(channel, id)
-			return messages[channel .. ":" .. id]
-		end,
-		guild = function(id)
-			return guilds[id]
-		end,
+		message = |channel, id| -> messages[$"{channel}:{id}"],
+		guild = |id| -> guilds[id],
 	},
 }
 

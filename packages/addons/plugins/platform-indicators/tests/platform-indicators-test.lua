@@ -5,7 +5,7 @@ astral = {
 	i18n = {
 		t = function(key, vars)
 			if key == "ONLINE_ON" then
-				return "Online on " .. vars.platforms
+				return $"Online on {vars.platforms}"
 			end
 			return key
 		end,
@@ -42,7 +42,7 @@ astral = {
 			inserts[#inserts + 1] = { selector = selector, build = fn }
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 	Event = { Gateway = "gateway" },

@@ -5,9 +5,7 @@ local listeners = {}
 local function color(value)
 	return {
 		value = value,
-		with_alpha = function(self, alpha)
-			return color((alpha << 24) | (self.value & 0xFFFFFF))
-		end,
+		with_alpha = |self, alpha| -> color((alpha << 24) | (self.value & 0xFFFFFF)),
 		channels = function(self)
 			return (self.value >> 16) & 0xFF, (self.value >> 8) & 0xFF, self.value & 0xFF, (self.value >> 24) & 0xFF
 		end,
@@ -17,17 +15,11 @@ end
 local messages = {}
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	discord = {
-		me = function()
-			return "me"
-		end,
-		message = function(_, id)
-			return messages[id]
-		end,
+		me = || -> "me",
+		message = |_, id| -> messages[id],
 	},
 	Color = {
 		from = function(value)
@@ -39,9 +31,7 @@ astral = {
 			end
 			return color(0xFF000000 | tonumber(value:sub(2), 16))
 		end,
-		rgb = function(r, g, b, a)
-			return color(((a or 255) << 24) | (r << 16) | (g << 8) | b)
-		end,
+		rgb = |r, g, b, a| -> color(((a or 255) << 24) | (r << 16) | (g << 8) | b),
 	},
 	settings = {
 		values = values,
@@ -60,9 +50,7 @@ astral = {
 		on_change = function(key, listener)
 			listeners[key] = listener
 		end,
-		option = function(value, title)
-			return { value = value, title = title }
-		end,
+		option = |value, title| -> { value = value, title = title },
 		section = function()
 			return {
 				choice = function(_, key, _, _, fallback)
@@ -117,7 +105,7 @@ assert(callback({ message_id = "m6", author_id = "me" }).color.value == 0x6600FF
 assert(callback({ message_id = "m7", author_id = "other" }).color.value == 0x665865F2)
 messages.m8 = { mentions = { { id = "me" } } }
 local mentioned = callback({ message_id = "m8", channel_id = "c", author_id = "other" }).color
-assert(mentioned.value ~= 0x665865F2)
+assert(mentioned.value != 0x665865F2)
 
 assert(callback({ message_id = "m9" }).grouping == astral.BubbleGrouping.Grouped)
 astral.settings.set("preset", "joined")

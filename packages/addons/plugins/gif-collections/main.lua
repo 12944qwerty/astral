@@ -11,7 +11,7 @@ local ICON_COLOR = 0xFFB5BAC1
 local function clean_name(name)
 	local trimmed = tostring(name or ""):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
 	trimmed = trimmed:sub(1, MAX_NAME)
-	return trimmed ~= "" and trimmed or nil
+	return trimmed != "" and trimmed or nil
 end
 
 local function collections()
@@ -103,7 +103,7 @@ local function gif_grid(gifs)
 			height = TILE_SIZE,
 			fit = "cover",
 			radius = 8,
-			action = "gif:" .. index,
+			action = $"gif:{index}",
 		}
 	end
 	return items
@@ -112,7 +112,7 @@ end
 local function send(channel_id, src)
 	astral.discord.request({
 		method = "POST",
-		path = "/channels/" .. channel_id .. "/messages",
+		path = $"/channels/{channel_id}/messages",
 		body = { content = src },
 	}, function(response)
 		if not (response and response.ok) then

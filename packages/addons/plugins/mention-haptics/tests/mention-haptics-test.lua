@@ -5,9 +5,7 @@ local values = {}
 local changes = {}
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
@@ -20,9 +18,7 @@ astral = {
 		on_change = function(key, fn)
 			changes[key] = fn
 		end,
-		option = function(value, title)
-			return { value = value, title = title }
-		end,
+		option = |value, title| -> { value = value, title = title },
 		section = function()
 			return {
 				choice = function(_, key, _, _, fallback)
@@ -40,12 +36,8 @@ astral = {
 		end,
 	},
 	discord = {
-		muted = function(channel)
-			return channel == "muted"
-		end,
-		ignored = function(author)
-			return author == "ignored"
-		end,
+		muted = |channel| -> channel == "muted",
+		ignored = |author| -> author == "ignored",
 	},
 	events = {
 		on = function(event, handler)

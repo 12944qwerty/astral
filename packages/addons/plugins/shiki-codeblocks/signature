@@ -1,4 +1,4 @@
-signature = "W/raKIo/1uBaJXuDLLSN6zOXWsWQMNFz8EF81MueZwaP2l5RNkfoa8jCPjJeFX9KccgSYX2c3eQtkdGoWX6XCQ=="
+signature = "Rrpn6izGRU7LhsqxJRRSnl1XoWX0lVls76V+ejzaFyCPzX3ZRSkGh3zXRx+H8UuXsLgGwe66iUv/KxhtfMTeDQ=="
 
 [files]
 "i18n/bg.toml" = "5c5db74c09e46c1070c3f50c45630efe3997086ff245360c7413636d21f85e06"
@@ -34,9 +34,9 @@ signature = "W/raKIo/1uBaJXuDLLSN6zOXWsWQMNFz8EF81MueZwaP2l5RNkfoa8jCPjJeFX9Kccg
 "i18n/zh-CN.toml" = "476d5545c1fd78527044d997145c3355449c59e7f0995354e1b1f132dcb26ddc"
 "i18n/zh-TW.toml" = "e2d4b61c3a3778d9958aa128e4dfee0bcf0f6edce3d0942a333c35cedecb83b3"
 "lib/devicons.lua" = "8eef686df7bf3f1530dce499f757021755915a655d194a9616c3c947478a3053"
-"lib/devicons.luac" = "a195e7b2350532958542685627a6ef024827d6f37f8f013b620b5e8a552c8757"
+"lib/devicons.luac" = "db661ca8ffca18a09f5cd885238d625a5f7c5ea1c5f2fcba7dc6d9e1ac58037c"
 "lib/themes.lua" = "53c3b7205ab792b9cf7ea1dd7810853884b1001c4194497084eb398cbbcf0d87"
-"lib/themes.luac" = "be2bf6bd7a55f970fe26b76191cf171c6e1facd0b3098d7581893d6f790189bf"
-"main.lua" = "65191df9ff6b6eeb97854bc6ff4afd6958abd959847a04182d63d887b3d2c3ea"
-"main.luac" = "5eaf5f0c5dd4aab678b9cbf95078375daf865f385425cdd24624dc8db59cb494"
+"lib/themes.luac" = "c08277320253adaa8deb57d966ec742c3aa0c7e6fb884861f5c683e4ddf4b8a5"
+"main.lua" = "f92b14cb86086bff9fdfb2425e691a7680dcdd0746c9f7a8a7efd9cb3c17688f"
+"main.luac" = "fee14b9f17ce8a3d42465ccb70b96ef6aa76ccadffeee5f46701ddde7704f62e"
 "manifest.toml" = "034048baf741f912723da854b00f590649866ab163ca5f3ef8fdc467dc7beb34"

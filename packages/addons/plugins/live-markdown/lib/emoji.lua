@@ -7,7 +7,7 @@ end
 
 local function named(name, guild_id)
 	local lookup = astral.discord.emoji_named
-	if type(lookup) ~= "function" then
+	if type(lookup) != "function" then
 		return nil
 	end
 	return lookup(name, guild_id)
@@ -22,7 +22,7 @@ local function runs(text, context)
 		local start, stop, animated, _, id = text:find("<(a?):([%w_]+):(%d+)>", cursor)
 		local short_start, short_stop, name = text:find(":([%w_]+):", cursor)
 		if short_start and (not start or short_start < start) then
-			candidates = candidates + 1
+			candidates += 1
 			local emoji = #name >= 2 and named(name, guild_id) or nil
 			if emoji then
 				found[#found + 1] = {
@@ -34,7 +34,7 @@ local function runs(text, context)
 			end
 			cursor = short_stop + 1
 		elseif start then
-			candidates = candidates + 1
+			candidates += 1
 			found[#found + 1] =
 				{ start = start, length = stop - start + 1, style = "image", image = url(id, animated == "a") }
 			cursor = stop + 1

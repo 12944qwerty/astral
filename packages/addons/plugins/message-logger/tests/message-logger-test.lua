@@ -14,17 +14,11 @@ local strings = {
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return strings[key] or key
-		end,
+		t = |key| -> strings[key] or key,
 	},
 	time = {
-		now_ms = function()
-			return 1000
-		end,
-		iso = function()
-			return "now"
-		end,
+		now_ms = || -> 1000,
+		iso = || -> "now",
 		after = function() end,
 	},
 	settings = {
@@ -43,17 +37,13 @@ astral = {
 		end,
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
 	},
 	json = {
-		array = function()
-			return {}
-		end,
+		array = || -> {},
 	},
 	events = {
 		on = function(_, fn)
@@ -61,12 +51,8 @@ astral = {
 		end,
 	},
 	discord = {
-		message = function(_, id)
-			return cache[id]
-		end,
-		channel_guild = function()
-			return "g"
-		end,
+		message = |_, id| -> cache[id],
+		channel_guild = || -> "g",
 		raw_message = function(_, id)
 			local message = cache[id]
 			return message and { id = message.id, content = message.content, flags = 4 } or nil

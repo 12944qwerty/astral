@@ -10,7 +10,7 @@ function M.personal_theme(text)
 		return nil
 	end
 	if not has_appearance then
-		with_appearance = with_appearance .. string.char(106, 2, 112, 1)
+		with_appearance ..= string.char(106, 2, 112, 1)
 		appearance_changed = true
 	end
 	return (guilds_changed or appearance_changed) and with_appearance or nil

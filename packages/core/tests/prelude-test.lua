@@ -1,12 +1,8 @@
 local registered = {}
 astral = {
 	settings = {
-		switch = function(_, _, default)
-			return default
-		end,
-		choice = function(_, _, _, default)
-			return default
-		end,
+		switch = |_, _, default| -> default,
+		choice = |_, _, _, default| -> default,
 		set = function(key, value)
 			registered.stored = { key, value }
 		end,
@@ -24,9 +20,7 @@ astral = {
 	},
 	discord = {
 		permission = { KICK_MEMBERS = 2, BAN_MEMBERS = 4, ADMINISTRATOR = 8 },
-		message = function(channel, message)
-			return { id = message, channel_id = channel, author = { bot = true } }
-		end,
+		message = |channel, message| -> { id = message, channel_id = channel, author = { bot = true } },
 	},
 }
 dofile(arg[1])
@@ -35,9 +29,7 @@ local Color, Pill, Permission = astral.Color, astral.Pill, astral.Permission
 
 assert(Permission.ADMINISTRATOR == 8)
 assert(astral.discord.permission == nil)
-assert(not pcall(function()
-	return Permission.MISSING
-end))
+assert(not pcall(|| -> Permission.MISSING))
 assert(not pcall(function()
 	Permission.ADMINISTRATOR = 1
 end))
@@ -76,9 +68,7 @@ astral.settings.set("enabled", true)
 assert(registered.stored[1] == "enabled" and registered.stored[2] == true)
 assert(astral.settings.values.enabled == true and changed == true)
 
-astral.ui.decorate(astral.Target.MessageAuthor, function(node)
-	return { Pill(node:is_bot() and "Bot" or "User"), { text = "Raw", color = 0xFF000000 } }
-end)
+astral.ui.decorate(astral.Target.MessageAuthor, |node| -> { Pill(node:is_bot() and "Bot" or "User"), { text = "Raw", color = 0xFF000000 } })
 local pills = registered["message.author"]({ channel_id = "c", message_id = "m", user_id = "u" })
 assert(#pills == 2 and pills[1].text == "Bot" and pills[2].text_color == 0xFFFFFFFF)
 
@@ -143,7 +133,6 @@ pending[2]()
 assert(order[4] == "ab" and coroutine.status(task) == "dead")
 assert(not pcall(astral.await, function() end))
 
-local sheets = {}
 native = native or {}
 local opened
 astral.ui.sheet = function(spec, handler)
@@ -161,23 +150,19 @@ local b = astral.ui.build
 local counter = astral.ui.mount(function(state)
 	local rows = {}
 	for index = 1, state.count do
-		rows[#rows + 1] = b.text("item " .. index)
+		rows[#rows + 1] = b.text($"item {index}")
 	end
 	return {
-		title = "Count " .. state.count,
+		title = $"Count {state.count}",
 		items = { b.heading("Items"), rows, state.count > 1 and b.divider(), b.row({ b.text("a"), { b.text("b") } }) },
 		footer = { b.button("Add", "add"), b.input("rename", { placeholder = "Name" }) },
 	}
 end, { count = 1 }, {
-	add = function(state)
-		return { count = state.count + 1 }
-	end,
+	add = |state| -> { count = state.count + 1 },
 	pick = function(_, _, argument, view)
 		view.picked = argument
 	end,
-	rename = function(_, value)
-		return { name = value }
-	end,
+	rename = |_, value| -> { name = value },
 })
 assert(opened.spec.title == "Count 1" and #opened.spec.items == 3)
 assert(opened.spec.items[2].type == "text" and opened.spec.items[3].type == "row")

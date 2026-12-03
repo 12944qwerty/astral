@@ -15,14 +15,10 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function()
-			return nil
-		end,
+		decode = || -> nil,
 	},
 	discord = {
-		raw_message = function(channel, id)
-			return channel == "1" and id == "2" and message or nil
-		end,
+		raw_message = |channel, id| -> channel == "1" and id == "2" and message or nil,
 	},
 }
 dofile(arg[1])
@@ -30,7 +26,7 @@ dofile(arg[1])
 local function saved(url, extra)
 	local answer = "unanswered"
 	local save = { url = url, kind = astral.MediaKind.Video }
-	for key, value in pairs(extra or {}) do
+	for key, value in extra or {} do
 		save[key] = value
 	end
 	handler(save, function(value)

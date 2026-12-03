@@ -75,7 +75,7 @@ local function attachment_names(attachments)
 end
 
 local function remember_recent(data)
-	if type(data.id) ~= "string" or type(data.author) ~= "table" then
+	if type(data.id) != "string" or type(data.author) != "table" then
 		return
 	end
 	if not recent[data.id] then
@@ -156,13 +156,13 @@ local function on_delete(channel, id)
 end
 
 local function note_removed_attachments(data, message)
-	if not setting("logDeletedAttachments", true) or type(data.attachments) ~= "table" then
+	if not setting("logDeletedAttachments", true) or type(data.attachments) != "table" then
 		return false
 	end
 	local now = attachment_names(data.attachments)
 	local removed = log.attachments[data.id] or {}
 	local found = false
-	for id, name in pairs(attachment_names(message and message.attachments)) do
+	for id, name in attachment_names(message and message.attachments) do
 		if not now[id] then
 			removed[#removed + 1] = name
 			found = true
@@ -184,14 +184,14 @@ local function on_update(data)
 	if recent[data.id] and type(data.attachments) == "table" then
 		recent[data.id].attachments = data.attachments
 	end
-	if type(data.content) ~= "string" then
+	if type(data.content) != "string" then
 		return
 	end
 	local previous = message and message.content
 	if recent[data.id] then
 		recent[data.id].content = data.content
 	end
-	if type(previous) ~= "string" or previous == data.content then
+	if type(previous) != "string" or previous == data.content then
 		return
 	end
 	track(data.id)
@@ -204,7 +204,7 @@ local function on_update(data)
 end
 
 local function on_channel_delete(data)
-	if not setting("logDeletedChannels", true) or type(data.id) ~= "string" or not data.guild_id then
+	if not setting("logDeletedChannels", true) or type(data.id) != "string" or not data.guild_id then
 		return
 	end
 	table.insert(deleted_channels, 1, {
@@ -283,7 +283,7 @@ end, {
 
 local function edited_label()
 	local custom = tostring(setting("editedText", "") or ""):match("^%s*(.-)%s*$")
-	return custom ~= "" and (" " .. custom) or t("EDITED_SUFFIX")
+	return custom != "" and ($" {custom}") or t("EDITED_SUFFIX")
 end
 
 local function edit_text(entry)
@@ -324,7 +324,7 @@ astral.ui.text_transform(function(spans, context)
 	local out = {}
 	for _, previous in ipairs(edits or {}) do
 		out[#out + 1] = { text = edit_text(previous), color = EDITED, strike = true }
-		out[#out + 1] = { text = edited_label() .. "\n", color = EDITED, scale = 0.8 }
+		out[#out + 1] = { text = $"{edited_label()}\n", color = EDITED, scale = 0.8 }
 	end
 	for _, span in ipairs(spans) do
 		if deleted and setting("redText", true) and not span._raw then
@@ -383,12 +383,12 @@ local function history_items(node)
 		local time = at and astral.time.iso(at, { local_time = true }) or "?"
 		items[#items + 1] = { type = astral.SheetItemType.Heading, text = t("BEFORE_EDIT", { time = time }) }
 		local text = edit_text(entry)
-		items[#items + 1] = { type = astral.SheetItemType.Text, text = text ~= "" and text or t("EMPTY_MESSAGE") }
+		items[#items + 1] = { type = astral.SheetItemType.Text, text = text != "" and text or t("EMPTY_MESSAGE") }
 	end
 	local current = astral.discord.message(node.channel_id, node.message_id)
 	local text = current and tostring(current.content or "") or ""
 	items[#items + 1] = { type = astral.SheetItemType.Heading, text = t("CURRENT_VERSION") }
-	items[#items + 1] = { type = astral.SheetItemType.Text, text = text ~= "" and text or t("EMPTY_MESSAGE") }
+	items[#items + 1] = { type = astral.SheetItemType.Text, text = text != "" and text or t("EMPTY_MESSAGE") }
 	return items
 end
 
@@ -398,24 +398,20 @@ end
 
 astral.ui.message_action(t("DISMISS_MESSAGE"), dismiss, {
 	icon = "res://ic_mana_trash",
-	when = function(node)
-		return node.message_id ~= nil and log.deleted[node.message_id] == true
-	end,
+	when = |node| -> node.message_id != nil and log.deleted[node.message_id] == true,
 })
 
 astral.ui.message_action(t("VIEW_EDIT_HISTORY"), view_history, {
 	icon = "res://ic_mana_clock",
-	when = function(node)
-		return node.message_id ~= nil and log.edits[node.message_id] ~= nil
-	end,
+	when = |node| -> node.message_id != nil and log.edits[node.message_id] != nil,
 })
 
 astral.ui.message_action(t("CLEAR_MESSAGE_HISTORY"), clear_history, {
 	icon = "res://ic_mana_trash",
 	when = function(node)
-		return node.message_id ~= nil
+		return node.message_id != nil
 			and not log.deleted[node.message_id]
-			and (log.edits[node.message_id] ~= nil or log.attachments[node.message_id] ~= nil)
+			and (log.edits[node.message_id] != nil or log.attachments[node.message_id] != nil)
 	end,
 })
 
@@ -423,15 +419,15 @@ local function count_form(count)
 	local language = (astral.i18n.locale or ""):match("^%a+")
 	local last, last_two = count % 10, count % 100
 	if language == "ru" or language == "uk" or language == "hr" then
-		if last == 1 and last_two ~= 11 then
+		if last == 1 and last_two != 11 then
 			return "one"
 		end
 		return last >= 2 and last <= 4 and (last_two < 12 or last_two > 14) and "few" or "many"
-	elseif language == "pl" and count ~= 1 then
+	elseif language == "pl" and count != 1 then
 		return last >= 2 and last <= 4 and (last_two < 12 or last_two > 14) and "few" or "many"
 	elseif language == "cs" and count >= 2 and count <= 4 then
 		return "few"
-	elseif language == "ro" and (count == 0 or (last_two > 0 and last_two < 20 and count ~= 1)) then
+	elseif language == "ro" and (count == 0 or (last_two > 0 and last_two < 20 and count != 1)) then
 		return "few"
 	elseif language == "lt" then
 		if last_two >= 11 and last_two <= 19 then
@@ -472,7 +468,7 @@ local function channel_label(entry)
 	if entry.thread and entry.parent then
 		return t("DELETED_THREAD_IN", { channel = entry.parent })
 	end
-	return "#" .. entry.name
+	return $"#{entry.name}"
 end
 
 local function show_deleted_channels()
@@ -499,7 +495,7 @@ local function show_deleted_channels()
 				},
 				{
 					type = astral.SheetItemType.Text,
-					text = (entry.thread and (channel_label(entry) .. " · ") or "")
+					text = (entry.thread and ($"{channel_label(entry)} · ") or "")
 						.. t("DELETED_CHANNEL_AT", { time = astral.time.iso(entry.at, { local_time = true }) }),
 					size = 12,
 					color = astral.SheetColor.Muted,

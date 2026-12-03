@@ -28,7 +28,7 @@ local latencies, order = {}, {}
 local current_user
 
 local function snowflake_time(value)
-	if type(value) ~= "string" and type(value) ~= "number" then
+	if type(value) != "string" and type(value) != "number" then
 		return nil
 	end
 	local digits = tostring(value)
@@ -61,7 +61,7 @@ local function format_duration(milliseconds, show_milliseconds)
 		local count = remaining // unit.size
 		remaining = remaining % unit.size
 		if count > 0 then
-			parts[#parts + 1] = t("DURATION_" .. unit.key, { count = count })
+			parts[#parts + 1] = t($"DURATION_{unit.key}", { count = count })
 		end
 	end
 	if show_milliseconds and remaining > 0 then
@@ -79,7 +79,7 @@ local function format_duration(milliseconds, show_milliseconds)
 end
 
 local function measure(data)
-	if type(data) ~= "table" or data.nonce == nil or data.id == nil then
+	if type(data) != "table" or data.nonce == nil or data.id == nil then
 		return nil
 	end
 	if type(data.author) == "table" and data.author.bot then
@@ -106,7 +106,7 @@ local function display_details(record)
 	end
 	local android_client = false
 	if -delta >= ANDROID_NONCE_OFFSET - ANDROID_OFFSET_TOLERANCE then
-		delta = delta + ANDROID_NONCE_OFFSET
+		delta += ANDROID_NONCE_OFFSET
 		android_client = astral.settings.get("legacy_android", true) == true
 	end
 	local latency = math.abs(delta)

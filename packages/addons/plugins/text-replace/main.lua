@@ -10,8 +10,8 @@ local KINDS = { "stringRules", "regexRules" }
 local created = 0
 
 local function new_id()
-	created = created + 1
-	return tostring(astral.time.now_ms()) .. "-" .. created
+	created += 1
+	return $"{tostring(astral.time.now_ms())}-{created}"
 end
 
 local function text_field(value)
@@ -20,7 +20,7 @@ end
 
 local function normalize_rules(value)
 	local rules = {}
-	if type(value) ~= "table" then
+	if type(value) != "table" then
 		return rules
 	end
 	for _, rule in ipairs(value) do
@@ -32,7 +32,7 @@ local function normalize_rules(value)
 				find = text_field(rule.find),
 				replace = text_field(rule.replace),
 				onlyIfIncludes = text_field(rule.onlyIfIncludes),
-				id = type(rule.id) == "string" and rule.id ~= "" and rule.id or new_id(),
+				id = type(rule.id) == "string" and rule.id != "" and rule.id or new_id(),
 			}
 		end
 	end
@@ -82,7 +82,7 @@ local function lua_replacement(replacement)
 end
 
 local function applies(rule, content)
-	return rule.find ~= "" and (rule.onlyIfIncludes == "" or content:find(rule.onlyIfIncludes, 1, true) ~= nil)
+	return rule.find != "" and (rule.onlyIfIncludes == "" or content:find(rule.onlyIfIncludes, 1, true) != nil)
 end
 
 local function trim(value)
@@ -121,7 +121,7 @@ astral.messages.transform(function(content, context)
 		return nil
 	end
 	local rewritten = apply_rules(content)
-	if rewritten ~= content then
+	if rewritten != content then
 		return rewritten
 	end
 	return nil
@@ -160,7 +160,7 @@ local function field(label, key, value, placeholder, description)
 			key = key,
 			value = value,
 			placeholder = placeholder,
-			change_action = "change:" .. key,
+			change_action = $"change:{key}",
 		},
 	}
 	if description then
@@ -214,7 +214,7 @@ local function open_rule_editor(kind, rule, is_new, on_close)
 		local changed = action:match("^change:(.+)$")
 		if changed then
 			draft[changed] = text_field(value)
-		elseif action == "save" and trim(draft.find) ~= "" then
+		elseif action == "save" and trim(draft.find) != "" then
 			local saved =
 				{ find = draft.find, replace = draft.replace, onlyIfIncludes = draft.onlyIfIncludes, id = rule.id }
 			local index = find_index(kind, rule.id)
@@ -237,12 +237,12 @@ local function open_rule_editor(kind, rule, is_new, on_close)
 end
 
 local function rule_row(rule, tag)
-	local condition = rule.onlyIfIncludes ~= "" and t("ONLY_WHEN_INCLUDES", { text = rule.onlyIfIncludes })
+	local condition = rule.onlyIfIncludes != "" and t("ONLY_WHEN_INCLUDES", { text = rule.onlyIfIncludes })
 		or t("APPLIES_TO_EVERY_MESSAGE")
 	return {
 		type = astral.SheetItemType.Row,
 		spacing = 12,
-		action = "edit:" .. rule.id,
+		action = $"edit:{rule.id}",
 		items = {
 			{
 				type = astral.SheetItemType.Column,
@@ -251,7 +251,7 @@ local function rule_row(rule, tag)
 					{ type = astral.SheetItemType.Text, text = rule.find, bold = true, size = 15, lines = 1 },
 					{
 						type = astral.SheetItemType.Text,
-						text = "→ " .. (rule.replace ~= "" and rule.replace or t("REMOVE_IT")),
+						text = "→ " .. (rule.replace != "" and rule.replace or t("REMOVE_IT")),
 						size = 12,
 						color = astral.SheetColor.Muted,
 						lines = 1,
@@ -334,9 +334,9 @@ local function open_tester()
 				{ type = astral.SheetItemType.Heading, text = t("RESULT") },
 				{
 					type = astral.SheetItemType.Text,
-					text = result ~= "" and result or t("RESULT_PLACEHOLDER"),
+					text = result != "" and result or t("RESULT_PLACEHOLDER"),
 					size = 15,
-					color = result ~= "" and astral.SheetColor.Primary or astral.SheetColor.Muted,
+					color = result != "" and astral.SheetColor.Primary or astral.SheetColor.Muted,
 				},
 			},
 		}
@@ -352,7 +352,7 @@ end
 local function exported_rules(rules)
 	local list = astral.json.array()
 	for _, rule in ipairs(rules) do
-		if rule.find ~= "" then
+		if rule.find != "" then
 			list[#list + 1] = { find = rule.find, replace = rule.replace, onlyIfIncludes = rule.onlyIfIncludes }
 		end
 	end
@@ -372,20 +372,20 @@ local function parse_ruleset(value)
 	if not ok or parsed == nil then
 		return nil, t("INVALID_JSON")
 	end
-	if type(parsed) ~= "table" then
+	if type(parsed) != "table" then
 		return nil, t("NOT_A_RULESET")
 	end
 	if
-		parsed.version ~= RULESET_VERSION
-		or type(parsed.stringRules) ~= "table"
-		or type(parsed.regexRules) ~= "table"
+		parsed.version != RULESET_VERSION
+		or type(parsed.stringRules) != "table"
+		or type(parsed.regexRules) != "table"
 	then
 		return nil, t("UNSUPPORTED_RULESET")
 	end
 	local function filled(rules)
 		local kept = {}
 		for _, rule in ipairs(normalize_rules(rules)) do
-			if rule.find ~= "" then
+			if rule.find != "" then
 				kept[#kept + 1] = rule
 			end
 		end
@@ -396,7 +396,7 @@ end
 
 local function import_clipboard()
 	local value = astral.ui.paste()
-	if type(value) ~= "string" or not value:match("%S") then
+	if type(value) != "string" or not value:match("%S") then
 		astral.ui.toast(t("CLIPBOARD_HAS_NO_RULESET"))
 		return
 	end

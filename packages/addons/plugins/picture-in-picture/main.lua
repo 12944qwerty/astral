@@ -13,9 +13,7 @@ local CHROME = {
 local picture_in_picture = false
 
 for _, selector in ipairs(CHROME) do
-	astral.ui.patch(selector, function()
-		return picture_in_picture and { hidden = true } or nil
-	end)
+	astral.ui.patch(selector, || -> picture_in_picture and { hidden = true } or nil)
 end
 
 if astral.Event and astral.Event.PictureInPictureStart and astral.Event.PictureInPictureStop then

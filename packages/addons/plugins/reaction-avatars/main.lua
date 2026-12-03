@@ -13,7 +13,7 @@ local queue, queued = {}, {}
 local active, paused = 0, false
 
 local function avatar_url(user)
-	if type(user.avatar) == "string" and user.avatar ~= "" then
+	if type(user.avatar) == "string" and user.avatar != "" then
 		return string.format("%s/avatars/%s/%s.webp?size=48", CDN, user.id, user.avatar)
 	end
 	local number = math.tointeger(tonumber(user.id)) or 0
@@ -21,14 +21,12 @@ local function avatar_url(user)
 end
 
 local function encoded(text)
-	return (text:gsub("[^%w]", function(character)
-		return string.format("%%%02X", character:byte())
-	end))
+	return (text:gsub("[^%w]", |character| -> string.format("%%%02X", character:byte())))
 end
 
 local function public_users(body)
 	local ok, parsed = pcall(astral.json.decode, body or "")
-	if not ok or type(parsed) ~= "table" then
+	if not ok or type(parsed) != "table" then
 		return nil
 	end
 	local users = {}
@@ -46,7 +44,7 @@ end
 
 local function remember(key, entry)
 	if not entries[key] then
-		entry_count = entry_count + 1
+		entry_count += 1
 		if entry_count > MAX_ENTRIES then
 			entries, entry_count = {}, 1
 		end
@@ -77,7 +75,7 @@ local function finish(job, response)
 	elseif (response.status or 0) == 0 then
 		astral.time.after(RETRY_AFTER_MS, astral.ui.refresh)
 	end
-	active = active - 1
+	active -= 1
 	local wait = response.status == TOO_MANY_REQUESTS and rate_limit_wait(response.body) or 0
 	if wait > 0 and not paused then
 		paused = true
@@ -91,7 +89,7 @@ local function finish(job, response)
 end
 
 local function start(job)
-	active = active + 1
+	active += 1
 	local ok = pcall(function()
 		astral.discord.request({ path = job.path }, function(response)
 			finish(job, response)
@@ -116,7 +114,7 @@ local function lookup(node)
 	local key = table.concat({ node.channel_id, node.message_id, node.emoji, burst }, ":")
 	local entry = entries[key]
 	local now = astral.time.now_ms()
-	local stale = not entry or entry.count ~= node.count
+	local stale = not entry or entry.count != node.count
 	local retry = entry and entry.failed and now - entry.failed >= RETRY_AFTER_MS
 	local cooled = not entry or not entry.fetched or now - entry.fetched >= REFRESH_COOLDOWN_MS
 	if (stale and cooled or retry) and not queued[key] then
@@ -205,7 +203,7 @@ local function badge(overflow)
 		children = {
 			{
 				type = astral.InsertNodeType.Text,
-				text = "+" .. overflow,
+				text = $"+{overflow}",
 				color = 0xFFFFFFFF,
 				size = BADGE_FONT_SIZE,
 				bold = true,

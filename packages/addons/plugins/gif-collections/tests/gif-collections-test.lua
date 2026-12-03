@@ -15,14 +15,10 @@ end
 
 astral = {
 	i18n = {
-		t = function(key, fields)
-			return fields and fields.name and (key .. ":" .. fields.name) or key
-		end,
+		t = |key, fields| -> fields and fields.name and ($"{key}:{fields.name}") or key,
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
@@ -43,7 +39,7 @@ astral = {
 			confirms[#confirms + 1] = { spec = spec, callback = callback }
 		end,
 		dismiss = function()
-			dismissed = dismissed + 1
+			dismissed += 1
 		end,
 	},
 	discord = {

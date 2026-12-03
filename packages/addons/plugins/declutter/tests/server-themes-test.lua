@@ -14,9 +14,7 @@ astral = {
 		end,
 	},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		get = function(key)
@@ -36,17 +34,11 @@ astral = {
 		end,
 	},
 	base64 = {
-		encode = function(text)
-			return text
-		end,
-		decode = function(text)
-			return text
-		end,
+		encode = |text| -> text,
+		decode = |text| -> text,
 	},
 	json = {
-		decode = function(value)
-			return value
-		end,
+		decode = |value| -> value,
 	},
 	events = {
 		on = function(_, callback)
@@ -86,7 +78,7 @@ local event = receive({
 	type = "USER_SETTINGS_PROTO_UPDATE",
 	data = { partial = false, settings = { type = 1, proto = original } },
 })
-assert(event.settings.proto ~= original)
+assert(event.settings.proto != original)
 astral.on_stop()
 assert(dispatched.settings.proto == original)
 receive({ type = "USER_SETTINGS_PROTO_UPDATE", data = { partial = true, settings = { type = 1, proto = original } } })

@@ -9,7 +9,7 @@ local nsfw = {}
 local parents = {}
 
 local function remember(channel)
-	if type(channel) ~= "table" or not channel.id then
+	if type(channel) != "table" or not channel.id then
 		return
 	end
 	nsfw[channel.id] = channel.nsfw == true or nil
@@ -17,18 +17,18 @@ local function remember(channel)
 end
 
 local function remember_guild(guild)
-	if type(guild) ~= "table" then
+	if type(guild) != "table" then
 		return
 	end
 	for _, list in ipairs({ guild.channels or {}, guild.threads or {} }) do
-		for _, channel in ipairs(list) do
+		for _position, channel in ipairs(list) do
 			remember(channel)
 		end
 	end
 end
 
 local function is_nsfw(channel)
-	return channel ~= nil and (nsfw[channel] or nsfw[parents[channel] or ""]) == true
+	return channel != nil and (nsfw[channel] or nsfw[parents[channel] or ""]) == true
 end
 
 local function has_flag(flags, flag)
@@ -36,7 +36,7 @@ local function has_flag(flags, flag)
 end
 
 local function spoil(attachment)
-	if type(attachment) ~= "table" then
+	if type(attachment) != "table" then
 		return false
 	end
 	local changed = false
@@ -44,7 +44,7 @@ local function spoil(attachment)
 		attachment.flags = (tonumber(attachment.flags) or 0) + IS_SPOILER
 		changed = true
 	end
-	if type(attachment.filename) == "string" and attachment.filename:sub(1, #SPOILER_PREFIX) ~= SPOILER_PREFIX then
+	if type(attachment.filename) == "string" and attachment.filename:sub(1, #SPOILER_PREFIX) != SPOILER_PREFIX then
 		attachment.filename = SPOILER_PREFIX .. attachment.filename
 		changed = true
 	end
@@ -52,7 +52,7 @@ local function spoil(attachment)
 end
 
 local function blur(message)
-	if type(message) ~= "table" or not astral.settings.get("attachments", true) or not is_nsfw(message.channel_id) then
+	if type(message) != "table" or not astral.settings.get("attachments", true) or not is_nsfw(message.channel_id) then
 		return false
 	end
 	local changed = false
@@ -60,7 +60,7 @@ local function blur(message)
 		changed = spoil(attachment) or changed
 	end
 	for _, snapshot in ipairs(message.message_snapshots or {}) do
-		for _, attachment in ipairs(type(snapshot.message) == "table" and snapshot.message.attachments or {}) do
+		for _position, attachment in ipairs(type(snapshot.message) == "table" and snapshot.message.attachments or {}) do
 			changed = spoil(attachment) or changed
 		end
 	end
@@ -102,7 +102,7 @@ astral.net.intercept({
 	path = "^/api/v%d+/guilds/%d+/channels$",
 	response = function(_, response)
 		local channels = response.status == 200 and astral.json.decode(response.body)
-		for _, channel in ipairs(type(channels) == "table" and channels or {}) do
+		for _position, channel in ipairs(type(channels) == "table" and channels or {}) do
 			remember(channel)
 		end
 		return nil
@@ -113,11 +113,11 @@ astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/channels/%d+/messages$",
 	response = function(request, response)
-		if response.status ~= 200 or not is_nsfw(request.path:match("/channels/(%d+)/")) then
+		if response.status != 200 or not is_nsfw(request.path:match("/channels/(%d+)/")) then
 			return nil
 		end
 		local messages = astral.json.decode(response.body)
-		if type(messages) ~= "table" then
+		if type(messages) != "table" then
 			return nil
 		end
 		local changed = false

@@ -39,25 +39,19 @@ end
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return strings[key] or key
-		end,
+		t = |key| -> strings[key] or key,
 	},
 	settings = {
-		section = function(title)
-			return setmetatable({ title = title }, Section)
-		end,
+		section = |title| -> setmetatable({ title = title }, Section),
 		get = function(key, fallback)
-			if switches[key] ~= nil then
+			if switches[key] != nil then
 				return switches[key]
 			end
 			return fallback
 		end,
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
@@ -68,9 +62,7 @@ astral = {
 		end,
 	},
 	json = {
-		encode = function(value)
-			return "comment=" .. tostring(value.comment) .. ";vote=" .. tostring(value.isUpvote)
-		end,
+		encode = |value| -> $"comment={tostring(value.comment)};vote={tostring(value.isUpvote)}",
 	},
 	ui = {
 		toast = function(_, text)
@@ -98,9 +90,7 @@ astral = {
 		request = function(options, callback)
 			discord_requests[#discord_requests + 1] = { options = options, callback = callback }
 		end,
-		user = function(id)
-			return id == "42" and { username = "friend" } or nil
-		end,
+		user = |id| -> id == "42" and { username = "friend" } or nil,
 	},
 	events = {
 		on = function(_, fn)

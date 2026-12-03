@@ -1,9 +1,7 @@
 local function t(key, variables)
 	local text = astral.i18n.t(key)
-	for name, value in pairs(variables or {}) do
-		text = text:gsub("{" .. name .. "}", function()
-			return value
-		end)
+	for name, value in variables or {} do
+		text = text:gsub($"\{{name}}", || -> value)
 	end
 	return text
 end
@@ -21,16 +19,16 @@ local ICON = "res://astral_code"
 local function sheet_for(record, kind)
 	local content = kind == "MESSAGE" and type(record.content) == "string" and record.content or ""
 	local data = astral.json.encode(record, { indent = 2 })
-	local type_name = t("TYPE_" .. kind)
+	local type_name = t($"TYPE_{kind}")
 	local items = {}
-	if content ~= "" then
+	if content != "" then
 		items[#items + 1] = { type = astral.SheetItemType.Heading, text = t("MESSAGE_CONTENT") }
 		items[#items + 1] = { type = astral.SheetItemType.Code, text = content }
 		items[#items + 1] = { type = astral.SheetItemType.Heading, text = t("MESSAGE_DATA") }
 	end
 	items[#items + 1] = { type = astral.SheetItemType.Code, text = data, fill = true }
 	local buttons = { { label = t("COPY_DATA"), action = "copy_data", style = astral.ButtonStyle.Primary } }
-	if content ~= "" then
+	if content != "" then
 		buttons[#buttons + 1] = { label = t("COPY_CONTENT"), action = "copy_content" }
 	end
 	buttons[#buttons + 1] = { label = t("CLOSE"), action = "close" }
@@ -75,24 +73,20 @@ astral.ui.message_action(t("VIEW_RAW"), function(node)
 end, { icon = ICON, keep_menu = true })
 
 astral.ui.menu_action(t("VIEW_RAW_CHANNEL"), function(menu)
-	request_raw("/channels/" .. menu.channel_id, "CHANNEL")
+	request_raw($"/channels/{menu.channel_id}", "CHANNEL")
 end, {
 	icon = ICON,
 	keep_menu = true,
-	when = function(menu)
-		return menu.channel_id ~= nil
-	end,
+	when = |menu| -> menu.channel_id != nil,
 })
 
 astral.ui.menu_action(t("VIEW_RAW"), function(menu)
 	if menu.guild_id then
-		request_raw("/guilds/" .. menu.guild_id, "GUILD")
+		request_raw($"/guilds/{menu.guild_id}", "GUILD")
 	end
 end, {
 	icon = ICON,
-	when = function(menu)
-		return menu.guild_id ~= nil and menu.channel_id == nil
-	end,
+	when = |menu| -> menu.guild_id != nil and menu.channel_id == nil,
 })
 
 astral.ui.insert({ id = "Note^>" }, function(node)
@@ -101,7 +95,7 @@ astral.ui.insert({ id = "Note^>" }, function(node)
 	end
 	return {
 		type = astral.InsertNodeType.View,
-		action = "user_" .. node.author_id,
+		action = $"user_{node.author_id}",
 		row = true,
 		margin = { 0, 8, 0, 16 },
 		children = {
@@ -112,6 +106,6 @@ astral.ui.insert({ id = "Note^>" }, function(node)
 end, function(_, action)
 	local user = action:match("^user_(%d+)$")
 	if user then
-		request_raw("/users/" .. user .. "/profile", "USER")
+		request_raw($"/users/{user}/profile", "USER")
 	end
 end)

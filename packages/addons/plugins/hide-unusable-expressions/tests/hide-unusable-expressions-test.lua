@@ -17,47 +17,31 @@ end
 
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
-		section = function()
-			return section
-		end,
+		section = || -> section,
 		on_change = function(key, fn)
 			changes[key] = fn
 		end,
 	},
 	discord = {
-		emoji = function(id)
-			return emojis[id]
-		end,
-		sticker = function(id)
-			return stickers[id]
-		end,
-		me = function()
-			return "9"
-		end,
+		emoji = |id| -> emojis[id],
+		sticker = |id| -> stickers[id],
+		me = || -> "9",
 		request = function(options, callback)
 			assert(options.path == "/users/@me")
 			requests[#requests + 1] = callback
 		end,
-		guilds = function()
-			return { { id = "1", name = "Home" }, { id = "2", name = "Zen 👋" } }
-		end,
-		guild = function(id)
-			return id == "2" and { emojis = { { id = "31" } } } or { emojis = { { id = "11" } } }
-		end,
+		guilds = || -> { { id = "1", name = "Home" }, { id = "2", name = "Zen 👋" } },
+		guild = |id| -> id == "2" and { emojis = { { id = "31" } } } or { emojis = { { id = "11" } } },
 		channel_guild = function(channel)
-			if channel ~= "dm" then
+			if channel != "dm" then
 				return "1"
 			end
 		end,
-		permissions = function()
-			return permissions
-		end,
+		permissions = || -> permissions,
 	},
 	time = {
 		after = function(_, fn)
@@ -65,16 +49,14 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(value)
-			return value
-		end,
+		decode = |value| -> value,
 	},
 	ui = {
 		patch = function(selector, fn)
-			patchers[selector.within and ("within:" .. selector.within) or selector.id] = fn
+			patchers[selector.within and ($"within:{selector.within}") or selector.id] = fn
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 }
@@ -87,7 +69,7 @@ local function premium(kind)
 end
 local function hidden(fn, key, channel)
 	local patch = fn({ key = key, channel_id = channel or "100" })
-	return patch ~= nil and patch.hidden == true
+	return patch != nil and patch.hidden == true
 end
 
 assert(not hidden(emoji, "31"))

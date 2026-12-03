@@ -15,9 +15,7 @@ astral = {
 		Buttons = "buttons",
 	},
 	storage = {
-		get = function(key)
-			return stored[key]
-		end,
+		get = |key| -> stored[key],
 		set = function(key, value)
 			stored[key] = value
 		end,
@@ -58,17 +56,11 @@ astral = {
 		end,
 	},
 	base64 = {
-		encode = function(text)
-			return "b64:" .. text
-		end,
-		decode = function(text)
-			return text:sub(5)
-		end,
+		encode = |text| -> $"b64:{text}",
+		decode = |text| -> text:sub(5),
 	},
 	i18n = {
-		t = function(key, values)
-			return key .. (values and values.name and (":" .. values.name) or "")
-		end,
+		t = |key, values| -> key .. (values and values.name and ($":{values.name}") or ""),
 	},
 }
 dofile(arg[1])

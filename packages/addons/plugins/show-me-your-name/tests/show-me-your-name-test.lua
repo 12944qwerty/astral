@@ -1,7 +1,7 @@
 local function english_strings()
 	local strings = {}
 	local folder = arg[1]:match("(.*/)") or "./"
-	local file = io.open(folder .. "i18n/en-US.toml")
+	local file = io.open($"{folder}i18n/en-US.toml")
 	if file then
 		for line in file:lines() do
 			local key, value = line:match('^([%w_]+) = "(.*)"$')
@@ -40,9 +40,7 @@ local users = {
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return english[key] or key
-		end,
+		t = |key| -> english[key] or key,
 	},
 	settings = {
 		switch = function(key, _, default)
@@ -51,9 +49,7 @@ astral = {
 			end
 			return stored[key]
 		end,
-		choice = function(key, _, _, default)
-			return stored[key] or default
-		end,
+		choice = |key, _, _, default| -> stored[key] or default,
 	},
 	ui = {
 		relabel = function(_, fn)
@@ -62,15 +58,9 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		message = function(channel, message)
-			return messages[channel .. ":" .. message]
-		end,
-		nickname = function(user)
-			return nicknames[user]
-		end,
-		user = function(user)
-			return users[user]
-		end,
+		message = |channel, message| -> messages[$"{channel}:{message}"],
+		nickname = |user| -> nicknames[user],
+		user = |user| -> users[user],
 	},
 }
 
@@ -83,7 +73,7 @@ local function label(kind, message, text)
 end
 
 local function expect(name, actual, wanted)
-	assert(actual == wanted, name .. ": expected " .. tostring(wanted) .. ", got " .. tostring(actual))
+	assert(actual == wanted, $"{name}: expected {tostring(wanted)}, got {tostring(actual)}")
 end
 
 expect("nick then user", label(NodeKind.Author, "m1", "Kode Toad"), "Kode Toad (@kode)")

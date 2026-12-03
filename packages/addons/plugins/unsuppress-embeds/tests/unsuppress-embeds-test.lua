@@ -15,22 +15,14 @@ astral = {
 	log = function() end,
 	settings = {},
 	i18n = {
-		t = function(key)
-			return strings[key] or key
-		end,
+		t = |key| -> strings[key] or key,
 	},
 	json = {
-		decode = function(text)
-			return text == '{"message":"Missing Permissions"}' and { message = "Missing Permissions" } or nil
-		end,
+		decode = |text| -> text == '{"message":"Missing Permissions"}' and { message = "Missing Permissions" } or nil,
 	},
 	discord = {
-		me = function()
-			return "100"
-		end,
-		permissions = function()
-			return granted
-		end,
+		me = || -> "100",
+		permissions = || -> granted,
 		request = function(options, callback)
 			edits[#edits + 1] = { options = options, callback = callback }
 			return #edits
@@ -40,7 +32,7 @@ astral = {
 	permissions = {
 		any = function(bits, ...)
 			for index = 1, select("#", ...) do
-				if bits & select(index, ...) ~= 0 then
+				if bits & select(index, ...) != 0 then
 					return true
 				end
 			end
@@ -63,9 +55,7 @@ local function node(message, guild)
 		channel_id = "9",
 		message_id = message,
 		guild_id = guild,
-		message = function()
-			return messages[message]
-		end,
+		message = || -> messages[message],
 	}
 end
 

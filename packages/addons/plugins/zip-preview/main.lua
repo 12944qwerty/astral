@@ -27,7 +27,7 @@ local function extension_of(filename)
 end
 
 local function listable(attachment)
-	if type(attachment) ~= "table" or type(attachment.url) ~= "string" or type(attachment.filename) ~= "string" then
+	if type(attachment) != "table" or type(attachment.url) != "string" or type(attachment.filename) != "string" then
 		return false
 	end
 	return ZIP_EXTENSIONS[extension_of(attachment.filename)] or attachment.content_type == "application/zip"
@@ -36,7 +36,7 @@ end
 local fetched, fetching = {}, {}
 
 local function fetch_message(channel_id, message_id)
-	local key = channel_id .. ":" .. message_id
+	local key = $"{channel_id}:{message_id}"
 	if fetching[key] then
 		return
 	end
@@ -57,7 +57,7 @@ local function message_of(node)
 		return nil
 	end
 	local cached = astral.discord.raw_message(node.channel_id, node.message_id)
-		or fetched[node.channel_id .. ":" .. node.message_id]
+		or fetched[$"{node.channel_id}:{node.message_id}"]
 	if not cached then
 		fetch_message(node.channel_id, node.message_id)
 	end
@@ -86,7 +86,7 @@ local function shortened(text, limit)
 	if #cut > 0 and cut:byte(#cut) >= 0xC0 then
 		cut = cut:sub(1, -2)
 	end
-	return cut .. "…"
+	return $"{cut}…"
 end
 
 local function format_size(bytes)
@@ -106,7 +106,7 @@ local function end_record(tail)
 			position = search
 			break
 		end
-		search = search - 1
+		search -= 1
 	end
 	if not position then
 		return nil
@@ -123,7 +123,7 @@ local function list_entries(directory, count)
 		if position + ENTRY_HEADER_SIZE - 1 > #directory then
 			return nil
 		end
-		if string.unpack("<I4", directory, position) ~= DIRECTORY_ENTRY then
+		if string.unpack("<I4", directory, position) != DIRECTORY_ENTRY then
 			return nil
 		end
 		local size = string.unpack("<I4", directory, position + 24)
@@ -131,7 +131,7 @@ local function list_entries(directory, count)
 		local extra_length = string.unpack("<I2", directory, position + 30)
 		local comment_length = string.unpack("<I2", directory, position + 32)
 		local name = directory:sub(position + ENTRY_HEADER_SIZE, position + ENTRY_HEADER_SIZE + name_length - 1)
-		if name:sub(-1) ~= "/" then
+		if name:sub(-1) != "/" then
 			entries[#entries + 1] = { name = name, size = size }
 		end
 		position = position + ENTRY_HEADER_SIZE + name_length + extra_length + comment_length
@@ -168,7 +168,7 @@ local function finish(done, entries)
 end
 
 local function list_zip(url, done)
-	fetch(url, "bytes=-" .. TAIL_BYTES, function(tail, tail_start)
+	fetch(url, $"bytes=-{TAIL_BYTES}", function(tail, tail_start)
 		if not tail then
 			return done(nil, "LOAD_FAILED")
 		end

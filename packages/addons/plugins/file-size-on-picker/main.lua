@@ -17,14 +17,14 @@ local function format_bytes(bytes)
 	if index == 0 then
 		return format_number(bytes) .. " " .. t("BYTES")
 	end
-	return format_number(bytes / 1024 ^ index) .. " " .. UNITS[index]
+	return $"{format_number(bytes / 1024 ^ index)} {UNITS[index]}"
 end
 
 astral.ui.insert({ id = "media-tile-", type = astral.PatchNodeType.Stack }, function(node)
 	if not node.key:match("^%d+$") then
 		return nil
 	end
-	local media = astral.media.picked("picked://p" .. node.key)
+	local media = astral.media.picked($"picked://p{node.key}")
 	if not media or not media.size then
 		return nil
 	end

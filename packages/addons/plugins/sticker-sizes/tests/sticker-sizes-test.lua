@@ -7,18 +7,12 @@ end
 
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
-		section = function()
-			return section
-		end,
-		option = function(value, title)
-			return { value = value, title = title }
-		end,
+		section = || -> section,
+		option = |value, title| -> { value = value, title = title },
 		on_change = function(key, fn)
 			changes[key] = fn
 		end,
@@ -29,7 +23,7 @@ astral = {
 			patcher = fn
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 }

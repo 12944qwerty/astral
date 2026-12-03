@@ -135,10 +135,10 @@ fn check_file(path: PathBuf) -> Check {
 }
 
 fn check_vendor() -> Result<String, String> {
-    if !repo::path(&["vendor", "lua", "lua.h"]).exists() {
-        return Err("missing vendor/lua/lua.h".into());
+    if !repo::path(&["vendor", "pluto", "src", "lua.h"]).exists() {
+        return Err("missing vendor/pluto/src/lua.h".into());
     }
-    Ok("lua".into())
+    Ok("pluto".into())
 }
 
 fn check_theos() -> Result<String, String> {
@@ -342,12 +342,6 @@ fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis
             false,
             check_tool("cargo-nextest", &["--version"]),
             "optional: faster test runs; brew install cargo-nextest",
-        ),
-        diagnosis(
-            "luacheck",
-            true,
-            check_tool("luacheck", &["--version"]),
-            "run: brew install luacheck",
         ),
         diagnosis(
             "yamlfmt",

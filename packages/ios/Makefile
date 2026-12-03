@@ -8,8 +8,8 @@ ASTRAL_VERSION := $(shell cat $(ROOT)/version.txt)
 PACKAGE_VERSION := $(ASTRAL_VERSION)
 SIGNING_KEY := $(shell cat $(ROOT)/keys/plugin-signing.pub)
 CORE := $(abspath ../core)
-LUA := $(ROOT)/vendor/lua
-LUA_SOURCES := lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes lparser lstate lstring ltable ltm lundump lvm lzio lauxlib lbaselib lstrlib ltablib lmathlib lutf8lib lcorolib
+PLUTO := $(ROOT)/vendor/pluto/src
+PLUTO_SOURCES := $(addprefix $(ROOT)/,$(shell cat $(CORE)/lua/pluto/sources.txt))
 
 GENERATED := $(abspath .theos/generated)
 RUST_TARGET := aarch64-apple-ios
@@ -20,10 +20,11 @@ RUST_LIBRARY := $(ROOT)/target/$(RUST_TARGET)/$(ASTRAL_RUST_PROFILE)/libastral_i
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME := astral
-astral_FILES := $(wildcard sources/*.mm sources/*.m sources/*.c sources/*.S sources/*.cpp) $(addprefix $(LUA)/,$(addsuffix .c,$(LUA_SOURCES)))
+astral_FILES := $(wildcard sources/*.mm sources/*.m sources/*.c sources/*.S sources/*.cpp) $(PLUTO_SOURCES)
 ASTRAL_COMMIT ?= $(shell git -C $(ROOT) rev-parse --short=9 HEAD 2>/dev/null || echo unknown)
-astral_CFLAGS := -fobjc-arc -flto=thin -Isources -I$(CORE)/wire -I$(GENERATED) -I$(LUA) -DLUA_USE_POSIX -DASTRAL_VERSION=\"$(ASTRAL_VERSION)\" -DASTRAL_COMMIT=\"$(ASTRAL_COMMIT)\" -DASTRAL_SIGNING_KEY=\"$(SIGNING_KEY)\"
+astral_CFLAGS := -fobjc-arc -flto=thin -Isources -I$(CORE)/wire -I$(GENERATED) -I$(PLUTO) -DLUA_USE_LONGJMP -DASTRAL_VERSION=\"$(ASTRAL_VERSION)\" -DASTRAL_COMMIT=\"$(ASTRAL_COMMIT)\" -DASTRAL_SIGNING_KEY=\"$(SIGNING_KEY)\"
 astral_CCFLAGS := -std=c++20 -fno-cxx-modules
+$(foreach source,$(PLUTO_SOURCES),$(eval $(source)_CFLAGS := -w))
 astral_CFLAGS += -DASTRAL_PACKAGE_VERSION=\"$(PACKAGE_VERSION)\"
 astral_LDFLAGS := -flto=thin $(RUST_LIBRARY)
 astral_FRAMEWORKS := Foundation UIKit Photos UserNotifications AVFoundation AVKit Security MetricKit UniformTypeIdentifiers ImageIO AuthenticationServices SafariServices WebKit Network QuartzCore QuickLook

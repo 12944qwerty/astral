@@ -39,14 +39,12 @@ local pending, in_flight = {}, false
 local profile_queue, profile_busy = {}, false
 
 local function capitalize(text)
-	return (text:gsub("(%a)(%a*)", function(first, rest)
-		return first:upper() .. rest
-	end))
+	return (text:gsub("(%a)(%a*)", |first, rest| -> first:upper() .. rest))
 end
 
 local function format_sets(sets)
 	local english = type(sets) == "table" and sets.en
-	if type(english) ~= "table" or #english == 0 then
+	if type(english) != "table" or #english == 0 then
 		return false
 	end
 	local phrase = #english == 1 and PHRASES[english[1]]
@@ -100,7 +98,7 @@ local function pump_profiles()
 	local id = table.remove(profile_queue, 1)
 	profile_busy = true
 	local function done(pronouns)
-		from_discord[id] = type(pronouns) == "string" and pronouns ~= "" and pronouns or false
+		from_discord[id] = type(pronouns) == "string" and pronouns != "" and pronouns or false
 		if from_discord[id] then
 			astral.ui.refresh()
 		end
@@ -110,7 +108,7 @@ local function pump_profiles()
 		end)
 	end
 	local ok = pcall(function()
-		astral.discord.request({ path = "/users/" .. id .. "/profile" }, function(response)
+		astral.discord.request({ path = $"/users/{id}/profile" }, function(response)
 			local ok, body = pcall(astral.json.decode, response and response.ok and response.body or "")
 			local profile = ok and type(body) == "table" and type(body.user_profile) == "table" and body.user_profile
 				or {}
@@ -158,7 +156,7 @@ astral.ui.decorate(astral.Target.MessageAuthor, function(node)
 	end
 	local style = astral.settings.get("style", "text")
 	if style == "text" then
-		return Pill("• " .. pronouns):shaped(Shape.Text)
+		return Pill($"• {pronouns}"):shaped(Shape.Text)
 	end
 	if style == "custom" then
 		return Pill(pronouns):color(tostring(astral.settings.get("pillColor", "#5865F2")))

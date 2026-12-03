@@ -1,11 +1,11 @@
-signature = "N1VgV9TxgWm8JyTviPV7pnHr1IZ8QKFUMgx8O0jIekBjgyx+33iUbto/X4CE9Ecx/6zgcpwvxMe5/bFXSpvoDA=="
+signature = "brUwy6K8U1FagVmohPW1qmJGVmxymwDPI5mTra4RtoS7z2TapZ4dS5ebWVg18pA0KXuvgHfwVKs/XujVsFXiCA=="
 
 [files]
 "i18n/en-US.toml" = "1d049d259f8c1116b792e9d7d9efc99cfd70a8209675942e369f9c1d7afc5466"
-"lib/preferences.lua" = "ebcd2616aea6483671bfc1eed5d2ee7e534f9a3c3742d8a271dbf3db6b4cd343"
-"lib/preferences.luac" = "cda121d09d07916196f5087a263efd10f5745d40b550904d72904bb95ce04563"
-"lib/server-themes.lua" = "869c1b38d362d05d4e6ea7de06e0fe6874f96dc7105df111267c3237d60dfa37"
-"lib/server-themes.luac" = "4ec01e04a8ee2c3ae1479bcfa46777c1c8913e40e6ae2358087682e4b26b2862"
-"main.lua" = "2bd0425944cc698a6adeddf08274b135f59971612686db25c37de4cce62d39b2"
-"main.luac" = "43248461a62d25400024481dcec14ac263f31541c540ae23c397e64284a9ce49"
+"lib/preferences.lua" = "7ccb92d6c7545e8c5220707f7fce95e2933306dff2faa90c1cc1d0ee46167705"
+"lib/preferences.luac" = "afbf0eed9b6c44dd927723ec3812575715ca22a7e7912c9475061ba9340c3885"
+"lib/server-themes.lua" = "01126438c4a0bd13a52be22907170ae8335c94b6c11d527601542998376d3e20"
+"lib/server-themes.luac" = "6f679efb9cad04f05d2d048e314e05e706c850f0536a0cf00a3902a883422bda"
+"main.lua" = "262a027e9d4314891c6cf228c28c2bd11d3dcdd80d75befc6f5d0f9e0834c55b"
+"main.luac" = "aa68d30374ace45414d04dc7e75b10bcdf8b8717ba82b8ca93871ff0749d6ba9"
 "manifest.toml" = "5cacd0e7f8ac0e1496482a09203873abfd2d759f1284b4bc1c3a1d23881d20b1"

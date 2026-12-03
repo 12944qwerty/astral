@@ -28,22 +28,20 @@ local function with_query_value(url, name, value)
 	local parts, found = {}, false
 	for pair in query:gmatch("[^&]+") do
 		if pair:match("^([^=]+)") == name then
-			parts[#parts + 1] = name .. "=" .. value
+			parts[#parts + 1] = $"{name}={value}"
 			found = true
 		else
 			parts[#parts + 1] = pair
 		end
 	end
 	if not found then
-		parts[#parts + 1] = name .. "=" .. value
+		parts[#parts + 1] = $"{name}={value}"
 	end
 	return base .. "?" .. table.concat(parts, "&")
 end
 
 local function unescape(text)
-	return (text:gsub("%%(%x%x)", function(hex)
-		return string.char(tonumber(hex, 16))
-	end))
+	return (text:gsub("%%(%x%x)", |hex| -> string.char(tonumber(hex, 16))))
 end
 
 local function is_proxy(parts)
@@ -98,7 +96,7 @@ end
 
 local function canonical_giphy(url, parts)
 	local id = parts.path:match("/media/([^/]+)") or parts.path:match("/gifs/[^/]-([%w]+)$")
-	return id and ("https://media.giphy.com/media/" .. id .. "/giphy.gif") or url
+	return id and ($"https://media.giphy.com/media/{id}/giphy.gif") or url
 end
 
 local function direct_gif(url)
@@ -116,23 +114,23 @@ local function direct_gif(url)
 	end
 	if path:match("%.gif$") then
 		local format = query_value(parts, "format")
-		return (format and format ~= "gif") and with_query_value(url, "format", "gif") or url
+		return (format and format != "gif") and with_query_value(url, "format", "gif") or url
 	end
 	local extension = path:match("%.(%w+)$")
 	if
 		query_value(parts, "animated") == "true" and (extension == "webp" or extension == "avif" or extension == "mp4")
 	then
-		local gif = url:gsub("%." .. extension .. "([?#]?)", ".gif%1", 1)
+		local gif = url:gsub($"%.{extension}([?#]?)", ".gif%1", 1)
 		return with_query_value(gif, "format", "gif")
 	end
 	if parts.host:find("giphy.com", 1, true) and parts.path:lower():match("/gifs?/") then
 		local canonical = canonical_giphy(url, parts)
-		if canonical ~= url then
+		if canonical != url then
 			return canonical
 		end
 	end
 	if parts.host == "tenor.com" then
-		return "https://tenor.com" .. parts.path .. ".gif" .. (parts.query ~= "" and ("?" .. parts.query) or "")
+		return "https://tenor.com" .. parts.path .. ".gif" .. (parts.query != "" and ($"?{parts.query}") or "")
 	end
 	return nil
 end
@@ -186,7 +184,7 @@ local function find_gif(value, depth)
 		local lower = value:lower()
 		return (lower:match("%.gif$") or lower:match("%.gif[?#]")) and lower:find("klipy", 1, true) and value or nil
 	end
-	if type(value) ~= "table" then
+	if type(value) != "table" then
 		return nil
 	end
 	for _, key in ipairs({ "gif", "url" }) do
@@ -195,7 +193,7 @@ local function find_gif(value, depth)
 			return found
 		end
 	end
-	for _, nested in pairs(value) do
+	for value as nested do
 		local found = find_gif(nested, depth + 1)
 		if found then
 			return found
@@ -218,7 +216,7 @@ local function pick_klipy_gif(results, slug, folder)
 			url
 			and slug
 			and type(candidate) == "string"
-			and (candidate == slug or candidate:sub(1, #slug + 2) == slug .. "--")
+			and (candidate == slug or candidate:sub(1, #slug + 2) == $"{slug}--")
 		then
 			return url
 		end
@@ -236,7 +234,7 @@ local function message_slug(save)
 		if slug then
 			return slug
 		end
-		if type(embed.title) == "string" and embed.title ~= "" then
+		if type(embed.title) == "string" and embed.title != "" then
 			return embed.title
 		end
 	end
@@ -253,9 +251,7 @@ local function decoded(response)
 end
 
 local function encoded(text)
-	return (text:gsub("[^%w%-_.~]", function(character)
-		return string.format("%%%02X", character:byte())
-	end))
+	return (text:gsub("[^%w%-_.~]", |character| -> string.format("%%%02X", character:byte())))
 end
 
 local function search_klipy(slug, folder, reply)
@@ -301,7 +297,7 @@ end
 
 local function is_klipy(url)
 	local parts = split(proxy_target(url) or url)
-	return parts and parts.host:find("klipy", 1, true) ~= nil
+	return parts and parts.host:find("klipy", 1, true) != nil
 end
 
 astral.media.on_save(function(save, reply)

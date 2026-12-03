@@ -2,16 +2,14 @@ local SUPPRESS_EMBEDS = 1 << 2
 
 local function t(key, variables)
 	local text = astral.i18n.t(key)
-	for name, value in pairs(variables or {}) do
-		text = text:gsub("{" .. name .. "}", function()
-			return value
-		end)
+	for name, value in variables or {} do
+		text = text:gsub($"\{{name}}", || -> value)
 	end
 	return text
 end
 
 local function suppressed(message)
-	return (message.flags or 0) & SUPPRESS_EMBEDS ~= 0
+	return (message.flags or 0) & SUPPRESS_EMBEDS != 0
 end
 
 local function may_change_flags(node, message)
@@ -48,7 +46,7 @@ local function restore(node)
 	end
 	astral.discord.request({
 		method = "PATCH",
-		path = "/channels/" .. node.channel_id .. "/messages/" .. node.message_id,
+		path = $"/channels/{node.channel_id}/messages/{node.message_id}",
 		body = { flags = message.flags & ~SUPPRESS_EMBEDS },
 	}, function(response)
 		if not response.ok then
@@ -61,6 +59,6 @@ astral.ui.message_action(label, restore, {
 	icon = "res://ic_mana_eye",
 	when = function(node)
 		local message = node:message()
-		return message ~= nil and suppressed(message) and may_change_flags(node, message)
+		return message != nil and suppressed(message) and may_change_flags(node, message)
 	end,
 })

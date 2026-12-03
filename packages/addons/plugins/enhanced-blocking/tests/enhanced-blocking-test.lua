@@ -19,7 +19,7 @@ astral = {
 	events = {
 		on = function(event, callback, types)
 			callbacks[event] = callback
-			callbacks[event .. ".types"] = types
+			callbacks[$"{event}.types"] = types
 			return 1
 		end,
 	},
@@ -34,15 +34,9 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(value)
-			return value
-		end,
-		encode = function(value)
-			return value
-		end,
-		array = function()
-			return {}
-		end,
+		decode = |value| -> value,
+		encode = |value| -> value,
+		array = || -> {},
 	},
 	ui = {
 		patch = function(selector, patcher)
@@ -50,13 +44,11 @@ astral = {
 			callbacks.patch = patcher
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 	discord = {
-		relationship = function(id)
-			return id == "345678901234567890" and "blocked" or nil
-		end,
+		relationship = |id| -> id == "345678901234567890" and "blocked" or nil,
 		message = function(_, message_id)
 			if message_id == "m1" then
 				return { author = { id = "234567890123456789" }, content = "loaded spoiler" }
@@ -126,12 +118,12 @@ assert(callbacks.intercept.response({}, { status = 500, body = {} }) == nil)
 
 local intercept = callbacks.intercept
 local base = "https://discord.com/api/v9/channels/1/messages"
-assert(intercept.request({ id = 1, url = base .. "?limit=50" }).url == base .. "?limit=100")
-assert(intercept.request({ id = 2, url = base .. "?before=9&limit=50" }).url == base .. "?before=9&limit=100")
-assert(intercept.request({ id = 3, url = base .. "?after=9&limit=2" }).url == base .. "?after=9&limit=100")
-assert(intercept.request({ id = 4, url = base }).url == base .. "?limit=100")
-assert(intercept.request({ id = 5, url = base .. "?around=9&limit=50" }) == nil)
-assert(intercept.request({ id = 6, url = base .. "?limit=100" }) == nil)
+assert(intercept.request({ id = 1, url = $"{base}?limit=50" }).url == $"{base}?limit=100")
+assert(intercept.request({ id = 2, url = $"{base}?before=9&limit=50" }).url == $"{base}?before=9&limit=100")
+assert(intercept.request({ id = 3, url = $"{base}?after=9&limit=2" }).url == $"{base}?after=9&limit=100")
+assert(intercept.request({ id = 4, url = base }).url == $"{base}?limit=100")
+assert(intercept.request({ id = 5, url = $"{base}?around=9&limit=50" }) == nil)
+assert(intercept.request({ id = 6, url = $"{base}?limit=100" }) == nil)
 
 local function page(count)
 	local messages = {}

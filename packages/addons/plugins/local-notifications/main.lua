@@ -40,7 +40,7 @@ local function mentions_me(data)
 end
 
 local function wanted(data)
-	if not current_user or type(data.author) ~= "table" or data.author.id == current_user then
+	if not current_user or type(data.author) != "table" or data.author.id == current_user then
 		return false
 	end
 	if not data.guild_id then
@@ -58,7 +58,7 @@ local function body_of(data)
 		text = (data.attachments and #data.attachments > 0) and t("ATTACHMENT") or t("NEW_MESSAGE")
 	end
 	if #text > MAXIMUM_BODY then
-		text = text:sub(1, MAXIMUM_BODY) .. "…"
+		text = $"{text:sub(1, MAXIMUM_BODY)}…"
 	end
 	return text
 end
@@ -69,7 +69,7 @@ local function title_of(data)
 		return author
 	end
 	local guild = astral.discord.guild(data.guild_id)
-	return guild and guild.name and (author .. " in " .. guild.name) or author
+	return guild and guild.name and ($"{author} in {guild.name}") or author
 end
 
 astral.events.on(astral.Event.AppBackground, function()
@@ -104,7 +104,7 @@ astral.events.on(astral.Event.NotificationReply, function(event)
 		body.message_reference = { message_id = event.message_id, channel_id = event.channel_id }
 	end
 	astral.discord.request(
-		{ method = "POST", path = "/channels/" .. event.channel_id .. "/messages", body = body },
+		{ method = "POST", path = $"/channels/{event.channel_id}/messages", body = body },
 		function() end
 	)
 end)

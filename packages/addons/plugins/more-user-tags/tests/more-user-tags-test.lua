@@ -1,7 +1,7 @@
 local function english_strings()
 	local strings = {}
 	local folder = arg[1]:match("(.*/)") or "./"
-	local file = io.open(folder .. "i18n/en-US.toml")
+	local file = io.open($"{folder}i18n/en-US.toml")
 	if file then
 		for line in file:lines() do
 			local key, value = line:match('^([%w_]+) = "(.*)"$')
@@ -26,9 +26,7 @@ astral = {
 		logs[#logs + 1] = message
 	end,
 	i18n = {
-		t = function(key)
-			return english[key] or key
-		end,
+		t = |key| -> english[key] or key,
 	},
 	settings = {
 		switch = function(key, _, default)
@@ -43,7 +41,7 @@ astral = {
 			decorator = fn
 		end,
 		refresh = function()
-			refresh_count = refresh_count + 1
+			refresh_count += 1
 		end,
 	},
 	Event = {
@@ -56,9 +54,7 @@ astral = {
 		end,
 	},
 	time = {
-		now_ms = function()
-			return current_time
-		end,
+		now_ms = || -> current_time,
 		after = function(delay, callback)
 			local timer = { delay = delay, callback = callback, cancelled = false }
 			timers[#timers + 1] = timer
@@ -109,9 +105,7 @@ astral = {
 			end
 			return 0
 		end,
-		message = function()
-			return { author = { bot = false } }
-		end,
+		message = || -> { author = { bot = false } },
 		request = function(options, callback)
 			requests[#requests + 1] = { options = options, callback = callback }
 		end,
@@ -128,12 +122,12 @@ local function expect(label, pills, wanted)
 	assert(#pills == #wanted, label .. ": expected " .. #wanted .. " pills, got " .. #pills)
 	for index, want in ipairs(wanted) do
 		local pill = pills[index]
-		assert(pill.text == want.text, label .. ": text " .. tostring(pill.text))
+		assert(pill.text == want.text, $"{label}: text {tostring(pill.text)}")
 		assert(pill.color == want.color, label .. ": colour " .. string.format("%08X", pill.color))
-		assert(pill.shape == want.shape, label .. ": shape " .. tostring(pill.shape))
-		assert((pill.colors and #pill.colors or 0) == (want.stops or 0), label .. ": gradient stops")
-		assert((pill.sheen == true) == (want.sheen == true), label .. ": sheen")
-		assert((pill.joins_badge == true) == (want.text == "Mod" or want.text == "Owner"), label .. ": joins badge")
+		assert(pill.shape == want.shape, $"{label}: shape {tostring(pill.shape)}")
+		assert((pill.colors and #pill.colors or 0) == (want.stops or 0), $"{label}: gradient stops")
+		assert((pill.sheen == true) == (want.sheen == true), $"{label}: sheen")
+		assert((pill.joins_badge == true) == (want.text == "Mod" or want.text == "Owner"), $"{label}: joins badge")
 	end
 end
 
@@ -163,7 +157,7 @@ expect("mod unaffected", decorator(node("mod")), {
 	{ text = "Mod", color = 0xFF4E7FFF, shape = "op" },
 	{ text = "Holo", color = 0xFFA9C9FF, shape = "pill", stops = 3, sheen = true },
 })
-assert(gateway_callback ~= nil)
+assert(gateway_callback != nil)
 assert(#gateway_types == 1 and gateway_types[1] == "READY")
 assert(#requests == 1)
 assert(requests[1].options.method == "GET")
@@ -184,15 +178,15 @@ assert(refresh_count == 1)
 
 gateway_callback({ type = "MESSAGE_CREATE", data = {} })
 assert(#requests == 3)
-current_time = current_time + 1000
+current_time += 1000
 gateway_callback({ type = "READY", data = {} })
 assert(#requests == 3)
-current_time = current_time + 300000
+current_time += 300000
 gateway_callback({ type = "READY", data = {} })
 assert(#requests == 4)
 requests[4].callback({ ok = false, status = 503 })
 assert(refresh_count == 1 and #timers == 2)
-assert(logs[#logs]:find("503", 1, true) ~= nil)
+assert(logs[#logs]:find("503", 1, true) != nil)
 gateway_callback({ type = "READY", data = {} })
 assert(#requests == 5)
 requests[5].callback({ ok = false, status = 0 })

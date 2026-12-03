@@ -7,27 +7,25 @@ local Tag = astral.class("Tag")
 
 function Tag:init(key, color, applies)
 	self.key = key
-	self.text = t("TAG_" .. key)
-	self.subtitle = t("TAG_" .. key .. "_SUBTITLE")
+	self.text = t($"TAG_{key}")
+	self.subtitle = t($"TAG_{key}_SUBTITLE")
 	self.color = Color.from(color)
 	self.applies = applies
 end
 
 local function with_permissions(...)
 	local wanted = permissions.combine(...)
-	return function(node)
-		return not node:is_bot() and permissions.any(node:permissions(), wanted)
-	end
+	return |node| -> not node:is_bot() and permissions.any(node:permissions(), wanted)
 end
 
 local TAGS = {
 	Tag("WEBHOOK", "#5865F2", function(node)
 		local message = node:message()
-		return message ~= nil and message.webhook_id ~= nil and node:is_bot()
+		return message != nil and message.webhook_id != nil and node:is_bot()
 	end),
 	Tag("OWNER", "#F0B232", function(node)
 		local guild = node:guild()
-		return guild ~= nil and guild.owner_id == node.user_id
+		return guild != nil and guild.owner_id == node.user_id
 	end),
 	Tag("ADMINISTRATOR", "#DA373C", with_permissions(Permission.ADMINISTRATOR)),
 	Tag(
@@ -82,9 +80,9 @@ local function request_profile()
 		profile_refresh_pending = false
 		if not response.ok then
 			local status = response.status or 0
-			astral.log("Failed to refresh the current Discord profile: HTTP " .. tostring(status))
+			astral.log($"Failed to refresh the current Discord profile: HTTP {tostring(status)}")
 			if status == 0 and profile_retry_attempt < #PROFILE_REFRESH_RETRY_DELAYS_MS then
-				profile_retry_attempt = profile_retry_attempt + 1
+				profile_retry_attempt += 1
 				profile_retry_timer = astral.time.after(
 					PROFILE_REFRESH_RETRY_DELAYS_MS[profile_retry_attempt],
 					function()
@@ -145,7 +143,7 @@ local function role_stops(role)
 	local stops = {}
 	for _, field in ipairs(fields) do
 		local value = colors[field]
-		if value and value ~= 0 then
+		if value and value != 0 then
 			astral.list.push_unique(stops, Color.from(value):opaque())
 		end
 	end
@@ -153,7 +151,7 @@ local function role_stops(role)
 end
 
 local function holographic(role)
-	return settings.useEnhancedRoleColors and role ~= nil and ((role.colors or {}).tertiary_color or 0) ~= 0
+	return settings.useEnhancedRoleColors and role != nil and ((role.colors or {}).tertiary_color or 0) != 0
 end
 
 local function top_colored_role(node)
@@ -164,7 +162,7 @@ local function top_colored_role(node)
 	local best
 	for _, role_id in ipairs(member.roles or {}) do
 		local role = guild.roles[role_id]
-		local colored = role and role.colors and (role.colors.primary_color or 0) ~= 0
+		local colored = role and role.colors and (role.colors.primary_color or 0) != 0
 		if colored and (role.position or 0) > (best and best.position or -1) then
 			best = role
 		end
@@ -173,9 +171,7 @@ local function top_colored_role(node)
 end
 
 local function resolve_tag(node)
-	local highest = astral.list.find(TAGS, function(tag)
-		return tag.applies(node)
-	end)
+	local highest = astral.list.find(TAGS, |tag| -> tag.applies(node))
 	return highest and settings[highest.key] and highest or nil
 end
 

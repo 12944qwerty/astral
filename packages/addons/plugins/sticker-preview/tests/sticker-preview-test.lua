@@ -18,9 +18,7 @@ astral = {
 		end,
 	},
 	base64 = {
-		decode = function(text)
-			return text
-		end,
+		decode = |text| -> text,
 	},
 	json = {
 		decode = function(text)
@@ -43,12 +41,8 @@ astral = {
 			end
 			return nil
 		end,
-		encode = function(value)
-			return "content=" .. tostring(value.content) .. ";stickers=" .. table.concat(value.sticker_ids or {}, ",")
-		end,
-		array = function()
-			return {}
-		end,
+		encode = |value| -> "content=" .. tostring(value.content) .. ";stickers=" .. table.concat(value.sticker_ids or {}, ","),
+		array = || -> {},
 	},
 	discord = {
 		request = function(options, fn)
@@ -60,14 +54,10 @@ astral = {
 		end,
 	},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	time = {
-		now_ms = function()
-			return 1800000000000
-		end,
+		now_ms = || -> 1800000000000,
 		after = function(delay, fn)
 			if delay == 0 then
 				fn()
@@ -82,15 +72,9 @@ astral = {
 		end,
 	},
 	ui = {
-		composer_replying = function()
-			return replying
-		end,
-		composer_text = function()
-			return composer
-		end,
-		can_send_staged = function()
-			return can_send and composer == ""
-		end,
+		composer_replying = || -> replying,
+		composer_text = || -> composer,
+		can_send_staged = || -> can_send and composer == "",
 		patch = function() end,
 		toast = function() end,
 		focus_composer = function() end,

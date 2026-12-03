@@ -1,6 +1,6 @@
 local API_URL = "https://manti.vendicated.dev/api/reviewdb"
 local LINK_COLOR = 0xFF00A8FC
-local AUTH_REDIRECT_URI = API_URL .. "/auth"
+local AUTH_REDIRECT_URI = $"{API_URL}/auth"
 local CLIENT_ID = "915703782174752809"
 local WEBSITE_URL = "https://reviewdb.mantikafasi.dev"
 local SUPPORT_SERVER_URL = "https://discord.gg/eWPBSbvznt"
@@ -15,10 +15,8 @@ local reviewdb_user
 
 local function t(key, variables)
 	local text = astral.i18n.t(key)
-	for name, value in pairs(variables or {}) do
-		text = text:gsub("{" .. name .. "}", function()
-			return tostring(value)
-		end)
+	for name, value in variables or {} do
+		text = text:gsub($"\{{name}}", || -> tostring(value))
 	end
 	return text
 end
@@ -26,7 +24,7 @@ end
 local function plural_category(count, forms)
 	if forms.few or forms.many then
 		local tens, hundreds = count % 10, count % 100
-		if tens == 1 and hundreds ~= 11 then
+		if tens == 1 and hundreds != 11 then
 			return "one"
 		elseif tens >= 2 and tens <= 4 and (hundreds < 12 or hundreds > 14) then
 			return "few"
@@ -62,7 +60,7 @@ end
 
 local function token()
 	local value = astral.storage.get("token")
-	return type(value) == "string" and value ~= "" and value or nil
+	return type(value) == "string" and value != "" and value or nil
 end
 
 local function toast(text)
@@ -71,7 +69,7 @@ end
 
 local function server_message(response, fallback)
 	local body = response and response.json
-	if type(body) == "table" and type(body.message) == "string" and body.message ~= "" then
+	if type(body) == "table" and type(body.message) == "string" and body.message != "" then
 		return body.message
 	end
 	if response and response.status == 429 then
@@ -121,7 +119,7 @@ local function blocked(user_id)
 end
 
 local function permissions_for(review, profile_id)
-	local vote = review.id ~= 0
+	local vote = review.id != 0
 	if not my_id then
 		return { vote = vote }
 	end
@@ -164,7 +162,7 @@ end
 
 local function notify_new_reviews()
 	fetch_current_user(function(user)
-		if type(user) ~= "table" or not astral.settings.get("notify_reviews", true) then
+		if type(user) != "table" or not astral.settings.get("notify_reviews", true) then
 			return
 		end
 		local last = tonumber(astral.storage.get("last_review_id")) or 0
@@ -182,7 +180,7 @@ local function review_item(state, review)
 	local long = utf8.len(comment) and utf8.len(comment) > COMMENT_PREVIEW_LENGTH
 	local expanded = state.expanded[review.id]
 	if long and not expanded then
-		comment = comment:sub(1, utf8.offset(comment, COMMENT_PREVIEW_LENGTH + 1) - 1) .. "…"
+		comment = $"{comment:sub(1, utf8.offset(comment, COMMENT_PREVIEW_LENGTH + 1) - 1)}…"
 	end
 	local author_blocked = blocked(sender.discordID)
 	local header = {
@@ -225,7 +223,7 @@ local function review_item(state, review)
 			bold = true,
 			size = 14,
 			color = astral.SheetColor.Link,
-			action = "expand:" .. review.id,
+			action = $"expand:{review.id}",
 		}
 	end
 	if permissions_for(review, state.target).vote then
@@ -239,7 +237,7 @@ local function review_item(state, review)
 					name = "thumbs_up",
 					size = 14,
 					color = vote == true and "positive" or "muted",
-					action = "up:" .. review.id,
+					action = $"up:{review.id}",
 				},
 				{
 					type = astral.SheetItemType.Text,
@@ -247,14 +245,14 @@ local function review_item(state, review)
 					bold = true,
 					size = 14,
 					color = vote == true and "positive" or "muted",
-					action = "up:" .. review.id,
+					action = $"up:{review.id}",
 				},
 				{
 					type = astral.SheetItemType.Icon,
 					name = "thumbs_down",
 					size = 14,
 					color = vote == false and "danger" or "muted",
-					action = "down:" .. review.id,
+					action = $"down:{review.id}",
 				},
 			},
 		}
@@ -263,7 +261,7 @@ local function review_item(state, review)
 		type = astral.SheetItemType.Row,
 		align = astral.SheetAlign.Top,
 		spacing = 12,
-		long_action = "actions:" .. review.id,
+		long_action = $"actions:{review.id}",
 		items = {
 			{ type = astral.SheetItemType.Image, url = tostring(sender.profilePhoto or ""), size = 40, round = true },
 			{ type = astral.SheetItemType.Column, spacing = 4, items = body },
@@ -407,12 +405,12 @@ end
 
 local function load(state, offset)
 	state.loading = true
-	local path = "/users/" .. state.target .. "/reviews?offset=" .. offset .. "&limit=" .. PAGE_SIZE
+	local path = $"/users/{state.target}/reviews?offset={offset}&limit={PAGE_SIZE}"
 	astral.net.request(
 		{ url = API_URL .. path, headers = { Accept = "application/json" }, timeout_ms = 15000 },
 		function(response)
 			local body = response and response.ok and response.json
-			if type(body) ~= "table" then
+			if type(body) != "table" then
 				state.loading = false
 				toast(response and response.status == 429 and t("RATE_LIMITED") or t("FETCH_REVIEWS_FAILED"))
 				refresh(state)
@@ -435,7 +433,7 @@ local function load(state, offset)
 				finish({})
 				return
 			end
-			request("/users/" .. state.target .. "/reviews/votes", "GET", nil, function(votes)
+			request($"/users/{state.target}/reviews/votes", "GET", nil, function(votes)
 				finish(type(votes) == "table" and votes.votes or {})
 			end)
 		end
@@ -462,8 +460,8 @@ local function vote(state, review, is_upvote)
 	end
 	local next_vote, delta = change_vote(review.userVote, is_upvote)
 	local method = next_vote == nil and "DELETE" or "POST"
-	local body = next_vote ~= nil and { isUpvote = next_vote } or nil
-	request("/reviews/" .. review.id .. "/vote", method, body, function(result)
+	local body = next_vote != nil and { isUpvote = next_vote } or nil
+	request($"/reviews/{review.id}/vote", method, body, function(result)
 		if result == nil then
 			return
 		end
@@ -485,8 +483,8 @@ local function delete_review(state, review)
 		if not accepted then
 			return
 		end
-		request("/users/" .. review.id .. "/reviews", "DELETE", { reviewid = review.id }, function(result)
-			if type(result) == "table" and type(result.message) == "string" and result.message ~= "" then
+		request($"/users/{review.id}/reviews", "DELETE", { reviewid = review.id }, function(result)
+			if type(result) == "table" and type(result.message) == "string" and result.message != "" then
 				toast(result.message)
 			end
 			load(state, 0)
@@ -503,7 +501,7 @@ local function set_blocked(user_id, block, done)
 		if reviewdb_user then
 			local list = {}
 			for _, id in ipairs(reviewdb_user.blockedUsers or {}) do
-				if id ~= user_id then
+				if id != user_id then
 					list[#list + 1] = id
 				end
 			end
@@ -566,14 +564,14 @@ local function submit(state, comment)
 		return
 	end
 	request(
-		"/users/" .. state.target .. "/reviews",
+		$"/users/{state.target}/reviews",
 		"PUT",
 		{ userid = state.target, comment = comment },
 		function(result)
-			if type(result) == "table" and type(result.message) == "string" and result.message ~= "" then
+			if type(result) == "table" and type(result.message) == "string" and result.message != "" then
 				toast(result.message)
 			end
-			if result ~= nil then
+			if result != nil then
 				load(state, 0)
 			end
 		end
@@ -616,7 +614,7 @@ end
 
 local function register_account_buttons()
 	local account = astral.settings.section(t("ACCOUNT"))
-	local signed_in = token() ~= nil
+	local signed_in = token() != nil
 	account:button("authorize", signed_in and t("REAUTHORIZE") or t("AUTHORIZE"), function()
 		sign_in()
 	end, { subtitle = signed_in and t("REAUTHORIZE_SUBTITLE") or t("AUTHORIZE_SUBTITLE") })
@@ -646,7 +644,7 @@ local function register_account_buttons()
 						{ type = astral.SheetItemType.Text, text = tostring(user.username or ""), bold = true },
 						{
 							type = astral.SheetItemType.Buttons,
-							buttons = { { label = t("UNBLOCK"), action = "unblock:" .. tostring(user.discordID) } },
+							buttons = { { label = t("UNBLOCK"), action = $"unblock:{tostring(user.discordID)}" } },
 						},
 					},
 				}
@@ -674,7 +672,7 @@ end
 
 local function finish_sign_in(location, done)
 	astral.net.request({
-		url = location .. "&clientMod=enmity",
+		url = $"{location}&clientMod=enmity",
 		headers = { Accept = "application/json" },
 		timeout_ms = 15000,
 	}, function(response)
@@ -683,7 +681,7 @@ local function finish_sign_in(location, done)
 			toast(server_message(response, t("LOGIN_FAILED")))
 			return
 		end
-		if type(body) ~= "table" or type(body.token) ~= "string" then
+		if type(body) != "table" or type(body.token) != "string" then
 			toast(t("LOGIN_INVALID_PAYLOAD"))
 			return
 		end
@@ -699,20 +697,18 @@ local function finish_sign_in(location, done)
 end
 
 local function encoded(text)
-	return (text:gsub("[^%w%-%._~]", function(character)
-		return string.format("%%%02X", character:byte())
-	end))
+	return (text:gsub("[^%w%-%._~]", |character| -> string.format("%%%02X", character:byte())))
 end
 
 local function authorize_url()
-	return "client_id=" .. CLIENT_ID .. "&response_type=code&scope=identify&redirect_uri=" .. encoded(AUTH_REDIRECT_URI)
+	return $"client_id={CLIENT_ID}&response_type=code&scope=identify&redirect_uri={encoded(AUTH_REDIRECT_URI)}"
 end
 
 local function sign_in_in_browser(done)
-	local url = "https://discord.com/oauth2/authorize?" .. authorize_url()
+	local url = $"https://discord.com/oauth2/authorize?{authorize_url()}"
 	astral.ui.web_auth(url, AUTH_REDIRECT_URI, function(location, _, error)
-		if type(location) ~= "string" or location:sub(1, #AUTH_REDIRECT_URI) ~= AUTH_REDIRECT_URI then
-			if error and error ~= "cancelled" then
+		if type(location) != "string" or location:sub(1, #AUTH_REDIRECT_URI) != AUTH_REDIRECT_URI then
+			if error and error != "cancelled" then
 				toast(t("AUTHORIZATION_FAILED"))
 			end
 			return
@@ -742,7 +738,7 @@ function sign_in(done)
 		end
 		astral.discord.request({
 			method = "POST",
-			path = "/oauth2/authorize?" .. authorize_url(),
+			path = $"/oauth2/authorize?{authorize_url()}",
 			body = { permissions = "0", authorize = true, integration_type = 0 },
 		}, function(response)
 			local location = response and response.ok and type(response.json) == "table" and response.json.location
@@ -787,7 +783,7 @@ astral.ui.insert({ id = "Note^>" }, function(node)
 				type = astral.InsertNodeType.View,
 				row = true,
 				margin = { 0, 8, 0, 0 },
-				action = "open_" .. node.author_id,
+				action = $"open_{node.author_id}",
 				children = {
 					{
 						type = astral.InsertNodeType.Image,
@@ -812,9 +808,7 @@ astral.ui.menu_action(t("SERVER_REVIEWS"), function(menu)
 	open_reviews(menu.guild_id, menu.title, true)
 end, {
 	icon = "res://ic_mana_star",
-	when = function(menu)
-		return menu.guild_id ~= nil and menu.channel_id == nil
-	end,
+	when = |menu| -> menu.guild_id != nil and menu.channel_id == nil,
 })
 
 astral.events.on(astral.Event.Gateway, function(event)

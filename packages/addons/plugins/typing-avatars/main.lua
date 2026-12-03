@@ -2,7 +2,7 @@ local CDN = "https://cdn.discordapp.com"
 local DEFAULT_AVATARS = 6
 
 local function hashed(value)
-	return type(value) == "string" and value ~= ""
+	return type(value) == "string" and value != ""
 end
 
 local function avatar_url(id, guild_id)
@@ -19,7 +19,7 @@ local function avatar_url(id, guild_id)
 end
 
 astral.ui.style_text(function(node)
-	if node.kind ~= astral.TextKind.Typing or not node.user_id then
+	if node.kind != astral.TextKind.Typing or not node.user_id then
 		return nil
 	end
 	return { image = avatar_url(node.user_id, node.guild_id), round = true }

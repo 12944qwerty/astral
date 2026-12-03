@@ -18,9 +18,7 @@ end
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	Pill = pill,
 	Shape = { Text = "text", Pill = "pill" },
@@ -32,9 +30,7 @@ astral = {
 			end
 			return values[key]
 		end,
-		option = function(value)
-			return value
-		end,
+		option = |value| -> value,
 		section = function()
 			local noop = function() end
 			return { choice = noop, color = noop, switch = noop }
@@ -52,14 +48,10 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(text)
-			return text:find("fae/faer", 1, true) and { user_profile = { pronouns = "fae/faer" } } or nil
-		end,
+		decode = |text| -> text:find("fae/faer", 1, true) and { user_profile = { pronouns = "fae/faer" } } or nil,
 	},
 	discord = {
-		me = function()
-			return "me"
-		end,
+		me = || -> "me",
 		request = function(_, fn)
 			profile_callback = fn
 		end,

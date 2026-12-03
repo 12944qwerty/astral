@@ -5,7 +5,7 @@ local STICKER_HOSTS = { "https://media.discordapp.net", "https://cdn.discordapp.
 
 local choices = {}
 for _, percent in ipairs(SCALES) do
-	choices[#choices + 1] = astral.settings.option(percent, percent .. "%")
+	choices[#choices + 1] = astral.settings.option(percent, $"{percent}%")
 end
 astral.settings.section(t("SCALE")):choice("scale", t("SCALE"), choices, "75", t("SCALE_SUBTITLE"))
 
@@ -23,7 +23,7 @@ local function patch_sticker()
 end
 
 for _, host in ipairs(STICKER_HOSTS) do
-	astral.ui.patch({ source = host .. "/stickers/" }, patch_sticker)
+	astral.ui.patch({ source = $"{host}/stickers/" }, patch_sticker)
 end
 
 astral.settings.on_change("scale", function()

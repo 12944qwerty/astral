@@ -30,11 +30,11 @@ local function remember(ids, incidents)
 end
 
 local function valid(incident)
-	if type(incident) ~= "table" then
+	if type(incident) != "table" then
 		return false
 	end
 	for _, field in ipairs({ "id", "name", "status", "impact", "shortlink" }) do
-		if type(incident[field]) ~= "string" then
+		if type(incident[field]) != "string" then
 			return false
 		end
 	end
@@ -81,8 +81,8 @@ end
 
 local function check()
 	astral.net.request({ url = SUMMARY_URL }, function(response)
-		if response.status ~= 200 or type(response.json) ~= "table" then
-			astral.log("Failed to check discordstatus.com: HTTP " .. tostring(response.status))
+		if response.status != 200 or type(response.json) != "table" then
+			astral.log($"Failed to check discordstatus.com: HTTP {tostring(response.status)}")
 			return
 		end
 		local ids = announced()

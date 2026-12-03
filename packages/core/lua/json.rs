@@ -33,19 +33,23 @@ unsafe fn marked_array(state: *mut LuaState, index: c_int) -> bool {
     }
 }
 
-unsafe fn is_array(state: *mut LuaState, index: c_int, length: lua::Integer) -> bool {
+unsafe fn array_length(state: *mut LuaState, index: c_int, border: lua::Integer) -> Option<lua::Integer> {
+    let mut highest: lua::Integer = 0;
+    let mut count: lua::Integer = 0;
     unsafe {
         lua::lua_pushnil(state);
         while lua::lua_next(state, index) != 0 {
             let position = (lua::lua_isinteger(state, -2) != 0).then(|| lua::to_integer(state, -2));
             lua::pop(state, 1);
-            if !position.is_some_and(|position| (1..=length).contains(&position)) {
+            let Some(position) = position.filter(|position| *position >= 1) else {
                 lua::pop(state, 1);
-                return false;
-            }
+                return None;
+            };
+            highest = highest.max(position);
+            count += 1;
         }
-        true
     }
+    (highest <= border.max(count.saturating_mul(2))).then_some(highest)
 }
 
 pub unsafe fn to_json(state: *mut LuaState, index: c_int, depth: i32) -> Option<Value> {
@@ -61,8 +65,9 @@ pub unsafe fn to_json(state: *mut LuaState, index: c_int, depth: i32) -> Option<
                 if depth > MAXIMUM_TABLE_DEPTH || lua::lua_checkstack(state, SLOTS_PER_LEVEL) == 0 {
                     return None;
                 }
-                let length = lua::lua_rawlen(state, index) as lua::Integer;
-                if (length > 0 || marked_array(state, index)) && is_array(state, index, length) {
+                let border = lua::lua_rawlen(state, index) as lua::Integer;
+                let length = array_length(state, index, border);
+                if let Some(length) = length.filter(|length| *length > 0 || marked_array(state, index)) {
                     let mut items = Vec::with_capacity(length as usize);
                     for position in 1..=length {
                         lua::lua_rawgeti(state, index, position);

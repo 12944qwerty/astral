@@ -15,7 +15,7 @@ local MESSAGES = {
 
 local function with_grouping(grouping)
 	local look = {}
-	for key, value in pairs(MESSAGES) do
+	for key, value in MESSAGES do
 		look[key] = value
 	end
 	look.grouping = grouping
@@ -84,7 +84,7 @@ end
 local function matching_preset()
 	for _, name in ipairs({ "messages", "rounded", "joined" }) do
 		local matches = true
-		for key, expected in pairs(PRESETS[name]) do
+		for key, expected in PRESETS[name] do
 			if not same(astral.settings.get(key, MESSAGES[key]), expected) then
 				matches = false
 				break
@@ -107,7 +107,7 @@ end
 
 local function apply_preset(name)
 	applying = true
-	for key, value in pairs(PRESETS[name]) do
+	for key, value in PRESETS[name] do
 		astral.settings.set(key, value)
 	end
 	astral.settings.set("preset", name)
@@ -118,7 +118,7 @@ astral.settings.on_change("preset", function(name)
 	if applying or not PRESETS[name] then
 		return
 	end
-	if matching_preset() ~= nil then
+	if matching_preset() != nil then
 		apply_preset(name)
 		return
 	end
@@ -144,7 +144,7 @@ for key in pairs(MESSAGES) do
 end
 
 local function picked(value)
-	return value ~= nil and value ~= ""
+	return value != nil and value != ""
 end
 
 local function with_opacity(color, values)
@@ -153,7 +153,7 @@ local function with_opacity(color, values)
 end
 
 local function mentions_me(message)
-	if type(message) ~= "table" then
+	if type(message) != "table" then
 		return false
 	end
 	if message.mention_everyone == true then
@@ -179,7 +179,7 @@ local function tinted(base, values)
 end
 
 local function bubble_color(node, values)
-	local own = picked(values.ownColor) and node.author_id ~= nil and node.author_id == astral.discord.me()
+	local own = picked(values.ownColor) and node.author_id != nil and node.author_id == astral.discord.me()
 	local base = own and with_opacity(values.ownColor, values)
 		or (picked(values.color) and with_opacity(values.color, values) or with_opacity(AUTOMATIC, values))
 	local message = node.message_id and node.channel_id and astral.discord.message(node.channel_id, node.message_id)

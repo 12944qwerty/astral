@@ -17,6 +17,14 @@ pub fn core_library(release: bool) -> Result<String, String> {
     ])))
 }
 
+pub fn cxx_runtime() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "-lc++"
+    } else {
+        "-lstdc++"
+    }
+}
+
 fn wire_sources() -> Result<Vec<String>, String> {
     Ok(vec![
         format!(
@@ -24,6 +32,7 @@ fn wire_sources() -> Result<Vec<String>, String> {
             repo::text(&repo::path(&["packages", "core", "wire"]))
         ),
         core_library(false)?,
+        cxx_runtime().to_owned(),
     ])
 }
 
@@ -140,6 +149,7 @@ pub fn bench(arguments: &[String]) -> Result<(), String> {
             ),
             &library,
             "-lm",
+            cxx_runtime(),
         ]),
     )?;
     repo::run(&repo::path(&[]), &binary, &flags.rest)

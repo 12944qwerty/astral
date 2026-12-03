@@ -26,7 +26,7 @@ local seen_channel
 local function hoisted_roles()
 	local guild = astral.discord.guild(GUILD_ID)
 	local hoisted = {}
-	for id, role in pairs(guild and guild.roles or {}) do
+	for id, role in guild and guild.roles or {} do
 		if role.hoist then
 			hoisted[id] = true
 		end
@@ -54,7 +54,7 @@ end
 
 local function accepted()
 	local me = astral.discord.me()
-	return me ~= nil and astral.storage.get("accepted") == me
+	return me != nil and astral.storage.get("accepted") == me
 end
 
 local function blocks(channel_id)
@@ -110,14 +110,14 @@ end
 
 local function answer_row(state, answer)
 	local chosen = state.picked == answer
-	local wrong = chosen and answer ~= "forum"
+	local wrong = chosen and answer != "forum"
 	return {
 		type = astral.SheetItemType.Row,
 		border = wrong and CRITICAL or BORDER_STRONG,
 		background = wrong and CRITICAL_FILL or nil,
 		radius = 12,
 		padding = 12,
-		action = "answer:" .. answer,
+		action = $"answer:{answer}",
 		items = {
 			{ type = astral.SheetItemType.Text, text = (chosen and "● " or "○ ") .. t(ANSWER_LABELS[answer]) },
 		},
@@ -129,7 +129,7 @@ local function render(state)
 	for _, answer in ipairs(state.answers) do
 		items[#items + 1] = answer_row(state, answer)
 	end
-	if state.picked and state.picked ~= "forum" then
+	if state.picked and state.picked != "forum" then
 		items[#items + 1] =
 			{ type = astral.SheetItemType.Text, text = t("WRONG"), color = astral.SheetColor.Danger, size = 13 }
 	end
@@ -162,10 +162,10 @@ local function refresh_gate()
 end
 
 local function tick(state)
-	if gate ~= state or state.left == 0 then
+	if gate != state or state.left == 0 then
 		return
 	end
-	state.left = state.left - 1
+	state.left -= 1
 	refresh_gate()
 	astral.time.after(TICK_MS, function()
 		tick(state)
@@ -174,7 +174,7 @@ end
 
 local function restart_countdown(state)
 	state.left = READING_SECONDS
-	state.round = state.round + 1
+	state.round += 1
 	local round = state.round
 	astral.time.after(TICK_MS, function()
 		if state.round == round then
@@ -191,7 +191,7 @@ local function handle(state, action)
 	local answer = action:match("^answer:(%a+)$")
 	if answer then
 		state.picked = answer
-		if answer ~= "forum" then
+		if answer != "forum" then
 			restart_countdown(state)
 		end
 		refresh_gate()
@@ -293,7 +293,7 @@ astral.net.intercept({
 		end
 		refuse()
 		local ok, message = pcall(astral.json.decode, request.body or "")
-		if not ok or type(message) ~= "table" or type(message.nonce) ~= "string" then
+		if not ok or type(message) != "table" or type(message.nonce) != "string" then
 			return { status = 204 }
 		end
 		remove_locally(message.nonce, channel_id)

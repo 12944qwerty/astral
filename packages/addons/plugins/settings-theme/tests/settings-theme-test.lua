@@ -5,9 +5,7 @@ local background = { angle = 90, colors = { 0xFF204060, 0xFF000000 } }
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		number = function(key, title, options)
@@ -23,11 +21,9 @@ astral = {
 		patch = function(id, _, fn)
 			selector, patcher = id, fn
 		end,
-		app_background = function()
-			return background
-		end,
+		app_background = || -> background,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 	discord = { permission = {} },

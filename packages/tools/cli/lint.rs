@@ -2,13 +2,26 @@ use crate::flags::Flags;
 use crate::repo::{self, strings};
 use crate::workflows;
 
-pub const LUA_PATHS: [&str; 5] = [
+pub const PLUTO_PATHS: [&str; 4] = [
     "packages/addons/plugins",
     "packages/addons/internal",
     "packages/core/lua",
     "packages/core/tests",
-    "packages/sdk",
 ];
+const SDK_PATH: &str = "packages/sdk";
+const PLUTO_COMPILE_CHECK: &str = r#"local failures = 0
+for index = 1, #arg do
+    local handle = assert(io.open(arg[index], "rb"))
+    local source = handle:read("a")
+    handle:close()
+    local chunk, problem = load(source, "@" .. arg[index], "t")
+    if not chunk then
+        failures = failures + 1
+        io.stderr:write(problem, "\n")
+    end
+end
+os.exit(failures == 0)
+"#;
 const NATIVE_PATTERNS: [&str; 5] = [
     "packages/*.c",
     "packages/*.h",
@@ -152,7 +165,7 @@ pub fn test_rust() -> Result<(), String> {
 pub fn typecheck_lua() -> Result<(), String> {
     let logs = repo::scratch()?;
     let result = std::process::Command::new("lua-language-server")
-        .arg(format!("--check={}", repo::text(&repo::path(&[]))))
+        .arg(format!("--check={}", repo::text(&repo::path(&[SDK_PATH]))))
         .arg(format!(
             "--configpath={}",
             repo::text(&repo::path(&[".luarc.json"]))
@@ -214,24 +227,57 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+pub fn pluto_files() -> Result<Vec<String>, String> {
+    let mut files = Vec::new();
+    for directory in PLUTO_PATHS {
+        collect_lua(&repo::path(&[directory]), &mut files)?;
+    }
+    files.sort();
+    Ok(files)
+}
+
+fn collect_lua(directory: &std::path::Path, files: &mut Vec<String>) -> Result<(), String> {
+    let entries = std::fs::read_dir(directory)
+        .map_err(|error| format!("{}: {error}", directory.display()))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_lua(&path, files)?;
+        } else if path.extension().is_some_and(|extension| extension == "lua") {
+            files.push(repo::text(&path));
+        }
+    }
+    Ok(())
+}
+
+pub fn check_pluto(files: &[String]) -> Result<(), String> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let scratch = repo::scratch()?;
+    let runner = crate::test::build_lua(&scratch.0)?;
+    let script = scratch.0.join("pluto-compile-check.lua");
+    std::fs::write(&script, PLUTO_COMPILE_CHECK)
+        .map_err(|error| format!("{}: {error}", script.display()))?;
+    let output = std::process::Command::new(&runner)
+        .arg(&script)
+        .args(files)
+        .current_dir(repo::path(&[]))
+        .output()
+        .map_err(|error| format!("{runner}: {error}"))?;
+    let report = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if output.status.success() && report.is_empty() {
+        return Ok(());
+    }
+    Err(format!("pluto:\n{report}"))
+}
+
 fn lint_lua() -> Result<(), String> {
     let root = repo::path(&[]);
-    let mut stylua = strings(&["--check"]);
-    stylua.extend(strings(&LUA_PATHS));
-    repo::run(&root, "stylua", &stylua)?;
+    repo::run(&root, "stylua", &strings(&["--check", SDK_PATH]))?;
     taplo(&strings(&["lint"]))?;
     taplo(&strings(&["format", "--check"]))?;
-    repo::run(
-        &root,
-        "luacheck",
-        &strings(&[
-            "--quiet",
-            "packages/addons/plugins",
-            "packages/addons/internal",
-            "packages/core/lua",
-            "packages/core/tests",
-        ]),
-    )?;
+    check_pluto(&pluto_files()?)?;
     typecheck_lua()?;
     crate::lua_enums::check_plugins()?;
     crate::lua_enums::sync_sdk(true)?;
@@ -240,7 +286,7 @@ fn lint_lua() -> Result<(), String> {
 
 pub fn format(_: &[String]) -> Result<(), String> {
     let root = repo::path(&[]);
-    repo::run(&root, "stylua", &strings(&LUA_PATHS))?;
+    repo::run(&root, "stylua", &strings(&[SDK_PATH]))?;
     taplo(&strings(&["format"]))?;
     clang_format(&["-i"])?;
     repo::run(&repo::path(&[]), "cargo", &strings(&["fmt", "--all"]))?;

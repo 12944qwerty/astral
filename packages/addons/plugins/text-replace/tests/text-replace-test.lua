@@ -29,15 +29,13 @@ astral = {
 	i18n = {
 		t = function(key, values)
 			if key == "RULES_SECTION_TITLE" then
-				return values.title .. " · " .. values.count
+				return $"{values.title} · {values.count}"
 			end
 			return key
 		end,
 	},
 	time = {
-		now_ms = function()
-			return 1
-		end,
+		now_ms = || -> 1,
 	},
 	storage = {
 		get = function(key, fallback)
@@ -51,14 +49,10 @@ astral = {
 		end,
 	},
 	settings = {
-		section = function(title)
-			return setmetatable({ title = title }, Section)
-		end,
+		section = |title| -> setmetatable({ title = title }, Section),
 	},
 	json = {
-		array = function()
-			return {}
-		end,
+		array = || -> {},
 		encode = function(value)
 			local key = "json:" .. (#encoded + 1)
 			encoded[#encoded + 1] = value
@@ -81,9 +75,7 @@ astral = {
 			clipboard = value
 			return true
 		end,
-		paste = function()
-			return clipboard
-		end,
+		paste = || -> clipboard,
 	},
 	messages = {
 		transform = function(callback)

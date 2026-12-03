@@ -1,6 +1,8 @@
 # Plugins
 
-Plugins are Lua 5.4 files. astral runs no native plugin code, so a plugin works the same on jailbroken and sideloaded installs and cannot crash Discord.
+Plugins are [Pluto](https://pluto-lang.org) 0.13 files, a superset of Lua 5.5: compound assignment (`count += 1`), `!=`, lambdas (`|x| -> x.id`), string interpolation (`$"{name} joined"`), `for list as item`, `continue`, `??` and `??=`, default arguments and the rest of Pluto's syntax work everywhere, and plain Lua still runs. Pluto's own libraries that reach outside the sandbox (`http`, `socket`, `ffi`, `io` and the rest) are not available. Loop variables are constant, as in Lua 5.5. astral runs no native plugin code, so a plugin works the same on jailbroken and sideloaded installs and cannot crash Discord.
+
+`astral lint` compiles every plugin with Pluto and fails on its warnings (unused locals, shadowed names); there is no formatter for Pluto, so match the surrounding style.
 
 ## Translations
 

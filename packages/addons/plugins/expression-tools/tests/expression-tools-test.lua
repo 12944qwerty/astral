@@ -12,9 +12,7 @@ local function run()
 end
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	time = {
 		after = function(_, fn)
@@ -28,9 +26,7 @@ astral = {
 			end
 			return text == "UE5H" and "PNG" or nil
 		end,
-		encode = function(text)
-			return "B:" .. text
-		end,
+		encode = |text| -> $"B:{text}",
 	},
 	net = {
 		request = function(options, callback)
@@ -45,34 +41,22 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(text)
-			return { settings = text, name = text }
-		end,
+		decode = |text| -> { settings = text, name = text },
 	},
 	log = function() end,
 	discord = {
 		request = function(options, callback)
 			requests[#requests + 1] = { options = options, callback = callback }
 		end,
-		emoji = function(id)
-			return id == "42" and { id = "42", name = "wave", animated = false } or nil
-		end,
-		me = function()
-			return "1"
-		end,
-		guilds = function()
-			return { { id = "7", name = "Zed" }, { id = "8", name = "Alpha" }, { id = "9", name = "None" } }
-		end,
-		permissions = function(guild)
-			return ({ ["7"] = 1073741824, ["8"] = 8, ["9"] = 0 })[guild]
-		end,
+		emoji = |id| -> id == "42" and { id = "42", name = "wave", animated = false } or nil,
+		me = || -> "1",
+		guilds = || -> { { id = "7", name = "Zed" }, { id = "8", name = "Alpha" }, { id = "9", name = "None" } },
+		permissions = |guild| -> ({ ["7"] = 1073741824, ["8"] = 8, ["9"] = 0 })[guild],
 	},
 	ui = {
-		last_press = function()
-			return last_press
-		end,
+		last_press = || -> last_press,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 		insert = function(selector, build, press)
 			inserts[selector] = { build = build, press = press }
@@ -91,9 +75,7 @@ astral = {
 			sheet_spec, sheet_handler = spec, handler
 			return { close = function() end }
 		end,
-		dismiss = function()
-			return true
-		end,
+		dismiss = || -> true,
 		open = function(url)
 			opened = url
 			return true
@@ -138,7 +120,7 @@ local function varint(value)
 	repeat
 		local byte = value & 0x7F
 		value = value >> 7
-		out = out .. string.char(value > 0 and (byte | 0x80) or byte)
+		out ..= string.char(value > 0 and (byte | 0x80) or byte)
 	until value == 0
 	return out
 end
@@ -160,10 +142,10 @@ assert(
 		and requests[count].options.path == "/users/@me/settings-proto/2"
 )
 answer(count - 1, "Wave")
-answer(count, "B:" .. stored_settings)
+answer(count, $"B:{stored_settings}")
 assert(refreshes == 1)
 favorite.press({}, "favorite")
-answer(#requests, "B:" .. stored_settings)
+answer(#requests, $"B:{stored_settings}")
 local patch = requests[#requests]
 assert(patch.options.method == "PATCH")
 local written = patch.options.body.settings:sub(3)
@@ -176,7 +158,7 @@ patch.callback({ ok = true, status = 204, body = "" })
 assert(toasts[#toasts] == "ADDED_TO_FAVORITES" and favorite.build({}).children[1].text == "UNFAVORITE")
 stored_settings = written
 favorite.press({}, "favorite")
-answer(#requests, "B:" .. stored_settings)
+answer(#requests, $"B:{stored_settings}")
 local removed = requests[#requests].options.body.settings:sub(3)
 assert(removed:sub(#gifs + 1) == field(3, field(1, string.pack("<i8", 111) .. string.pack("<i8", 222))))
 print("expression-tools ok")

@@ -29,7 +29,7 @@ end
 
 local function copy(values)
 	local result = {}
-	for index, value in pairs(values) do
+	for index, value in values do
 		result[index] = value
 	end
 	return result
@@ -97,7 +97,7 @@ local function is_word_character(value)
 		return false
 	end
 	local byte = value:byte()
-	return byte >= 128 or value:match("[%w_]") ~= nil
+	return byte >= 128 or value:match("[%w_]") != nil
 end
 
 local function has_covered(covered, first, last)
@@ -125,15 +125,15 @@ local function inline_runs(text, runs, covered)
 			local first_character = text:sub(inner_start, inner_start)
 			local last_character = close and text:sub(inner_end, inner_end) or ""
 			local newline = close and text:find("\n", inner_start, true)
-			local underscore_boundary = delimiter.open:sub(1, 1) ~= "_"
+			local underscore_boundary = delimiter.open:sub(1, 1) != "_"
 				or not is_word_character(text:sub(start - 1, start - 1))
 					and not is_word_character(text:sub(after_close, after_close))
 			local blocked = not close
 				or close - inner_start < 1
 				or newline and newline < close
 				or has_covered(taken, start, after_close - 1)
-				or first_character:match("%s") ~= nil
-				or last_character:match("%s") ~= nil
+				or first_character:match("%s") != nil
+				or last_character:match("%s") != nil
 				or not underscore_boundary
 			if blocked then
 				cursor = start + #delimiter.open
@@ -150,7 +150,7 @@ local function inline_runs(text, runs, covered)
 end
 
 local function runs(text)
-	if type(text) ~= "string" or #text > 8192 then
+	if type(text) != "string" or #text > 8192 then
 		return {}
 	end
 	local result = {}

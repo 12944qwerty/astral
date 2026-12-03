@@ -1,6 +1,6 @@
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn properties(header: &str) -> Vec<(String, u16)> {
@@ -68,31 +68,69 @@ fn main() {
     link_lua_for_host();
 }
 
+const PLUTO_FLAGS: [&str; 6] = ["-std=c++17", "-O1", "-w", "-DLUA_USE_POSIX", "-DLUA_USE_LONGJMP", "-fPIC"];
+
+fn pluto_sources(root: &Path) -> Vec<PathBuf> {
+    let list = root.join("packages/core/lua/pluto/sources.txt");
+    println!("cargo:rerun-if-changed={}", list.display());
+    fs::read_to_string(&list)
+        .expect("pluto sources.txt")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(|line| root.join(line))
+        .collect()
+}
+
+fn compile_pluto(source: &Path, object: &Path, include: &Path) {
+    println!("cargo:rerun-if-changed={}", source.display());
+    let status = Command::new("c++")
+        .args(PLUTO_FLAGS)
+        .arg("-I")
+        .arg(include)
+        .arg("-c")
+        .arg(source)
+        .arg("-o")
+        .arg(object)
+        .status()
+        .expect("c++ for Pluto");
+    assert!(status.success(), "could not compile {}", source.display());
+}
+
 fn link_lua_for_host() {
     if env::var("TARGET").ok() != env::var("HOST").ok() {
         return;
     }
-    let source = PathBuf::from("../../vendor/lua/onelua.c");
-    println!("cargo:rerun-if-changed={}", source.display());
-    let object = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR")).join("onelua.o");
-    let status = Command::new("cc")
-        .args(["-c", "-O1", "-w", "-DMAKE_LIB", "-DLUA_USE_POSIX"])
-        .arg(&source)
-        .arg("-o")
-        .arg(&object)
-        .status()
-        .expect("cc for onelua.c");
-    assert!(status.success(), "could not compile onelua.c for host tests");
+    let root = PathBuf::from("../..");
+    let include = root.join("vendor/pluto/src");
     let directory = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
+    let sources = pluto_sources(&root);
+    let objects: Vec<PathBuf> = sources
+        .iter()
+        .enumerate()
+        .map(|(index, _)| directory.join(format!("pluto-{index}.o")))
+        .collect();
+    std::thread::scope(|scope| {
+        for (source, object) in sources.iter().zip(&objects) {
+            let include = &include;
+            scope.spawn(move || compile_pluto(source, object, include));
+        }
+    });
     let archive = directory.join("liblua_host.a");
     let _ = fs::remove_file(&archive);
     let status = Command::new("ar")
         .arg("rcs")
         .arg(&archive)
-        .arg(&object)
+        .args(&objects)
         .status()
         .expect("ar for liblua_host.a");
-    assert!(status.success(), "could not archive onelua.o");
+    assert!(status.success(), "could not archive Pluto");
     println!("cargo:rustc-link-search=native={}", directory.display());
     println!("cargo:rustc-link-lib=static=lua_host");
+    let runtime = if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        "c++"
+    } else {
+        "stdc++"
+    };
+    println!("cargo:rustc-link-lib={runtime}");
 }

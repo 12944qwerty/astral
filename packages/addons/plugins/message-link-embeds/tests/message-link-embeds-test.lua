@@ -32,22 +32,16 @@ local raw = {
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	time = {
-		iso = function(_, options)
-			return options and options.local_time and "2026-11-25 16:32" or "2026-11-25 15:32 UTC"
-		end,
+		iso = |_, options| -> options and options.local_time and "2026-11-25 16:32" or "2026-11-25 15:32 UTC",
 		after = function(_, fn)
 			scheduled[#scheduled + 1] = fn
 		end,
 	},
 	snowflake = {
-		timestamp = function()
-			return 0
-		end,
+		timestamp = || -> 0,
 	},
 	discord = {
 		guild = function(id)
@@ -61,18 +55,10 @@ astral = {
 					}
 				or nil
 		end,
-		member = function(guild, user)
-			return guild == "1" and user == "77" and { roles = { "6", "5" } } or nil
-		end,
-		user = function(id)
-			return id == "77" and { global_name = "Ada" } or nil
-		end,
-		message = function(_, id)
-			return messages[id]
-		end,
-		raw_message = function(_, id)
-			return raw[id]
-		end,
+		member = |guild, user| -> guild == "1" and user == "77" and { roles = { "6", "5" } } or nil,
+		user = |id| -> id == "77" and { global_name = "Ada" } or nil,
+		message = |_, id| -> messages[id],
+		raw_message = |_, id| -> raw[id],
 		request = function(options, fn)
 			requests[#requests + 1] = { options = options, fn = fn }
 		end,
@@ -89,10 +75,10 @@ astral = {
 			build, press = fn, on_press
 		end,
 		open_channel = function(channel, message)
-			opened = channel .. "/" .. message
+			opened = $"{channel}/{message}"
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
 	},
 }
@@ -133,7 +119,7 @@ table.remove(scheduled, 1)()
 refreshes = 0
 for _ = 1, 6 do
 	for index = 1, 100 do
-		assert(build({ message_id = "missing-" .. index, channel_id = "9" }) == nil)
+		assert(build({ message_id = $"missing-{index}", channel_id = "9" }) == nil)
 	end
 	assert(#scheduled == 1)
 	table.remove(scheduled, 1)()

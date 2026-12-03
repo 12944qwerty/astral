@@ -9,9 +9,7 @@ end
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(text)
-			return text
-		end,
+		t = |text| -> text,
 	},
 	settings = {
 		values = values,
@@ -27,7 +25,7 @@ astral = {
 			rewrites[prefix] = fn
 		end,
 		refresh = function()
-			refreshed = refreshed + 1
+			refreshed += 1
 		end,
 	},
 	discord = {
@@ -37,9 +35,7 @@ astral = {
 		clear_setting = function(path)
 			overrides[key(path)] = nil
 		end,
-		guild = function(id)
-			return id == "9" and { id = id } or nil
-		end,
+		guild = |id| -> id == "9" and { id = id } or nil,
 		emoji = function(id)
 			if id == "5" then
 				return { id = id, name = "wave", animated = true }

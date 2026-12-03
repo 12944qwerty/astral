@@ -14,21 +14,11 @@ local function translate(key, replacements)
 			local count = arguments.count
 			return count .. (count == 1 and " millisecond" or " milliseconds")
 		end,
-		DURATION_JOIN_LAST = function(arguments)
-			return arguments.earlier .. " and " .. arguments.later
-		end,
-		TOOLTIP_DELAYED = function(arguments)
-			return "This message was sent with a delay of " .. arguments.duration .. "."
-		end,
-		TOOLTIP_CLOCK_AHEAD = function(arguments)
-			return "This user's clock is " .. arguments.duration .. " ahead."
-		end,
-		TOOLTIP_OLD_ANDROID_CLIENT = function(_arguments)
-			return "Old Discord Android client"
-		end,
-		TOOLTIP_WITH_OLD_ANDROID_CLIENT = function(arguments)
-			return arguments.message .. " Old Discord Android client."
-		end,
+		DURATION_JOIN_LAST = |arguments| -> $"{arguments.earlier} and {arguments.later}",
+		TOOLTIP_DELAYED = |arguments| -> $"This message was sent with a delay of {arguments.duration}.",
+		TOOLTIP_CLOCK_AHEAD = |arguments| -> $"This user's clock is {arguments.duration} ahead.",
+		TOOLTIP_OLD_ANDROID_CLIENT = |_arguments| -> "Old Discord Android client",
+		TOOLTIP_WITH_OLD_ANDROID_CLIENT = |arguments| -> $"{arguments.message} Old Discord Android client.",
 	}
 	local message = messages[key]
 	if type(message) == "function" then
@@ -81,7 +71,7 @@ astral = {
 	},
 	discord = {
 		message = function(channel_id, message_id)
-			cache_lookups[#cache_lookups + 1] = channel_id .. ":" .. message_id
+			cache_lookups[#cache_lookups + 1] = $"{channel_id}:{message_id}"
 			return cached_messages[message_id]
 		end,
 	},

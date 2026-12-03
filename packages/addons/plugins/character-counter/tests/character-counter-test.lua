@@ -4,9 +4,7 @@ local composer_text = ""
 local values = {}
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
@@ -34,11 +32,9 @@ astral = {
 			build = fn
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
-		composer_text = function()
-			return composer_text
-		end,
+		composer_text = || -> composer_text,
 	},
 	events = {
 		on = function(_, fn)
@@ -47,12 +43,8 @@ astral = {
 	},
 	Event = { Gateway = "gateway" },
 	discord = {
-		me = function()
-			return "1"
-		end,
-		user = function()
-			return { premium_type = 0 }
-		end,
+		me = || -> "1",
+		user = || -> { premium_type = 0 },
 	},
 }
 dofile(arg[1])

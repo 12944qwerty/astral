@@ -3,15 +3,11 @@ local values = {}
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
-		option = function(value, title)
-			return { value = value, title = title }
-		end,
+		option = |value, title| -> { value = value, title = title },
 		choice = function(key, _, _, default)
 			values[key] = default
 		end,

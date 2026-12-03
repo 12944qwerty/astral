@@ -32,19 +32,19 @@ section:switch("messages", t("MESSAGES"), true, t("MESSAGES_SUBTITLE"))
 local presences, tracked = {}, 0
 
 local function remember(user_id, client_status)
-	if type(user_id) ~= "string" or type(client_status) ~= "table" then
+	if type(user_id) != "string" or type(client_status) != "table" then
 		return
 	end
 	if presences[user_id] == nil then
 		if tracked >= MAX_TRACKED then
 			presences, tracked = {}, 0
 		end
-		tracked = tracked + 1
+		tracked += 1
 	end
 	local statuses = {}
 	for _, platform in ipairs(PLATFORMS) do
 		local status = client_status[platform]
-		if type(status) == "string" and status ~= "offline" then
+		if type(status) == "string" and status != "offline" then
 			statuses[#statuses + 1] = { platform = platform, status = status }
 		end
 	end
@@ -52,7 +52,7 @@ local function remember(user_id, client_status)
 end
 
 local function remember_entry(entry)
-	if type(entry) ~= "table" then
+	if type(entry) != "table" then
 		return
 	end
 	local user_id = entry.user_id or (type(entry.user) == "table" and entry.user.id)
@@ -60,14 +60,14 @@ local function remember_entry(entry)
 end
 
 local function remember_merged(merged)
-	if type(merged) ~= "table" then
+	if type(merged) != "table" then
 		return
 	end
 	for _, friend in ipairs(merged.friends or {}) do
 		remember_entry(friend)
 	end
 	for _, guild in ipairs(merged.guilds or {}) do
-		for _, presence in ipairs(type(guild) == "table" and guild or {}) do
+		for _position, presence in ipairs(type(guild) == "table" and guild or {}) do
 			remember_entry(presence)
 		end
 	end
@@ -109,7 +109,7 @@ local function label(entry)
 end
 
 local function icon_path(platform)
-	return "assets/" .. platform .. ".png"
+	return $"assets/{platform}.png"
 end
 
 astral.ui.decorate(astral.Target.MessageAuthor, function(node)
@@ -147,7 +147,7 @@ end
 local profile_user
 
 astral.ui.relabel(astral.Target.ProfileName, function(node)
-	if node.user_id and node.user_id ~= profile_user then
+	if node.user_id and node.user_id != profile_user then
 		profile_user = node.user_id
 		astral.time.after(0, astral.ui.refresh)
 	end

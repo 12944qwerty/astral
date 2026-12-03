@@ -41,7 +41,7 @@ local function is_new_member(guild_id, member, now)
 	if not joined or joined > now or now - joined > WINDOW_MS then
 		return false
 	end
-	if ((member.flags or 0) & DID_REJOIN) ~= 0 then
+	if ((member.flags or 0) & DID_REJOIN) != 0 then
 		return false
 	end
 	return now - guild_created_at(guild_id) >= WINDOW_MS
@@ -51,7 +51,7 @@ local function has_role_icon(node, member)
 	local guild = node:guild()
 	for _, role_id in ipairs(member and member.roles or {}) do
 		local role = guild and guild.roles[role_id]
-		if role and type(role.icon) == "string" and role.icon ~= "" then
+		if role and type(role.icon) == "string" and role.icon != "" then
 			return true
 		end
 	end

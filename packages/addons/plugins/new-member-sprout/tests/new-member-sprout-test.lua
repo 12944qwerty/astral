@@ -4,19 +4,13 @@ local members = {}
 astral = {
 	log = function() end,
 	settings = {
-		switch = function(_, _, default)
-			return default
-		end,
+		switch = |_, _, default| -> default,
 	},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	time = {
-		now_ms = function()
-			return now
-		end,
+		now_ms = || -> now,
 	},
 	ui = {
 		decorate = function(_, fn, press)
@@ -28,15 +22,9 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		member = function(_, user)
-			return members[user]
-		end,
-		guild = function()
-			return { roles = { iconic = { icon = "abc" } } }
-		end,
-		message = function()
-			return nil
-		end,
+		member = |_, user| -> members[user],
+		guild = || -> { roles = { iconic = { icon = "abc" } } },
+		message = || -> nil,
 	},
 }
 dofile(arg[2])
@@ -59,7 +47,7 @@ assert(decorator({ user_id = "rejoined", guild_id = old_guild }) == nil)
 assert(decorator({ user_id = "fresh" }) == nil)
 local new_guild = tostring((now - 1420070400000) << 22)
 assert(decorator({ user_id = "fresh", guild_id = new_guild }) == nil)
-assert(decorator({ user_id = "offset", guild_id = old_guild }) ~= nil)
+assert(decorator({ user_id = "offset", guild_id = old_guild }) != nil)
 assert(sprout[1].action == "sprout")
 pressed({ user_id = "fresh" }, "sprout")
 assert(tooltip == "NEW_HERE")

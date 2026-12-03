@@ -4,9 +4,7 @@ local patches, events, refreshes = {}, {}, 0
 astral = {
 	api = "0.1.0",
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	Event = {
 		PictureInPictureStart = "picture_in_picture.start",
@@ -21,11 +19,9 @@ astral = {
 			patches[selector.id .. (selector.path or "")] = patcher
 		end,
 		refresh = function()
-			refreshes = refreshes + 1
+			refreshes += 1
 		end,
-		picture_in_picture = function()
-			return entered
-		end,
+		picture_in_picture = || -> entered,
 	},
 	events = {
 		on = function(event, callback)
@@ -62,22 +58,18 @@ local legacy_subscriptions = 0
 astral = {
 	api = "0.0.0",
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	ui = {
 		insert = function(_, builder)
 			legacy_build = builder
 		end,
 		patch = function() end,
-		picture_in_picture = function()
-			return true
-		end,
+		picture_in_picture = || -> true,
 	},
 	events = {
 		on = function()
-			legacy_subscriptions = legacy_subscriptions + 1
+			legacy_subscriptions += 1
 		end,
 	},
 }

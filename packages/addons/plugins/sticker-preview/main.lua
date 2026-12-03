@@ -19,12 +19,12 @@ local sequence = 0
 local pending = {}
 
 local function learn_format(id)
-	if formats[id] ~= nil then
+	if formats[id] != nil then
 		return
 	end
 	formats[id] = false
 	pcall(function()
-		astral.discord.request({ path = "/stickers/" .. id }, function(response)
+		astral.discord.request({ path = $"/stickers/{id}" }, function(response)
 			local ok, sticker = pcall(astral.json.decode, response and response.ok and response.body or "")
 			formats[id] = ok and type(sticker) == "table" and math.tointeger(sticker.format_type) or false
 			astral.ui.refresh()
@@ -38,18 +38,18 @@ local function sticker_node(id)
 	local node = { width = STICKER_SIZE, height = STICKER_SIZE, radius = STICKER_RADIUS, fixed = true }
 	if format == FORMAT_LOTTIE then
 		node.type = astral.InsertNodeType.Lottie
-		node.uri = MEDIA .. id .. ".json"
+		node.uri = $"{MEDIA}{id}.json"
 		return node
 	end
 	node.type = astral.InsertNodeType.Image
 	if format == FORMAT_GIF then
-		node.icon = MEDIA .. id .. ".gif?size=160"
+		node.icon = $"{MEDIA}{id}.gif?size=160"
 		node.animated = true
 	elseif format == FORMAT_APNG then
-		node.icon = MEDIA .. id .. ".png?size=160"
+		node.icon = $"{MEDIA}{id}.png?size=160"
 		node.animated = true
 	else
-		node.icon = MEDIA .. id .. ".webp?size=160&quality=lossless"
+		node.icon = $"{MEDIA}{id}.webp?size=160&quality=lossless"
 	end
 	return node
 end
@@ -63,7 +63,7 @@ local function stage(channel_id, sticker_ids)
 	local stickers = stickers_in(channel_id)
 	for _, id in ipairs(sticker_ids) do
 		local known = false
-		for _, existing in ipairs(stickers) do
+		for _position, existing in ipairs(stickers) do
 			known = known or existing == id
 		end
 		if not known then
@@ -124,7 +124,7 @@ astral.net.intercept({
 	request = function(request)
 		local channel_id = request.path:match("/channels/(%d+)/messages")
 		local message = astral.json.decode(request.body or "")
-		if not channel_id or type(message) ~= "table" then
+		if not channel_id or type(message) != "table" then
 			return nil
 		end
 		if direct_nonces[message.nonce] then
@@ -192,7 +192,7 @@ local function send_stickers(channel_id)
 		local body = { content = "", sticker_ids = ids, nonce = nonce, enforce_nonce = true }
 		astral.discord.request({
 			method = "POST",
-			path = "/channels/" .. channel_id .. "/messages",
+			path = $"/channels/{channel_id}/messages",
 			body = body,
 		}, finished)
 	end)
@@ -222,7 +222,7 @@ astral.ui.insert({ id = "composer.expressions", path = "^^^" }, function(node)
 		justify = astral.Justify.Center,
 		align = astral.Align.Center,
 		background = 0xFF5865F2,
-		action = "send_" .. node.channel_id,
+		action = $"send_{node.channel_id}",
 		children = {
 			{
 				type = astral.InsertNodeType.Image,
@@ -234,7 +234,7 @@ astral.ui.insert({ id = "composer.expressions", path = "^^^" }, function(node)
 		},
 	}
 end, function(node, action)
-	if node.channel_id and action == "send_" .. node.channel_id then
+	if node.channel_id and action == $"send_{node.channel_id}" then
 		send_stickers(node.channel_id)
 	end
 end)
@@ -256,7 +256,7 @@ astral.ui.insert({ id = "composer-floating" }, function(node)
 			height = PREVIEW_SIZE,
 			fixed = true,
 			margin = { 8, 0, 0, 0 },
-			action = "remove_" .. index,
+			action = $"remove_{index}",
 			children = {
 				{
 					type = astral.InsertNodeType.View,

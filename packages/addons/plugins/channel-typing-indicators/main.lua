@@ -38,7 +38,7 @@ end
 
 local function typers(channel, now)
 	local users = {}
-	for user, until_ms in pairs(typing[channel] or {}) do
+	for user, until_ms in typing[channel] or {} do
 		if until_ms <= now then
 			typing[channel][user] = nil
 		elseif not hidden_user(user) then
@@ -66,7 +66,7 @@ end
 
 local function avatar_url(id)
 	local user = astral.discord.user(id)
-	if user and type(user.avatar) == "string" and user.avatar ~= "" then
+	if user and type(user.avatar) == "string" and user.avatar != "" then
 		return string.format("%s/avatars/%s/%s.webp?size=64", CDN, id, user.avatar)
 	end
 	return default_avatar(id)
@@ -83,9 +83,7 @@ local function typing_text(users)
 		names[index] = display_name(users[index])
 	end
 	local key = ({ "TYPING_ONE", "TYPING_TWO", "TYPING_THREE" })[#users] or "TYPING_SEVERAL"
-	return (t(key):gsub("{(%a)}", function(slot)
-		return names[slot:byte() - ("a"):byte() + 1] or ""
-	end))
+	return (t(key):gsub("{(%a)}", |slot| -> names[slot:byte() - ("a"):byte() + 1] or ""))
 end
 
 local function avatars(users)
@@ -107,12 +105,12 @@ end
 local function indicator(users)
 	local mode = APPEARANCES[astral.settings.get("appearance", "both")] or APPEARANCES.both
 	local children = {}
-	if mode & SHOW_AVATARS ~= 0 then
+	if mode & SHOW_AVATARS != 0 then
 		for _, node in ipairs(avatars(users)) do
 			children[#children + 1] = node
 		end
 	end
-	if mode & SHOW_DOTS ~= 0 then
+	if mode & SHOW_DOTS != 0 then
 		for index = 1, DOT_COUNT do
 			children[#children + 1] = {
 				type = astral.InsertNodeType.Text,

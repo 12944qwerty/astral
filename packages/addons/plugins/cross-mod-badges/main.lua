@@ -12,15 +12,15 @@ local function badge_url(mod, entry, name)
 	if type(entry) == "table" and type(entry.badge) == "string" then
 		return entry.badge
 	end
-	return name and (API .. "/badges/" .. mod .. "/" .. name) or nil
+	return name and ($"{API}/badges/{mod}/{name}") or nil
 end
 
 local function badges_from(body)
 	local badges = {}
-	if type(body) ~= "table" then
+	if type(body) != "table" then
 		return badges
 	end
-	for mod, list in pairs(body) do
+	for mod, list in body do
 		for _, entry in ipairs(type(list) == "table" and list or {}) do
 			local name = type(entry) == "string" and entry or (type(entry) == "table" and entry.name)
 			local image = type(name) == "string" and badge_url(mod, entry, name)
@@ -28,9 +28,9 @@ local function badges_from(body)
 				local key = tostring(#icons + 1)
 				icons[key] = image
 				badges[#badges + 1] = {
-					id = "astral-cross-mod-" .. mod .. "-" .. tostring(name),
+					id = $"astral-cross-mod-{mod}-{tostring(name)}",
 					description = (t("BADGE"):gsub("{mod}", mod):gsub("{name}", tostring(name))),
-					icon = "astral-cross-mod-" .. key,
+					icon = $"astral-cross-mod-{key}",
 					image = image,
 				}
 			end
@@ -45,7 +45,7 @@ local function load(user, request_id)
 		return
 	end
 	waiting[user] = { request_id }
-	astral.net.request({ url = API .. "/users/" .. user }, function(response)
+	astral.net.request({ url = $"{API}/users/{user}" }, function(response)
 		badges_by_user[user] = badges_from(response and response.json)
 		for _, id in ipairs(waiting[user]) do
 			astral.net.release(id)
@@ -70,17 +70,15 @@ end)
 astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/users/%d+/profile$",
-	request = function(request)
-		return hold_for(request.path:match("/users/(%d+)/profile"), request)
-	end,
+	request = |request| -> hold_for(request.path:match("/users/(%d+)/profile"), request),
 	response = function(request, response)
 		local user = request.path:match("/users/(%d+)/profile")
 		local extra = user and badges_by_user[user]
-		if response.status ~= 200 or not extra or #extra == 0 then
+		if response.status != 200 or not extra or #extra == 0 then
 			return nil
 		end
 		local profile = astral.json.decode(response.body)
-		if type(profile) ~= "table" then
+		if type(profile) != "table" then
 			return nil
 		end
 		profile.badges = type(profile.badges) == "table" and profile.badges or astral.json.array()
@@ -94,16 +92,14 @@ astral.net.intercept({
 astral.net.intercept({
 	method = "GET",
 	path = "^/api/v%d+/users/@me/badges$",
-	request = function(request)
-		return hold_for(astral.discord.me(), request)
-	end,
+	request = |request| -> hold_for(astral.discord.me(), request),
 	response = function(_, response)
 		local extra = badges_by_user[astral.discord.me() or ""]
-		if response.status ~= 200 or not extra or #extra == 0 then
+		if response.status != 200 or not extra or #extra == 0 then
 			return nil
 		end
 		local catalog = astral.json.decode(response.body)
-		if type(catalog) ~= "table" or type(catalog.badges) ~= "table" then
+		if type(catalog) != "table" or type(catalog.badges) != "table" then
 			return nil
 		end
 		for index, badge in ipairs(extra) do

@@ -17,7 +17,7 @@ pub const TNUMBER: c_int = 3;
 pub const TSTRING: c_int = 4;
 pub const TTABLE: c_int = 5;
 pub const MASKCOUNT: c_int = 1 << 3;
-pub const REGISTRYINDEX: c_int = -1_000_000 - 1000;
+pub const REGISTRYINDEX: c_int = -(c_int::MAX / 2 + 1000);
 
 unsafe extern "C" {
     pub fn lua_newstate(allocate: Alloc, user: *mut c_void) -> *mut LuaState;

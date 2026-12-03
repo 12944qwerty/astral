@@ -19,7 +19,7 @@ local function lookup(kind, id)
 	if not item or not item.guild_id then
 		return nil
 	end
-	return { guild = item.guild_id, animated = item.animated, available = item.available ~= false }
+	return { guild = item.guild_id, animated = item.animated, available = item.available != false }
 end
 
 local premium
@@ -45,7 +45,7 @@ end
 local function may_use_external(guild, channel_id, permission)
 	local me = astral.discord.me()
 	local permissions = me and astral.discord.permissions(guild, me, channel_id)
-	return not permissions or (permissions & permission) ~= 0
+	return not permissions or (permissions & permission) != 0
 end
 
 local function usable(item, kind, channel_id, permission)
@@ -54,7 +54,7 @@ local function usable(item, kind, channel_id, permission)
 	end
 	local guild = channel_id and astral.discord.channel_guild(channel_id)
 	if item.guild == guild then
-		return kind ~= "emojis" or not item.animated or has_nitro()
+		return kind != "emojis" or not item.animated or has_nitro()
 	end
 	if not has_nitro() then
 		return false

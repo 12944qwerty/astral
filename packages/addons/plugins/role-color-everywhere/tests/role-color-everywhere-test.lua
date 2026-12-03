@@ -20,18 +20,12 @@ local members = { ["g:u1"] = { roles = { "r1", "r2", "r3" } }, ["g:u2"] = { role
 astral = {
 	log = function() end,
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
-		switch = function(_, _, default)
-			return default
-		end,
+		switch = |_, _, default| -> default,
 		choice = function() end,
-		number = function(_, _, options)
-			return options.default
-		end,
+		number = |_, _, options| -> options.default,
 	},
 	ui = {
 		decorate = function() end,
@@ -56,15 +50,9 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		message = function(channel, id)
-			return messages[channel .. ":" .. id]
-		end,
-		guild = function(id)
-			return guilds[id]
-		end,
-		member = function(guild, user)
-			return members[guild .. ":" .. user]
-		end,
+		message = |channel, id| -> messages[$"{channel}:{id}"],
+		guild = |id| -> guilds[id],
+		member = |guild, user| -> members[$"{guild}:{user}"],
 	},
 }
 

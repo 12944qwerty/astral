@@ -39,11 +39,11 @@ local DECORATIONS = {
 
 local buttons = astral.settings.section(t("SECTION_BUTTONS"))
 for _, button in ipairs(BUTTONS) do
-	buttons:switch(button.key, t(button.label), button.default, t(button.label .. "_SUBTITLE"))
+	buttons:switch(button.key, t(button.label), button.default, t($"{button.label}_SUBTITLE"))
 end
 local decorations = astral.settings.section(t("SECTION_DECORATIONS"))
 for _, decoration in ipairs(DECORATIONS) do
-	decorations:switch(decoration.key, t(decoration.label), false, t(decoration.label .. "_SUBTITLE"))
+	decorations:switch(decoration.key, t(decoration.label), false, t($"{decoration.label}_SUBTITLE"))
 end
 
 local function enabled(key, fallback)
@@ -64,10 +64,10 @@ local function hide_when_enabled(button)
 end
 
 for _, button in ipairs(BUTTONS) do
-	for _, id in ipairs(button.ids or {}) do
+	for _position, id in ipairs(button.ids or {}) do
 		astral.ui.patch({ id = id }, hide_when_enabled(button))
 	end
-	for _, label in ipairs(button.labels or {}) do
+	for _position, label in ipairs(button.labels or {}) do
 		astral.ui.patch({ label = label }, hide_when_enabled(button))
 	end
 end
@@ -76,7 +76,7 @@ local function stripped_fields(for_profile)
 	local fields = {}
 	for _, decoration in ipairs(DECORATIONS) do
 		if enabled(decoration.key, false) then
-			for _, field in ipairs(for_profile and decoration.profile_fields or decoration.fields) do
+			for _position, field in ipairs(for_profile and decoration.profile_fields or decoration.fields) do
 				fields[#fields + 1] = field
 			end
 		end
@@ -85,12 +85,12 @@ local function stripped_fields(for_profile)
 end
 
 local function strip_user(user, fields)
-	if type(user) ~= "table" then
+	if type(user) != "table" then
 		return false
 	end
 	local changed = false
 	for _, field in ipairs(fields) do
-		if user[field] ~= nil then
+		if user[field] != nil then
 			user[field] = nil
 			changed = true
 		end
@@ -99,7 +99,7 @@ local function strip_user(user, fields)
 end
 
 local function strip_message(message, fields)
-	if type(message) ~= "table" then
+	if type(message) != "table" then
 		return false
 	end
 	local changed = strip_user(message.author, fields)
@@ -127,15 +127,15 @@ astral.net.intercept({
 	path = "^/api/v%d+/channels/%d+/messages$",
 	response = function(_, response)
 		local fields = stripped_fields(false)
-		if #fields == 0 or response.status ~= 200 then
+		if #fields == 0 or response.status != 200 then
 			return nil
 		end
 		local messages = astral.json.decode(response.body)
-		if type(messages) ~= "table" then
+		if type(messages) != "table" then
 			return nil
 		end
 		local changed = false
-		for _, message in ipairs(messages) do
+		for _position, message in ipairs(messages) do
 			changed = strip_message(message, fields) or changed
 		end
 		return changed and { body = astral.json.encode(messages) } or nil
@@ -148,11 +148,11 @@ astral.net.intercept({
 	response = function(_, response)
 		local fields = stripped_fields(false)
 		local profile_fields = stripped_fields(true)
-		if (#fields == 0 and #profile_fields == 0) or response.status ~= 200 then
+		if (#fields == 0 and #profile_fields == 0) or response.status != 200 then
 			return nil
 		end
 		local profile = astral.json.decode(response.body)
-		if type(profile) ~= "table" then
+		if type(profile) != "table" then
 			return nil
 		end
 		local changed = strip_user(profile.user, fields)

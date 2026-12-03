@@ -15,17 +15,13 @@ astral = {
 			end
 			return fallback
 		end,
-		option = function(value)
-			return value
-		end,
+		option = |value| -> value,
 		section = function()
 			return { switch = function() end, choice = function() end }
 		end,
 	},
 	discord = {
-		guild = function()
-			return { name = "Cave" }
-		end,
+		guild = || -> { name = "Cave" },
 		request = function(options)
 			posted = options
 		end,
@@ -35,13 +31,11 @@ astral = {
 			alive = on
 			return true
 		end,
-		push_registered = function()
-			return pushed
-		end,
+		push_registered = || -> pushed,
 	},
 	ui = {
 		notify = function(title, body)
-			notified[#notified + 1] = title .. ": " .. body
+			notified[#notified + 1] = $"{title}: {body}"
 		end,
 	},
 	events = {

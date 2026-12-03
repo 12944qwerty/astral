@@ -614,7 +614,9 @@ fn compiled_chunk(source: &str, chunk: &str) -> Vec<u8> {
     use astral_core::lua::api as lua;
     unsafe extern "C" fn collect(_: *mut lua::LuaState, bytes: *const core::ffi::c_void, size: usize, out: *mut core::ffi::c_void) -> i32 {
         let out = unsafe { &mut *out.cast::<Vec<u8>>() };
-        out.extend_from_slice(unsafe { core::slice::from_raw_parts(bytes.cast::<u8>(), size) });
+        if !bytes.is_null() && size > 0 {
+            out.extend_from_slice(unsafe { core::slice::from_raw_parts(bytes.cast::<u8>(), size) });
+        }
         0
     }
     let state = unsafe { lua::luaL_newstate() };

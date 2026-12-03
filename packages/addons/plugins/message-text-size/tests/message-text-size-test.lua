@@ -3,9 +3,7 @@ local values = { scale = 115 }
 astral = {
 	log = function() end,
 	settings = {
-		get = function(key, fallback)
-			return values[key] or fallback
-		end,
+		get = |key, fallback| -> values[key] or fallback,
 		section = function()
 			return { number = function() end }
 		end,
@@ -18,9 +16,7 @@ astral = {
 	},
 	discord = { permission = {} },
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 }
 dofile(arg[1])

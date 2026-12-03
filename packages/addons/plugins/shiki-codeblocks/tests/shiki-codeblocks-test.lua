@@ -13,31 +13,21 @@ astral = {
 	InsertNodeType = { View = "view", Text = "text", Image = "image", Hscroll = "hscroll" },
 	Align = { Start = "start" },
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = { theme = "dark-plus", bgOpacity = 100, useDevIcon = "disabled" },
-		option = function(id, label)
-			return { id = id, label = label }
-		end,
-		section = function()
-			return section
-		end,
+		option = |id, label| -> { id = id, label = label },
+		section = || -> section,
 		on_change = function() end,
 	},
 	storage = {
-		get = function()
-			return '{"type":"dark","colors":{}}'
-		end,
+		get = || -> '{"type":"dark","colors":{}}',
 		set = function() end,
 	},
 	time = { after = function() end },
 	discord = {
-		raw_message = function()
-			return { content = "```lua\nlocal x = 1\nprint(x)\n```" }
-		end,
+		raw_message = || -> { content = "```lua\nlocal x = 1\nprint(x)\n```" },
 	},
 	code = {
 		highlight = function(_, language)

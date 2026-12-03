@@ -20,18 +20,18 @@ local function listed(id)
 end
 
 local function should_mention(author)
-	return astral.settings.get("shouldPingListed", false) == true and author ~= nil and listed(author)
+	return astral.settings.get("shouldPingListed", false) == true and author != nil and listed(author)
 end
 
 local function toggled()
-	return toggle.initial ~= nil and toggle.current ~= nil and toggle.current ~= toggle.initial
+	return toggle.initial != nil and toggle.current != nil and toggle.current != toggle.initial
 end
 
 astral.ui.patch("composer.reply_mention", function(node)
 	if node.checked == nil then
 		return nil
 	end
-	if node.node ~= toggle.node then
+	if node.node != toggle.node then
 		toggle.node, toggle.initial = node.node, node.checked
 	end
 	toggle.current = node.checked
@@ -52,7 +52,7 @@ end
 
 local function with_reply_choice(body, channel)
 	local message = astral.json.decode(body)
-	if type(message) ~= "table" or type(message.message_reference) ~= "table" then
+	if type(message) != "table" or type(message.message_reference) != "table" then
 		return nil
 	end
 	local mention = toggled() or should_mention(replied_author(message, channel))

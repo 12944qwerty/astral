@@ -4,14 +4,10 @@ local network
 astral = {
 	log = function() end,
 	i18n = {
-		t = function()
-			return "{mod}: {name}"
-		end,
+		t = || -> "{mod}: {name}",
 	},
 	discord = {
-		me = function()
-			return "42"
-		end,
+		me = || -> "42",
 	},
 	json = {
 		decode = function(text)
@@ -20,12 +16,8 @@ astral = {
 			end
 			return { badges = {} }
 		end,
-		encode = function(value)
-			return value
-		end,
-		array = function()
-			return {}
-		end,
+		encode = |value| -> value,
+		array = || -> {},
 	},
 	net = {
 		HOLD = "hold",
@@ -56,7 +48,7 @@ assert(released == "7")
 local result = intercept.response(request, { status = 200, body = "{}" })
 assert(#result.body.badges == 2)
 local icon = result.body.badges[1].icon
-local url = rewrite("https://cdn.discordapp.com/badge-icons/" .. icon .. ".png")
+local url = rewrite($"https://cdn.discordapp.com/badge-icons/{icon}.png")
 assert(url and (url:find("example.com", 1, true) or url:find("clientmodbadges", 1, true)))
 assert(
 	result.body.badges[1].description == "Vencord: Contributor"

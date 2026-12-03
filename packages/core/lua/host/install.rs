@@ -13,7 +13,9 @@ static PRELUDE: OnceLock<Vec<u8>> = OnceLock::new();
 
 unsafe extern "C" fn collect_chunk(_: *mut LuaState, data: *const c_void, size: usize, into: *mut c_void) -> c_int {
     let into = unsafe { &mut *into.cast::<Vec<u8>>() };
-    into.extend_from_slice(unsafe { core::slice::from_raw_parts(data.cast::<u8>(), size) });
+    if !data.is_null() && size > 0 {
+        into.extend_from_slice(unsafe { core::slice::from_raw_parts(data.cast::<u8>(), size) });
+    }
     0
 }
 

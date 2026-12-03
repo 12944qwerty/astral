@@ -9,9 +9,7 @@ local values = { sound = false }
 local changes = {}
 astral = {
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	settings = {
 		values = values,
@@ -37,7 +35,7 @@ astral = {
 			build = fn
 		end,
 		refresh = function()
-			refreshed = refreshed + 1
+			refreshed += 1
 		end,
 	},
 }

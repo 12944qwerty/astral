@@ -4,7 +4,7 @@ local t = astral.i18n.t
 
 local THEME_REPO =
 	"https://cdn.jsdelivr.net/gh/shikijs/textmate-grammars-themes@bc5436518111d87ea58eb56d97b3f9bec30e6b83"
-local THEME_URL = THEME_REPO .. "/packages/tm-themes/themes/%s.json"
+local THEME_URL = $"{THEME_REPO}/packages/tm-themes/themes/%s.json"
 local LINE_NUMBERS = { light = 0xFF8A8A8A, dark = 0xFF858585 }
 local FALLBACK = {
 	light = '{"type":"light","colors":{"editor.background":"#ffffff","editor.foreground":"#333333"}}',
@@ -49,9 +49,7 @@ local LABELS = {
 }
 
 local function label_of(id)
-	return (id:gsub("-", " "):gsub("(%a)([%w]*)", function(first, rest)
-		return first:upper() .. rest
-	end))
+	return (id:gsub("-", " "):gsub("(%a)([%w]*)", |first, rest| -> first:upper() .. rest))
 end
 
 local theme_options = {}
@@ -89,8 +87,8 @@ local function load_theme(source)
 	if loaded[source] then
 		return loaded[source]
 	end
-	local cached = astral.storage.get("theme:" .. source)
-	if type(cached) == "string" and cached ~= "" then
+	local cached = astral.storage.get($"theme:{source}")
+	if type(cached) == "string" and cached != "" then
 		loaded[source] = cached
 		return cached
 	end
@@ -105,7 +103,7 @@ local function load_theme(source)
 				and response.body:sub(1, 1) == "{"
 			then
 				loaded[source] = response.body
-				astral.storage.set("theme:" .. source, response.body)
+				astral.storage.set($"theme:{source}", response.body)
 				astral.ui.refresh()
 			end
 		end)
@@ -147,7 +145,7 @@ end
 
 local function language_of(block)
 	local message = block.channel_id and astral.discord.raw_message(block.channel_id, block.message_id)
-	if type(message) ~= "table" or type(message.content) ~= "string" then
+	if type(message) != "table" or type(message.content) != "string" then
 		retry_later(block.message_id)
 		return ""
 	end
@@ -163,7 +161,7 @@ end
 local function icon_for(language)
 	local name = devicons.languages[ALIASES[language] or language]
 	local image = name and devicons.images[name]
-	return image and ("data:image/png;base64," .. image) or ""
+	return image and ($"data:image/png;base64,{image}") or ""
 end
 
 local CODE_SIZE = 12
@@ -178,13 +176,13 @@ local function runs_of(line, foreground)
 	local runs = {}
 	for _, run in ipairs(line) do
 		local text, color, flags = run[1], run[2], run[3] or 0
-		if type(text) == "string" and text ~= "" then
+		if type(text) == "string" and text != "" then
 			runs[#runs + 1] = {
 				text = text,
 				color = color or foreground,
-				bold = flags & astral.TextStyle.Bold ~= 0,
-				italic = flags & astral.TextStyle.Italic ~= 0,
-				underline = flags & astral.TextStyle.Underline ~= 0,
+				bold = flags & astral.TextStyle.Bold != 0,
+				italic = flags & astral.TextStyle.Italic != 0,
+				underline = flags & astral.TextStyle.Underline != 0,
 			}
 		end
 	end
@@ -222,7 +220,7 @@ local function body(lines, background, foreground, numbers)
 	for index, line in ipairs(lines) do
 		local cells = {}
 		if numbers then
-			cells[1] = code_text({ { text = string.format("%" .. width .. "d ", index), color = numbers } }, foreground)
+			cells[1] = code_text({ { text = string.format($"%{width}d ", index), color = numbers } }, foreground)
 		end
 		cells[#cells + 1] = code_text(runs_of(line, foreground), foreground, wrap)
 		rows[index] = { type = astral.InsertNodeType.View, row = true, align = astral.Align.Start, children = cells }
@@ -239,7 +237,7 @@ end
 
 local function header(label, icon, tint, background, foreground)
 	local children = {}
-	if icon ~= "" then
+	if icon != "" then
 		children[1] = {
 			type = astral.InsertNodeType.Image,
 			icon = icon,
@@ -297,9 +295,9 @@ local function render(block)
 	local mode = astral.settings.values.useDevIcon or "greyscale"
 	local label = LABELS[language]
 		or (result.found and result.language)
-		or (language ~= "" and language)
+		or (language != "" and language)
 		or t("PLAIN_TEXT")
-	local icon = mode ~= "disabled" and icon_for(language) or ""
+	local icon = mode != "disabled" and icon_for(language) or ""
 	local tint = mode == "greyscale" and result.foreground or nil
 	return {
 		type = astral.InsertNodeType.View,
@@ -315,7 +313,7 @@ end
 ---@param block astral.CodeBlock
 ---@param action string
 local function on_press(block, action)
-	if action ~= "copy" then
+	if action != "copy" then
 		return
 	end
 	if astral.ui.copy(block.code) == false then

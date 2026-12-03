@@ -27,7 +27,7 @@ local function stripes(text, seed)
 		for lane = 1, 4 do
 			lanes[lane] = round(lanes[lane], string.unpack("<i8", text, offset + (lane - 1) * 8))
 		end
-		offset = offset + 32
+		offset += 32
 	end
 	local hash = rotate(lanes[1], 1) + rotate(lanes[2], 7) + rotate(lanes[3], 12) + rotate(lanes[4], 18)
 	for lane = 1, 4 do
@@ -39,26 +39,26 @@ end
 local function hash(text, seed)
 	local length = #text
 	local value, offset = stripes(text, seed or 0)
-	value = value + length
+	value += length
 	while offset + 7 <= length do
 		value = value ~ round(0, string.unpack("<i8", text, offset))
 		value = rotate(value, 27) * PRIME_1 + PRIME_4
-		offset = offset + 8
+		offset += 8
 	end
 	if offset + 3 <= length then
 		value = value ~ (string.unpack("<I4", text, offset) * PRIME_1)
 		value = rotate(value, 23) * PRIME_2 + PRIME_3
-		offset = offset + 4
+		offset += 4
 	end
 	while offset <= length do
 		value = value ~ (string.byte(text, offset) * PRIME_5)
 		value = rotate(value, 11) * PRIME_1
-		offset = offset + 1
+		offset += 1
 	end
 	value = value ~ (value >> 33)
-	value = value * PRIME_2
+	value *= PRIME_2
 	value = value ~ (value >> 29)
-	value = value * PRIME_3
+	value *= PRIME_3
 	return value ~ (value >> 32)
 end
 

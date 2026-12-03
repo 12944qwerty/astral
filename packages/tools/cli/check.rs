@@ -71,11 +71,11 @@ pub fn rules() -> Vec<Rule> {
         },
         Rule {
             name: "stylua",
-            affects: lua,
+            affects: |path| lua(path) && under(path, &["packages/sdk/"]),
             run: |files, _| with_files("stylua", &["--check"], files),
         },
         Rule {
-            name: "luacheck",
+            name: "pluto",
             affects: |path| {
                 lua(path)
                     && under(
@@ -88,7 +88,7 @@ pub fn rules() -> Vec<Rule> {
                         ],
                     )
             },
-            run: |files, _| with_files("luacheck", &["--quiet"], files),
+            run: |files, _| lint::check_pluto(files),
         },
         Rule {
             name: "lua casing",
@@ -135,7 +135,7 @@ pub fn rules() -> Vec<Rule> {
         },
         Rule {
             name: "lua types",
-            affects: |path| lua(path) || path == ".luarc.json",
+            affects: |path| (lua(path) && under(path, &["packages/sdk/"])) || path == ".luarc.json",
             run: |_, _| lint::typecheck_lua(),
         },
         Rule {
@@ -207,7 +207,7 @@ fn file_scoped(name: &str) -> bool {
         "clang-format"
             | "objc boolean boxing"
             | "stylua"
-            | "luacheck"
+            | "pluto"
             | "lua casing"
             | "lua enums"
             | "rust magic numbers"

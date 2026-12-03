@@ -12,7 +12,7 @@ local function default_avatar(id)
 end
 
 local function avatar_url(user)
-	if type(user.avatar) == "string" and user.avatar ~= "" then
+	if type(user.avatar) == "string" and user.avatar != "" then
 		return string.format("%s/avatars/%s/%s.webp?size=64", CDN, user.id, user.avatar)
 	end
 	return default_avatar(user.id)
@@ -30,7 +30,7 @@ end
 
 local function find_user(message, name)
 	for _, user in ipairs(message.mentions or {}) do
-		for _, candidate in ipairs(names_of(user)) do
+		for _position, candidate in ipairs(names_of(user)) do
 			if candidate == name then
 				return user
 			end
@@ -53,7 +53,7 @@ local function mentioned_role(guild, message, name)
 end
 
 local function role_image(role)
-	if type(role.icon) == "string" and role.icon ~= "" then
+	if type(role.icon) == "string" and role.icon != "" then
 		return string.format("%s/role-icons/%s/%s.png?size=32&quality=lossless", CDN, role.id, role.icon), false
 	end
 	local color = math.tointeger(role.color) or 0
@@ -62,7 +62,7 @@ local function role_image(role)
 end
 
 local function decorate(node)
-	if node.kind ~= astral.TextKind.Mention then
+	if node.kind != astral.TextKind.Mention then
 		return nil
 	end
 	local name = node.text:sub(2)

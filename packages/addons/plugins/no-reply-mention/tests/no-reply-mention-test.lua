@@ -20,18 +20,12 @@ astral = {
 		end,
 	},
 	json = {
-		decode = function(text)
-			return load("return " .. text)()
-		end,
-		encode = function(value)
-			return value
-		end,
+		decode = |text| -> load($"return {text}")(),
+		encode = |value| -> value,
 	},
 	discord = {
 		permission = {},
-		message = function(_, id)
-			return id == "5" and { author = { id = "42" } } or nil
-		end,
+		message = |_, id| -> id == "5" and { author = { id = "42" } } or nil,
 	},
 	ui = {
 		patch = function(_, fn)
@@ -39,9 +33,7 @@ astral = {
 		end,
 	},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 }
 dofile(arg[1])

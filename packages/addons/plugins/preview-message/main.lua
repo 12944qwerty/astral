@@ -13,7 +13,7 @@ local composing = false
 local open_sheet
 
 local function avatar_url(user)
-	if type(user.avatar) == "string" and user.avatar ~= "" then
+	if type(user.avatar) == "string" and user.avatar != "" then
 		return string.format("%s/avatars/%s/%s.webp?size=80", CDN, user.id, user.avatar)
 	end
 	local number = math.tointeger(tonumber(user.id)) or 0
@@ -22,7 +22,7 @@ end
 
 local function avatar_decoration_url(user)
 	local asset = user.avatar_decoration_data and user.avatar_decoration_data.asset
-	if type(asset) ~= "string" or not asset:match("^[%w_%-]+$") then
+	if type(asset) != "string" or not asset:match("^[%w_%-]+$") then
 		return nil
 	end
 	return string.format("%s/avatar-decoration-presets/%s.png?size=96&passthrough=true", CDN, asset)
@@ -42,9 +42,9 @@ local function guild_badge_url(primary_guild)
 	local guild_id = primary_guild and primary_guild.identity_guild_id
 	local badge = primary_guild and primary_guild.badge
 	if
-		type(guild_id) ~= "string"
+		type(guild_id) != "string"
 		or not guild_id:match("^%d+$")
-		or type(badge) ~= "string"
+		or type(badge) != "string"
 		or not badge:match("^[%w_%-]+$")
 	then
 		return nil
@@ -72,8 +72,8 @@ end
 local function media_items(text)
 	local items = {}
 	local found = {}
-	for address in text:gmatch("https://[^%s<>]+") do
-		address = address:gsub("[,%.%!%?;:]+$", "")
+	for match in text:gmatch("https://[^%s<>]+") do
+		local address = match:gsub("[,%.%!%?;:]+$", "")
 		local path = address:match("^https://[^/?#]+([^?#]*)") or ""
 		local filename = path:match("([^/]+)$")
 		local extension = path:match("%.([%w]+)$")
@@ -115,7 +115,7 @@ local function preview_items(text, channel)
 		guild, member = guild_author(channel, id)
 	end
 	local nickname = member and member.nick
-	local name = nickname and nickname ~= "" and nickname or (user and (user.global_name or user.username)) or "You"
+	local name = nickname and nickname != "" and nickname or (user and (user.global_name or user.username)) or "You"
 	local header =
 		{ type = astral.SheetItemType.Text, text = name, bold = true, color = highest_role_color(guild, member) }
 	local primary_guild = user and user.primary_guild
@@ -166,7 +166,7 @@ end
 
 astral.ui.composer(function(text)
 	local now = not text:match("^%s*$")
-	if now ~= composing then
+	if now != composing then
 		composing = now
 		astral.time.after(0, astral.ui.refresh)
 	end

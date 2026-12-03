@@ -1,9 +1,7 @@
 local function t(key, values)
 	local text = astral.i18n.t(key)
-	for name, value in pairs(values or {}) do
-		text = text:gsub("{" .. name .. "}", function()
-			return value
-		end)
+	for name, value in values or {} do
+		text = text:gsub($"\{{name}}", || -> value)
 	end
 	return text
 end
@@ -75,7 +73,7 @@ end
 
 local function can_manage(guild, me)
 	local granted = astral.discord.permissions(guild.id, me)
-	return granted ~= nil and (granted & (ADMINISTRATOR | MANAGE_EXPRESSIONS)) ~= 0
+	return granted != nil and (granted & (ADMINISTRATOR | MANAGE_EXPRESSIONS)) != 0
 end
 
 local function managed_guilds()
@@ -86,9 +84,7 @@ local function managed_guilds()
 			list[#list + 1] = guild
 		end
 	end
-	table.sort(list, function(a, b)
-		return a.name:lower() < b.name:lower()
-	end)
+	table.sort(list, |a, b| -> a.name:lower() < b.name:lower())
 	return list
 end
 
@@ -104,13 +100,13 @@ local function upload(emoji, guild)
 			astral.ui.toast(t("EXPRESSION_TOOLS"), t("COULD_NOT_FETCH", { name = emoji.name }))
 			return
 		end
-		if not astral.media.offer_pick(bytes, emoji.name .. "." .. extension) then
+		if not astral.media.offer_pick(bytes, $"{emoji.name}.{extension}") then
 			astral.ui.toast(t("EXPRESSION_TOOLS"), t("COULD_NOT_FETCH", { name = emoji.name }))
 			return
 		end
 		astral.ui.dismiss()
 		astral.time.after(DISMISS_DELAY_MS, function()
-			astral.ui.open("discord://-/guilds/" .. guild.id .. "/settings/emoji")
+			astral.ui.open($"discord://-/guilds/{guild.id}/settings/emoji")
 		end)
 		astral.ui.toast(t("EXPRESSION_TOOLS"), t("CLONING", { name = emoji.name, guild = guild.name }))
 		astral.time.after(UPLOAD_DELAY_MS, function()
@@ -129,7 +125,7 @@ local function clone_sheet(emoji)
 	end
 	local by_action = {}
 	for index, guild in ipairs(guilds) do
-		local action = "guild:" .. index
+		local action = $"guild:{index}"
 		by_action[action] = guild
 		items[#items + 1] = {
 			type = astral.SheetItemType.Row,
@@ -147,7 +143,7 @@ local function clone_sheet(emoji)
 	end)
 end
 
-astral.ui.insert("image:" .. EMOJI_CDN, function(node)
+astral.ui.insert($"image:{EMOJI_CDN}", function(node)
 	local emoji = emoji_from_url(node.key)
 	if emoji then
 		current = emoji
@@ -155,9 +151,7 @@ astral.ui.insert("image:" .. EMOJI_CDN, function(node)
 	return nil
 end)
 
-astral.ui.patch("Copy Emoji Image Link", function()
-	return current and { radius = 0 } or nil
-end)
+astral.ui.patch("Copy Emoji Image Link", || -> current and { radius = 0 } or nil)
 
 astral.ui.insert(MENU, function()
 	if not current then
@@ -202,8 +196,8 @@ local function read_varint(bytes, at)
 			return nil, at
 		end
 		value = value | ((byte & 0x7F) << shift)
-		shift = shift + 7
-		at = at + 1
+		shift += 7
+		at += 1
 	until byte < 0x80
 	return value, at
 end
@@ -258,7 +252,7 @@ end
 local function decode_sticker_ids(payload)
 	local ids = {}
 	each_field(payload, function(number, wire, _, value_at, finish)
-		if number ~= STICKER_IDS then
+		if number != STICKER_IDS then
 			return
 		end
 		local packed = wire == LENGTH_DELIMITED and payload_of(payload, value_at)
@@ -275,7 +269,7 @@ local function favorite_ids(settings)
 	local ids = {}
 	each_field(settings, function(number, wire, _, value_at)
 		if number == FAVORITE_STICKERS and wire == LENGTH_DELIMITED then
-			for _, id in ipairs(decode_sticker_ids(payload_of(settings, value_at))) do
+			for _position, id in ipairs(decode_sticker_ids(payload_of(settings, value_at))) do
 				ids[#ids + 1] = id
 			end
 		end
@@ -290,7 +284,7 @@ end
 local function with_favorites(settings, ids)
 	local kept = {}
 	local complete = each_field(settings, function(number, _, start, _, finish)
-		if number ~= FAVORITE_STICKERS then
+		if number != FAVORITE_STICKERS then
 			kept[#kept + 1] = settings:sub(start, finish - 1)
 		end
 	end)
@@ -346,7 +340,7 @@ end
 local function sticker_name(sticker)
 	if sticker_names[sticker] == nil then
 		sticker_names[sticker] = false
-		astral.discord.request({ method = "GET", path = "/stickers/" .. sticker }, function(response)
+		astral.discord.request({ method = "GET", path = $"/stickers/{sticker}" }, function(response)
 			local ok, body = pcall(astral.json.decode, response.body or "")
 			if response.ok and ok and type(body) == "table" and type(body.name) == "string" then
 				sticker_names[sticker] = body.name
@@ -372,7 +366,7 @@ local function toggle_favorite(sticker)
 		local adding = not contains(ids, sticker)
 		local updated = adding and { sticker } or {}
 		for _, id in ipairs(ids) do
-			if id ~= sticker then
+			if id != sticker then
 				updated[#updated + 1] = id
 			end
 		end
@@ -384,7 +378,7 @@ local function toggle_favorite(sticker)
 		local body = { settings = astral.base64.encode(rewritten) }
 		astral.discord.request({ method = "PATCH", path = FRECENCY, body = body }, function(response)
 			if not response.ok then
-				astral.log("Failed to update favorite sticker " .. sticker .. ": HTTP " .. tostring(response.status))
+				astral.log($"Failed to update favorite sticker {sticker}: HTTP {tostring(response.status)}")
 				astral.ui.toast(t("EXPRESSION_TOOLS"), t("FAVORITES_UNAVAILABLE"))
 				return
 			end

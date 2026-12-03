@@ -1,5 +1,5 @@
 local folder = arg[1]:match("(.*/)") or "./"
-package.path = folder .. "?.lua;" .. package.path
+package.path = $"{folder}?.lua;{package.path}"
 
 local formatter
 local emoji_lookups = 0
@@ -11,13 +11,11 @@ astral = {
 		end,
 	},
 	time = {
-		now_ms = function()
-			return 0
-		end,
+		now_ms = || -> 0,
 	},
 	discord = {
 		emoji_named = function(name, guild_id)
-			emoji_lookups = emoji_lookups + 1
+			emoji_lookups += 1
 			lookup_guild_id = guild_id
 			if name == "GitHub" then
 				return { id = "10", name = name, animated = false }
@@ -33,11 +31,9 @@ dofile(arg[1])
 local function styled(text)
 	local result = {}
 	local runs = formatter(text, { guild_id = "1" })
-	table.sort(runs, function(first, second)
-		return first.start < second.start
-	end)
+	table.sort(runs, |first, second| -> first.start < second.start)
 	for _, run in ipairs(runs) do
-		if run.style ~= "marker" and run.style ~= "image" then
+		if run.style != "marker" and run.style != "image" then
 			result[#result + 1] = { run.style, text:sub(run.start, run.start + run.length - 1) }
 		end
 	end
@@ -47,8 +43,8 @@ end
 local function expect(actual, expected)
 	assert(#actual == #expected)
 	for index, item in ipairs(expected) do
-		assert(actual[index][1] == item[1], "unexpected style at " .. index)
-		assert(actual[index][2] == item[2], "unexpected text at " .. index)
+		assert(actual[index][1] == item[1], $"unexpected style at {index}")
+		assert(actual[index][2] == item[2], $"unexpected text at {index}")
 	end
 end
 

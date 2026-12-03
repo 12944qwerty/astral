@@ -75,6 +75,7 @@ fn linker_variable(triple: &str) -> String {
 
 pub fn build_native(toolchain: &Path, triple: &str, directory: &Path) -> Result<PathBuf, String> {
     let compiler = repo::text(&toolchain.join(format!("{triple}{API_LEVEL}-clang")));
+    let cxx = repo::text(&toolchain.join(format!("{triple}{API_LEVEL}-clang++")));
     let archiver = repo::text(&toolchain.join("llvm-ar"));
     let version = repo::read(&repo::path(&["version.txt"]))?.trim().to_owned();
     let commit = commit();
@@ -83,6 +84,7 @@ pub fn build_native(toolchain: &Path, triple: &str, directory: &Path) -> Result<
         &repo::path(&[]),
         &[
             ("CC", compiler.as_str()),
+            ("CXX", cxx.as_str()),
             ("AR", archiver.as_str()),
             (linker.as_str(), compiler.as_str()),
             ("ASTRAL_VERSION", version.as_str()),

@@ -48,7 +48,7 @@ end
 
 local function mentioned_user(message, name)
 	for _, user in ipairs(message.mentions or {}) do
-		for _, field in ipairs({ "nick", "global_name", "username" }) do
+		for _position, field in ipairs({ "nick", "global_name", "username" }) do
 			if user[field] == name then
 				return user
 			end
@@ -108,11 +108,11 @@ end
 local COUNT_SEPARATOR = " \u{2014} "
 
 local function header_role(guild, text)
-	local name = text:match("^(.-)" .. COUNT_SEPARATOR .. "%d+$")
+	local name = text:match($"^(.-){COUNT_SEPARATOR}%d+$")
 	if not name or not guild or not guild.roles then
 		return nil
 	end
-	for _, role in pairs(guild.roles) do
+	for guild.roles as role do
 		if role.name == name then
 			return role
 		end

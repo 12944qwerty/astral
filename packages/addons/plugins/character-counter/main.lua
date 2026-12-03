@@ -33,7 +33,7 @@ local function utf16_length(text)
 	local ok, count = pcall(function()
 		local units = 0
 		for _, code in utf8.codes(text) do
-			units = units + (code > 0xFFFF and 2 or 1)
+			units += (code > 0xFFFF and 2 or 1)
 		end
 		return units
 	end)
@@ -93,7 +93,7 @@ end
 
 astral.ui.composer(function(text)
 	local counted = utf16_length(text)
-	if counted ~= length then
+	if counted != length then
 		length = counted
 		refresh_soon()
 	end

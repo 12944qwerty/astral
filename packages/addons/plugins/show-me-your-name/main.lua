@@ -16,7 +16,7 @@ preferences:switch("inReplies", t("IN_REPLIES"), false, t("IN_REPLIES_SUBTITLE")
 local function format_name(displayed, username, nickname, mode)
 	local prefix = displayed:sub(1, 1) == "@" and "@" or ""
 	local nick = nickname or displayed:sub(#prefix + 1)
-	local tag = "@" .. username
+	local tag = $"@{username}"
 
 	if username == nick then
 		return displayed
@@ -25,17 +25,17 @@ local function format_name(displayed, username, nickname, mode)
 		return tag
 	end
 	if mode == "user-nick" then
-		return tag .. " (" .. nick .. ")"
+		return $"{tag} ({nick})"
 	end
-	return prefix .. nick .. " (" .. tag .. ")"
+	return $"{prefix}{nick} ({tag})"
 end
 
 local function is_automod(message)
-	return message ~= nil and message.type == MessageType.AutoModerationAction
+	return message != nil and message.type == MessageType.AutoModerationAction
 end
 
 local function author_of(node, message)
-	if node.kind ~= NodeKind.Reply then
+	if node.kind != NodeKind.Reply then
 		if is_automod(message) then
 			return nil
 		end

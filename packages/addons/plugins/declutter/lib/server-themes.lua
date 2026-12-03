@@ -24,7 +24,7 @@ local function applied()
 end
 
 local function transform(encoded)
-	if restoring or type(encoded) ~= "string" then
+	if restoring or type(encoded) != "string" then
 		return nil
 	end
 	original = encoded
@@ -62,7 +62,7 @@ local function refresh()
 		requesting = true
 		astral.discord.request({ path = "/users/@me/settings-proto/1" }, function(response)
 			requesting = false
-			if response.status ~= 200 then
+			if response.status != 200 then
 				return
 			end
 			local body = astral.json.decode(response.body)

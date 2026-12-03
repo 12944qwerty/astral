@@ -185,7 +185,9 @@ unsafe extern "C" fn collect(
     into: *mut core::ffi::c_void,
 ) -> core::ffi::c_int {
     let into = unsafe { &mut *into.cast::<Vec<u8>>() };
-    into.extend_from_slice(unsafe { core::slice::from_raw_parts(data.cast::<u8>(), size) });
+    if !data.is_null() && size > 0 {
+        into.extend_from_slice(unsafe { core::slice::from_raw_parts(data.cast::<u8>(), size) });
+    }
     0
 }
 

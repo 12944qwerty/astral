@@ -6,9 +6,7 @@ astral = {
 	log = function() end,
 	InsertNodeType = { View = "view", Text = "text", Image = "image" },
 	i18n = {
-		t = function(key)
-			return ({ TYPING_TWO = "{a} and {b} are typing..." })[key] or key
-		end,
+		t = |key| -> ({ TYPING_TWO = "{a} and {b} are typing..." })[key] or key,
 	},
 	settings = {
 		get = function(key, fallback)
@@ -17,21 +15,15 @@ astral = {
 			end
 			return values[key]
 		end,
-		option = function(value, title)
-			return { value = value, title = title }
-		end,
+		option = |value, title| -> { value = value, title = title },
 		section = function()
 			return { switch = function() end, choice = function() end }
 		end,
 		on_change = function() end,
 	},
 	time = {
-		now_ms = function()
-			return now
-		end,
-		after = function()
-			return 1
-		end,
+		now_ms = || -> now,
+		after = || -> 1,
 		cancel = function() end,
 	},
 	events = {
@@ -40,18 +32,10 @@ astral = {
 		end,
 	},
 	discord = {
-		relationship = function(id)
-			return id == "blocked" and "blocked" or nil
-		end,
-		ignored = function(id)
-			return id == "ignored"
-		end,
-		muted = function(channel)
-			return channel == "muted"
-		end,
-		user = function(id)
-			return { id = id, username = id, avatar = id == "a" and "hash" or nil }
-		end,
+		relationship = |id| -> id == "blocked" and "blocked" or nil,
+		ignored = |id| -> id == "ignored",
+		muted = |channel| -> channel == "muted",
+		user = |id| -> { id = id, username = id, avatar = id == "a" and "hash" or nil },
 	},
 	ui = {
 		insert = function(_, fn, on_press)
@@ -124,6 +108,6 @@ assert(toasted == "a and b are typing...")
 gateway({ type = "MESSAGE_CREATE", data = { channel_id = "c1", author = { id = "a" } } })
 values.appearance = "dots"
 assert(joined(insert({ key = "c1" })) == "•••")
-now = now + 11000
+now += 11000
 assert(insert({ key = "c1" }) == nil)
 print("channel-typing-indicators ok")

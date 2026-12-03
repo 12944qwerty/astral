@@ -4,9 +4,7 @@ astral = {
 	log = function() end,
 	settings = {},
 	i18n = {
-		t = function(key)
-			return key
-		end,
+		t = |key| -> key,
 	},
 	ui = {
 		decorate = function(_, fn, on_press)
@@ -18,9 +16,7 @@ astral = {
 	},
 	discord = {
 		permission = {},
-		guild = function(id)
-			return id == "g" and { id = "g", owner_id = "owner", roles = {} } or nil
-		end,
+		guild = |id| -> id == "g" and { id = "g", owner_id = "owner", roles = {} } or nil,
 	},
 }
 dofile(arg[2])

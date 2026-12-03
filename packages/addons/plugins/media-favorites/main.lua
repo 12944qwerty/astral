@@ -45,16 +45,16 @@ local function favorite_entry(item, order)
 end
 
 local function is_gif(kind, url)
-	return kind == "image/gif" or kind == "gifv" or (type(url) == "string" and url:lower():match("%.gif[%?]?") ~= nil)
+	return kind == "image/gif" or kind == "gifv" or (type(url) == "string" and url:lower():match("%.gif[%?]?") != nil)
 end
 
 local function item_of(url, src, width, height, video)
-	if type(url) ~= "string" or url == "" then
+	if type(url) != "string" or url == "" then
 		return nil
 	end
 	return {
 		url = url,
-		src = type(src) == "string" and src ~= "" and src or url,
+		src = type(src) == "string" and src != "" and src or url,
 		width = math.tointeger(width) or 0,
 		height = math.tointeger(height) or 0,
 		format = video and FORMAT_VIDEO or FORMAT_IMAGE,
@@ -99,7 +99,7 @@ local function load(target)
 	local key = target.message_id
 	loading[key] = true
 	astral.discord.request({
-		path = "/channels/" .. target.channel_id .. "/messages?around=" .. key .. "&limit=1",
+		path = $"/channels/{target.channel_id}/messages?around={key}&limit=1",
 	}, function(response)
 		loading[key] = nil
 		local ok, messages = pcall(astral.json.decode, response and response.ok and response.body or "")
