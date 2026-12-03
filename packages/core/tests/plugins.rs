@@ -334,6 +334,8 @@ fn catalog_updates(work: &Path) {
     assert_eq!((support::recorded(&refreshes).len(), support::recorded(&notices).len()), (2, 1));
     action("updates", "switch.auto-update", support::changed());
     assert!(!setting_flag(handle, "astral", "auto-update", true));
+    action("updates", "switch.update-notifications", support::changed());
+    assert!(!setting_flag(handle, "astral", "update-notifications", true));
     let before = support::recorded(&installs).len();
     refresh_catalog_if_due(0, true, changed);
     assert_eq!(support::recorded(&installs).len(), before);

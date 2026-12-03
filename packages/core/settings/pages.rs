@@ -1238,6 +1238,26 @@ fn auto_updates() -> bool {
     with_settings(true, |settings| settings.get_boolean("astral", "auto-update", true))
 }
 
+const UPDATE_NOTIFICATIONS: &str = "update-notifications";
+const UPDATES_LINK: &str = "astral://settings/updates";
+
+fn update_notifications() -> bool {
+    with_settings(true, |settings| settings.get_boolean("astral", UPDATE_NOTIFICATIONS, true))
+}
+
+fn post_update_notification(version: &str) {
+    if !update_notifications() {
+        return;
+    }
+    let title = tr_with("ASTRAL_UPDATE_AVAILABLE", &[("version", version.to_owned())]);
+    let payload = json!({ "body": tr("ASTRAL_UPDATE_NOTIFICATION_BODY"), "link": UPDATES_LINK }).to_string();
+    crate::app::host::request(crate::app::host::Request::Notify {
+        delay_ms: 0,
+        title: &title,
+        payload: &payload,
+    });
+}
+
 fn latest_astral_version() -> String {
     catalog()
         .get("astral")
@@ -1255,6 +1275,7 @@ fn notice_astral_update() {
         return;
     }
     store_setting("update-notice", json!(latest));
+    post_update_notification(&latest);
     host(
         "notify",
         &json!([
@@ -1356,6 +1377,15 @@ fn updates_page(context: &Context) -> Value {
                     ROW_SWITCH,
                 ),
                 json!({"on": auto_updates(), "subtitle": tr("ASTRAL_INSTALL_ADDON_UPDATES_WHEN_DISCORD_OPENS")}),
+            ),
+            with(
+                row(
+                    UPDATE_NOTIFICATIONS,
+                    tr("ASTRAL_UPDATE_NOTIFICATIONS"),
+                    "res://ic_mana_bell",
+                    ROW_SWITCH,
+                ),
+                json!({"on": update_notifications(), "subtitle": tr("ASTRAL_UPDATE_NOTIFICATIONS_SUBTITLE")}),
             ),
         ],
     ));
@@ -1728,6 +1758,12 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
         "switch.auto-update" => {
             if has_settings() {
                 store_setting("auto-update", json!(!auto_updates()));
+            }
+            return None;
+        }
+        "switch.update-notifications" => {
+            if has_settings() {
+                store_setting(UPDATE_NOTIFICATIONS, json!(!update_notifications()));
             }
             return None;
         }
