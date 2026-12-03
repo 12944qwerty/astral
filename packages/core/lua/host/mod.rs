@@ -779,9 +779,10 @@ pub(crate) fn start_plugin(plugin: *mut Plugin) -> bool {
         let message = String::from_utf8_lossy(&error).into_owned();
         if compiled && message.contains(STALE_BYTECODE) {
             reinstall_stale(plugin, &message);
-        } else {
-            report(plugin, "load", &message);
+            stop_plugin(plugin);
+            return false;
         }
+        report(plugin, "load", &message);
         fail_and_stop(plugin);
         return false;
     }
