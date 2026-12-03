@@ -36,7 +36,6 @@ pub enum Method {
     OpenReport,
     RefreshEmoji,
     ShowAlert,
-    ShowToast,
     ShowTooltip,
     TriggerHaptic,
     CopyText,
@@ -68,7 +67,6 @@ pub enum Method {
     OpenSheet,
     UpdateSheet,
     CloseSheet,
-    CloseToast,
     SyncFolderName,
     SyncChooseFolder,
     SyncForgetFolder,
@@ -85,7 +83,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 46] = [
+    const ALL: [Method; 44] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -93,7 +91,6 @@ impl Method {
         Method::OpenReport,
         Method::RefreshEmoji,
         Method::ShowAlert,
-        Method::ShowToast,
         Method::ShowTooltip,
         Method::TriggerHaptic,
         Method::CopyText,
@@ -125,7 +122,6 @@ impl Method {
         Method::OpenSheet,
         Method::UpdateSheet,
         Method::CloseSheet,
-        Method::CloseToast,
         Method::SyncFolderName,
         Method::SyncChooseFolder,
         Method::SyncForgetFolder,
@@ -143,7 +139,6 @@ impl Method {
             Method::OpenReport => "openReport",
             Method::RefreshEmoji => "refreshEmoji",
             Method::ShowAlert => "showAlert",
-            Method::ShowToast => "showToast",
             Method::ShowTooltip => "showTooltip",
             Method::TriggerHaptic => "triggerHaptic",
             Method::CopyText => "copyText",
@@ -176,7 +171,6 @@ impl Method {
             Method::OpenSheet => "openSheet",
             Method::UpdateSheet => "updateSheet",
             Method::CloseSheet => "closeSheet",
-            Method::CloseToast => "closeToast",
             Method::SyncFolderName => "syncFolderName",
             Method::SyncChooseFolder => "syncChooseFolder",
             Method::SyncForgetFolder => "syncForgetFolder",
@@ -192,15 +186,12 @@ impl Method {
             Method::ShowConfirm => {
                 "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
             }
-            Method::PickFile
-            | Method::OpenSheet
-            | Method::UpdateSheet
-            | Method::ShowToast
-            | Method::EditMedia => "(JLjava/lang/String;)V",
+            Method::PickFile | Method::OpenSheet | Method::UpdateSheet | Method::EditMedia => {
+                "(JLjava/lang/String;)V"
+            }
             Method::CancelFilePick
             | Method::CancelWebAuth
             | Method::CloseSheet
-            | Method::CloseToast
             | Method::FetchPickedMedia => "(J)V",
             Method::ExportBackup
             | Method::ImportBackup
@@ -437,13 +428,6 @@ impl Bridge for JniBridge {
                 Method::ShowAlert,
                 &[Argument::Text(title), Argument::Text(message)],
             )),
-            Request::ShowToast { toast, spec } => into_reply(self.locked(
-                Method::ShowToast,
-                &[Argument::Long(signed(toast)), Argument::Text(spec)],
-            )),
-            Request::CloseToast { toast } => {
-                into_reply(self.locked(Method::CloseToast, &[Argument::Long(signed(toast))]))
-            }
             Request::ShowTooltip { text } => {
                 into_reply(self.locked(Method::ShowTooltip, &[Argument::Text(text)]))
             }

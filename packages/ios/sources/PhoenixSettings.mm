@@ -597,9 +597,49 @@ static void Route(UIView *view)
     }
 }
 
+static NSString *const kToastIdentifierPrefix = @"astral.toast.";
+typedef UIView *(*HitTestImp)(id, SEL, CGPoint, UIEvent *);
+static HitTestImp gOriginalWindowHitTest;
+
+static UIView *ToastTarget(UIView *view)
+{
+    for (UIView *current = view; current; current = current.superview)
+        if ([current.accessibilityIdentifier hasPrefix:kToastIdentifierPrefix]) return current;
+    return nil;
+}
+
+static UIView *ToastWindowHitTest(UIWindow *self, SEL selector, CGPoint point, UIEvent *event)
+{
+    static HitTestImp viewHitTest;
+    if (!viewHitTest) viewHitTest = (HitTestImp)class_getMethodImplementation(UIView.class, selector);
+    UIView *hit = viewHitTest(self, selector, point, event);
+    UIView *toast = ToastTarget(hit);
+    if (toast) return toast;
+    return gOriginalWindowHitTest(self, selector, point, event);
+}
+
+static void RouteToastTouches(Class windowClass)
+{
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Method method = class_getInstanceMethod(windowClass, @selector(hitTest:withEvent:));
+        if (!method) return;
+        gOriginalWindowHitTest = (HitTestImp)method_getImplementation(method);
+        if (!class_addMethod(windowClass, @selector(hitTest:withEvent:), (IMP)ToastWindowHitTest, method_getTypeEncoding(method)))
+            method_setImplementation(method, (IMP)ToastWindowHitTest);
+    });
+}
+
 static void SetIdentifier(UIView *view, SEL selector, NSString *identifier)
 {
     originalSetIdentifier(view, selector, identifier);
+    if ([identifier hasPrefix:kToastIdentifierPrefix]) {
+        __weak UIView *weakToast = view;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIWindow *window = weakToast.window;
+            if (window) RouteToastTouches(window.class);
+        });
+    }
     AstralPressable pressable = astral_ios_pressable(AstralTextOf(identifier));
     if (pressable == AstralPressable_Slider) {
         __weak UIView *weakSlider = view;

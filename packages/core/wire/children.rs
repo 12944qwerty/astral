@@ -160,6 +160,38 @@ pub unsafe extern "C" fn wire_expand_child_edits(
     out.bytes
 }
 
+fn descendant_count(lists: &Lists, top: i32) -> usize {
+    let mut count = 0;
+    let mut pending = vec![top];
+    while let Some(node) = pending.pop() {
+        if let Some(children) = lists.children.get(&node) {
+            count += children.len();
+            pending.extend(children.iter().copied());
+        }
+    }
+    count
+}
+
+pub fn topmost_known() -> Option<i32> {
+    with_lists(|lists| {
+        let mut tops = std::collections::HashSet::new();
+        for parent in lists.children.keys() {
+            let mut node = *parent;
+            let mut steps = 0;
+            while let Some(above) = lists.parents.get(&node).copied() {
+                node = above;
+                steps += 1;
+                if steps > MAX_LIST_CHILDREN {
+                    break;
+                }
+            }
+            tops.insert(node);
+        }
+        tops.into_iter().max_by_key(|top| descendant_count(lists, *top))
+    })
+    .flatten()
+}
+
 pub fn discord_children(parent: i32) -> Vec<i32> {
     with_lists(|lists| lists.get(&parent).cloned()).flatten().unwrap_or_default()
 }

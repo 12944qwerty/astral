@@ -101,6 +101,14 @@ pub fn note(bytes: &[u8]) {
     let Ok(mut named) = NAMED.lock() else { return };
     let named = named.get_or_insert_with(HashMap::new);
     for span in &spans[..count] {
+        if span.op == Op::SetRoot {
+            crate::app::toasts::note_root(span.id);
+            continue;
+        }
+        if span.op == Op::SetChildren && span.id != 0 && span.id == crate::app::toasts::anchor_in_use() {
+            crate::app::toasts::root_children_replaced();
+            continue;
+        }
         if span.op == Op::Remove {
             for position in 0..span.child_count {
                 named.remove(&super::format::child(&bytes[..span.end], span, position));

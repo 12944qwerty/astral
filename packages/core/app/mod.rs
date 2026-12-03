@@ -21,6 +21,7 @@ mod reports;
 pub mod state;
 pub mod sync;
 mod theme;
+pub mod toasts;
 pub mod web_auth;
 
 use core::ffi::c_char;

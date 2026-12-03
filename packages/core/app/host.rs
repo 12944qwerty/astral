@@ -7,13 +7,6 @@ pub enum Request<'a> {
         title: &'a str,
         message: &'a str,
     },
-    ShowToast {
-        toast: u64,
-        spec: &'a str,
-    },
-    CloseToast {
-        toast: u64,
-    },
     ShowTooltip {
         text: &'a str,
     },
@@ -215,8 +208,7 @@ pub fn request(request: Request) -> Reply {
 }
 
 pub fn toast(title: &str, content: &str) {
-    let spec = serde_json::json!({ "title": title, "content": content }).to_string();
-    request(Request::ShowToast { toast: 0, spec: &spec });
+    super::toasts::show(0, &serde_json::json!({ "title": title, "content": content }));
 }
 
 pub fn deliver(bytes: &[u8]) {

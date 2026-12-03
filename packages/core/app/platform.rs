@@ -272,17 +272,11 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
     match method {
         Method::Has => value(json!(Method::advertised(arguments.text(0)))),
         Method::ShowToast => {
-            let spec = host::json_text(arguments.at(1));
-            host::request(Request::ShowToast {
-                toast: arguments.identifier(0),
-                spec: &spec,
-            });
+            super::toasts::show(arguments.identifier(0), arguments.at(1));
             done()
         }
         Method::CloseToast => {
-            host::request(Request::CloseToast {
-                toast: arguments.identifier(0),
-            });
+            super::toasts::close(arguments.identifier(0));
             done()
         }
         Method::ShowTooltip => {

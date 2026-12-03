@@ -90,7 +90,7 @@ fn scan_span(cursor: &mut Cursor, span: &mut Span) -> bool {
             span.children = cursor.offset();
             cursor.skip((span.child_count as usize).saturating_mul(4));
         }
-        Some(Op::SetRoot) => cursor.skip(4),
+        Some(Op::SetRoot) => span.id = cursor.read32() as i32,
         Some(Op::SetFocus) => {
             if cursor.read8() != 0 {
                 cursor.skip(4);

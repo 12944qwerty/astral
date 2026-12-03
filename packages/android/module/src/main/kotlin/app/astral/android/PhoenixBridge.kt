@@ -432,24 +432,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun showToast(toast: Long, spec: String) {
-        val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
-        val event: ((String, String, Boolean) -> Unit)? =
-            if (toast != 0L) { action, value, closed -> Native.sheetEvent(toast, action, value, closed) } else null
-        val activity = activeActivity()
-        if (options == null || activity == null) {
-            event?.invoke("", "", true)
-            return
-        }
-        Toasts.show(activity, toast, options, event)
-    }
-
-    @JvmStatic
-    fun closeToast(toast: Long) {
-        Toasts.close(toast)
-    }
-
-    @JvmStatic
     fun openWebAuth(request: Long, url: String, callbackURL: String) {
         mainHandler.post {
             val activity = activeActivity()
