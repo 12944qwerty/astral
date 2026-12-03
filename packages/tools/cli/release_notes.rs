@@ -54,8 +54,9 @@ pub fn notes(subjects: &[String]) -> String {
         .filter(|change| SECTIONS.iter().all(|(kind, _)| *kind != change.kind))
         .count();
     if internal > 0 {
+        let noun = if internal == 1 { "change" } else { "changes" };
         out.push(format!(
-            "{internal} internal changes (refactors, builds, CI, docs)."
+            "{internal} internal {noun} (refactors, builds, CI, docs)."
         ));
     }
     if out.is_empty() {

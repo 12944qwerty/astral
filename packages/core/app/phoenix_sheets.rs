@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde_json::Value;
 
 use super::overlays::{self, SheetOptions};
-use super::phoenix_nodes::{Node, Prop};
+use super::phoenix_nodes::{Node, Prop, SpanRun};
 use crate::wire::properties::{self, AstralWireProperties};
 
 pub const PREFIX: &str = "astral.sheet.";
@@ -29,6 +29,68 @@ const BOLD: i32 = 700;
 const SEMIBOLD: i32 = 600;
 const REGULAR: i32 = 400;
 const DISABLED_OPACITY: f64 = 0.5;
+const CODE_BACKGROUND: u32 = 0x33FF_FFFF;
+const CODE_TEXT: u32 = 0xFFE3_E5E8;
+const PILL_BACKGROUND: u32 = 0x2958_65F2;
+const PILL_TEXT: u32 = 0xFFC9_CDFB;
+const PILL_SIZE: f64 = 12.0;
+const PILL_RADIUS: f64 = 10.0;
+
+#[derive(Clone, Copy, Default, PartialEq)]
+struct RunStyle {
+    bold: bool,
+    code: bool,
+    color: Option<u32>,
+}
+
+fn run_style(run: &Value) -> RunStyle {
+    let mut style = RunStyle::default();
+    match text_field(run, "style") {
+        "bold" => style.bold = true,
+        "code" => style.code = true,
+        "link" => style.color = Some(LINK_TEXT),
+        "muted" => style.color = Some(MUTED_TEXT),
+        _ => {}
+    }
+    if !run["color"].is_null() {
+        style.color = Some(color_value(&run["color"], PRIMARY_TEXT));
+    }
+    style
+}
+
+fn spans(text: &str, runs: &[Value], base: u32) -> Vec<SpanRun> {
+    let mut styles = vec![RunStyle::default(); text.len()];
+    for run in runs {
+        let start = run["start"].as_u64().unwrap_or(1).saturating_sub(1) as usize;
+        let length = run["length"].as_u64().unwrap_or(0) as usize;
+        let end = start.saturating_add(length).min(text.len());
+        let style = run_style(run);
+        for slot in styles.iter_mut().take(end).skip(start) {
+            slot.bold |= style.bold;
+            slot.code |= style.code;
+            slot.color = style.color.or(slot.color);
+        }
+    }
+    let mut out: Vec<SpanRun> = Vec::new();
+    let mut current: Option<RunStyle> = None;
+    for (index, character) in text.char_indices() {
+        let style = styles[index];
+        if current != Some(style) {
+            out.push(SpanRun {
+                text: String::new(),
+                bold: style.bold,
+                monospace: style.code,
+                background: style.code.then_some(CODE_BACKGROUND),
+                color: Some(style.color.unwrap_or(if style.code { CODE_TEXT } else { base })),
+            });
+            current = Some(style);
+        }
+        if let Some(last) = out.last_mut() {
+            last.text.push(character);
+        }
+    }
+    out
+}
 
 pub type EventHandler = Arc<dyn Fn(&str, &str, bool) + Send + Sync>;
 
@@ -103,8 +165,32 @@ impl Renderer<'_> {
     fn label(&self, item: &Value, size: f64, color: u32, weight: i32) -> Node {
         let size = item["size"].as_f64().unwrap_or(size);
         let weight = if item["bold"].as_bool() == Some(true) { BOLD } else { weight };
-        let node = self.text(text_field(item, "text"), size, color_value(&item["color"], color), weight);
+        let color = color_value(&item["color"], color);
+        let text = text_field(item, "text");
+        let node = match item["runs"].as_array().filter(|runs| !runs.is_empty()) {
+            Some(runs) => Node::new(b"text")
+                .with(self.properties.spans, Prop::Spans(spans(text, runs, color)))
+                .with(self.properties.font_size, Prop::Number(size))
+                .with(self.properties.font_weight, Prop::Int(weight)),
+            None => self.text(text, size, color, weight),
+        };
         self.aligned(node, text_field(item, "align"))
+    }
+
+    fn pill(&self, item: &Value) -> Node {
+        Node::new(b"view")
+            .with(
+                self.properties.background,
+                Prop::Long(color_value(&item["background"], PILL_BACKGROUND)),
+            )
+            .with(self.properties.radius, Prop::Number(PILL_RADIUS))
+            .with(self.properties.padding, Prop::Quad([8.0, 3.0, 8.0, 3.0]))
+            .child(self.text(
+                text_field(item, "label"),
+                PILL_SIZE,
+                color_value(&item["color"], PILL_TEXT),
+                SEMIBOLD,
+            ))
     }
 
     fn press_target(&mut self, node: Node, action: &str) -> Node {
@@ -163,6 +249,19 @@ impl Renderer<'_> {
         let mut node = Node::new(b"view")
             .with(self.properties.direction, Prop::Text(direction.to_vec()))
             .with(self.properties.gap, Prop::Number(spacing));
+        if horizontal {
+            let cross = match text_field(item, "align") {
+                "" => "center",
+                align => align,
+            };
+            node = node
+                .with(self.properties.width, Prop::Text(b"fill".to_vec()))
+                .with(self.properties.align, Prop::Text(cross.as_bytes().to_vec()));
+            let justify = text_field(item, "justify");
+            if !justify.is_empty() {
+                node = node.with(self.properties.justify, Prop::Text(justify.as_bytes().to_vec()));
+            }
+        }
         for child in item["items"].as_array().into_iter().flatten() {
             if let Some(rendered) = self.item(child) {
                 node = node.child(rendered);
@@ -202,7 +301,13 @@ impl Renderer<'_> {
             "row" => self.group(item, true),
             "column" => self.group(item, false),
             "image" => self.image(item)?,
+            "pill" => self.pill(item),
             _ => return None,
+        };
+        let node = if item["grow"].as_bool() == Some(true) {
+            node.with(self.properties.flex, Prop::Number(1.0))
+        } else {
+            node
         };
         let action = text_field(item, "action");
         if action.is_empty() || matches!(text_field(item, "type"), "buttons") {
@@ -276,14 +381,14 @@ impl Renderer<'_> {
     }
 }
 
-const SUPPORTED_ITEMS: [&str; 8] = ["heading", "text", "spacer", "divider", "buttons", "row", "column", "image"];
+const SUPPORTED_ITEMS: [&str; 9] = ["heading", "text", "spacer", "divider", "buttons", "row", "column", "image", "pill"];
 
 fn items_supported(items: &Value) -> bool {
-    items.as_array().into_iter().flatten().all(|item| {
-        SUPPORTED_ITEMS.contains(&text_field(item, "type"))
-            && item["runs"].as_array().is_none_or(Vec::is_empty)
-            && items_supported(&item["items"])
-    })
+    items
+        .as_array()
+        .into_iter()
+        .flatten()
+        .all(|item| SUPPORTED_ITEMS.contains(&text_field(item, "type")) && items_supported(&item["items"]))
 }
 
 pub fn supports(spec: &Value) -> bool {

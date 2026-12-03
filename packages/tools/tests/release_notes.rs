@@ -31,7 +31,7 @@ fn groups_changes_and_counts_internal_ones() {
     assert!(text.ends_with("2 internal changes (refactors, builds, CI, docs)."));
     assert_eq!(
         notes(&subjects(&["ci: x"])),
-        "1 internal changes (refactors, builds, CI, docs)."
+        "1 internal change (refactors, builds, CI, docs)."
     );
     assert_eq!(notes(&[]), "No user-facing changes since the last alpha.");
 }

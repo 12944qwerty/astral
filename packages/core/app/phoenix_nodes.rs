@@ -9,6 +9,40 @@ pub enum Prop {
     Flag(bool),
     Quad([f32; 4]),
     Events(&'static [&'static str]),
+    Spans(Vec<SpanRun>),
+}
+
+#[derive(Default)]
+pub struct SpanRun {
+    pub text: String,
+    pub color: Option<u32>,
+    pub bold: bool,
+    pub monospace: bool,
+    pub background: Option<u32>,
+}
+
+const SPAN_BACKGROUND_RADIUS: i32 = 4;
+
+fn put_span(out: &mut Out, run: &SpanRun) {
+    let properties = crate::wire::properties::current();
+    let fields =
+        1 + u32::from(run.color.is_some()) + u32::from(run.bold) + u32::from(run.monospace) + 2 * u32::from(run.background.is_some());
+    out.put_tag(Tag::Map);
+    out.put32(fields);
+    out.prop_string(properties.text, run.text.as_bytes());
+    if let Some(color) = run.color {
+        out.prop_long(properties.color, i64::from(color));
+    }
+    if run.bold {
+        out.prop_bool(properties.bold, true);
+    }
+    if run.monospace {
+        out.prop_string(properties.font_family, b"monospace");
+    }
+    if let Some(background) = run.background {
+        out.prop_long(properties.bg, i64::from(background));
+        out.prop_int(properties.bg_radius, SPAN_BACKGROUND_RADIUS);
+    }
 }
 
 pub struct Node {
@@ -52,6 +86,14 @@ fn put_prop(out: &mut Out, property: u16, value: &Prop) {
         Prop::Long(color) => out.prop_long(property, i64::from(*color)),
         Prop::Flag(flag) => out.prop_bool(property, *flag),
         Prop::Quad(quad) => out.prop_quad(property, *quad),
+        Prop::Spans(runs) => {
+            out.put16(property);
+            out.put_tag(Tag::Array);
+            out.put32(runs.len() as u32);
+            for run in runs {
+                put_span(out, run);
+            }
+        }
         Prop::Events(events) => {
             out.put16(property);
             out.put_tag(Tag::Array);
