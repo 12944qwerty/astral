@@ -23,7 +23,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 ENV ANDROID_NDK_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
     ANDROID_NDK_LATEST_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
-    PATH=/opt/cargo/bin:/opt/theos/ldid/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
+    PATH=/opt/cargo/bin:/opt/theos/ldid/bin:/opt/theos/cbindgen/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
 
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends \
