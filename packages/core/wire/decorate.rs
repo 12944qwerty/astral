@@ -56,6 +56,9 @@ const TIME_TEXT_CAPACITY: usize = 48;
 
 const ICON_TAG_SIZE: f64 = 16.0;
 const CONTENT_PREFIX: &[u8] = b"message.content:";
+const FORWARDED_MESSAGE: &[u8] = b"forwarded-message";
+const FORWARDED_CAPACITY: usize = 256;
+const FORWARDED_WRAPPER_DEPTH: usize = 2;
 const BUBBLE_PADDING: [f32; 4] = [14.0, 10.0, 14.0, 10.0];
 const MEDIA_BLOCK_PADDING: [f32; 4] = [0.0, 8.0, 0.0, 0.0];
 const MEDIA_SIZE_DEPTH: usize = 8;
@@ -177,6 +180,7 @@ pub type AstralMessageBackgroundDecorator =
 static DECORATOR: Callback = Callback::new();
 static BACKGROUND_DECORATOR: Callback = Callback::new();
 static TRACKING: AtomicBool = AtomicBool::new(false);
+static FORWARDED: Mutex<Option<HashSet<i32>>> = Mutex::new(None);
 static NEXT_TAG_ID: AtomicI32 = AtomicI32::new(FIRST_TAG_ID);
 
 static STAT_AUTHORS: AtomicU64 = AtomicU64::new(0);
@@ -1140,6 +1144,86 @@ fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Op
         }
     }
     Some(id)
+}
+
+fn is_forwarded_message(batch: &Batch, id: i32) -> bool {
+    let properties = properties::current();
+    let created = batch
+        .creation(id)
+        .is_some_and(|creation| string_is(batch.bytes, creation, properties.accessibility_id, FORWARDED_MESSAGE));
+    if created {
+        remember_forwarded(id);
+        return true;
+    }
+    remembered_forwarded(id)
+}
+
+fn remembered_forwarded(id: i32) -> bool {
+    FORWARDED
+        .lock()
+        .is_ok_and(|forwarded| forwarded.as_ref().is_some_and(|ids| ids.contains(&id)))
+}
+
+fn remember_forwarded(id: i32) {
+    if let Ok(mut forwarded) = FORWARDED.lock() {
+        let ids = forwarded.get_or_insert_with(HashSet::new);
+        if ids.len() >= FORWARDED_CAPACITY {
+            ids.clear();
+        }
+        ids.insert(id);
+    }
+}
+
+fn forwarded_ancestor(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Option<i32> {
+    let mut node = id;
+    for _ in 0..EMBEDDED_MEDIA_DEPTH {
+        let parent = known_parent_of(links, node);
+        if parent == 0 {
+            return None;
+        }
+        if is_forwarded_message(batch, parent) {
+            return Some(parent);
+        }
+        node = parent;
+    }
+    None
+}
+
+fn is_content_block(batch: &Batch, span: &Span) -> bool {
+    let identifier = properties::current().accessibility_id;
+    let content = (span.op == Op::Create || span.op == Op::Update)
+        && find_string(batch.bytes, span, identifier).is_some_and(|text| text.starts_with(CONTENT_PREFIX));
+    content || (span.op == Op::Create && string_is(batch.bytes, span, identifier, FORWARDED_MESSAGE))
+}
+
+fn forwarded_wrapper(batch: &Batch, links: &HashMap<i32, i32>, forward: i32) -> i32 {
+    let identifier = properties::current().accessibility_id;
+    let mut block = forward;
+    for _ in 0..FORWARDED_WRAPPER_DEPTH {
+        let parent = known_parent_of(links, block);
+        let only_child = batch.list(parent).is_some_and(|list| list.child_count == 1);
+        let plain = batch
+            .creation(parent)
+            .is_some_and(|creation| find_string(batch.bytes, creation, identifier).is_none());
+        if parent == 0 || !only_child || !plain {
+            break;
+        }
+        block = parent;
+    }
+    block
+}
+
+fn lift_forwarded_blocks(batch: &Batch, links: &HashMap<i32, i32>, contents: &mut [i32]) {
+    for content in contents.iter_mut() {
+        if is_forwarded_message(batch, *content) {
+            *content = forwarded_wrapper(batch, links, *content);
+            remember_forwarded(*content);
+        }
+    }
+}
+
+fn drop_forwarded_parts(batch: &Batch, links: &HashMap<i32, i32>, blocks: &mut Vec<i32>) {
+    blocks.retain(|block| forwarded_ancestor(batch, links, *block).is_none());
 }
 
 fn add_block(state: &mut Row, id: i32, media: bool) -> Option<usize> {
@@ -2237,7 +2321,9 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
     } else {
         TimePlacement::Header
     };
-    let has_text = text.as_ref().is_some_and(|text| text.id != state.media_host);
+    let has_text = text
+        .as_ref()
+        .is_some_and(|text| text.id != state.media_host && !remembered_forwarded(text.id));
     if time == TimePlacement::Inline && (!name || !has_text) {
         time = TimePlacement::Header;
     }
@@ -2703,10 +2789,7 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
                     links.insert(node, span.id);
                 }
             }
-        } else if (span.op == Op::Create || span.op == Op::Update)
-            && contents.len() < ROW_CAPACITY
-            && find_string(batch.bytes, span, properties.accessibility_id).is_some_and(|text| text.starts_with(CONTENT_PREFIX))
-        {
+        } else if contents.len() < ROW_CAPACITY && is_content_block(batch, span) {
             contents.push(span.id);
         } else if span.op == Op::Create
             && listed.len() < ROW_CAPACITY
@@ -2732,6 +2815,10 @@ fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
             stickers.push(block);
         }
     }
+    drop_forwarded_parts(batch, &links, &mut contents);
+    drop_forwarded_parts(batch, &links, &mut media);
+    drop_forwarded_parts(batch, &links, &mut stickers);
+    lift_forwarded_blocks(batch, &links, &mut contents);
     with_backgrounds(|backgrounds| {
         follow_inner_padding(batch, &mut backgrounds.rows);
         prune_detached_blocks(batch, backgrounds, out, changed);
@@ -3507,10 +3594,11 @@ pub unsafe extern "C" fn wire_observe(bytes: *const u8, pointer: *const Span, co
 #[cfg(test)]
 mod tests {
     use super::{
-        Batch, Block, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, create_media_host, detach_media_host, embedded_media_blocks,
-        full_width_media, has_block_content, has_media_wrapper_ancestor, inset_size, is_embedded_media_block, is_media_block,
-        is_sticker_node, mergeable, merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets,
-        sticker_bubble_block, string_is, wants_media_host, write_column_bubble, write_preview_style,
+        Batch, Block, FORWARDED_MESSAGE, MEDIA_BLOCK_PADDING, MEDIA_INSET, Row, block_column, create_media_host, detach_media_host,
+        drop_forwarded_parts, embedded_media_blocks, forwarded_ancestor, full_width_media, has_block_content, has_media_wrapper_ancestor,
+        inset_size, is_content_block, is_embedded_media_block, is_media_block, is_sticker_node, lift_forwarded_blocks, mergeable,
+        merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block,
+        string_is, wants_media_host, write_column_bubble, write_preview_style,
     };
 
     #[test]
@@ -3937,6 +4025,44 @@ mod tests {
         };
         let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
         assert_eq!(sticker_bubble_block(&batch, &links, 4), None);
+    }
+
+    #[test]
+    fn forwarded_messages_bubble_as_one_block() {
+        let properties = properties::current();
+        let mut out = Out::batch();
+        out.create(1, b"view", 1);
+        out.prop_string(properties.accessibility_id, b"message-row");
+        out.create(2, b"view", 1);
+        out.prop_string(properties.accessibility_id, FORWARDED_MESSAGE);
+        out.create(3, b"view", 0);
+        out.create(4, b"image", 1);
+        out.prop_string(properties.uri, b"https://media.discordapp.net/stickers/77.webp");
+        out.put_children(1, &[2]);
+        out.put_children(2, &[3]);
+        out.put_children(3, &[4]);
+        let bytes = unsafe { core::slice::from_raw_parts(out.bytes, out.length) }.to_vec();
+        out.discard();
+        let mut spans = vec![Span::default(); MAX_SPANS];
+        let mut count = 0;
+        assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
+        spans.truncate(count);
+        let batch = Batch {
+            bytes: &bytes,
+            spans: &spans,
+        };
+        let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
+        let forward = spans.iter().find(|span| span.id == 2).unwrap();
+        assert!(is_content_block(&batch, forward));
+        assert_eq!(forwarded_ancestor(&batch, &links, 4), Some(2));
+        let mut stickers = vec![4];
+        drop_forwarded_parts(&batch, &links, &mut stickers);
+        assert!(stickers.is_empty());
+        let mut contents = vec![2];
+        drop_forwarded_parts(&batch, &links, &mut contents);
+        assert_eq!(contents, [2]);
+        lift_forwarded_blocks(&batch, &links, &mut contents);
+        assert_eq!(contents, [2]);
     }
 
     #[test]
