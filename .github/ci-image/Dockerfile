@@ -29,7 +29,8 @@ RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl gnupg git jq zip unzip xz-utils make build-essential pkg-config \
         fakeroot perl python3 mold openjdk-21-jdk-headless \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '*'
 
 RUN curl --fail --silent --show-error --location https://apt.llvm.org/llvm-snapshot.gpg.key -o /tmp/llvm.asc \
     && gpg --show-keys --with-colons /tmp/llvm.asc | grep -q "^fpr:::::::::${LLVM_KEY_FINGERPRINT}:$" \
