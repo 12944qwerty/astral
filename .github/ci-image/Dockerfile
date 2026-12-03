@@ -11,6 +11,8 @@ ARG ANDROID_CMAKE=3.22.1
 ARG LSPATCH_VERSION=v1.2
 ARG LSPATCH_JAR=lspatch-v1.2-487-release.jar
 ARG LSPATCH_SHA256=d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165
+ARG NODE_VERSION=22.23.5
+ARG NODE_SHA256=cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8
 
 ENV DEBIAN_FRONTEND=noninteractive \
     RUSTUP_HOME=/opt/rustup \
@@ -64,5 +66,11 @@ RUN mkdir -p /opt/lspatch \
     && curl --fail --silent --show-error --location \
         "https://github.com/JingMatrix/LSPatch/releases/download/${LSPATCH_VERSION}/${LSPATCH_JAR}" -o "${LSPATCH_PATH}" \
     && echo "${LSPATCH_SHA256}  ${LSPATCH_PATH}" | sha256sum -c -
+
+RUN curl --fail --silent --show-error --location \
+        "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
+    && echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+    && rm /tmp/node.tar.xz
 
 COPY theos /opt/theos
