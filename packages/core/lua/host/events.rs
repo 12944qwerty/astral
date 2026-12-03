@@ -409,6 +409,8 @@ struct ReadyEnvelope {
 #[derive(serde::Deserialize)]
 struct ReadyData {
     user: Value,
+    #[serde(default)]
+    connected_accounts: Vec<Value>,
 }
 
 fn note_ready_user(user: &Value) {
@@ -430,6 +432,7 @@ fn note_oversized_ready(message: &[u8]) {
     }
     if let Ok(ready) = serde_json::from_slice::<ReadyEnvelope>(message) {
         note_ready_user(&ready.data.user);
+        crate::app::star_prompt::note_accounts(&ready.data.connected_accounts);
     }
 }
 
@@ -446,12 +449,22 @@ pub fn process_gateway_message(message: &[u8]) -> Option<String> {
     if verdict == Verdict::Drop {
         return Some(envelope.to_string());
     }
+    note_connected_accounts(&envelope);
     let refreshed = refresh_own_identity(&mut envelope);
     let overridden = override_settings(&mut envelope);
     if let Some(known) = known_gateway_events(&mut envelope) {
         return Some(known);
     }
     (verdict == Verdict::Changed || refreshed || overridden).then(|| envelope.to_string())
+}
+
+fn note_connected_accounts(envelope: &Value) {
+    if envelope.get("t").and_then(Value::as_str) != Some("READY") {
+        return;
+    }
+    if let Some(accounts) = envelope.pointer("/d/connected_accounts").and_then(Value::as_array) {
+        crate::app::star_prompt::note_accounts(accounts);
+    }
 }
 
 fn override_settings(envelope: &mut Value) -> bool {

@@ -130,7 +130,13 @@ object PluginSheet {
         root.addView(title)
         root.addView(subtitle)
         root.addView(header)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val compact = spec.optBoolean("compact")
+        val scrollParams = if (compact) {
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        } else {
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        root.addView(scroll, scrollParams)
         root.addView(footer)
         dialog.setContentView(root)
         dialog.window?.apply {
@@ -138,7 +144,7 @@ object PluginSheet {
             setGravity(Gravity.BOTTOM)
             val height = activity.resources.displayMetrics.heightPixels
             val fraction = if (spec.optBoolean("expanded")) 0.9 else 0.6
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, (height * fraction).toInt())
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, if (compact) ViewGroup.LayoutParams.WRAP_CONTENT else (height * fraction).toInt())
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
         val rendered = Rendered(activity, dialog, grabber, title, subtitle, header, footer, content, event)
@@ -228,6 +234,7 @@ object PluginSheet {
         rendered.keyedInputs = mutableMapOf()
         rendered.title.text = spec.optString("title")
         rendered.subtitle.text = spec.optString("subtitle")
+        rendered.title.visibility = if (spec.optString("title").isEmpty()) View.GONE else View.VISIBLE
         rendered.subtitle.visibility = if (spec.optString("subtitle").isEmpty()) View.GONE else View.VISIBLE
         fillStack(rendered, rendered.header, spec.optJSONArray("header"), allowFill = false)
         rendered.header.visibility = if (rendered.header.childCount == 0) View.GONE else View.VISIBLE

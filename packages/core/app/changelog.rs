@@ -6,7 +6,7 @@ use super::host::{self, Request};
 use crate::support::crypto::{hex, sha256};
 use crate::support::translations::tr;
 
-pub const SHEET: u64 = u64::MAX - 1;
+pub const SHEET: u64 = i64::MAX as u64;
 const FILE: &str = "changelog.md";
 const SEEN_SETTING: &str = "changelog-seen";
 const EMPTY_NOTES: &str = "No user-facing changes";
@@ -14,6 +14,11 @@ const CLOSE_ACTION: &str = "close";
 const BULLET: &str = "\u{2022} ";
 
 static CHECKED: AtomicBool = AtomicBool::new(false);
+static SHOWING: AtomicBool = AtomicBool::new(false);
+
+pub fn showing() -> bool {
+    SHOWING.load(Ordering::Acquire)
+}
 
 fn notes() -> Option<String> {
     let directory = super::app()?.resources.clone();
@@ -109,6 +114,7 @@ pub fn open() -> bool {
     let spec = spec(&notes).to_string();
     let opened = host::request(Request::OpenSheet { sheet: SHEET, spec: &spec }).flag();
     if opened {
+        SHOWING.store(true, Ordering::Release);
         crate::settings::pages::store_value(SEEN_SETTING, json!(fingerprint(&notes)));
     }
     opened
@@ -131,5 +137,11 @@ pub fn open_if_new() {
 pub fn handle_event(action: &str) {
     if action == CLOSE_ACTION {
         host::request(Request::CloseSheet { sheet: SHEET });
+        closed();
     }
+}
+
+pub fn closed() {
+    SHOWING.store(false, Ordering::Release);
+    super::star_prompt::show_when_free();
 }

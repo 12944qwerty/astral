@@ -243,6 +243,8 @@ static NSArray<NSDictionary *> *ItemList(id value)
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *keptTexts;
 @property (nonatomic) BOOL finished;
 @property (nonatomic) NSLayoutConstraint *fillHeight;
+@property (nonatomic) UIScrollView *scroll;
+@property (nonatomic) CGFloat compactHeight;
 @end
 
 @implementation AstralPluginSheet
@@ -271,6 +273,7 @@ static NSArray<NSDictionary *> *ItemList(id value)
     self.stack.spacing = 12;
     self.stack.translatesAutoresizingMaskIntoConstraints = NO;
     [scroll addSubview:self.stack];
+    self.scroll = scroll;
     self.headerStack = [UIStackView new];
     self.headerStack.axis = UILayoutConstraintAxisVertical;
     self.headerStack.spacing = 12;
@@ -311,6 +314,20 @@ static NSArray<NSDictionary *> *ItemList(id value)
     self.footerGap.active = YES;
     self.fillHeight = [self.stack.heightAnchor constraintGreaterThanOrEqualToAnchor:scroll.frameLayoutGuide.heightAnchor constant:-kInset];
     [self render];
+}
+
+- (void)viewDidLayoutSubviews
+{
+    [super viewDidLayoutSubviews];
+    if (![self.spec[@"compact"] boolValue]) return;
+    CGFloat chrome = CGRectGetHeight(self.view.bounds) - CGRectGetHeight(self.scroll.frame) - self.view.safeAreaInsets.bottom;
+    CGFloat fitting = ceil(chrome + self.scroll.contentSize.height);
+    if (fabs(fitting - self.compactHeight) < 1) return;
+    self.compactHeight = fitting;
+    UISheetPresentationController *presentation = self.sheetPresentationController;
+    [presentation animateChanges:^{
+        [presentation invalidateDetents];
+    }];
 }
 
 - (void)collectLabelItems:(NSArray *)items into:(NSMutableArray<NSDictionary *> *)labels
@@ -1058,6 +1075,19 @@ static void ApplySheetChrome(UIViewController *controller, NSDictionary *spec)
     controller.sheetPresentationController.prefersGrabberVisible = SpecFlag(spec, @"grabber", YES);
 }
 
+static const CGFloat kCompactPlaceholderHeight = 320;
+
+static UISheetPresentationControllerDetent *CompactDetent(AstralPluginSheet *controller)
+{
+    __weak AstralPluginSheet *weakController = controller;
+    return [UISheetPresentationControllerDetent
+        customDetentWithIdentifier:@"astral.compact"
+                          resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
+                              CGFloat height = weakController.compactHeight ?: kCompactPlaceholderHeight;
+                              return MIN(height, context.maximumDetentValue);
+                          }];
+}
+
 BOOL AstralOpenSheet(uint64_t sheet, NSDictionary *spec, AstralSheetEvent event)
 {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1078,6 +1108,7 @@ BOOL AstralOpenSheet(uint64_t sheet, NSDictionary *spec, AstralSheetEvent event)
         presentation.detents = expanded
                                    ? @[ UISheetPresentationControllerDetent.largeDetent ]
                                    : @[ UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent ];
+        if ([spec[@"compact"] boolValue]) presentation.detents = @[ CompactDetent(controller) ];
         ApplySheetChrome(controller, spec);
         presentation.preferredCornerRadius = 16;
         controller.presentationController.delegate = controller;

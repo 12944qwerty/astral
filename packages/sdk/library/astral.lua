@@ -795,13 +795,14 @@ function astral.ui.pick_date(spec, callback) end
 ---@field height? number fixed height for `image` or `video`, or height of a scrolling `code` block (minimum with `fill`)
 ---@field fill? boolean a `code` block grows into the sheet's free space and scrolls inside it
 ---@class astral.Sheet
----@field title string
+---@field title? string
 ---@field items astral.SheetItem[]
 ---@field header? astral.SheetItem[] pinned between the subtitle and the scrolling items
 ---@field footer? astral.SheetItem[] pinned under the scrolling items, above the keyboard
 ---@field expanded? boolean open at full height
 ---@field dismissable? boolean false stops swipe-down and outside taps from closing it; API 0.1.22
 ---@field grabber? boolean false hides the drag handle; API 0.1.22
+---@field compact? boolean sizes the sheet to its content instead of a fixed height; API 0.1.23
 ---@class astral.SheetHandle
 ---@field id integer
 ---@field update fun(self: astral.SheetHandle, spec: astral.Sheet)

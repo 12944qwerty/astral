@@ -7,7 +7,7 @@ use super::state::app;
 use crate::lua::host as lua_host;
 use crate::support::translations::{tr, tr_with};
 
-pub const PROMPT: u64 = u64::MAX;
+pub const PROMPT: u64 = i64::MAX as u64;
 const SETTLE: Duration = Duration::from_millis(1500);
 
 pub fn prompt() {

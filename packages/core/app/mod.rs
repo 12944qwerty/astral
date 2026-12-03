@@ -18,6 +18,7 @@ mod platform;
 pub mod pressable;
 mod recovery;
 mod reports;
+pub mod star_prompt;
 pub mod state;
 pub mod sync;
 mod theme;
@@ -529,13 +530,13 @@ pub fn sheet_event(sheet: u64, action: String, value: String, closed: bool) {
     if sheet == 0 {
         return;
     }
-    if sheet == changelog::SHEET {
-        if !closed {
-            changelog::handle_event(&action);
-        }
-        return;
-    }
-    std::thread::spawn(move || lua_host::sheet_event(sheet, &action, &value, closed));
+    std::thread::spawn(move || match sheet {
+        changelog::SHEET if closed => changelog::closed(),
+        changelog::SHEET => changelog::handle_event(&action),
+        star_prompt::SHEET if !closed => star_prompt::handle_event(&action),
+        star_prompt::SHEET => {}
+        _ => lua_host::sheet_event(sheet, &action, &value, closed),
+    });
 }
 
 pub fn complete_confirm(request: u64, accepted: bool) {
@@ -616,6 +617,7 @@ pub fn emit_event(name: &str) {
     if Event::parse(name) == Some(Event::AppForeground) {
         pages::refresh_catalog_if_due(false);
         changelog::open_if_new();
+        star_prompt::show_when_free();
     }
 }
 

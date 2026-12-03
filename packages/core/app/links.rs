@@ -6,7 +6,7 @@ use super::host::{self, Request};
 use crate::settings::pages::{install_linked, link_package, linked_installed};
 use crate::support::translations::{tr, tr_with};
 
-pub const PROMPT: u64 = u64::MAX - 1;
+pub const PROMPT: u64 = super::recovery::PROMPT - 1;
 const SCHEME: &str = "astral://";
 const SETTINGS: &str = "settings";
 const DISCORD_SETTINGS: &str = "discord://-/settings";
