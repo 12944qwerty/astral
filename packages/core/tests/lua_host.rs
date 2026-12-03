@@ -413,7 +413,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.23' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.24' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -440,7 +440,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.23");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.24");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -1360,7 +1360,7 @@ fn gateway_and_http_intercepts(work: &Path) {
         &root,
         "intercept",
         &manifest("astral.intercept", &["events.gateway", "messages.local", "net.discord"]),
-        "seen = {}\nastral.events.on('gateway', function(event)\n  seen[#seen + 1] = event.type\n  if event.type == 'MESSAGE_DELETE' then return false end\n  if event.type == 'TYPING_START' then event.data.tagged = true return event.data end\nend, {'MESSAGE_DELETE', 'TYPING_START'})\nastral.net.intercept({method = 'GET', path = '^/api/v%d+/gifs/search', request = function(request)\n  auth = request.headers.authorization\n  return {url = request.url .. '&provider=tenor', headers = {['x-astral'] = '1'}}\nend, response = function(request, response)\n  local body = astral.json.decode(response.body)\n  body[#body + 1] = {id = 'extra'}\n  return {body = astral.json.encode(body)}\nend})\nastral.net.intercept({method = 'POST', path = '/stickers$', request = function(request)\n  held = request.id\n  return astral.net.HOLD\nend})\nastral.net.intercept({method = 'POST', path = '/interactions$', request = function()\n  return {status = 204}\nend})\ndispatched = astral.gateway.dispatch('MESSAGE_CREATE', {id = '1', mentions = astral.json.array()})\nlocalID = astral.messages.send_local('100000000000000002', {content = 'hi', embeds = {{title = 'x'}}})\nroundtrip = astral.json.encode(astral.json.decode('{\"a\":[],\"b\":{}}'))\n",
+        "seen = {}\nastral.events.on('gateway', function(event)\n  seen[#seen + 1] = event.type\n  if event.type == 'MESSAGE_DELETE' then return false end\n  if event.type == 'TYPING_START' then event.data.tagged = true return event.data end\nend, {'MESSAGE_DELETE', 'TYPING_START'})\nastral.net.intercept({method = 'GET', path = '^/api/v%d+/gifs/search', request = function(request)\n  auth = request.headers.authorization\n  return {url = request.url .. '&provider=tenor', headers = {['x-astral'] = '1'}}\nend, response = function(request, response)\n  local body = astral.json.decode(response.body)\n  body[#body + 1] = {id = 'extra'}\n  return {body = astral.json.encode(body)}\nend})\nastral.net.intercept({method = 'POST', path = '/stickers$', request = function(request)\n  held = request.id\n  return astral.net.HOLD\nend})\nastral.net.intercept({method = 'POST', path = '/interactions$', request = function()\n  return {status = 204}\nend})\ndispatched = astral.gateway.dispatch('MESSAGE_CREATE', {id = '1', mentions = astral.json.array()})\nlocalID = astral.messages.send_local('100000000000000002', {content = 'hi', embeds = {{title = 'x'}}})\nroundtrip = astral.json.encode(astral.json.decode('{\"a\":[],\"b\":{}}'))\ntomlTrip = astral.toml.encode(astral.toml.decode('name = \"x\"\\n[nested]\\ncount = 2\\n'))\ntomlBad = astral.toml.decode('= broken')\n",
     );
     let dispatched = recorder::<String>();
     let record = dispatched.clone();
@@ -1377,6 +1377,8 @@ fn gateway_and_http_intercepts(work: &Path) {
     let first: Value = serde_json::from_str(&messages[0]).expect("dispatched");
     assert!(first["t"] == "MESSAGE_CREATE" && first["d"]["mentions"].is_array());
     assert_eq!(eval("astral.intercept", "return roundtrip"), r#"{"a":[],"b":{}}"#);
+    assert_eq!(eval("astral.intercept", "return tomlTrip"), "name = \"x\"\n\n[nested]\ncount = 2\n");
+    assert_eq!(eval("astral.intercept", "return tostring(tomlBad)"), "nil");
     assert_eq!(
         eval(
             "astral.intercept",

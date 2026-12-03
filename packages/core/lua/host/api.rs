@@ -217,6 +217,27 @@ unsafe fn encode_json(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+unsafe fn decode_toml(state: *mut LuaState) -> Outcome {
+    let text = unsafe { check_bytes(state, 1) }?;
+    if text.len() > MAXIMUM_JSON_TEXT {
+        return Err("astral.toml.decode: text exceeds 4 MB".into());
+    }
+    let Some(value) = core::str::from_utf8(text).ok().and_then(|text| toml::from_str::<Value>(text).ok()) else {
+        return Ok(0);
+    };
+    unsafe { push_json(state, &value, 0) };
+    Ok(1)
+}
+
+unsafe fn encode_toml(state: *mut LuaState) -> Outcome {
+    let Some(value @ Value::Object(_)) = (unsafe { to_json(state, 1, 0) }) else {
+        return Err("astral.toml.encode: value is not a table of TOML values".into());
+    };
+    let text = toml::to_string_pretty(&value).map_err(|error| format!("astral.toml.encode: {error}"))?;
+    unsafe { push_text(state, &text) };
+    Ok(1)
+}
+
 unsafe fn time_now(state: *mut LuaState) -> Outcome {
     unsafe { lua::lua_pushinteger(state, epoch_ms()) };
     Ok(1)
@@ -961,6 +982,8 @@ macro_rules! lua_function {
 
 lua_function!(astral_lua_json_decode, decode_json);
 lua_function!(astral_lua_json_encode, encode_json);
+lua_function!(astral_lua_toml_decode, decode_toml);
+lua_function!(astral_lua_toml_encode, encode_toml);
 lua_function!(astral_lua_json_array, mark_json_array);
 lua_function!(astral_lua_time_now_ms, time_now);
 lua_function!(astral_lua_time_iso, time_iso);

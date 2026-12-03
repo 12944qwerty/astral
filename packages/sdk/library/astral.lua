@@ -1273,6 +1273,15 @@ function astral.json.encode(value, options) end
 ---@param table? table
 ---@return table
 function astral.json.array(table) end
+
+astral.toml = {}
+---@param text string
+---@return table? value nil when the text is not TOML
+function astral.toml.decode(text) end
+---Encodes a table as pretty TOML; nil values and mixed arrays cannot be encoded.
+---@param value table
+---@return string
+function astral.toml.encode(value) end
 function astral.events.off(subscription) end
 
 astral.media = {}

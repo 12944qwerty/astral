@@ -349,6 +349,12 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
         group(
             state,
             plugin,
+            "toml",
+            &[("decode", api::astral_lua_toml_decode), ("encode", api::astral_lua_toml_encode)],
+        );
+        group(
+            state,
+            plugin,
             "messages",
             &[
                 ("transform", outgoing_transform),
