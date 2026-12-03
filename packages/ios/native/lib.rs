@@ -321,6 +321,11 @@ pub extern "C" fn astral_ios_complete_file_pick(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_sheet_input_changed(identifier: AstralText, text: AstralText) {
+    app::sheet_input_changed(&identifier.text(), &text.text());
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_overlay_view_gone(identifier: AstralText) {
     app::overlay_view_gone(&identifier.text());
 }

@@ -41,6 +41,31 @@ pub fn event_value(bytes: &[u8]) -> Option<f64> {
     (!cursor.failed() && cursor.offset() == bytes.len() && number.is_finite()).then_some(number)
 }
 
+pub fn event_text(bytes: &[u8]) -> Option<String> {
+    let current = properties::current();
+    let mut cursor = Cursor::new(bytes, 0);
+    if bytes.len() < 5 || cursor.read8() != EVENT_MAP {
+        return None;
+    }
+    let count = cursor.read32();
+    if count > MAX_PROPS {
+        return None;
+    }
+    for _ in 0..count {
+        if cursor.failed() {
+            return None;
+        }
+        let key = cursor.read16();
+        let tag = cursor.read8();
+        if (key == current.value || key == current.text) && Tag::parse(tag) == Some(Tag::String) {
+            let length = cursor.read32() as usize;
+            return Some(String::from_utf8_lossy(cursor.take(length)?).into_owned());
+        }
+        cursor.skip_value(tag, 0);
+    }
+    None
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn astral_wire_event_value(bytes: *const u8, length: usize, value: *mut f64) -> core::ffi::c_int {
     if bytes.is_null() || value.is_null() {

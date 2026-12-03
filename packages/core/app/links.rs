@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use serde_json::json;
 
-use super::host::{self, Request};
+use super::host;
 use crate::settings::pages::{install_linked, link_package, linked_installed};
 use crate::support::translations::{tr, tr_with};
 
@@ -135,10 +135,7 @@ fn confirm(title: &str, message: &str, icon: &str, subtitle: &str, details: &[se
         "destructive": false,
     })
     .to_string();
-    host::request(Request::Confirm {
-        request: PROMPT,
-        spec: &spec,
-    });
+    super::confirm(PROMPT, &spec);
 }
 
 fn set_pending(pending: Pending) {
@@ -238,10 +235,7 @@ fn prompt(url: &str) {
         "destructive": false,
     })
     .to_string();
-    host::request(Request::Confirm {
-        request: PROMPT,
-        spec: &spec,
-    });
+    super::confirm(PROMPT, &spec);
 }
 
 fn add_repository(url: &str, key: &str, name: &str) {

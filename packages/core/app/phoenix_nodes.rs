@@ -19,9 +19,11 @@ pub struct SpanRun {
     pub bold: bool,
     pub monospace: bool,
     pub background: Option<u32>,
+    pub image: Option<String>,
 }
 
 const SPAN_BACKGROUND_RADIUS: i32 = 4;
+const SPAN_IMAGE_SIZE: f64 = 20.0;
 
 fn put_span(out: &mut Out, run: &SpanRun) {
     let properties = crate::wire::properties::current();
@@ -42,6 +44,13 @@ fn put_span(out: &mut Out, run: &SpanRun) {
     if let Some(background) = run.background {
         out.prop_long(properties.bg, i64::from(background));
         out.prop_int(properties.bg_radius, SPAN_BACKGROUND_RADIUS);
+    }
+    if let Some(image) = &run.image {
+        out.put16(properties.image);
+        out.put_tag(Tag::Map);
+        out.put32(2);
+        out.prop_string(properties.uri, image.as_bytes());
+        out.prop_number(properties.size, SPAN_IMAGE_SIZE);
     }
 }
 

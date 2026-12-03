@@ -648,6 +648,40 @@ static void OverlayDidMoveToWindow(UIView *view, SEL selector)
     });
 }
 
+static NSString *const kSheetInputPrefix = @"astral.input.";
+static const NSUInteger kSheetInputDepth = 4;
+
+static NSString *SheetInputIdentifier(UIView *view)
+{
+    UIView *candidate = view;
+    for (NSUInteger depth = 0; candidate && depth < kSheetInputDepth; depth++, candidate = candidate.superview) {
+        NSString *identifier = candidate.accessibilityIdentifier;
+        if ([identifier hasPrefix:kSheetInputPrefix]) return identifier;
+    }
+    return nil;
+}
+
+static void ReportSheetInput(NSNotification *notification)
+{
+    UIView *view = [notification.object isKindOfClass:UIView.class] ? notification.object : nil;
+    NSString *identifier = SheetInputIdentifier(view);
+    if (!identifier) return;
+    NSString *text = [view respondsToSelector:@selector(text)] ? [(id)view text] : @"";
+    astral_ios_sheet_input_changed(AstralTextOf(identifier), AstralTextOf(text ?: @""));
+}
+
+static void ObserveSheetInputs(void)
+{
+    for (NSNotificationName name in @[ UITextFieldTextDidChangeNotification, UITextViewTextDidChangeNotification ]) {
+        [NSNotificationCenter.defaultCenter addObserverForName:name
+                                                        object:nil
+                                                         queue:NSOperationQueue.mainQueue
+                                                    usingBlock:^(NSNotification *notification) {
+                                                        ReportSheetInput(notification);
+                                                    }];
+    }
+}
+
 static void SetIdentifier(UIView *view, SEL selector, NSString *identifier)
 {
     originalSetIdentifier(view, selector, identifier);
@@ -775,6 +809,7 @@ NSString *AstralInstallPhoenixSettings(void)
     originalSetIdentifier = (void (*)(UIView *, SEL, NSString *))method_setImplementation(identifier, (IMP)SetIdentifier);
     Method moved = class_getInstanceMethod(UIView.class, @selector(didMoveToWindow));
     originalDidMoveToWindow = (void (*)(UIView *, SEL))method_setImplementation(moved, (IMP)OverlayDidMoveToWindow);
+    ObserveSheetInputs();
     return nil;
 }
 

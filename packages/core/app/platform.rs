@@ -384,10 +384,7 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         }
         Method::Confirm => {
             let spec = host::json_text(arguments.at(1));
-            flag(&host::request(Request::Confirm {
-                request: arguments.identifier(0),
-                spec: &spec,
-            }))
+            flag(&host::Reply::Flag(super::confirm(arguments.identifier(0), &spec)))
         }
         Method::OpenSheet => {
             let sheet = arguments.identifier(0);

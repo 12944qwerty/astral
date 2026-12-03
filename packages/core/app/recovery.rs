@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use serde_json::json;
 
-use super::host::{self, Request};
 use super::state::app;
 use crate::lua::host as lua_host;
 use crate::support::translations::{tr, tr_with};
@@ -22,10 +21,7 @@ pub fn prompt() {
             "destructive": false,
         })
         .to_string();
-        host::request(Request::Confirm {
-            request: PROMPT,
-            spec: &spec,
-        });
+        super::confirm(PROMPT, &spec);
     });
 }
 

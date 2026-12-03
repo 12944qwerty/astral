@@ -21,6 +21,8 @@ pub struct EventIds {
     pub row_press_down: Option<u16>,
     pub index: Option<u16>,
     pub dismiss: Option<u16>,
+    pub change_text: Option<u16>,
+    pub submit: Option<u16>,
 }
 
 static IDS: OnceLock<EventIds> = OnceLock::new();
@@ -39,6 +41,8 @@ pub fn ids_from(names: &[String]) -> EventIds {
         row_press_down: position(names, "rowPressDown"),
         index: position(names, "index"),
         dismiss: position(names, "dismiss"),
+        change_text: position(names, "changeText"),
+        submit: position(names, "submit"),
     }
 }
 
@@ -81,6 +85,8 @@ pub enum Event<'a> {
     Change(i32, &'a [u8]),
     RowPressDown(i32, i64),
     Dismiss(i32),
+    ChangeText(i32, &'a [u8]),
+    Submit(i32),
     Other(i32),
 }
 
@@ -96,6 +102,8 @@ pub fn decode<'a>(event: &'a [u8], ids: &EventIds) -> Event<'a> {
         kind if kind == ids.change => Event::Change(node, &event[PAYLOAD_OFFSET..]),
         kind if kind == ids.row_press_down => Event::RowPressDown(node, row_index(event, ids.index)),
         kind if kind == ids.dismiss => Event::Dismiss(node),
+        kind if kind == ids.change_text => Event::ChangeText(node, &event[PAYLOAD_OFFSET..]),
+        kind if kind == ids.submit => Event::Submit(node),
         _ => Event::Other(node),
     }
 }
@@ -127,6 +135,10 @@ pub fn handle(event: &[u8]) -> i32 {
             PASS
         }
         Event::Dismiss(node) if super::overlays::dismissed(node) => HANDLED,
+        Event::ChangeText(node, payload) if super::phoenix_sheets::input_event(node, Some(payload)) => HANDLED,
+        Event::Submit(node) if super::phoenix_sheets::input_event(node, None) => HANDLED,
+        Event::ChangeText(node, _) | Event::Submit(node) if super::overlays::owns(node) => HANDLED,
+        Event::ChangeText(..) | Event::Submit(_) => PASS,
         Event::Dismiss(node) | Event::Other(node) => {
             if super::overlays::owns(node) {
                 HANDLED

@@ -953,3 +953,18 @@ pub fn overlay_view_gone(identifier: &str) {
         std::thread::spawn(move || overlays::dismissed_identifier(&identifier));
     }
 }
+
+pub fn sheet_input_changed(identifier: &str, text: &str) {
+    phoenix_sheets::input_changed(identifier, text);
+}
+
+pub fn confirm(request: u64, spec: &str) -> bool {
+    let parsed: serde_json::Value = serde_json::from_str(spec).unwrap_or_default();
+    let answered: std::sync::Arc<dyn Fn(u64, bool) + Send + Sync> = std::sync::Arc::new(|request, accepted| {
+        std::thread::spawn(move || complete_confirm(request, accepted));
+    });
+    if phoenix_sheets::confirm(request, &parsed, answered) {
+        return true;
+    }
+    host::request(host::Request::Confirm { request, spec }).flag()
+}
