@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: release-artifacts-${{ github.event_name == 'push' && github.run_id || github.event_name }}
@@ -35,15 +36,21 @@ concurrency:
 env:
   ASTRAL_RUST_PROFILE: release
   CARGO_PROFILE_RELEASE_DEBUG: "1"
-  LSPATCH_VERSION: v1.2
-  LSPATCH_JAR: lspatch-v1.2-487-release.jar
-  LSPATCH_SHA256: d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165
+  LSPATCH_JAR: lspatch.jar
   RETENTION_DAYS: 14
 
 jobs:
   deb:
     name: Build the iOS tweak
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/astral-app/astral-ci@sha256:29dff7e4ff0cf81aef77aaa5e84da0889e9c9120a5fe3f76ece303e75232b558
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -59,22 +66,6 @@ jobs:
         run: |
           mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ${{ github.workspace }}/theos
-          key: theos-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: theos-${{ runner.os }}-
-
-      - name: Install the Rust iOS target
-        run: rustup target add aarch64-apple-ios
-
-      - uses: ./.github/actions/ios-linux-tools
-
-      - name: Prepare Theos
-        run: |
-          echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
-          astral prepare-theos --theos "${{ github.workspace }}/theos"
 
       - name: Build
         env:
@@ -106,6 +97,14 @@ jobs:
     name: Build the iOS sideload IPA
     needs: deb
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/astral-app/astral-ci@sha256:29dff7e4ff0cf81aef77aaa5e84da0889e9c9120a5fe3f76ece303e75232b558
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -127,19 +126,6 @@ jobs:
         with:
           name: astral-deb
           path: deb
-
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ${{ github.workspace }}/theos
-          key: theos-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: theos-${{ runner.os }}-
-
-      - uses: ./.github/actions/ios-linux-tools
-
-      - name: Prepare Theos
-        run: |
-          echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
-          astral prepare-theos --theos "${{ github.workspace }}/theos"
 
       - name: Read the pinned Discord build
         id: pin
@@ -171,6 +157,14 @@ jobs:
   android:
     name: Build the Android module and patched APKs
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/astral-app/astral-ci@sha256:29dff7e4ff0cf81aef77aaa5e84da0889e9c9120a5fe3f76ece303e75232b558
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 60
     env:
       CHANNEL: ${{ inputs.android_channel || 'alpha' }}
@@ -180,8 +174,6 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-
-      - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
 
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
@@ -193,26 +185,8 @@ jobs:
           mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
 
-      - name: Select Java 21
-        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-
-      - name: Install Android build tools
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            --sdk_root="$ANDROID_HOME" \
-            "platforms;android-37.0" \
-            "ndk;27.3.13750724" \
-            "cmake;3.22.1"
-          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
-          fi
-
-      - name: Download LSPatch
-        run: |
-          set -euo pipefail
-          curl --fail --location --silent --show-error --retry 10 --retry-max-time 300 --retry-all-errors \
-            "https://github.com/JingMatrix/LSPatch/releases/download/$LSPATCH_VERSION/$LSPATCH_JAR" -o "$LSPATCH_JAR"
-          echo "$LSPATCH_SHA256  $LSPATCH_JAR" | sha256sum -c -
+      - name: Use the image's LSPatch
+        run: cp "$LSPATCH_PATH" "$LSPATCH_JAR"
 
       - name: Find Discord for Android's version
         id: discord-android
@@ -228,15 +202,19 @@ jobs:
         if: steps.discord-android-cache.outputs.cache-hit != 'true'
         run: astral android download --channel "$CHANNEL" --output discord
 
-      - name: Install the Rust Android targets
-        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Key the Gradle cache
+        id: gradle-key
+        run: |
+          set -euo pipefail
+          key=$(find packages/android -name '*.gradle.kts' -o -path 'packages/android/gradle/*' -type f -o -name gradle.properties | sort | xargs sha256sum | sha256sum | cut -c1-64)
+          echo "key=gradle-${key}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('packages/android/**/*.gradle.kts', 'packages/android/gradle/**', 'packages/android/gradle.properties') }}
+          key: ${{ steps.gradle-key.outputs.key }}
           restore-keys: gradle-
 
       - name: Build

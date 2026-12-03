@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 env:
   ASTRAL_RUST_PROFILE: release
@@ -69,10 +70,19 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/astral-app/astral-ci@sha256:29dff7e4ff0cf81aef77aaa5e84da0889e9c9120a5fe3f76ece303e75232b558
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: write
       id-token: write
       attestations: write
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -88,22 +98,6 @@ jobs:
         run: |
           mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ${{ github.workspace }}/theos
-          key: theos-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: theos-${{ runner.os }}-
-
-      - name: Install the Rust iOS target
-        run: rustup target add aarch64-apple-ios
-
-      - uses: ./.github/actions/ios-linux-tools
-
-      - name: Prepare Theos
-        run: |
-          echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
-          astral prepare-theos --theos "${{ github.workspace }}/theos"
 
       - name: Build
         run: |
