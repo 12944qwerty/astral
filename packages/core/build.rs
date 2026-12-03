@@ -82,9 +82,9 @@ fn pluto_sources(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn compile_pluto(source: &Path, object: &Path, include: &Path) {
+fn start_pluto(source: &Path, object: &Path, include: &Path) -> std::process::Child {
     println!("cargo:rerun-if-changed={}", source.display());
-    let status = Command::new("c++")
+    Command::new("c++")
         .args(PLUTO_FLAGS)
         .arg("-I")
         .arg(include)
@@ -92,9 +92,8 @@ fn compile_pluto(source: &Path, object: &Path, include: &Path) {
         .arg(source)
         .arg("-o")
         .arg(object)
-        .status()
-        .expect("c++ for Pluto");
-    assert!(status.success(), "could not compile {}", source.display());
+        .spawn()
+        .expect("c++ for Pluto")
 }
 
 fn link_lua_for_host() {
@@ -110,12 +109,15 @@ fn link_lua_for_host() {
         .enumerate()
         .map(|(index, _)| directory.join(format!("pluto-{index}.o")))
         .collect();
-    std::thread::scope(|scope| {
-        for (source, object) in sources.iter().zip(&objects) {
-            let include = &include;
-            scope.spawn(move || compile_pluto(source, object, include));
-        }
-    });
+    let compiles: Vec<_> = sources
+        .iter()
+        .zip(&objects)
+        .map(|(source, object)| (source, start_pluto(source, object, &include)))
+        .collect();
+    for (source, mut compile) in compiles {
+        let status = compile.wait().expect("c++ for Pluto");
+        assert!(status.success(), "could not compile {}", source.display());
+    }
     let archive = directory.join("liblua_host.a");
     let _ = fs::remove_file(&archive);
     let status = Command::new("ar")

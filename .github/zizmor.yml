@@ -5,4 +5,7 @@ rules:
   self-repository:
     ignore:
       - alpha.yml
+      - artifacts.yml
       - catalog.yml
+      - ci.yml
+      - release.yml

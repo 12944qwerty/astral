@@ -43,7 +43,7 @@ env:
 jobs:
   deb:
     name: Build the iOS tweak
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -69,6 +69,8 @@ jobs:
       - name: Install the Rust iOS target
         run: rustup target add aarch64-apple-ios
 
+      - uses: ./.github/actions/ios-linux-tools
+
       - name: Prepare Theos
         run: |
           echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
@@ -78,8 +80,6 @@ jobs:
         env:
           PACKAGE_SUFFIX: ${{ inputs.package_suffix }}
         run: |
-          gnubin="$(brew --prefix make)/libexec/gnubin"
-          export PATH="$gnubin:$PATH"
           mbx exec make -C packages/ios package FINALPACKAGE=1 PACKAGE_VERSION="$(cat version.txt)${PACKAGE_SUFFIX}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -98,14 +98,14 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: astral-cli-macos
+          name: astral-cli-linux
           path: target/debug/astral
           retention-days: 1
 
   ipa:
     name: Build the iOS sideload IPA
     needs: deb
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -115,7 +115,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: astral-cli-macos
+          name: astral-cli-linux
           path: astral-cli
 
       - name: Use the package job's astral CLI
@@ -127,6 +127,19 @@ jobs:
         with:
           name: astral-deb
           path: deb
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ github.workspace }}/theos
+          key: theos-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: theos-${{ runner.os }}-
+
+      - uses: ./.github/actions/ios-linux-tools
+
+      - name: Prepare Theos
+        run: |
+          echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
+          astral prepare-theos --theos "${{ github.workspace }}/theos"
 
       - name: Read the pinned Discord build
         id: pin

@@ -219,7 +219,8 @@ static void ObserveNetwork(void)
     monitor = nw_path_monitor_create();
     nw_path_monitor_set_queue(monitor, dispatch_get_main_queue());
     nw_path_monitor_set_update_handler(monitor, ^(nw_path_t path) {
-        nw_path_status_t status = nw_path_get_status(path) == nw_path_status_satisfied ? nw_path_status_satisfied : nw_path_status_unsatisfied;
+        nw_path_status_t status =
+            nw_path_get_status(path) == nw_path_status_satisfied ? nw_path_status_satisfied : nw_path_status_unsatisfied;
         BOOL changed = lastStatus != nw_path_status_invalid && lastStatus != status;
         lastStatus = status;
         if (changed) EmitHostEvent(status == nw_path_status_satisfied ? AstralLifecycle_Online : AstralLifecycle_Offline);

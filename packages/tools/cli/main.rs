@@ -47,6 +47,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ),
     ("check", "check [--staged] [file ...]", check::run),
     (
+        "extension",
+        "extension --output <directory> [--bundle-id <host bundle id>]",
+        ipa::extension,
+    ),
+    (
         "release-notes",
         "release-notes [--since <tag>]",
         release_notes::run,

@@ -56,19 +56,58 @@ fn decode_fallthrough_guard(words: &[[u8; 4]]) -> Option<Vec<u32>> {
 const PATCHED_WORDS: usize = RETURN_TRUE.len() / 4;
 const RETURN_NONE: [u32; 2] = [0x5280_0040, 0xd65f_03c0];
 
+struct Encoding {
+    mask: u32,
+    value: u32,
+}
+
+impl Encoding {
+    fn matches(&self, word: u32) -> bool {
+        word & self.mask == self.value
+    }
+}
+
+const STACK_ALLOCATE: Encoding = Encoding {
+    mask: 0xff80_03ff,
+    value: 0xd100_03ff,
+};
+const FRAME_PAIR_STORE: Encoding = Encoding {
+    mask: 0xffc0_7fff,
+    value: 0xa980_7bfd,
+};
+const BRANCH_CONDITIONAL: Encoding = Encoding {
+    mask: 0xff00_0010,
+    value: 0x5400_0000,
+};
+const COMPARE_AND_BRANCH: Encoding = Encoding {
+    mask: 0x7e00_0000,
+    value: 0x3400_0000,
+};
+const TEST_AND_BRANCH: Encoding = Encoding {
+    mask: 0x7e00_0000,
+    value: 0x3600_0000,
+};
+const IMMEDIATE_SHIFT: u32 = 5;
+const WIDE_OFFSET_BITS: u32 = 19;
+const NARROW_OFFSET_BITS: u32 = 14;
+
 fn opens_frame(word: u32) -> bool {
-    word & 0xff80_03ff == 0xd100_03ff || word & 0xffc0_7fff == 0xa980_7bfd
+    STACK_ALLOCATE.matches(word) || FRAME_PAIR_STORE.matches(word)
+}
+
+fn branch_offset(word: u32, bits: u32) -> (i64, u32) {
+    let field = (1 << bits) - 1;
+    let raw = (word >> IMMEDIATE_SHIFT) & field;
+    let unused = u32::BITS - bits;
+    let offset = i64::from(((raw << unused) as i32) >> unused);
+    (offset, word & !(field << IMMEDIATE_SHIFT))
 }
 
 fn conditional_branch(word: u32) -> Option<(i64, u32)> {
-    let signed = |value: u32, bits: u32| i64::from(((value << (32 - bits)) as i32) >> (32 - bits));
-    if word & 0xff00_0010 == 0x5400_0000 || word & 0x7e00_0000 == 0x3400_0000 {
-        return Some((signed((word >> 5) & 0x7ffff, 19), word & !(0x7ffff << 5)));
+    if BRANCH_CONDITIONAL.matches(word) || COMPARE_AND_BRANCH.matches(word) {
+        return Some(branch_offset(word, WIDE_OFFSET_BITS));
     }
-    if word & 0x7e00_0000 == 0x3600_0000 {
-        return Some((signed((word >> 5) & 0x3fff, 14), word & !(0x3fff << 5)));
-    }
-    None
+    TEST_AND_BRANCH.matches(word).then(|| branch_offset(word, NARROW_OFFSET_BITS))
 }
 
 fn decode_early_return_guard(words: &[[u8; 4]]) -> Option<Vec<u32>> {

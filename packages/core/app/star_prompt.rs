@@ -14,6 +14,7 @@ const CLOSE_ACTION: &str = "close";
 const STARRED_PAGES: u32 = 5;
 const PAGE_SIZE: usize = 100;
 const MAX_LOGIN_LENGTH: usize = 39;
+const HTTP_OK: i32 = 200;
 
 static CHECKED: AtomicBool = AtomicBool::new(false);
 static WAITING: AtomicBool = AtomicBool::new(false);
@@ -49,7 +50,7 @@ fn has_starred(login: &str) -> Option<bool> {
     for page in 1..=STARRED_PAGES {
         let url = format!("https://api.github.com/users/{login}/starred?per_page={PAGE_SIZE}&page={page}");
         let (status, body) = crate::network::http::fetch(&url);
-        if status != 200 {
+        if status != HTTP_OK {
             return None;
         }
         let repositories: Vec<Value> = serde_json::from_slice(&body).ok()?;
@@ -65,7 +66,7 @@ fn has_starred(login: &str) -> Option<bool> {
 
 fn star_count() -> Option<u64> {
     let (status, body) = crate::network::http::fetch(&format!("https://api.github.com/repos/{REPOSITORY}"));
-    if status != 200 {
+    if status != HTTP_OK {
         return None;
     }
     serde_json::from_slice::<Value>(&body).ok()?.get("stargazers_count")?.as_u64()

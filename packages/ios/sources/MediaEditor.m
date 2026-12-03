@@ -87,26 +87,26 @@ static NSURL *LocalCopy(NSURL *downloaded, NSURLResponse *response)
 
 void AstralEditMedia(NSURL *url, void (^completion)(BOOL saved))
 {
-    NSURLSessionDownloadTask *task = [NSURLSession.sharedSession
-        downloadTaskWithURL:url
-          completionHandler:^(NSURL *downloaded, NSURLResponse *response, NSError *error) {
-              NSURL *file = error || !downloaded ? nil : LocalCopy(downloaded, response);
-              dispatch_async(dispatch_get_main_queue(), ^{
-                  UIViewController *presenter = Presenter();
-                  if (!file || !presenter || gEditor) {
-                      if (file) [NSFileManager.defaultManager removeItemAtURL:file error:nil];
-                      completion(NO);
-                      return;
-                  }
-                  AstralMediaEditor *editor = [AstralMediaEditor new];
-                  editor.file = file;
-                  editor.completion = completion;
-                  gEditor = editor;
-                  QLPreviewController *preview = [QLPreviewController new];
-                  preview.dataSource = editor;
-                  preview.delegate = editor;
-                  [presenter presentViewController:preview animated:YES completion:nil];
-              });
-          }];
+    NSURLSessionDownloadTask *task =
+        [NSURLSession.sharedSession downloadTaskWithURL:url
+                                      completionHandler:^(NSURL *downloaded, NSURLResponse *response, NSError *error) {
+                                          NSURL *file = error || !downloaded ? nil : LocalCopy(downloaded, response);
+                                          dispatch_async(dispatch_get_main_queue(), ^{
+                                              UIViewController *presenter = Presenter();
+                                              if (!file || !presenter || gEditor) {
+                                                  if (file) [NSFileManager.defaultManager removeItemAtURL:file error:nil];
+                                                  completion(NO);
+                                                  return;
+                                              }
+                                              AstralMediaEditor *editor = [AstralMediaEditor new];
+                                              editor.file = file;
+                                              editor.completion = completion;
+                                              gEditor = editor;
+                                              QLPreviewController *preview = [QLPreviewController new];
+                                              preview.dataSource = editor;
+                                              preview.delegate = editor;
+                                              [presenter presentViewController:preview animated:YES completion:nil];
+                                          });
+                                      }];
     [task resume];
 }

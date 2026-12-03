@@ -77,6 +77,10 @@ pub fn opens_access_gate(data: &[u8]) -> bool {
             .unwrap_or(false)
 }
 
-pub use astral_core::diagnostics::phoenix_elf::{
-    opens_access_gate as opens_android_access_gate, patch_access_gate as patch_android_access_gate,
-};
+pub fn opens_android_access_gate(data: &[u8]) -> bool {
+    astral_core::diagnostics::phoenix_elf::opens_access_gate(data)
+}
+
+pub fn patch_android_access_gate(data: Vec<u8>) -> Result<Vec<u8>, String> {
+    astral_core::diagnostics::phoenix_elf::patch_access_gate(data)
+}

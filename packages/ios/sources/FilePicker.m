@@ -188,7 +188,8 @@ void AstralPickFile(NSArray<NSString *> *extensions, void (^completion)(NSData *
     [top presentViewController:picker animated:YES completion:nil];
 }
 
-BOOL AstralPickPluginFile(uint64_t request, NSArray<NSString *> *extensions, void (^completion)(uint64_t, NSString *, NSString *, NSString *))
+BOOL AstralPickPluginFile(uint64_t request, NSArray<NSString *> *extensions,
+                          void (^completion)(uint64_t, NSString *, NSString *, NSString *))
 {
     InstallSecurityScopedResourceCompatibility();
     dispatch_async(dispatch_get_main_queue(), ^{

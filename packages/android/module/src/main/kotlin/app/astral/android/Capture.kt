@@ -14,6 +14,12 @@ object Capture {
         if (directory != null) Log.info("Recording ViewWire batches to $folder")
     }
 
+    fun recordPropertyNames(names: Array<String>?) {
+        val folder = File(File(directory?.path ?: return), "property-names.txt")
+        runCatching { folder.writeText(names.orEmpty().joinToString("\n")) }
+            .onFailure { Log.warning("Failed to record Phoenix's property names: ${it.message}") }
+    }
+
     @Synchronized
     fun record(ops: ByteArray, length: Int) {
         val folder = directory ?: return

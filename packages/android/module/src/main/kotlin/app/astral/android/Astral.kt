@@ -53,6 +53,7 @@ class Astral : XposedModule() {
         Native.initialize(names, param.applicationInfo.dataDir, resources.absolutePath, languages, discordVersion(), environment)
         runCatching { ResourceImages.install(this, param.applicationInfo, resources) }.onFailure { Log.error("Failed to install astral's images", it) }
         Capture.configure(param.applicationInfo.dataDir)
+        Capture.recordPropertyNames(names)
         PhoenixBridge.install(this, param.classLoader)
         runCatching { GuestSource.install(this, param.classLoader) }.onFailure { Log.error("Failed to watch where Phoenix loads its app code", it) }
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }

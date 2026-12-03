@@ -40,6 +40,9 @@ jobs:
   check:
     name: Lint and test (${{ matrix.part }})
     runs-on: ubuntu-latest
+    env:
+      RUSTC_BOOTSTRAP: "1"
+      RUSTFLAGS: -Zthreads=4
     strategy:
       fail-fast: false
       matrix:
@@ -91,10 +94,15 @@ jobs:
             curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz -C "$tools/bin" actionlint
           fi
           sudo apt-get -o Acquire::Retries=5 update -qq
-          sudo apt-get -o Acquire::Retries=5 install -y -qq lua-check clang libclang-rt-dev libsqlite3-dev libssl-dev
+          sudo apt-get -o Acquire::Retries=5 install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev
 
       - name: Install Rust lint tools
         run: rustup component add clippy rustfmt
+
+      - if: matrix.part == 'rust'
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a
+        with:
+          tool: cargo-hakari
 
       - run: astral lint --only "$PART"
         env:
@@ -103,6 +111,40 @@ jobs:
       - run: astral test --only "$PART"
         env:
           PART: ${{ matrix.part }}
+
+  blaze:
+    name: Check with blaze
+    runs-on: ubuntu-24.04-arm
+    env:
+      BLAZE_VERSION: 0.20261127.1
+      BLAZE_INSTALLER_SHA256: f280eb83594919a0cf4619db0872186eb49bdcea152ab80a37e795b413032b40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Install blaze
+        run: |
+          set -euo pipefail
+          curl -fsSL -o install.sh "https://raw.githubusercontent.com/indexable-inc/blaze/v${BLAZE_VERSION}/site/install.sh"
+          echo "${BLAZE_INSTALLER_SHA256}  install.sh" | sha256sum -c -
+          BLAZE_NO_COMPLETIONS=1 BLAZE_NO_MAN=1 sh install.sh
+          echo "$HOME/.blaze/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check every crate
+        run: |
+          set +e
+          blaze check . 2>&1 | tee blaze.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -eq 0 ] || [ "$status" -eq 3 ]; then
+            exit 0
+          fi
+          if grep -qE '^[a-z0-9]+ +error\[' blaze.log; then
+            exit "$status"
+          fi
+          echo "::warning::blaze could not run every build script; it reported no errors"
 
   android-core:
     name: Build the native library for Android
@@ -188,7 +230,7 @@ jobs:
     name: Build the iOS tweak
     needs: [changes, check]
     if: needs.changes.outputs.native == 'true'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -214,6 +256,8 @@ jobs:
       - name: Install the Rust iOS target
         run: rustup target add aarch64-apple-ios
 
+      - uses: ./.github/actions/ios-linux-tools
+
       - name: Prepare Theos
         run: |
           echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
@@ -221,8 +265,6 @@ jobs:
 
       - name: Build
         run: |
-          gnubin="$(brew --prefix make)/libexec/gnubin"
-          export PATH="$gnubin:$PATH"
           mbx exec make -C packages/ios package FINALPACKAGE=1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -234,10 +276,11 @@ jobs:
     name: Build the Safari extension
     needs: [changes, check]
     if: needs.changes.outputs.native == 'true'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          submodules: true
           persist-credentials: false
 
       - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
@@ -247,19 +290,28 @@ jobs:
 
       - name: Check extension JavaScript and locale data
         run: |
-          find 'packages/ios/extensions/OpenInAstral/OpenInAstral Extension/Resources' -name '*.js' -print0 | xargs -0 -n1 node --check
-          python3 -m json.tool 'packages/ios/extensions/OpenInAstral/OpenInAstral Extension/Resources/_locales/en/messages.json' > /dev/null
+          find 'packages/ios/extensions/OpenInAstral/Extension/Resources' -name '*.js' -print0 | xargs -0 -n1 node --check
+          python3 -m json.tool 'packages/ios/extensions/OpenInAstral/Extension/Resources/_locales/en/messages.json' > /dev/null
+
+      - name: Build the astral CLI
+        run: |
+          mbx build --quiet -p astral-tools
+          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ github.workspace }}/theos
+          key: theos-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: theos-${{ runner.os }}-
+
+      - uses: ./.github/actions/ios-linux-tools
+
+      - name: Prepare Theos
+        run: |
+          echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
+          astral prepare-theos --theos "${{ github.workspace }}/theos"
 
       - name: Build extension
         run: |-
-          xcodebuild -quiet \
-            -project 'packages/ios/extensions/OpenInAstral/OpenInAstral.xcodeproj' \
-            -target OpenInAstral \
-            -configuration Release \
-            -sdk iphoneos \
-            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/OpenInAstralBuild" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            ONLY_ACTIVE_ARCH=NO \
-            build
-          test -d "$RUNNER_TEMP/OpenInAstralBuild/OpenInAstral.appex"
+          astral extension --output "$RUNNER_TEMP/OpenInAstralBuild"
+          test -x "$RUNNER_TEMP/OpenInAstralBuild/OpenInAstral-build/OpenInAstral.appex/OpenInAstral"

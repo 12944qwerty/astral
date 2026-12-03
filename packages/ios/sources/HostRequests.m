@@ -818,12 +818,16 @@ static AstralReply HandlePickDate(const AstralRequest *request)
                                                                        message:nil
                                                                 preferredStyle:UIAlertControllerStyleActionSheet];
         [alert setValue:content forKey:@"contentViewController"];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Done" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
-                   finish(picker.date);
-               }]];
-        [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action) {
-                   finish(nil);
-               }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Done"
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(__unused UIAlertAction *action) {
+                                                    finish(picker.date);
+                                                }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                                  style:UIAlertActionStyleCancel
+                                                handler:^(__unused UIAlertAction *action) {
+                                                    finish(nil);
+                                                }]];
         alert.popoverPresentationController.sourceView = top.view;
         [top presentViewController:alert animated:YES completion:nil];
     });

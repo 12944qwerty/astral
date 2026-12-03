@@ -91,29 +91,6 @@ pub fn stamp_extension_info(info: &mut plist::Dictionary, host: &HostApp) {
     info.insert("CFBundleVersion".into(), host.build.clone().into());
 }
 
-fn stamp_extension(extension: &Path, host: &HostApp) -> Result<(), String> {
-    let path = extension.join("Info.plist");
-    let mut info = archive::read_plist_file(&path)?;
-    stamp_extension_info(&mut info, host);
-    std::fs::write(&path, archive::write_plist(info, true)?)
-        .map_err(|error| format!("{}: {error}", path.display()))
-}
-
-fn sign_ad_hoc(extension: &Path) -> Result<(), String> {
-    repo::run(
-        extension.parent().unwrap_or(extension),
-        "codesign",
-        &strings(&[
-            "--force",
-            "--sign",
-            "-",
-            "--timestamp=none",
-            &repo::text(extension),
-        ]),
-    )
-    .map_err(|error| format!("signing OpenInAstral.appex failed: {error}"))
-}
-
 pub const ORIGINAL_BUILD_KEY: &str = "AstralDiscordBuild";
 
 pub fn stamp_build_info(info: &mut plist::Dictionary, suffix: &str) {
@@ -272,48 +249,125 @@ fn add_alternate_icons(ipa_path: &Path) -> Result<(), String> {
     )
 }
 
+const EXTENSION_MINIMUM_IOS: &str = "15.0";
+const EXTENSION_EXECUTABLE: &str = "OpenInAstral";
+const EXTENSION_EXPLICIT_FOLDER: &str = "_locales";
+
+fn extension_source() -> PathBuf {
+    repo::path(&["packages", "ios", "extensions", "OpenInAstral", "Extension"])
+}
+
+fn extension_info(host: &HostApp) -> Result<plist::Dictionary, String> {
+    let mut info = archive::read_plist_file(&extension_source().join("Info.plist"))?;
+    for (key, value) in [
+        ("CFBundleDevelopmentRegion", "en"),
+        ("CFBundleExecutable", EXTENSION_EXECUTABLE),
+        ("CFBundleInfoDictionaryVersion", "6.0"),
+        ("CFBundleName", EXTENSION_EXECUTABLE),
+        ("CFBundleDisplayName", EXTENSION_EXECUTABLE),
+        ("CFBundlePackageType", "XPC!"),
+        ("MinimumOSVersion", EXTENSION_MINIMUM_IOS),
+        ("DTPlatformName", "iphoneos"),
+    ] {
+        info.insert(key.into(), value.into());
+    }
+    info.insert(
+        "CFBundleIdentifier".into(),
+        format!("{}.{EXTENSION_EXECUTABLE}", host.identifier).into(),
+    );
+    info.insert(
+        "CFBundleSupportedPlatforms".into(),
+        plist::Value::Array(vec!["iPhoneOS".into()]),
+    );
+    info.insert("UIDeviceFamily".into(), plist::Value::Array(vec![1.into()]));
+    stamp_extension_info(&mut info, host);
+    Ok(info)
+}
+
+fn copy_folder(source: &Path, destination: &Path) -> Result<(), String> {
+    let entries =
+        std::fs::read_dir(source).map_err(|error| format!("{}: {error}", source.display()))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let target = destination.join(entry.file_name());
+        if path.is_dir() {
+            copy_folder(&path, &target)?;
+        } else {
+            files::copy(&path, &target)?;
+        }
+    }
+    Ok(())
+}
+
+fn copy_extension_resources(resources: &Path, appex: &Path) -> Result<(), String> {
+    let entries = std::fs::read_dir(resources)
+        .map_err(|error| format!("{}: {error}", resources.display()))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        if path.is_dir() && name != EXTENSION_EXPLICIT_FOLDER {
+            copy_extension_resources(&path, appex)?;
+        } else if path.is_dir() {
+            copy_folder(&path, &appex.join(&name))?;
+        } else {
+            files::copy(&path, &appex.join(&name))?;
+        }
+    }
+    Ok(())
+}
+
+pub fn extension(arguments: &[String]) -> Result<(), String> {
+    let flags = crate::flags::Flags::new("extension")
+        .string("output", "")
+        .string("bundle-id", "com.hammerandchisel.discord")
+        .parse(arguments)?;
+    let output = flags.get("output");
+    if output.is_empty() {
+        return Err(
+            "usage: astral extension --output <directory> [--bundle-id <host bundle id>]".into(),
+        );
+    }
+    let host = HostApp {
+        identifier: flags.get("bundle-id"),
+        version: "0".into(),
+        build: "0".into(),
+    };
+    let built = build_open_in_astral(Path::new(&output), &host)?;
+    println!("{}", built.display());
+    Ok(())
+}
+
 pub fn build_open_in_astral(work: &Path, host: &HostApp) -> Result<PathBuf, String> {
-    if !cfg!(target_os = "macos") {
-        return Err("Safari extensions require macOS".into());
+    let source = extension_source();
+    let appex = work.join("OpenInAstral-build").join(groups::OPEN_IN_ASTRAL);
+    if appex.exists() {
+        std::fs::remove_dir_all(&appex).map_err(|error| format!("{}: {error}", appex.display()))?;
     }
-    let project = repo::path(&[
-        "packages",
-        "ios",
-        "extensions",
-        "OpenInAstral",
-        "OpenInAstral.xcodeproj",
-    ]);
-    let output = work.join("OpenInAstral-build");
-    repo::run(
-        work,
-        "xcodebuild",
-        &strings(&[
-            "-project",
-            &repo::text(&project),
-            "-quiet",
-            "-target",
-            "OpenInAstral",
-            "build",
-            "-configuration",
-            "Release",
-            "-sdk",
-            "iphoneos",
-            &format!("CONFIGURATION_BUILD_DIR={}", repo::text(&output)),
-            "PRODUCT_NAME=OpenInAstral",
-            &format!("PRODUCT_BUNDLE_IDENTIFIER={}.OpenInAstral", host.identifier),
-            "CODE_SIGNING_REQUIRED=NO",
-            "CODE_SIGNING_ALLOWED=NO",
-            "ONLY_ACTIVE_ARCH=NO",
-        ]),
-    )
-    .map_err(|error| format!("building OpenInAstral.appex failed: {error}"))?;
-    let path = output.join(groups::OPEN_IN_ASTRAL);
-    if !path.exists() {
-        return Err("xcodebuild did not create OpenInAstral.appex".into());
-    }
-    stamp_extension(&path, host)?;
-    sign_ad_hoc(&path)?;
-    Ok(path)
+    std::fs::create_dir_all(&appex).map_err(|error| format!("{}: {error}", appex.display()))?;
+    let clang = crate::ios_toolchain::clang(EXTENSION_MINIMUM_IOS)?;
+    let mut arguments = clang.arguments;
+    arguments.extend(strings(&[
+        "-fobjc-arc",
+        "-Os",
+        "-framework",
+        "Foundation",
+        "-framework",
+        "SafariServices",
+        "-e",
+        "_NSExtensionMain",
+        "-o",
+        &repo::text(&appex.join(EXTENSION_EXECUTABLE)),
+        &repo::text(&source.join("SafariWebExtensionHandler.m")),
+    ]));
+    arguments.extend(clang.platform_sources);
+    repo::run(work, &clang.program, &arguments)
+        .map_err(|error| format!("building OpenInAstral.appex failed: {error}"))?;
+    copy_extension_resources(&source.join("Resources"), &appex)?;
+    let info = archive::write_plist(extension_info(host)?, true)?;
+    std::fs::write(appex.join("Info.plist"), info)
+        .map_err(|error| format!("{}: {error}", appex.display()))?;
+    crate::ios_toolchain::sign_ad_hoc(&appex.join(EXTENSION_EXECUTABLE), None)?;
+    Ok(appex)
 }
 
 fn absolute(path: &str) -> Result<PathBuf, String> {

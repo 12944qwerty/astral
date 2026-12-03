@@ -17,25 +17,47 @@ NATIVE := $(abspath native)
 ASTRAL_RUST_PROFILE ?= device
 RUST_LIBRARY := $(ROOT)/target/$(RUST_TARGET)/$(ASTRAL_RUST_PROFILE)/libastral_ios.a
 
+ifeq ($(shell uname -s),Linux)
+IOS_CLANG ?= $(firstword $(wildcard /usr/bin/clang-21) $(shell command -v clang))
+IOS_TOOLCHAIN := $(THEOS)/toolchain/linux/iphone/bin
+TARGET_CC := $(IOS_CLANG)
+IOS_CLANGXX := $(subst clang,clang++,$(IOS_CLANG))
+TARGET_CXX := $(IOS_CLANGXX)
+TARGET_LD := $(IOS_CLANGXX)
+ASTRAL_PLATFORM_FILES := linux/availability.c
+endif
+
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME := astral
-astral_FILES := $(wildcard sources/*.mm sources/*.m sources/*.c sources/*.S sources/*.cpp) $(PLUTO_SOURCES)
+astral_FILES := $(wildcard sources/*.mm sources/*.m sources/*.c sources/*.S sources/*.cpp) $(PLUTO_SOURCES) $(ASTRAL_PLATFORM_FILES)
 ASTRAL_COMMIT ?= $(shell git -C $(ROOT) rev-parse --short=9 HEAD 2>/dev/null || echo unknown)
 astral_CFLAGS := -fobjc-arc -flto=thin -Isources -I$(CORE)/wire -I$(GENERATED) -I$(PLUTO) -DLUA_USE_LONGJMP -DASTRAL_VERSION=\"$(ASTRAL_VERSION)\" -DASTRAL_COMMIT=\"$(ASTRAL_COMMIT)\" -DASTRAL_SIGNING_KEY=\"$(SIGNING_KEY)\"
 astral_CCFLAGS := -std=c++20 -fno-cxx-modules
 $(foreach source,$(PLUTO_SOURCES),$(eval $(source)_CFLAGS := -w))
 astral_CFLAGS += -DASTRAL_PACKAGE_VERSION=\"$(PACKAGE_VERSION)\"
 astral_LDFLAGS := -flto=thin $(RUST_LIBRARY)
-astral_FRAMEWORKS := Foundation UIKit Photos UserNotifications AVFoundation AVKit Security MetricKit UniformTypeIdentifiers ImageIO AuthenticationServices SafariServices WebKit Network QuartzCore QuickLook
+astral_FRAMEWORKS := Foundation UIKit CoreGraphics CoreText CoreMedia PhotosUI Photos UserNotifications AVFoundation AVKit Security MetricKit UniformTypeIdentifiers ImageIO AuthenticationServices SafariServices WebKit Network QuartzCore QuickLook
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 
 $(THEOS_OBJ_DIR)/$(TWEAK_NAME).dylib: $(RUST_LIBRARY)
 
+ifeq ($(shell uname -s),Linux)
+IOS_SDK := $(lastword $(sort $(wildcard $(THEOS)/sdks/iPhoneOS*.sdk)))
+IOS_SUBFRAMEWORKS := -iframework $(IOS_SDK)/System/Library/SubFrameworks
+astral_CFLAGS += $(IOS_SUBFRAMEWORKS)
+astral_LDFLAGS += -fuse-ld=lld
+MODULESFLAGS :=
+astral_CCFLAGS += -std=gnu++20
+IOS_AR := $(firstword $(wildcard $(IOS_TOOLCHAIN)/llvm-ar) $(shell command -v llvm-ar-21) $(shell command -v llvm-ar))
+IOS_CFLAGS := -target arm64-apple-ios18.0 -isysroot $(IOS_SDK) $(IOS_SUBFRAMEWORKS)
+RUST_IOS_ENV := SDKROOT="$(IOS_SDK)" CC_aarch64_apple_ios="$(IOS_CLANG)" CXX_aarch64_apple_ios="$(IOS_CLANGXX)" AR_aarch64_apple_ios="$(IOS_AR)" CFLAGS_aarch64_apple_ios="$(IOS_CFLAGS)" CXXFLAGS_aarch64_apple_ios="$(IOS_CFLAGS)"
+endif
+
 before-all::
 	cd $(ROOT) && mbx run --quiet -p astral-tools -- headers
-	IPHONEOS_DEPLOYMENT_TARGET=18.0 mbx build --profile $(ASTRAL_RUST_PROFILE) --quiet --target $(RUST_TARGET) -p astral-ios --manifest-path "$(ROOT)/Cargo.toml"
+	$(RUST_IOS_ENV) IPHONEOS_DEPLOYMENT_TARGET=18.0 mbx build --profile $(ASTRAL_RUST_PROFILE) --quiet --target $(RUST_TARGET) -p astral-ios --manifest-path "$(ROOT)/Cargo.toml"
 
 before-package::
 	cd $(ROOT) && mbx run --quiet -p astral-tools -- stage "$(THEOS_STAGING_DIR)/usr/lib/astral"

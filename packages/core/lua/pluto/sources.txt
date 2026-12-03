@@ -26,6 +26,7 @@ vendor/pluto/src/lmathlib.cpp
 vendor/pluto/src/lutf8lib.cpp
 vendor/pluto/src/lcorolib.cpp
 vendor/pluto/src/vendor/Soup/soup/base.cpp
+vendor/pluto/src/vendor/Soup/soup/CpuInfo.cpp
 vendor/pluto/src/vendor/Soup/soup/filesystem.cpp
 vendor/pluto/src/vendor/Soup/soup/HardwareRng.cpp
 vendor/pluto/src/vendor/Soup/soup/rand.cpp
