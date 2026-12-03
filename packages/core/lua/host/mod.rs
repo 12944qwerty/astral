@@ -391,17 +391,14 @@ pub fn platform(method: &str, arguments: &Value) -> Platform {
     let Some(call) = *PLATFORM.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) else {
         return Platform::Missing;
     };
-    let arguments = arguments.to_string();
+    let arguments = crate::support::platform_codec::encode_arguments(arguments);
     let reply =
         crate::support::bridge::take(unsafe { call(method.as_ptr().cast(), method.len(), arguments.as_ptr().cast(), arguments.len()) });
-    let reply: Value = serde_json::from_slice(&reply).unwrap_or(Value::Null);
-    if reply.get("missing").and_then(Value::as_bool) == Some(true) {
-        return Platform::Missing;
+    match crate::support::platform_codec::decode_reply(&reply) {
+        crate::support::platform_codec::Reply::Missing => Platform::Missing,
+        crate::support::platform_codec::Reply::Threw => Platform::Threw,
+        crate::support::platform_codec::Reply::Value(argument) => Platform::Value(crate::support::platform_codec::reply_value(argument)),
     }
-    if reply.get("threw").and_then(Value::as_bool) == Some(true) {
-        return Platform::Threw;
-    }
-    Platform::Value(reply.get("value").cloned().unwrap_or(Value::Null))
 }
 
 pub fn platform_value(method: &str, arguments: &Value) -> Option<Value> {

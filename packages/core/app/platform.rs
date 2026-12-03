@@ -487,9 +487,9 @@ pub unsafe extern "C" fn platform_call(
     arguments_length: usize,
 ) -> AstralRustString {
     let name = String::from_utf8_lossy(bytes(method, method_length)).into_owned();
-    let parsed: Value = serde_json::from_slice(bytes(arguments, arguments_length)).unwrap_or(Value::Null);
+    let parsed = crate::support::platform_codec::decode_arguments(bytes(arguments, arguments_length));
     let reply = Method::parse(&name).map_or_else(missing, |method| dispatch(method, &Arguments(&parsed)));
-    AstralRustString::new(host::json_text(&reply).into_bytes())
+    AstralRustString::new(crate::support::platform_codec::encode_reply(&reply))
 }
 
 fn push_registered() -> bool {

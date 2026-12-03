@@ -77,6 +77,10 @@ pub fn clear_platform() {
 }
 
 fn reply(value: &Value) -> AstralRustString {
+    AstralRustString::new(astral_core::support::platform_codec::encode_reply(value))
+}
+
+fn json_reply(value: &Value) -> AstralRustString {
     AstralRustString::new(value.to_string().into_bytes())
 }
 
@@ -87,7 +91,7 @@ unsafe extern "C" fn platform_call(
     length: usize,
 ) -> AstralRustString {
     let name = String::from_utf8_lossy(bytes(method, method_length)).into_owned();
-    let arguments: Value = serde_json::from_slice(bytes(arguments, length)).unwrap_or(Value::Null);
+    let arguments = astral_core::support::platform_codec::decode_arguments(bytes(arguments, length));
     let handlers = PLATFORM.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
     if name == "has" {
         let wanted = arguments[0].as_str().unwrap_or_default();
@@ -159,7 +163,7 @@ unsafe extern "C" fn pages_call(
     let handlers = PAGES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
     if name == "capabilities" {
         let capabilities: serde_json::Map<String, Value> = handlers.keys().map(|key| (key.clone(), json!(true))).collect();
-        return reply(&Value::Object(capabilities));
+        return json_reply(&Value::Object(capabilities));
     }
     let result = match handlers.get(&name) {
         Some(handler) => handler(&arguments, reply_to),
@@ -171,7 +175,7 @@ unsafe extern "C" fn pages_call(
             length: 0,
         };
     }
-    reply(&result)
+    json_reply(&result)
 }
 
 fn lua_host_default(method: &str, arguments: &Value) -> Value {

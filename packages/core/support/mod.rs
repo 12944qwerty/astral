@@ -6,6 +6,7 @@ pub mod files;
 pub mod host_callback;
 pub mod json_bounds;
 pub mod log;
+pub mod platform_codec;
 pub mod sqlite_api;
 pub mod toml_json;
 pub mod translations;
