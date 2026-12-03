@@ -32,6 +32,7 @@ fn wire_sources() -> Result<Vec<String>, String> {
             repo::text(&repo::path(&["packages", "core", "wire"]))
         ),
         core_library(false)?,
+        "-lm".to_owned(),
         cxx_runtime().to_owned(),
     ])
 }

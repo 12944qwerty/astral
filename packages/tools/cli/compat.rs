@@ -103,6 +103,7 @@ fn build_probe(work: &Path) -> Result<String, String> {
                 repo::text(&repo::path(&["packages", "core", "wire"]))
             ),
             &library,
+            "-lm",
             fuzz::cxx_runtime(),
         ]),
     )?;
