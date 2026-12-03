@@ -390,24 +390,35 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
             }))
         }
         Method::OpenSheet => {
+            let sheet = arguments.identifier(0);
+            if super::phoenix_sheets::supports(arguments.at(1)) {
+                let events: super::phoenix_sheets::EventHandler = std::sync::Arc::new(move |action: &str, value: &str, closed: bool| {
+                    crate::lua::host::sheet_event(sheet, action, value, closed);
+                });
+                if super::phoenix_sheets::open(sheet, arguments.at(1), events) {
+                    return flag(&host::Reply::Flag(true));
+                }
+            }
             let spec = host::json_text(arguments.at(1));
-            flag(&host::request(Request::OpenSheet {
-                sheet: arguments.identifier(0),
-                spec: &spec,
-            }))
+            flag(&host::request(Request::OpenSheet { sheet, spec: &spec }))
         }
         Method::UpdateSheet => {
+            let sheet = arguments.identifier(0);
+            if super::phoenix_sheets::is_open(sheet) {
+                super::phoenix_sheets::update(sheet, arguments.at(1));
+                return done();
+            }
             let spec = host::json_text(arguments.at(1));
-            host::request(Request::UpdateSheet {
-                sheet: arguments.identifier(0),
-                spec: &spec,
-            });
+            host::request(Request::UpdateSheet { sheet, spec: &spec });
             done()
         }
         Method::CloseSheet => {
-            host::request(Request::CloseSheet {
-                sheet: arguments.identifier(0),
-            });
+            let sheet = arguments.identifier(0);
+            if super::phoenix_sheets::is_open(sheet) {
+                super::phoenix_sheets::close(sheet);
+                return done();
+            }
+            host::request(Request::CloseSheet { sheet });
             done()
         }
         Method::PressNode => flag(&host::request(Request::PressNode {

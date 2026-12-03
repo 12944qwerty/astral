@@ -630,6 +630,24 @@ static void RouteToastTouches(Class windowClass)
     });
 }
 
+static NSString *const kOverlayIdentifierPrefix = @"astral.overlay.";
+static const NSTimeInterval kOverlayGoneDelay = 0.5;
+static void (*originalDidMoveToWindow)(UIView *, SEL);
+
+static void OverlayDidMoveToWindow(UIView *view, SEL selector)
+{
+    originalDidMoveToWindow(view, selector);
+    if (view.window) return;
+    NSString *identifier = [view.accessibilityIdentifier copy];
+    if (![identifier hasPrefix:kOverlayIdentifierPrefix]) return;
+    __weak UIView *weakView = view;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOverlayGoneDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UIView *strongView = weakView;
+        if (strongView.window) return;
+        astral_ios_overlay_view_gone(AstralTextOf(identifier));
+    });
+}
+
 static void SetIdentifier(UIView *view, SEL selector, NSString *identifier)
 {
     originalSetIdentifier(view, selector, identifier);
@@ -755,6 +773,8 @@ NSString *AstralInstallPhoenixSettings(void)
     }
     Method identifier = class_getInstanceMethod(UIView.class, @selector(setAccessibilityIdentifier:));
     originalSetIdentifier = (void (*)(UIView *, SEL, NSString *))method_setImplementation(identifier, (IMP)SetIdentifier);
+    Method moved = class_getInstanceMethod(UIView.class, @selector(didMoveToWindow));
+    originalDidMoveToWindow = (void (*)(UIView *, SEL))method_setImplementation(moved, (IMP)OverlayDidMoveToWindow);
     return nil;
 }
 

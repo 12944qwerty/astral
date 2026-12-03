@@ -124,8 +124,12 @@ pub fn show_when_free() {
     if super::app().is_none() || super::changelog::showing() || !WAITING.swap(false, Ordering::AcqRel) {
         return;
     }
-    let spec = spec(STARS.get().copied()).to_string();
-    if host::request(Request::OpenSheet { sheet: SHEET, spec: &spec }).flag() {
+    let events: super::phoenix_sheets::EventHandler = std::sync::Arc::new(|action: &str, _: &str, ended: bool| {
+        if !ended {
+            handle_event(action);
+        }
+    });
+    if super::phoenix_sheets::open(SHEET, &spec(STARS.get().copied()), events) {
         crate::settings::pages::store_value(SHOWN_SETTING, json!(true));
     } else {
         WAITING.store(true, Ordering::Release);
@@ -137,6 +141,6 @@ pub fn handle_event(action: &str) {
         host::request(Request::OpenUrl { url: REPOSITORY_URL });
     }
     if action == STAR_ACTION || action == CLOSE_ACTION {
-        host::request(Request::CloseSheet { sheet: SHEET });
+        super::phoenix_sheets::close(SHEET);
     }
 }

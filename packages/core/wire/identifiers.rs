@@ -92,6 +92,13 @@ fn sticker_button(bytes: &[u8], span: &Span) -> Option<Vec<u8>> {
     Some(format!("{STICKER_BUTTON_PREFIX}{sticker}").into_bytes())
 }
 
+static LAUNCH_PAD: core::sync::atomic::AtomicI32 = core::sync::atomic::AtomicI32::new(0);
+const LAUNCH_PAD_IDENTIFIER: &[u8] = b"launch-pad";
+
+pub fn launch_pad() -> i32 {
+    LAUNCH_PAD.load(core::sync::atomic::Ordering::Acquire)
+}
+
 pub fn note(bytes: &[u8]) {
     if bytes.first() != Some(&1) {
         return;
@@ -108,6 +115,9 @@ pub fn note(bytes: &[u8]) {
         if span.op == Op::SetChildren && span.id != 0 && span.id == crate::app::toasts::anchor_in_use() {
             crate::app::toasts::root_children_replaced();
             continue;
+        }
+        if span.op == Op::SetChildren && span.id != 0 && crate::app::overlays::hosts_in_use().contains(&span.id) {
+            crate::app::overlays::host_children_replaced(span.id);
         }
         if span.op == Op::Remove {
             for position in 0..span.child_count {
@@ -135,6 +145,9 @@ pub fn note(bytes: &[u8]) {
             }
             continue;
         };
+        if text == LAUNCH_PAD_IDENTIFIER {
+            LAUNCH_PAD.store(span.id, core::sync::atomic::Ordering::Release);
+        }
         if routable(text) && text.len() < MAX_IDENTIFIER {
             if named.len() >= MAX_IDENTIFIERS
                 && !named.contains_key(&span.id)

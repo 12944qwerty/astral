@@ -12,7 +12,10 @@ pub mod host;
 pub mod launch;
 pub mod links;
 pub mod network;
+pub mod overlays;
 mod pages;
+pub mod phoenix_nodes;
+pub mod phoenix_sheets;
 pub mod picked_media;
 mod platform;
 pub mod pressable;
@@ -530,13 +533,7 @@ pub fn sheet_event(sheet: u64, action: String, value: String, closed: bool) {
     if sheet == 0 {
         return;
     }
-    std::thread::spawn(move || match sheet {
-        changelog::SHEET if closed => changelog::closed(),
-        changelog::SHEET => changelog::handle_event(&action),
-        star_prompt::SHEET if !closed => star_prompt::handle_event(&action),
-        star_prompt::SHEET => {}
-        _ => lua_host::sheet_event(sheet, &action, &value, closed),
-    });
+    std::thread::spawn(move || lua_host::sheet_event(sheet, &action, &value, closed));
 }
 
 pub fn complete_confirm(request: u64, accepted: bool) {
@@ -948,4 +945,11 @@ pub fn record_diagnostics(payload: &str, images: &str) -> usize {
 
 pub fn record_https_check(check: &str) {
     crate::diagnostics::env_report::record_https_check(serde_json::from_str(check).unwrap_or(Value::Null));
+}
+
+pub fn overlay_view_gone(identifier: &str) {
+    if identifier.starts_with(overlays::IDENTIFIER_PREFIX) {
+        let identifier = identifier.to_owned();
+        std::thread::spawn(move || overlays::dismissed_identifier(&identifier));
+    }
 }

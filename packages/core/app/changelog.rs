@@ -2,7 +2,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::{Value, json};
 
-use super::host::{self, Request};
 use crate::support::crypto::{hex, sha256};
 use crate::support::translations::tr;
 
@@ -111,8 +110,14 @@ fn spec(notes: &str) -> Value {
 
 pub fn open() -> bool {
     let Some(notes) = notes() else { return false };
-    let spec = spec(&notes).to_string();
-    let opened = host::request(Request::OpenSheet { sheet: SHEET, spec: &spec }).flag();
+    let events: super::phoenix_sheets::EventHandler = std::sync::Arc::new(|action: &str, _: &str, ended: bool| {
+        if ended {
+            closed();
+        } else {
+            handle_event(action);
+        }
+    });
+    let opened = super::phoenix_sheets::open(SHEET, &spec(&notes), events);
     if opened {
         SHOWING.store(true, Ordering::Release);
         crate::settings::pages::store_value(SEEN_SETTING, json!(fingerprint(&notes)));
@@ -136,8 +141,7 @@ pub fn open_if_new() {
 
 pub fn handle_event(action: &str) {
     if action == CLOSE_ACTION {
-        host::request(Request::CloseSheet { sheet: SHEET });
-        closed();
+        super::phoenix_sheets::close(SHEET);
     }
 }
 

@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicI32, Ordering};
 
 use serde_json::Value;
 
+use super::phoenix_nodes::{Node, Prop, deliver, edit_children, emit};
 use crate::wire::out::Out;
 use crate::wire::properties::{self, AstralWireProperties};
-use crate::wire::tag::Tag;
 
 pub const PREFIX: &str = "astral.toast.";
 const DEFAULT_DURATION_MS: u64 = 5000;
@@ -30,42 +30,6 @@ struct Shown {
     generation: u64,
 }
 
-enum Prop {
-    Text(Vec<u8>),
-    Number(f64),
-    Int(i32),
-    Long(u32),
-    Flag(bool),
-    Quad([f32; 4]),
-    Press,
-}
-
-struct Node {
-    kind: &'static [u8],
-    props: Vec<(u16, Prop)>,
-    children: Vec<Node>,
-}
-
-impl Node {
-    fn new(kind: &'static [u8]) -> Node {
-        Node {
-            kind,
-            props: Vec::new(),
-            children: Vec::new(),
-        }
-    }
-
-    fn with(mut self, property: u16, value: Prop) -> Node {
-        self.props.push((property, value));
-        self
-    }
-
-    fn child(mut self, node: Node) -> Node {
-        self.children.push(node);
-        self
-    }
-}
-
 static ANCHOR: AtomicI32 = AtomicI32::new(0);
 
 pub fn anchor_in_use() -> i32 {
@@ -84,38 +48,6 @@ pub fn note_root(root: i32) {
     if root != 0 {
         ROOT.store(root, Ordering::Release);
     }
-}
-
-fn put_prop(out: &mut Out, property: u16, value: &Prop) {
-    match value {
-        Prop::Text(text) => out.prop_string(property, text),
-        Prop::Number(number) => out.prop_number(property, *number),
-        Prop::Int(number) => out.prop_int(property, *number),
-        Prop::Long(color) => out.prop_long(property, i64::from(*color)),
-        Prop::Flag(flag) => out.prop_bool(property, *flag),
-        Prop::Quad(quad) => out.prop_quad(property, *quad),
-        Prop::Press => {
-            out.put16(property);
-            out.put_tag(Tag::Array);
-            out.put32(1);
-            out.put_tag(Tag::String);
-            out.put_string(b"press");
-        }
-    }
-}
-
-fn emit(out: &mut Out, node: &Node, created: &mut Vec<i32>) -> i32 {
-    let id = crate::wire::decorate::wire_allocate_node();
-    created.push(id);
-    out.create(id, node.kind, node.props.len() as u16);
-    for (property, value) in &node.props {
-        put_prop(out, *property, value);
-    }
-    let children: Vec<i32> = node.children.iter().map(|child| emit(out, child, created)).collect();
-    if !children.is_empty() {
-        out.put_children(id, &children);
-    }
-    id
 }
 
 fn text(properties: &AstralWireProperties, value: &str, size: f64, color: u32, weight: i32) -> Node {
@@ -165,7 +97,7 @@ fn progress(properties: &AstralWireProperties, fraction: f64) -> Node {
         .with(properties.width, Prop::Text(b"fill".to_vec()))
         .with(properties.height, Prop::Number(4.0))
         .with(properties.radius, Prop::Number(2.0))
-        .with(properties.margin, Prop::Quad([10.0, 0.0, 0.0, 0.0]))
+        .with(properties.margin, Prop::Quad([0.0, 10.0, 0.0, 0.0]))
         .with(properties.background, Prop::Long(TRACK_COLOR))
         .child(segment(fraction, PRIMARY_COLOR))
         .child(segment(1.0 - fraction, 0))
@@ -178,7 +110,7 @@ fn buttons(properties: &AstralWireProperties, toast: u64, spec: &Value) -> Optio
         .with(properties.justify, Prop::Text(b"end".to_vec()))
         .with(properties.width, Prop::Text(b"fill".to_vec()))
         .with(properties.gap, Prop::Number(8.0))
-        .with(properties.margin, Prop::Quad([10.0, 0.0, 0.0, 0.0]));
+        .with(properties.margin, Prop::Quad([0.0, 10.0, 0.0, 0.0]));
     for (index, entry) in entries.iter().enumerate() {
         let variant = field(entry, "variant");
         let (background, color) = match variant {
@@ -191,10 +123,10 @@ fn buttons(properties: &AstralWireProperties, toast: u64, spec: &Value) -> Optio
             Node::new(b"view")
                 .with(properties.background, Prop::Long(background))
                 .with(properties.radius, Prop::Number(8.0))
-                .with(properties.padding, Prop::Quad([6.0, 12.0, 6.0, 12.0]))
+                .with(properties.padding, Prop::Quad([12.0, 6.0, 12.0, 6.0]))
                 .with(properties.accessibility_id, Prop::Text(identifier.into_bytes()))
                 .with(properties.role, Prop::Text(b"button".to_vec()))
-                .with(properties.on, Prop::Press)
+                .with(properties.on, Prop::Events(&["press"]))
                 .child(text(properties, field(entry, "content"), 14.0, color, 600)),
         );
     }
@@ -220,8 +152,8 @@ fn card(toast: u64, spec: &Value) -> Node {
     let mut card = Node::new(b"view")
         .with(properties.background, Prop::Long(CARD_BACKGROUND))
         .with(properties.radius, Prop::Number(16.0))
-        .with(properties.padding, Prop::Quad([12.0, 14.0, 12.0, 14.0]))
-        .with(properties.margin, Prop::Quad([8.0, 12.0, 0.0, 12.0]))
+        .with(properties.padding, Prop::Quad([14.0, 12.0, 14.0, 12.0]))
+        .with(properties.margin, Prop::Quad([12.0, 8.0, 12.0, 0.0]))
         .with(properties.width, Prop::Text(b"fill".to_vec()))
         .child(header.child(words));
     if let Some(fraction) = spec["progress"].as_f64() {
@@ -242,33 +174,14 @@ fn banner(properties: &AstralWireProperties) -> Node {
         .with(properties.width, Prop::Text(b"fill".to_vec()))
 }
 
-fn deliver(out: Out) {
-    let mut buffer = crate::app::ffi::WireBuffer::new();
-    if out.finish(unsafe { &mut *buffer.pointer() }) {
-        super::host::deliver(buffer.bytes());
-    }
-}
-
 fn attached() -> std::sync::MutexGuard<'static, Vec<i32>> {
     ATTACHED.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-fn edit_root(out: &mut Out, root: i32, keep: usize, drop: u32, added: &[i32]) {
-    out.put_op(crate::wire::tag::Op::EditChildren);
-    out.put(&root.to_le_bytes());
-    out.put32(1);
-    out.put32(keep as u32);
-    out.put32(drop);
-    out.put32(added.len() as u32);
-    for id in added {
-        out.put(&id.to_le_bytes());
-    }
 }
 
 fn attach(out: &mut Out, root: i32, banner: i32) {
     let discord = crate::wire::children::discord_children(root).len();
     let mut attached = attached();
-    edit_root(out, root, discord + attached.len(), 0, &[banner]);
+    edit_children(out, root, discord + attached.len(), 0, &[banner]);
     attached.push(banner);
     ANCHOR.store(root, Ordering::Release);
 }
@@ -277,7 +190,7 @@ fn detach(out: &mut Out, root: i32, banner: i32, nodes: &[i32]) {
     let discord = crate::wire::children::discord_children(root).len();
     let mut attached = attached();
     if let Some(position) = attached.iter().position(|child| *child == banner) {
-        edit_root(out, root, discord + position, 1, &[]);
+        edit_children(out, root, discord + position, 1, &[]);
         attached.remove(position);
     }
     if attached.is_empty() {

@@ -321,6 +321,11 @@ pub extern "C" fn astral_ios_complete_file_pick(
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_overlay_view_gone(identifier: AstralText) {
+    app::overlay_view_gone(&identifier.text());
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_complete_file_pick_at(
     request: u64,
     name: AstralText,

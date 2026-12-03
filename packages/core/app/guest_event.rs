@@ -20,6 +20,7 @@ pub struct EventIds {
     pub change: Option<u16>,
     pub row_press_down: Option<u16>,
     pub index: Option<u16>,
+    pub dismiss: Option<u16>,
 }
 
 static IDS: OnceLock<EventIds> = OnceLock::new();
@@ -37,6 +38,7 @@ pub fn ids_from(names: &[String]) -> EventIds {
         change: position(names, "change"),
         row_press_down: position(names, "rowPressDown"),
         index: position(names, "index"),
+        dismiss: position(names, "dismiss"),
     }
 }
 
@@ -78,21 +80,23 @@ pub enum Event<'a> {
     Press(i32),
     Change(i32, &'a [u8]),
     RowPressDown(i32, i64),
-    Other,
+    Dismiss(i32),
+    Other(i32),
 }
 
 pub fn decode<'a>(event: &'a [u8], ids: &EventIds) -> Event<'a> {
     if event.len() < PAYLOAD_OFFSET || event[0] != EVENT_FRAME || event[1] != EVENT_FRAME {
-        return Event::Other;
+        return Event::Other(0);
     }
     let (Some(kind), Some(node)) = (u16_at(event, EVENT_OFFSET), i32_at(event, NODE_OFFSET)) else {
-        return Event::Other;
+        return Event::Other(0);
     };
     match Some(kind) {
         kind if kind == ids.press => Event::Press(node),
         kind if kind == ids.change => Event::Change(node, &event[PAYLOAD_OFFSET..]),
         kind if kind == ids.row_press_down => Event::RowPressDown(node, row_index(event, ids.index)),
-        _ => Event::Other,
+        kind if kind == ids.dismiss => Event::Dismiss(node),
+        _ => Event::Other(node),
     }
 }
 
@@ -122,7 +126,14 @@ pub fn handle(event: &[u8]) -> i32 {
             super::touch_message(node, row);
             PASS
         }
-        Event::Other => PASS,
+        Event::Dismiss(node) if super::overlays::dismissed(node) => HANDLED,
+        Event::Dismiss(node) | Event::Other(node) => {
+            if super::overlays::owns(node) {
+                HANDLED
+            } else {
+                PASS
+            }
+        }
     }
 }
 
@@ -146,8 +157,8 @@ mod tests {
     fn decodes_presses_and_changes() {
         assert_eq!(decode(&frame(1, 7, &[]), &ids()), Event::Press(7));
         assert_eq!(decode(&frame(2, 9, &[4, 5]), &ids()), Event::Change(9, &[4, 5]));
-        assert_eq!(decode(&frame(42, 9, &[]), &ids()), Event::Other);
-        assert_eq!(decode(&[0, 1, 2], &ids()), Event::Other);
+        assert_eq!(decode(&frame(42, 9, &[]), &ids()), Event::Other(9));
+        assert_eq!(decode(&[0, 1, 2], &ids()), Event::Other(0));
     }
 
     #[test]
@@ -167,6 +178,6 @@ mod tests {
     #[test]
     fn missing_names_never_match() {
         let none = ids_from(&[]);
-        assert_eq!(decode(&frame(0, 1, &[]), &none), Event::Other);
+        assert_eq!(decode(&frame(0, 1, &[]), &none), Event::Other(1));
     }
 }
