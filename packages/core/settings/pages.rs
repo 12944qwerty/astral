@@ -374,6 +374,10 @@ fn general_page(context: &Context) -> Value {
                         row("discord", "Discord", "res://ic_mana_mobile_phone_settings", ROW_INFO),
                         json!({"detail": context.discord_version}),
                     ),
+                    with(
+                        row("whats-new", tr("ASTRAL_WHATS_NEW"), "res://ic_mana_bell", ROW_LINK),
+                        json!({"subtitle": tr("ASTRAL_WHATS_NEW_SUBTITLE")}),
+                    ),
                 ],
             ),
             section(
@@ -1708,6 +1712,7 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
             return None;
         }
         "export-backup" => return simple("exportBackup", &json!([])),
+        "whats-new" => return simple("openChangelog", &json!([])),
         "sync" => return simple("toggleSync", &json!([])),
         "import-backup" => {
             host_with("importBackup", &json!([]), changed);

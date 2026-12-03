@@ -1,3 +1,4 @@
+pub mod changelog;
 pub mod debug;
 pub mod debug_alt;
 mod dev;
@@ -527,6 +528,12 @@ pub fn sheet_event(sheet: u64, action: String, value: String, closed: bool) {
     if sheet == 0 {
         return;
     }
+    if sheet == changelog::SHEET {
+        if !closed {
+            changelog::handle_event(&action);
+        }
+        return;
+    }
     std::thread::spawn(move || lua_host::sheet_event(sheet, &action, &value, closed));
 }
 
@@ -607,6 +614,7 @@ pub fn emit_event(name: &str) {
     lua_host::emit_event(name);
     if Event::parse(name) == Some(Event::AppForeground) {
         pages::refresh_catalog_if_due(false);
+        changelog::open_if_new();
     }
 }
 

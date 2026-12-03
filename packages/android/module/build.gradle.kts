@@ -12,6 +12,9 @@ abstract class StageResources : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
 
+    @get:Input
+    abstract val revision: Property<String>
+
     @get:Internal
     abstract val repository: DirectoryProperty
 
@@ -70,6 +73,7 @@ val stageResources = tasks.register<StageResources>("stageResources") {
         repositoryRoot.resolve("packages/catalog"),
         repositoryRoot.resolve("packages/assets"),
     )
+    revision.set(providers.exec { commandLine("git", "-C", repositoryRoot.absolutePath, "rev-parse", "HEAD") }.standardOutput.asText.map(String::trim))
     repository.set(repositoryRoot)
 }
 

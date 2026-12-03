@@ -87,9 +87,13 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("release-notes")
         .string("since", "")
         .parse(arguments)?;
-    let since = Some(flags.get("since"))
-        .filter(|since| !since.is_empty())
-        .or_else(previous_alpha);
+    let since = Some(flags.get("since")).filter(|since| !since.is_empty());
+    println!("{}", current(since)?);
+    Ok(())
+}
+
+pub fn current(since: Option<String>) -> Result<String, String> {
+    let since = since.or_else(previous_alpha);
     let mut log = vec![
         "log".to_owned(),
         "--no-merges".to_owned(),
@@ -103,6 +107,5 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         .lines()
         .map(str::to_owned)
         .collect();
-    println!("{}", notes(&subjects));
-    Ok(())
+    Ok(notes(&subjects))
 }

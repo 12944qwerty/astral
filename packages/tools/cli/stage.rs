@@ -64,7 +64,9 @@ pub fn stage_resources(target: &Path) -> Result<(), String> {
     for (pattern, destination) in copies {
         files::copy_glob(&pattern, &destination)?;
     }
-    Ok(())
+    let changelog = target.join("changelog.md");
+    std::fs::write(&changelog, crate::release_notes::current(None)?)
+        .map_err(|error| format!("{}: {error}", changelog.display()))
 }
 
 pub fn run(arguments: &[String]) -> Result<(), String> {

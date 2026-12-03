@@ -72,6 +72,7 @@ enum Method {
     SoftRestart,
     RestartGatewaySession,
     FpsOverlay,
+    OpenChangelog,
     OpenReport,
     Notify,
 }
@@ -131,6 +132,7 @@ impl Method {
             "softRestart" => Method::SoftRestart,
             "restartGatewaySession" => Method::RestartGatewaySession,
             "fpsOverlay" => Method::FpsOverlay,
+            "openChangelog" => Method::OpenChangelog,
             "openReport" => Method::OpenReport,
             "notify" => Method::Notify,
             _ => return None,
@@ -358,6 +360,7 @@ fn dispatch(current: &App, method: Method, arguments: &Arguments, reply: Option<
             Value::Null
         }
         Method::FpsOverlay => json!(show_fps_overlay(arguments.flag(0))),
+        Method::OpenChangelog => json!(super::changelog::open()),
         Method::OpenReport => {
             reports::open_report(arguments.count(0));
             Value::Null
