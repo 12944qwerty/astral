@@ -15,9 +15,10 @@ const ABIS: [(&str, &str); 2] = [
     ("x86_64", "x86_64-linux-android"),
 ];
 const USAGE: &str = "usage: astral android <command>
-  build [--java-home <JDK>] [--output <directory>] [--patcher <LSPatch.jar> <Discord APK>...]
+  build [--java-home <JDK>] [--abi <abi>] [--native <directory>] [--output <directory>] [--patcher <LSPatch.jar> <Discord APK>...]
   deploy --device <adb serial> --mode <module|sideload> <APK>...
   download [--channel alpha] [--output <directory>]
+  tools [--output <directory>]
   version [--channel alpha]";
 const TRACKER: &str = "https://tracker.vendetta.rocks/tracker";
 const DISCORD_CERTIFICATE: &str =
@@ -170,11 +171,39 @@ pub fn apk_inputs(paths: &[String]) -> Result<Vec<PathBuf>, String> {
     Ok(inputs)
 }
 
+fn native_libraries(prebuilt: &str, only: &str) -> Result<Vec<(String, PathBuf)>, String> {
+    let wanted = ABIS
+        .iter()
+        .filter(|(abi, _)| only.is_empty() || only.split(',').any(|choice| choice == *abi));
+    if !prebuilt.is_empty() {
+        return wanted
+            .map(|(abi, _)| {
+                let library = PathBuf::from(prebuilt).join(abi).join(NATIVE_LIBRARY);
+                if library.is_file() {
+                    Ok(((*abi).to_owned(), library))
+                } else {
+                    Err(format!("{} is missing", library.display()))
+                }
+            })
+            .collect();
+    }
+    let toolchain = ndk_toolchain("")?;
+    let directory = repo::path(&["packages", "android", "build", "native"]);
+    wanted
+        .map(|(abi, triple)| {
+            build_native(&toolchain, triple, &directory.join(abi))
+                .map(|library| ((*abi).to_owned(), library))
+                .map_err(|error| format!("{abi}: {error}"))
+        })
+        .collect()
+}
+
 fn build(arguments: &[String]) -> Result<(), String> {
     let default = repo::text(&repo::path(&["packages", "android", "build", "astral"]));
     let flags = Flags::new("android build")
         .string("java-home", "")
         .string("abi", "")
+        .string("native", "")
         .string("output", &default)
         .string("patcher", "")
         .parse(arguments)?;
@@ -183,36 +212,10 @@ fn build(arguments: &[String]) -> Result<(), String> {
         return Err("pass --patcher and the Discord base APK with its splits together".into());
     }
     let java = java_home(&flags.get("java-home"))?;
-    let java_text = repo::text(&java);
-    let sdk = PathBuf::from(environment("HOME")).join("Library/Android/sdk");
-    let sdk_text = repo::text(&sdk);
-    let mut variables = vec![("JAVA_HOME", java_text.as_str())];
-    if environment("ANDROID_HOME").is_empty() && sdk.exists() {
-        variables.push(("ANDROID_HOME", sdk_text.as_str()));
-    }
-    let mut gradle = strings(&[":module:assembleDebug"]);
-    if !flags.get("abi").is_empty() {
-        gradle.push(format!("-Pastral.abis={}", flags.get("abi")));
-    }
-    repo::run_with_env(
-        &repo::path(&["packages", "android"]),
-        &variables,
-        "./gradlew",
-        &gradle,
-    )?;
-    let module = repo::path(&[
-        "packages",
-        "android",
-        "module",
-        "build",
-        "outputs",
-        "apk",
-        "debug",
-        "module-debug.apk",
-    ]);
+    let natives = native_libraries(&flags.get("native"), &flags.get("abi"))?;
     std::fs::create_dir_all(flags.get("output")).map_err(|error| error.to_string())?;
     let output = std::fs::canonicalize(flags.get("output")).map_err(|error| error.to_string())?;
-    files::copy(&module, &output.join("astral-module.apk"))?;
+    let module = crate::android_module::build(&java, &natives, &output)?;
     if inputs.is_empty() {
         println!("{}", output.join("astral-module.apk").display());
         return Ok(());
@@ -370,7 +373,7 @@ fn download_split(code: i64, split: &str, directory: &Path) -> Result<PathBuf, S
     Ok(destination)
 }
 
-fn build_tool(name: &str) -> Result<String, String> {
+pub fn build_tool(name: &str) -> Result<String, String> {
     if let Ok(path) = repo::output(&repo::path(&[]), "which", &strings(&[name])) {
         return Ok(path.trim().to_owned());
     }
@@ -476,12 +479,21 @@ fn version(arguments: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn tools(arguments: &[String]) -> Result<(), String> {
+    let default = repo::text(&crate::android_module::tools_cache());
+    let flags = Flags::new("android tools")
+        .string("output", &default)
+        .parse(arguments)?;
+    crate::android_module::prefetch(std::path::Path::new(&flags.get("output")))
+}
+
 pub fn run(arguments: &[String]) -> Result<(), String> {
     match arguments.first().map(String::as_str) {
         Some("version") => version(&arguments[1..]),
         Some("build") => build(&arguments[1..]),
         Some("deploy") => deploy(&arguments[1..]),
         Some("download") => download(&arguments[1..]),
+        Some("tools") => tools(&arguments[1..]),
         _ => Err(USAGE.into()),
     }
 }

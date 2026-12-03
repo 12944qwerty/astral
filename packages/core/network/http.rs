@@ -148,6 +148,19 @@ pub fn start(request: u64, options: Value, complete: fn(u64, &Value)) -> bool {
         .is_ok()
 }
 
+pub fn fetch_https(url: &str, limit: u64) -> Option<Vec<u8>> {
+    let parsed: ureq::http::Uri = url.parse().ok()?;
+    let authority = parsed.authority()?;
+    if parsed.scheme_str() != Some("https") || authority.host().is_empty() || authority.as_str().contains('@') {
+        return None;
+    }
+    let mut response = shared_agent().get(url).call().ok()?;
+    match read_body(&mut response, limit) {
+        Ok((body, false)) if response.status().is_success() => Some(body),
+        _ => None,
+    }
+}
+
 pub fn fetch(url: &str) -> (i32, Vec<u8>) {
     let Ok(mut response) = shared_agent().get(url).call() else {
         return (0, Vec::new());

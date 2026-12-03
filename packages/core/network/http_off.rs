@@ -15,3 +15,7 @@ pub fn start(_request: u64, _options: Value, _complete: fn(u64, &Value)) -> bool
 pub fn fetch(_url: &str) -> (i32, Vec<u8>) {
     (0, Vec::new())
 }
+
+pub fn fetch_https(_url: &str, _limit: u64) -> Option<Vec<u8>> {
+    None
+}

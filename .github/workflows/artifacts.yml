@@ -202,21 +202,6 @@ jobs:
         if: steps.discord-android-cache.outputs.cache-hit != 'true'
         run: astral android download --channel "$CHANNEL" --output discord
 
-      - name: Key the Gradle cache
-        id: gradle-key
-        run: |
-          set -euo pipefail
-          key=$(find packages/android -name '*.gradle.kts' -o -path 'packages/android/gradle/*' -type f -o -name gradle.properties | sort | xargs sha256sum | sha256sum | cut -c1-64)
-          echo "key=gradle-${key}" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ steps.gradle-key.outputs.key }}
-          restore-keys: gradle-
-
       - name: Build
         run: astral android build --output astral-android --patcher "$LSPATCH_JAR" discord/base.apk discord/config.arm64_v8a.apk discord/config.xxhdpi.apk discord/config.en.apk
 

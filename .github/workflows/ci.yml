@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
@@ -16,6 +17,7 @@ concurrency:
 jobs:
   changes:
     name: Detect changed areas
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     outputs:
       native: ${{ steps.diff.outputs.native }}
@@ -40,6 +42,7 @@ jobs:
 
   check:
     name: Lint and test (${{ matrix.part }})
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     env:
       RUSTC_BOOTSTRAP: "1"
@@ -116,6 +119,7 @@ jobs:
 
   blaze:
     name: Check with blaze
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04-arm
     env:
       BLAZE_VERSION: 0.20261127.1
@@ -148,9 +152,9 @@ jobs:
           fi
           echo "::warning::blaze could not run every build script; it reported no errors"
 
-  android-core:
-    name: Build the native library for Android
-    needs: [changes, check]
+  cli:
+    name: Build the astral CLI
+    needs: changes
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -173,10 +177,48 @@ jobs:
           backend: github
           cache-key-suffix: ${{ github.job }}
 
-      - name: Build the astral CLI
+      - run: mbx build --quiet -p astral-tools
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: astral-cli
+          path: target/debug/astral
+          retention-days: 1
+
+  android-core:
+    name: Build the native library for Android
+    needs: [changes, check, cli]
+    if: needs.changes.outputs.native == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/astral-app/astral-ci@sha256:29dff7e4ff0cf81aef77aaa5e84da0889e9c9120a5fe3f76ece303e75232b558
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+        with:
+          version: "1.31.0"
+          backend: github
+          cache-key-suffix: ${{ github.job }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: astral-cli
+          path: ${{ runner.temp }}/astral-cli
+
+      - name: Use the shared astral CLI
         run: |
-          mbx build --quiet -p astral-tools
-          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+          chmod +x "$RUNNER_TEMP/astral-cli/astral"
+          echo "$RUNNER_TEMP/astral-cli" >> "$GITHUB_PATH"
 
       - run: astral android-core --ndk "$ANDROID_NDK_LATEST_HOME"
 
@@ -187,7 +229,7 @@ jobs:
 
   android-module:
     name: Build the Android module
-    needs: [changes, check]
+    needs: [changes, check, cli, android-core]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -201,21 +243,24 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          submodules: true
           persist-credentials: false
 
-      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          version: "1.31.0"
-          backend: github
-          cache-key-suffix: ${{ github.job }}
+          name: astral-cli
+          path: ${{ runner.temp }}/astral-cli
 
-      - name: Build the astral CLI
+      - name: Use the shared astral CLI
         run: |
-          mbx build --quiet -p astral-tools
-          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+          chmod +x "$RUNNER_TEMP/astral-cli/astral"
+          echo "$RUNNER_TEMP/astral-cli" >> "$GITHUB_PATH"
 
-      - run: astral android build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: astral-native-android
+          path: ${{ runner.temp }}/native
+
+      - run: astral android build --native "$RUNNER_TEMP/native"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -224,7 +269,7 @@ jobs:
 
   package:
     name: Build the iOS tweak
-    needs: [changes, check]
+    needs: [changes, check, cli]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -247,10 +292,15 @@ jobs:
           backend: github
           cache-key-suffix: ${{ github.job }}
 
-      - name: Build the astral CLI
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: astral-cli
+          path: ${{ runner.temp }}/astral-cli
+
+      - name: Use the shared astral CLI
         run: |
-          mbx build --quiet -p astral-tools
-          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+          chmod +x "$RUNNER_TEMP/astral-cli/astral"
+          echo "$RUNNER_TEMP/astral-cli" >> "$GITHUB_PATH"
 
       - name: Build
         run: |
@@ -263,7 +313,7 @@ jobs:
 
   safari-extension:
     name: Build the Safari extension
-    needs: [changes, check]
+    needs: [changes, check, cli]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -291,10 +341,15 @@ jobs:
           find 'packages/ios/extensions/OpenInAstral/Extension/Resources' -name '*.js' -print0 | xargs -0 -n1 node --check
           python3 -m json.tool 'packages/ios/extensions/OpenInAstral/Extension/Resources/_locales/en/messages.json' > /dev/null
 
-      - name: Build the astral CLI
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: astral-cli
+          path: ${{ runner.temp }}/astral-cli
+
+      - name: Use the shared astral CLI
         run: |
-          mbx build --quiet -p astral-tools
-          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+          chmod +x "$RUNNER_TEMP/astral-cli/astral"
+          echo "$RUNNER_TEMP/astral-cli" >> "$GITHUB_PATH"
 
       - name: Build extension
         run: |-

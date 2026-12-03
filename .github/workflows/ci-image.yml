@@ -7,6 +7,7 @@ on:
       - ".github/ci-image/**"
       - ".github/workflows/ci-image.yml"
       - "packages/tools/cli/theos.rs"
+      - "packages/tools/cli/android_module.rs"
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -26,7 +27,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/astral-ci
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -48,6 +49,9 @@ jobs:
       - name: Prepare Theos
         run: astral prepare-theos --theos "$GITHUB_WORKSPACE/.github/ci-image/theos"
 
+      - name: Fetch the Android build tools
+        run: astral android tools --output "$GITHUB_WORKSPACE/.github/ci-image/astral-tools"
+
       - name: Log in to the registry
         env:
           TOKEN: ${{ github.token }}
@@ -59,18 +63,23 @@ jobs:
           SHA: ${{ github.sha }}
         run: |-
           set -euo pipefail
-          docker build --tag "$IMAGE:latest" --tag "$IMAGE:$SHA" .github/ci-image
-          docker push "$IMAGE:$SHA"
-          docker push "$IMAGE:latest"
+          for target in ios android; do
+            image="$REGISTRY/astral-ci-$target"
+            docker build --target "$target" --tag "$image:latest" --tag "$image:$SHA" .github/ci-image
+            docker push "$image:$SHA"
+            docker push "$image:latest"
+          done
 
-      - name: Report the digest to pin
+      - name: Report the digests to pin
         env:
           SHA: ${{ github.sha }}
         run: |-
           set -euo pipefail
-          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$SHA")
           {
-            echo "### CI image"
+            echo "### CI images"
             echo
-            echo "Pin \`${digest}\` in the workflows that use the image to adopt this build."
+            for target in ios android; do
+              digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/astral-ci-$target:$SHA")
+              echo "- $target: \`${digest}\`"
+            done
           } >> "$GITHUB_STEP_SUMMARY"

@@ -203,6 +203,18 @@ pub extern "system" fn Java_app_astral_android_Native_renderSvg<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_fetchHttps<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    url: JString<'local>,
+    limit: jint,
+) -> jbyteArray {
+    let url = text(&mut env, &url);
+    let limit = u64::try_from(limit).unwrap_or(0);
+    java_bytes(&mut env, astral_core::network::http::fetch_https(&url, limit))
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_rewrite<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,

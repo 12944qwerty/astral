@@ -16,20 +16,11 @@ import android.util.LruCache
 import android.graphics.RectF
 import io.github.libxposed.api.XposedInterface.ExceptionMode
 import io.github.libxposed.api.XposedModule
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.net.URI
 import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.CookieJar
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 
 object EmojiComposer {
     private const val PHOENIX_PACKAGE = "com.discord.nativeapp."
@@ -42,15 +33,7 @@ object EmojiComposer {
     private val images = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
-    private val client = OkHttpClient.Builder()
-        .callTimeout(15, TimeUnit.SECONDS)
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .cookieJar(CookieJar.NO_COOKIES)
-        .cache(null)
-        .build()
+    private val downloads = java.util.concurrent.Executors.newFixedThreadPool(2)
 
     private fun isPhoenixInput(view: EditText): Boolean = view.javaClass.name.startsWith(PHOENIX_PACKAGE)
 
@@ -126,42 +109,14 @@ object EmojiComposer {
     private fun download(url: String) {
         val uri = runCatching { URI(url) }.getOrNull() ?: return
         if (uri.scheme != "https" || uri.host.isNullOrEmpty() || uri.userInfo != null || !downloading.add(url)) return
-        val request = runCatching { Request.Builder().url(url).get().build() }.getOrNull() ?: run {
+        downloads.execute {
+            val bitmap = Native.fetchHttps(url, MAXIMUM_DOWNLOAD_BYTES)?.let(::decode)
             downloading.remove(url)
-            return
-        }
-        client.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                downloading.remove(url)
+            if (bitmap != null) {
+                images.put(url, bitmap)
+                refresh()
             }
-
-            override fun onResponse(call: Call, response: Response) {
-                val bitmap = response.use { result ->
-                    if (!result.isSuccessful || result.request.url.scheme != "https") return@use null
-                    val body = result.body ?: return@use null
-                    if (body.contentLength() > MAXIMUM_DOWNLOAD_BYTES) return@use null
-                    val bytes = body.byteStream().use(::readBounded)
-                    if (bytes.size > MAXIMUM_DOWNLOAD_BYTES) return@use null
-                    decode(bytes)
-                }
-                downloading.remove(url)
-                if (bitmap != null) {
-                    images.put(url, bitmap)
-                    refresh()
-                }
-            }
-        })
-    }
-
-    private fun readBounded(input: java.io.InputStream): ByteArray {
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(16 * 1024)
-        while (output.size() <= MAXIMUM_DOWNLOAD_BYTES) {
-            val count = input.read(buffer, 0, minOf(buffer.size, MAXIMUM_DOWNLOAD_BYTES + 1 - output.size()))
-            if (count < 0) break
-            output.write(buffer, 0, count)
         }
-        return output.toByteArray()
     }
 
     private fun decode(bytes: ByteArray): Bitmap? {

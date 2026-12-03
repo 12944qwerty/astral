@@ -8,10 +8,10 @@ packages/ios/packages/
 fuzz-crashes/
 packages/core/build/
 packages/android/local.properties
-packages/android/.gradle/
 packages/android/.kotlin/
 packages/android/module/build/
 packages/android/build/
 packages/ios/extensions/OpenInAstral/build/
 /packages/tools/astral
 /.github/ci-image/theos/
+/.github/ci-image/astral-tools/

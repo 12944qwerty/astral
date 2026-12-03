@@ -2,6 +2,7 @@ use workspace_hack as _;
 
 pub mod android;
 pub mod android_compat;
+pub mod android_module;
 pub mod apt_repo;
 pub mod avd;
 pub mod axml;
