@@ -1,0 +1,67 @@
+FROM ubuntu:24.04
+
+ARG LLVM_VERSION=21
+ARG LLVM_KEY_FINGERPRINT=6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+ARG ANDROID_TOOLS=17093898
+ARG ANDROID_TOOLS_SHA256=c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3
+ARG ANDROID_PLATFORM=android-37.0
+ARG ANDROID_NDK=27.3.13750724
+ARG ANDROID_BUILD_TOOLS=37.0.0
+ARG ANDROID_CMAKE=3.22.1
+ARG LSPATCH_VERSION=v1.2
+ARG LSPATCH_JAR=lspatch-v1.2-487-release.jar
+ARG LSPATCH_SHA256=d238fdc414d121b7fa454d8b4ccf420df3a8c97d563761861ff92bd9c5da2165
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    RUSTUP_HOME=/opt/rustup \
+    CARGO_HOME=/opt/cargo \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \
+    THEOS=/opt/theos \
+    LSPATCH_PATH=/opt/lspatch/lspatch.jar
+
+ENV ANDROID_NDK_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
+    ANDROID_NDK_LATEST_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
+    PATH=/opt/cargo/bin:/opt/theos/ldid/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
+
+RUN apt-get update -qq \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl gnupg git jq zip unzip xz-utils make build-essential pkg-config \
+        fakeroot perl python3 mold openjdk-21-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl --fail --silent --show-error --location https://apt.llvm.org/llvm-snapshot.gpg.key -o /tmp/llvm.asc \
+    && gpg --show-keys --with-colons /tmp/llvm.asc | grep -q "^fpr:::::::::${LLVM_KEY_FINGERPRINT}:$" \
+    && install -m 0644 /tmp/llvm.asc /etc/apt/trusted.gpg.d/apt.llvm.org.asc \
+    && echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-${LLVM_VERSION} main" > /etc/apt/sources.list.d/llvm.list \
+    && apt-get update -qq \
+    && apt-get install -y --no-install-recommends "clang-${LLVM_VERSION}" "lld-${LLVM_VERSION}" "llvm-${LLVM_VERSION}" \
+    && rm -rf /var/lib/apt/lists/* /tmp/llvm.asc
+
+RUN curl --fail --silent --show-error --location https://sh.rustup.rs -o /tmp/rustup.sh \
+    && sh /tmp/rustup.sh -y --no-modify-path --profile minimal --default-toolchain stable \
+    && rustup component add clippy rustfmt \
+    && rustup target add aarch64-apple-ios aarch64-linux-android x86_64-linux-android \
+    && chmod -R a+rwX /opt/rustup /opt/cargo \
+    && rm /tmp/rustup.sh
+
+RUN curl --fail --silent --show-error --location \
+        "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_TOOLS}_latest.zip" -o /tmp/tools.zip \
+    && echo "${ANDROID_TOOLS_SHA256}  /tmp/tools.zip" | sha256sum -c - \
+    && mkdir -p /opt/android-sdk/cmdline-tools \
+    && unzip -q /tmp/tools.zip -d /opt/android-sdk/cmdline-tools \
+    && mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest \
+    && rm /tmp/tools.zip \
+    && yes | sdkmanager --sdk_root=/opt/android-sdk --licenses > /dev/null \
+    && sdkmanager --sdk_root=/opt/android-sdk \
+        "platforms;${ANDROID_PLATFORM}" "ndk;${ANDROID_NDK}" "cmake;${ANDROID_CMAKE}" \
+        "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" > /dev/null \
+    && ln -s "${ANDROID_PLATFORM}" /opt/android-sdk/platforms/android-37
+
+RUN mkdir -p /opt/lspatch \
+    && curl --fail --silent --show-error --location \
+        "https://github.com/JingMatrix/LSPatch/releases/download/${LSPATCH_VERSION}/${LSPATCH_JAR}" -o "${LSPATCH_PATH}" \
+    && echo "${LSPATCH_SHA256}  ${LSPATCH_PATH}" | sha256sum -c -
+
+COPY theos /opt/theos

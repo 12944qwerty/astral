@@ -1,0 +1,64 @@
+name: CI image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/ci-image/**"
+      - ".github/workflows/ci-image.yml"
+      - "packages/tools/cli/theos.rs"
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and push the CI image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/astral-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+        with:
+          version: "1.31.0"
+          backend: local
+
+      - name: Build the astral CLI
+        run: |
+          mbx build --quiet -p astral-tools
+          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+
+      - uses: ./.github/actions/ios-linux-tools
+
+      - name: Prepare Theos
+        run: astral prepare-theos --theos "$GITHUB_WORKSPACE/.github/ci-image/theos"
+
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      - name: Build and push
+        env:
+          SHA: ${{ github.sha }}
+        run: |-
+          set -euo pipefail
+          docker build --tag "$IMAGE:latest" --tag "$IMAGE:$SHA" .github/ci-image
+          docker push "$IMAGE:$SHA"
+          docker push "$IMAGE:latest"

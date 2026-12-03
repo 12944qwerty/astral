@@ -7,5 +7,6 @@ rules:
       - alpha.yml
       - artifacts.yml
       - catalog.yml
+      - ci-image.yml
       - ci.yml
       - release.yml

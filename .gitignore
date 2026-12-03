@@ -14,3 +14,4 @@ packages/android/module/build/
 packages/android/build/
 packages/ios/extensions/OpenInAstral/build/
 /packages/tools/astral
+/.github/ci-image/theos/
