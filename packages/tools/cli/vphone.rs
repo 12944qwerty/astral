@@ -60,6 +60,30 @@ fn print_json(value: &Value) {
     );
 }
 
+const STOP_BATTERY_SYNC: &str = r#"tell application "System Events"
+    tell (first process whose bundle identifier is "com.vphone.bundle")
+        set syncItem to menu item "Sync with Host" of menu "Features" of menu bar item "Features" of menu bar 1
+        if value of attribute "AXMenuItemMarkChar" of syncItem is not missing value then click syncItem
+    end tell
+end tell"#;
+
+fn stop_battery_sync() {
+    for _ in 0..10 {
+        let stopped = Command::new("osascript")
+            .args(["-e", STOP_BATTERY_SYNC])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success());
+        if stopped {
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    eprintln!(
+        "could not turn off Features > Sync with Host; the guest follows the Mac's Low Power Mode"
+    );
+}
+
 fn wait_for_free_port(address: &str) {
     for _ in 0..60 {
         if std::net::TcpListener::bind(address).is_ok() {
@@ -129,6 +153,8 @@ pub fn boot(name: &str) -> Result<(), String> {
     };
     for _ in 0..90 {
         if client.call("bootstrap.status", Value::Null).is_ok() {
+            stop_battery_sync();
+            client.try_call("power.low_power_mode", json!({"enabled": false}));
             println!(
                 "{name} is up; guest API on 127.0.0.1:8765, log in {}",
                 log.display()

@@ -55,9 +55,11 @@ IOS_CFLAGS := -target arm64-apple-ios18.0 -isysroot $(IOS_SDK) $(IOS_SUBFRAMEWOR
 RUST_IOS_ENV := SDKROOT="$(IOS_SDK)" CC_aarch64_apple_ios="$(IOS_CLANG)" CXX_aarch64_apple_ios="$(IOS_CLANGXX)" AR_aarch64_apple_ios="$(IOS_AR)" CFLAGS_aarch64_apple_ios="$(IOS_CFLAGS)" CXXFLAGS_aarch64_apple_ios="$(IOS_CFLAGS)"
 endif
 
+RUST_PGO_ENV := $(if $(and $(filter release,$(ASTRAL_RUST_PROFILE)),$(ASTRAL_PGO_PROFILE)),RUSTFLAGS="-Cprofile-use=$(ASTRAL_PGO_PROFILE) -Cllvm-args=-pgo-warn-mismatch=false")
+
 before-all::
 	cd $(ROOT) && mbx run --quiet -p astral-tools -- headers
-	$(RUST_IOS_ENV) IPHONEOS_DEPLOYMENT_TARGET=18.0 mbx build --profile $(ASTRAL_RUST_PROFILE) --quiet --target $(RUST_TARGET) -p astral-ios --manifest-path "$(ROOT)/Cargo.toml"
+	$(RUST_IOS_ENV) $(RUST_PGO_ENV) IPHONEOS_DEPLOYMENT_TARGET=18.0 mbx build --profile $(ASTRAL_RUST_PROFILE) --quiet --target $(RUST_TARGET) -p astral-ios --manifest-path "$(ROOT)/Cargo.toml"
 
 before-package::
 	cd $(ROOT) && mbx run --quiet -p astral-tools -- stage "$(THEOS_STAGING_DIR)/usr/lib/astral"

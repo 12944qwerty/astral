@@ -120,7 +120,7 @@ jobs:
         id: scan
         run: |
           set +e
-          astral compat --ipa discord.ipa --channel beta --baseline baseline/compat.json --results compat.json --report report.md
+          astral compat --ipa discord.ipa --channel beta --baseline baseline/compat.toml --results compat.toml --report report.md
           status=$?
           set -e
           [ -f report.md ] && cat report.md >> "$GITHUB_STEP_SUMMARY"

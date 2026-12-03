@@ -81,16 +81,21 @@ pub fn build_native(toolchain: &Path, triple: &str, directory: &Path) -> Result<
     let version = repo::read(&repo::path(&["version.txt"]))?.trim().to_owned();
     let commit = commit();
     let linker = linker_variable(triple);
+    let mut environment = vec![
+        ("CC", compiler.as_str()),
+        ("CXX", cxx.as_str()),
+        ("AR", archiver.as_str()),
+        (linker.as_str(), compiler.as_str()),
+        ("ASTRAL_VERSION", version.as_str()),
+        ("ASTRAL_COMMIT", commit.as_str()),
+    ];
+    let profile_flags = crate::pgo::release_rustflags();
+    if let Some(flags) = profile_flags.as_deref() {
+        environment.push(("RUSTFLAGS", flags));
+    }
     repo::run_with_env(
         &repo::path(&[]),
-        &[
-            ("CC", compiler.as_str()),
-            ("CXX", cxx.as_str()),
-            ("AR", archiver.as_str()),
-            (linker.as_str(), compiler.as_str()),
-            ("ASTRAL_VERSION", version.as_str()),
-            ("ASTRAL_COMMIT", commit.as_str()),
-        ],
+        &environment,
         "cargo",
         &strings(&[
             "build",

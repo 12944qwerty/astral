@@ -9,7 +9,7 @@ use crate::macho;
 
 const FIRST_PHOENIX_MAJOR: u64 = 357;
 const PRIVACY_SUFFIX: &str = "UsageDescription";
-const USAGE: &str = "usage: astral feed app-source --source <app-repo.json> [--template <app-repo.json>] [--ipa <astral.ipa> --url <download URL> [--date <ISO date>] [--description <text>]]";
+const USAGE: &str = "usage: astral feed app-source --source <app-repo.json> [--template <app-repo.toml>] [--ipa <astral.ipa> --url <download URL> [--date <ISO date>] [--description <text>]]";
 const SOURCE_OWN_KEYS: [&str; 2] = ["apps", "news"];
 const APP_OWN_KEYS: [&str; 2] = ["versions", "appPermissions"];
 
@@ -152,6 +152,12 @@ fn read_json(path: &str) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|error| format!("{path}: {error}"))
 }
 
+fn read_template(path: &str) -> Result<Value, String> {
+    let text = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+    let table: toml::Table = toml::from_str(&text).map_err(|error| format!("{path}: {error}"))?;
+    serde_json::to_value(table).map_err(|error| format!("{path}: {error}"))
+}
+
 pub fn run(arguments: &[String]) -> Result<(), String> {
     let [command, rest @ ..] = arguments else {
         return Err(USAGE.into());
@@ -179,9 +185,15 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     {
         return Err(USAGE.into());
     }
-    let mut source = read_json(&source_path)?;
-    if !template.is_empty() {
-        sync_metadata(&mut source, &read_json(&template)?)?;
+    let template = (!template.is_empty())
+        .then(|| read_template(&template).map(|value| (template, value)))
+        .transpose()?;
+    let mut source = match (&template, Path::new(&source_path).exists()) {
+        (Some((_, value)), false) => value.clone(),
+        _ => read_json(&source_path)?,
+    };
+    if let Some((template, value)) = &template {
+        sync_metadata(&mut source, value)?;
         println!("synced metadata from {template} into {source_path}");
     }
     if !ipa.is_empty() {

@@ -10,7 +10,7 @@ use crate::ipa_archive::{self as archive, Ipa};
 use crate::macho;
 use crate::repo::{self, strings};
 
-const USAGE: &str = "usage: astral compat --ipa <decrypted Discord.ipa> [--channel stable] [--baseline compat.json] [--results compat.json] [--report report.md]";
+const USAGE: &str = "usage: astral compat --ipa <decrypted Discord.ipa> [--channel stable] [--baseline compat.toml] [--results compat.toml] [--report report.md]";
 const NO_PHOENIX: &str = "this Discord build ships no Phoenix engine";
 const LOAD_UUID: u32 = 0x1b;
 
@@ -129,7 +129,7 @@ fn read_baseline(path: &str) -> Option<CompatResult> {
     if path.is_empty() {
         return None;
     }
-    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+    toml::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
 fn access_gate_text(evaluators: usize) -> String {
@@ -255,15 +255,7 @@ pub fn write_results<T: Serialize>(
     report_path: &str,
     report: &str,
 ) -> Result<(), String> {
-    let mut encoded = Vec::new();
-    let mut serializer = serde_json::Serializer::with_formatter(
-        &mut encoded,
-        serde_json::ser::PrettyFormatter::with_indent(b"\t"),
-    );
-    result
-        .serialize(&mut serializer)
-        .map_err(|error| error.to_string())?;
-    encoded.push(b'\n');
+    let encoded = toml::to_string_pretty(result).map_err(|error| error.to_string())?;
     std::fs::write(results, encoded)
         .map_err(|error| format!("Failed to write {results}: {error}"))?;
     if !report_path.is_empty() {
@@ -279,7 +271,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         .string("ipa", "")
         .string("channel", "stable")
         .string("baseline", "")
-        .string("results", "compat.json")
+        .string("results", "compat.toml")
         .string("report", "")
         .parse(arguments)?;
     let ipa = flags.get("ipa");

@@ -19,7 +19,7 @@ const GUEST_HOST: &str = "Lcom/discord/nativeapp/bridge/GuestHost;";
 const MAIN_ACTIVITY: &str = "Lcom/discord/nativeapp/MainActivity;";
 const APPLY_OPS: &str = "GuestHost.applyOps([B, int)";
 const EVENT_CALLBACK: &str = "GuestHost event callback";
-const USAGE: &str = "usage: astral android-compat (--channel <stable|beta|alpha> | --apk <Discord.apk> [--apk <split.apk> ...]) [--results android-compat.json] [--report android-compat.md]";
+const USAGE: &str = "usage: astral android-compat (--channel <stable|beta|alpha> | --apk <Discord.apk> [--apk <split.apk> ...]) [--results android-compat.toml] [--report android-compat.md]";
 
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -579,7 +579,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("android-compat")
         .list("apk")
         .string("channel", "")
-        .string("results", "android-compat.json")
+        .string("results", "android-compat.toml")
         .string("report", "android-compat.md")
         .parse(arguments)?;
     let channel = flags.get("channel");

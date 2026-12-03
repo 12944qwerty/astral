@@ -76,16 +76,16 @@ jobs:
         id: scan
         run: |
           set +e
-          astral compat --ipa discord.ipa --channel "$CHANNEL" --baseline baseline/compat.json --results compat.json --report report.md
+          astral compat --ipa discord.ipa --channel "$CHANNEL" --baseline baseline/compat.toml --results compat.toml --report report.md
           status=$?
           set -e
           [ -f report.md ] && cat report.md >> "$GITHUB_STEP_SUMMARY"
-          phoenix=$(jq -r '.phoenix // false' compat.json 2>/dev/null || echo false)
+          phoenix=$(astral toml get compat.toml phoenix --default false)
           if [ "$status" -eq 0 ]; then
             echo "outcome=supported" >> "$GITHUB_OUTPUT"
-          elif [ "$phoenix" = "false" ] && [ -f compat.json ]; then
+          elif [ "$phoenix" = "false" ] && [ -f compat.toml ]; then
             echo "outcome=no-phoenix" >> "$GITHUB_OUTPUT"
-            echo "::warning title=No Phoenix::$(jq -r '"Discord " + .version + " (" + .build + ")"' compat.json) ships no Phoenix engine"
+            echo "::warning title=No Phoenix::Discord $(astral toml get compat.toml version) ($(astral toml get compat.toml build)) ships no Phoenix engine"
           else
             echo "outcome=unsupported" >> "$GITHUB_OUTPUT"
           fi
@@ -94,14 +94,14 @@ jobs:
         if: steps.scan.outputs.outcome == 'supported'
         with:
           name: compat-${{ matrix.channel }}
-          path: compat.json
+          path: compat.toml
           retention-days: 90
 
       - name: Report an unsupported build
         if: steps.scan.outputs.outcome == 'unsupported'
         run: |
           set -euo pipefail
-          version=$(jq -r '.version + " (" + .build + ")"' compat.json 2>/dev/null || echo unknown)
+          version="$(astral toml get compat.toml version --default unknown) ($(astral toml get compat.toml build))"
           [ -f report.md ] || echo "The compat scan failed before writing a report; see $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > report.md
           title="compat: Discord $version ($CHANNEL) is not supported"
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
@@ -151,19 +151,19 @@ jobs:
         id: scan
         run: |
           set +e
-          astral android-compat --channel "$CHANNEL" --results android-compat.json --report report.md
+          astral android-compat --channel "$CHANNEL" --results android-compat.toml --report report.md
           status=$?
           set -e
           [ -f report.md ] && cat report.md >> "$GITHUB_STEP_SUMMARY"
-          phoenix=$(jq -r '.phoenix // false' android-compat.json 2>/dev/null || echo false)
-          version=$(jq -r '.versionCode // "unknown"' android-compat.json 2>/dev/null || echo unknown)
-          missing=$(jq -r '(.missingHookClasses // []) | join(", ")' android-compat.json 2>/dev/null || true)
+          phoenix=$(astral toml get android-compat.toml phoenix --default false)
+          version=$(astral toml get android-compat.toml versionCode --default unknown)
+          missing=$(astral toml get android-compat.toml missingHookClasses)
           if [ -n "$missing" ]; then
             echo "::warning title=Phoenix classes moved::Discord Android $CHANNEL no longer has $missing; update PhoenixClasses.kt"
           fi
           if [ "$status" -eq 0 ]; then
             echo "outcome=supported" >> "$GITHUB_OUTPUT"
-          elif [ ! -f android-compat.json ]; then
+          elif [ ! -f android-compat.toml ]; then
             echo "outcome=failed" >> "$GITHUB_OUTPUT"
             echo "::warning title=Android scan failed::The $CHANNEL APKs could not be downloaded or verified"
           elif [ "$phoenix" = "false" ]; then
@@ -177,18 +177,18 @@ jobs:
         if: steps.scan.outputs.outcome == 'supported'
         with:
           name: android-compat-${{ matrix.channel }}
-          path: android-compat.json
+          path: android-compat.toml
           retention-days: 90
 
       - name: Warn about an unsupported alpha
         if: steps.scan.outputs.outcome == 'unsupported' && matrix.channel == 'alpha'
-        run: echo "::warning title=Alpha unsupported::$(jq -r '"Discord Android alpha " + (.versionCode|tostring)' android-compat.json) is not supported; alpha breakages are an early warning"
+        run: echo "::warning title=Alpha unsupported::Discord Android alpha $(astral toml get android-compat.toml versionCode) is not supported; alpha breakages are an early warning"
 
       - name: Report an unsupported build
         if: steps.scan.outputs.outcome == 'unsupported' && matrix.channel != 'alpha'
         run: |-
           set -euo pipefail
-          version=$(jq -r '.versionCode|tostring' android-compat.json)
+          version=$(astral toml get android-compat.toml versionCode)
           title="compat: Discord Android $version ($CHANNEL) is not supported"
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then

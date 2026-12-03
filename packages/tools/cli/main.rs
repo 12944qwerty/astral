@@ -2,8 +2,8 @@ use std::process::ExitCode;
 
 use astral_tools::{
     android, android_compat, apt_repo, avd, bench_lua, check, compat, create, dev, device, doctor,
-    feed, fuzz, headers, i18n, ipa, lint, palette, readme, release_notes, sideload, signing, stage,
-    test, theos, third_party, vphone,
+    feed, fuzz, headers, i18n, ipa, lint, palette, pgo, readme, release_notes, sideload, signing,
+    stage, test, theos, third_party, toml_get, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -16,7 +16,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ),
     (
         "android-compat",
-        "android-compat (--channel <stable|beta|alpha> | --apk <Discord.apk> [--apk <split.apk> ...]) [--results android-compat.json] [--report android-compat.md]",
+        "android-compat (--channel <stable|beta|alpha> | --apk <Discord.apk> [--apk <split.apk> ...]) [--results android-compat.toml] [--report android-compat.md]",
         android_compat::run,
     ),
     (
@@ -58,7 +58,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ),
     (
         "compat",
-        "compat --ipa <decrypted Discord.ipa> [--channel stable] [--baseline compat.json] [--results compat.json] [--report report.md]",
+        "compat --ipa <decrypted Discord.ipa> [--channel stable] [--baseline compat.toml] [--results compat.toml] [--report report.md]",
         compat::run,
     ),
     (
@@ -75,7 +75,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ("doctor", "doctor", doctor::run),
     (
         "feed",
-        "feed app-source --source <app-repo.json> --ipa <astral.ipa> --url <download URL> [--date <ISO date>] [--description <text>]",
+        "feed app-source --source <app-repo.json> [--template <app-repo.toml>] --ipa <astral.ipa> --url <download URL> [--date <ISO date>] [--description <text>]",
         feed::run,
     ),
     ("format", "format", lint::format),
@@ -90,6 +90,12 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         fuzz::fuzz,
     ),
     ("lint", "lint [--only rust,lua,native]", lint::run),
+    (
+        "toml",
+        "toml get <file> <dotted.key> [--default <text>]",
+        toml_get::run,
+    ),
+    ("pgo", "pgo [--output <profdata>]", pgo::run),
     (
         "open-settings",
         "open-settings [--device <udid>] [row]",
