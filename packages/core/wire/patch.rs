@@ -20,7 +20,8 @@ pub type NodePatcher = unsafe extern "C" fn(*const AstralPatchTarget, *mut Astra
 
 const MAX_PREFIXES: usize = 128;
 const MAX_PREFIX_LENGTH: usize = 96;
-const PATCHED_CAPACITY: usize = 2048;
+const PATCHED_CAPACITY: usize = 4096;
+const ORDER_SLACK: usize = 4;
 const SEEN_CAPACITY: usize = 4096;
 const RAW_CAPACITY: usize = 40;
 const PATCH_PROPS: usize = Slot::ALL.len();
@@ -154,6 +155,31 @@ struct State {
     busy_nodes: Vec<i32>,
     refresh_all: bool,
     anchors: HashMap<i32, Vec<u8>>,
+    order: std::collections::VecDeque<i32>,
+}
+
+fn make_room(state: &mut State, keep: i32) {
+    if state.patched.contains_key(&keep) {
+        return;
+    }
+    while state.patched.len() >= PATCHED_CAPACITY {
+        let Some(oldest) = state.order.pop_front() else { break };
+        if oldest != keep {
+            state.patched.remove(&oldest);
+        }
+    }
+}
+
+fn insert_patched(state: &mut State, id: i32, patched: Patched) {
+    make_room(state, id);
+    if !state.patched.contains_key(&id) {
+        state.order.push_back(id);
+        if state.order.len() > PATCHED_CAPACITY * ORDER_SLACK {
+            let live: std::collections::HashSet<i32> = state.patched.keys().copied().collect();
+            state.order.retain(|node| live.contains(node));
+        }
+    }
+    state.patched.insert(id, patched);
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -248,14 +274,11 @@ fn promote_seen(state: &mut State) -> bool {
         .collect();
     let mut promoted = false;
     for (id, scoped) in matching {
-        if state.patched.len() >= PATCHED_CAPACITY {
-            break;
-        }
         if let Some(mut seen) = state.seen.remove(&id) {
             if let Some(scoped) = scoped {
                 seen.identifier = scoped;
             }
-            state.patched.insert(id, seen);
+            insert_patched(state, id, seen);
             promoted = true;
         }
     }
@@ -524,9 +547,6 @@ fn patch_ancestors(
         let Some(creation) = (unsafe { wire_creation(spans.as_ptr(), spans.len(), target).as_ref() }) else {
             continue;
         };
-        if state.patched.len() >= PATCHED_CAPACITY && !state.patched.contains_key(&target) {
-            continue;
-        }
         let mut patched = Patched {
             identifier: identifier.to_vec(),
             kind: path,
@@ -546,7 +566,7 @@ fn patch_ancestors(
             write_patch(out, target, &mut patched, &patch);
         }
         state.seen.remove(&target);
-        state.patched.insert(target, patched);
+        insert_patched(state, target, patched);
     }
 }
 
@@ -752,12 +772,9 @@ fn promote_attached(state: &mut State, bytes: *const u8, spans: &[Span], span: &
         let Some(scoped) = within_identifier(state, bytes, spans, node, &identifier) else {
             continue;
         };
-        if state.patched.len() >= PATCHED_CAPACITY {
-            break;
-        }
         let Some(mut seen) = state.seen.remove(&node) else { continue };
         seen.identifier = scoped;
-        state.patched.insert(node, seen);
+        insert_patched(state, node, seen);
         if !state.busy_nodes.contains(&node) {
             state.busy_nodes.push(node);
         }
@@ -1350,14 +1367,14 @@ fn retarget(state: &mut State, bytes: *const u8, spans: &[Span], span: &Span, da
     };
     let identifier = within_identifier(state, bytes, spans, span.id, &plain).unwrap_or(plain);
     if !state.patched.contains_key(&span.id) {
-        if key_offset(&state.prefixes, &identifier).is_none() || state.patched.len() >= PATCHED_CAPACITY {
+        if key_offset(&state.prefixes, &identifier).is_none() {
             if let Some(known) = state.seen.get_mut(&span.id) {
                 known.identifier = identifier;
             }
             return;
         }
         let Some(known) = state.seen.remove(&span.id) else { return };
-        state.patched.insert(span.id, known);
+        insert_patched(state, span.id, known);
     }
     let Some(known) = state.patched.get_mut(&span.id) else { return };
     if known.identifier == identifier {
@@ -1485,9 +1502,6 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 }
                 continue;
             };
-            if state.patched.len() >= PATCHED_CAPACITY && !state.patched.contains_key(&span.id) {
-                continue;
-            }
             let mut patched = Patched {
                 identifier: identifier.to_vec(),
                 kind: kind.to_vec(),
@@ -1528,7 +1542,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
                 write_scaled(out, &mut state.scaled, span.id, &patch);
                 write_labels(out, &mut state.labeled, span.id, &patch, true);
             }
-            state.patched.insert(span.id, patched);
+            insert_patched(state, span.id, patched);
         }
         adopt_late_texts(state, bytes, spans, out, changed, length);
     });
