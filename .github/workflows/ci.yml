@@ -187,7 +187,7 @@ jobs:
 
   android-core:
     name: Build the native library for Android
-    needs: [changes, check, cli]
+    needs: [changes, cli]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -229,7 +229,7 @@ jobs:
 
   android-module:
     name: Build the Android module
-    needs: [changes, check, cli, android-core]
+    needs: [changes, cli, android-core]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -269,7 +269,7 @@ jobs:
 
   package:
     name: Build the iOS tweak
-    needs: [changes, check, cli]
+    needs: [changes, cli]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
@@ -313,7 +313,7 @@ jobs:
 
   safari-extension:
     name: Build the Safari extension
-    needs: [changes, check, cli]
+    needs: [changes, cli]
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
