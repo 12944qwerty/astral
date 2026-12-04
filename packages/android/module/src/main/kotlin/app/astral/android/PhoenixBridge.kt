@@ -64,6 +64,7 @@ object PhoenixBridge {
     private const val MAXIMUM_BACKUP_BYTES = 1 shl 20
 
     @Volatile private var guestHost: Any? = null
+    @Volatile private var hostInvoke: Method? = null
     private var applyOps: Method? = null
     private val delivering = ThreadLocal.withInitial { false }
     private val worker = HandlerThread("astral-wire").apply { start() }
@@ -126,6 +127,8 @@ object PhoenixBridge {
     private fun hookHostCalls(module: XposedModule, type: Class<*>) {
         val invoke = runCatching { type.getDeclaredMethod("invoke", ByteArray::class.java) }.getOrNull()
             ?: return Log.warning("GuestHost has no invoke method; host calls are not rewritten")
+        invoke.isAccessible = true
+        hostInvoke = invoke
         module.hook(invoke)
             .setExceptionMode(ExceptionMode.PROTECTIVE)
             .intercept { chain ->
@@ -634,6 +637,22 @@ object PhoenixBridge {
 
     @JvmStatic
     fun writeSecret(name: String, value: String): Boolean = PluginSecrets.write(name, value)
+
+    @JvmStatic
+    fun invokeHost(frame: ByteArray): Boolean {
+        val host = guestHost ?: return false
+        val invoke = hostInvoke ?: return false
+        resending.set(true)
+        return try {
+            invoke.invoke(host, frame)
+            true
+        } catch (error: Throwable) {
+            Log.error("Failed to send a host call to Phoenix", error)
+            false
+        } finally {
+            resending.set(false)
+        }
+    }
 
     @JvmStatic
     fun importBackup() {

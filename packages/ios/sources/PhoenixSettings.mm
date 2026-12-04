@@ -53,6 +53,17 @@ static const CGFloat kEdgeSwipeStart = 24;
 static pthread_mutex_t gLock = PTHREAD_MUTEX_INITIALIZER;
 static AstralHostCall gHostOriginal;
 static void *gHostContext;
+typedef struct {
+    intptr_t capacity;
+    uint8_t *bytes;
+    size_t length;
+} HostAnswer;
+typedef HostAnswer (*HostVtableCall)(void *, const uint8_t *, size_t);
+static const intptr_t kNoAnswer = -1;
+static const size_t kHostCallSlot = 3;
+static const size_t kHostVtableWords = 16;
+static HostVtableCall gHostVtableOriginal;
+static std::atomic<void *> gHostCallbacks{nullptr};
 static dispatch_queue_t gQueue;
 static BOOL gInstalled;
 static dispatch_queue_t gNavigatorQueue;
@@ -269,15 +280,6 @@ static void WaitForPlugins(void)
 static bool InterceptHostCall(void *context, const uint8_t *frame, size_t length, void *result)
 {
     WaitForPlugins();
-    if (length >= 16 && frame[0] == 1 && astral_host_call_claimed(frame, length)) return true;
-    if (length >= 16 && frame[0] == 1 && !gRewriteDisabled.load()) {
-        AstralWireBuffer call;
-        if (astral_host_call_rewrite(frame, length, &call)) {
-            bool answered = gHostOriginal(context, call.bytes, call.length, result);
-            astral_wire_buffer_free(&call);
-            return answered;
-        }
-    }
     if (length < 4 || frame[0] || frame[1] || frame[2] || frame[3] || gRewriteDisabled.load())
         return gHostOriginal(context, frame, length, result);
     pthread_mutex_lock(&gLock);
@@ -323,6 +325,65 @@ static NSString *ResolveProperties(const struct mach_header *image)
     return nil;
 }
 
+static HostAnswer InterceptHostVtableCall(void *callbacks, const uint8_t *frame, size_t length)
+{
+    gHostCallbacks.store(callbacks);
+    if (frame && length >= 16 && frame[0] == 1) {
+        if (astral_host_call_claimed(frame, length)) return {kNoAnswer, NULL, 0};
+        AstralWireBuffer call;
+        if (!gRewriteDisabled.load() && astral_host_call_rewrite(frame, length, &call)) {
+            HostAnswer answer = gHostVtableOriginal(callbacks, call.bytes, call.length);
+            astral_wire_buffer_free(&call);
+            return answer;
+        }
+    }
+    return gHostVtableOriginal(callbacks, frame, length);
+}
+
+static void InstallHostVtable(const struct mach_header *image)
+{
+    static uintptr_t copy[kHostVtableWords];
+    AstralImageView view = {(const uint8_t *)image, 0, 0, 0};
+    uint64_t offset = astral_locate_host_vtable(&view);
+    if (!offset) return Log(@"phoenix: host callbacks vtable not found; astral cannot send host calls");
+    uintptr_t vtable = (uintptr_t)image + (uintptr_t)offset;
+    memcpy(copy, (const void *)vtable, sizeof copy);
+    gHostVtableOriginal = (HostVtableCall)copy[kHostCallSlot];
+    copy[kHostCallSlot] = (uintptr_t)InterceptHostVtableCall;
+    for (int attempt = 0; attempt < 20; attempt++) {
+        void *callbacks = NULL;
+        size_t swapped = astral_host_vtable_swap(vtable, copy, &callbacks, attempt % 5 == 4);
+        if (swapped) {
+            gHostCallbacks.store(callbacks);
+            return Log([NSString stringWithFormat:@"phoenix: host callbacks rerouted (%zu reference(s), attempt %d)", swapped, attempt + 1]);
+        }
+        usleep(100000);
+    }
+    Log(@"phoenix: host callbacks reference not found; astral cannot send host calls");
+}
+
+static int InvokeHostCall(const uint8_t *frame, size_t length)
+{
+    if (!gHostVtableOriginal || !gHostCallbacks.load() || !frame || !length) return 0;
+    NSData *call = [NSData dataWithBytes:frame length:length];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        void *callbacks = gHostCallbacks.load();
+        if (callbacks) gHostVtableOriginal(callbacks, (const uint8_t *)call.bytes, call.length);
+    });
+    return 1;
+}
+
+static void ResolveHostNames(const struct mach_header *image)
+{
+    CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+    AstralImageView view = {(const uint8_t *)image, 0, 0, 0};
+    size_t count = astral_host_names_resolve_image(&view);
+    RecordTiming(@"hostNames", @(count));
+    InstallHostVtable(image);
+    if (count) astral_host_calls_set_invoker(InvokeHostCall);
+    Log([NSString stringWithFormat:@"phoenix: %zu host names resolved in %.1f ms", count, (CFAbsoluteTimeGetCurrent() - started) * 1000]);
+}
+
 static void InstallHostCall(const struct mach_header *image, uint64_t hostCall)
 {
     uintptr_t base = (uintptr_t)image;
@@ -353,6 +414,7 @@ static void InstallHostCall(const struct mach_header *image, uint64_t hostCall)
                 pthread_mutex_unlock(&gLock);
                 SetRoute(@"host-call");
                 Log([NSString stringWithFormat:@"phoenix: host call route installed (%zu record(s), attempt %d)", swapped, attempt + 1]);
+                ResolveHostNames(image);
                 return;
             }
             usleep(attempt < 250 ? 2000 : 100000);

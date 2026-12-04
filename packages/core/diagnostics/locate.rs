@@ -654,3 +654,71 @@ pub unsafe extern "C" fn astral_read_property_names(
     }
     count
 }
+
+fn host_name_entry<'a>(image: &Image<'a>, words: &'a [[u8; 8]], at: usize) -> Option<(&'a [u8], u16)> {
+    let window = words.get(at..at.checked_add(3)?)?;
+    let number = u16::try_from(i64::from_le_bytes(window[2])).ok()?;
+    decode_string(image, window[..2].as_flattened()).map(|text| (text, number))
+}
+
+fn host_names_of<'a>(image: &Image<'a>) -> Vec<(&'a [u8], u16)> {
+    let mut entries = Vec::new();
+    for section in &image.data {
+        let Some(bytes) = image.bytes(section.addr, section.size) else {
+            continue;
+        };
+        let words = bytes.as_chunks::<8>().0;
+        for at in 0..words.len() {
+            let Some(entry) = host_name_entry(image, words, at) else {
+                continue;
+            };
+            let neighbour = host_name_entry(image, words, at + 3).is_some()
+                || at.checked_sub(3).and_then(|before| host_name_entry(image, words, before)).is_some();
+            if neighbour {
+                entries.push(entry);
+            }
+        }
+    }
+    entries
+}
+
+pub fn host_names(view: &AstralImageView) -> Vec<(String, u16)> {
+    let Some(image) = parse(view) else { return Vec::new() };
+    host_names_of(&image)
+        .into_iter()
+        .map(|(text, number)| (String::from_utf8_lossy(text).into_owned(), number))
+        .collect()
+}
+
+const HOST_CALLBACKS_BOX: [(u32, u32); 7] = [
+    (0x9f00_001f, 0x9000_0001),
+    (0xffc0_03ff, 0x9100_0021),
+    (0xffff_ffff, 0x9100_23e8),
+    (0xff00_0000, 0x9700_0000),
+    (0xffff_ffff, 0x5280_0300),
+    (0xfc00_0000, 0x9400_0000),
+    (0xffff_ffff, 0xb400_01e0),
+];
+
+fn boxes_host_callbacks(words: &[[u8; 4]], index: usize) -> bool {
+    HOST_CALLBACKS_BOX.iter().enumerate().all(|(offset, (mask, value))| {
+        words.get(index + offset).is_some_and(|word| u32::from_le_bytes(*word) & mask == *value)
+    })
+}
+
+fn host_vtable_of(image: &Image) -> Option<u64> {
+    let words = image.text_words()?;
+    let sites = matching_pcs(image, words, |words, index, _| boxes_host_callbacks(words, index));
+    let [site] = sites[..] else { return None };
+    let index = usize::try_from((site - image.text.addr) / 4).ok()?;
+    decode_address_reference(words, index, u32::from_le_bytes(words[index]), image.text.addr).map(|vtable| vtable - image.text_base)
+}
+
+pub fn host_vtable(view: &AstralImageView) -> Option<u64> {
+    host_vtable_of(&parse(view)?)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn astral_locate_host_vtable(image: *const AstralImageView) -> u64 {
+    view(image).and_then(|image| host_vtable_of(&image)).unwrap_or(0)
+}

@@ -76,6 +76,7 @@ pub enum Method {
     Announce,
     ReadSecret,
     WriteSecret,
+    InvokeHost,
 }
 
 #[derive(Clone, Copy)]
@@ -86,7 +87,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 47] = [
+    const ALL: [Method; 48] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -134,6 +135,7 @@ impl Method {
         Method::Announce,
         Method::ReadSecret,
         Method::WriteSecret,
+        Method::InvokeHost,
     ];
 
     const fn name(self) -> &'static str {
@@ -150,6 +152,7 @@ impl Method {
             Method::Announce => "announce",
             Method::ReadSecret => "readSecret",
             Method::WriteSecret => "writeSecret",
+            Method::InvokeHost => "invokeHost",
             Method::CopyText => "copyText",
             Method::PickFile => "pickFile",
             Method::CancelFilePick => "cancelFilePick",
@@ -232,6 +235,7 @@ impl Method {
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
             Method::WriteSecret => "(Ljava/lang/String;Ljava/lang/String;)Z",
+            Method::InvokeHost => "([B)Z",
             Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
@@ -264,6 +268,7 @@ impl Method {
                 | Method::Announce
                 | Method::ReadSecret
                 | Method::WriteSecret
+                | Method::InvokeHost
         )
     }
 
@@ -276,7 +281,8 @@ impl Method {
             | Method::FpsOverlay
             | Method::ShareText
             | Method::PictureInPicture
-            | Method::WriteSecret => Returns::Flag,
+            | Method::WriteSecret
+            | Method::InvokeHost => Returns::Flag,
             Method::PasteText
             | Method::MeasureText
             | Method::EnvironmentFacts
@@ -427,6 +433,12 @@ fn into_reply(returned: Returned) -> Reply {
         Returned::Nothing => Reply::Done,
         Returned::Flag(flag) => Reply::Flag(flag),
         Returned::Text(text) => Reply::Text(text),
+    }
+}
+
+impl JniBridge {
+    pub fn invoke_host(&self, frame: &[u8]) -> bool {
+        matches!(self.call(Method::InvokeHost, &[Argument::Bytes(frame)]), Returned::Flag(true))
     }
 }
 

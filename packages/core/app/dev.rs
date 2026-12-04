@@ -55,6 +55,7 @@ enum Route {
     Gateway,
     Debug,
     Network,
+    HostCall,
 }
 
 impl Route {
@@ -72,6 +73,7 @@ impl Route {
             ("POST", "/gateway") => Route::Gateway,
             ("POST", "/debug") => Route::Debug,
             ("POST", "/network") => Route::Network,
+            ("POST", "/host-call") => Route::HostCall,
             _ => return None,
         })
     }
@@ -104,6 +106,7 @@ fn route(current: &App, request: &Value) -> Value {
             body["requests"] = super::inspector::list(after);
             response(OK, body)
         }
+        Route::HostCall => host_call(&parsed),
         Route::Themes => {
             let themes = theme::list(current);
             let identifiers: Vec<Value> = themes
@@ -286,4 +289,33 @@ pub fn start(current: &App) {
         current.version.clone(),
         current.state.clone(),
     );
+}
+
+fn host_call(parsed: &Value) -> Value {
+    if let Some(recording) = parsed.get("recording").and_then(Value::as_bool) {
+        crate::wire::host_log::set_recording(recording);
+    }
+    if parsed.get("clear").and_then(Value::as_bool) == Some(true) {
+        crate::wire::host_log::clear();
+    }
+    if let Some(after) = parsed.get("after").and_then(Value::as_u64) {
+        return response(
+            OK,
+            json!({ "recording": crate::wire::host_log::recording(), "calls": crate::wire::host_log::since(after) }),
+        );
+    }
+    let Some(method) = parsed.get("method").and_then(Value::as_str) else {
+        let filter = parsed.get("names").and_then(Value::as_str).unwrap_or_default();
+        let names: serde_json::Map<String, Value> = crate::wire::host_names::matching(filter)
+            .into_iter()
+            .map(|(name, number)| (name, json!(number)))
+            .collect();
+        return response(OK, json!({ "names": names }));
+    };
+    let arguments = parsed.get("arguments").cloned().unwrap_or(Value::Null);
+    let body = parsed.get("body").and_then(Value::as_str).unwrap_or_default();
+    match crate::wire::host_send::call_json(method, &arguments, body.as_bytes()) {
+        Ok(()) => response(OK, json!({ "sent": method })),
+        Err(error) => response(BAD_REQUEST, json!({ "error": error })),
+    }
 }

@@ -56,6 +56,7 @@ class Astral : XposedModule() {
         Capture.configure(param.applicationInfo.dataDir)
         Capture.recordPropertyNames(names)
         PhoenixBridge.install(this, param.classLoader)
+        Thread({ runCatching { HostNames.install(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to read Phoenix's host names", it) } }, "astral-host-names").start()
         runCatching { GuestSource.install(this, param.classLoader) }.onFailure { Log.error("Failed to watch where Phoenix loads its app code", it) }
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
         runCatching { NavigationBack.install(this, param.classLoader) }.onFailure { Log.error("Failed to route system back", it) }

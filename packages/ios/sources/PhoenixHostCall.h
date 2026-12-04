@@ -17,6 +17,7 @@ typedef struct {
 
 unsigned int astral_host_call_last_tag(void);
 size_t astral_host_call_swap(const AstralHostCallImage *image, AstralHostCall replacement, void **context, bool fullScan);
+size_t astral_host_vtable_swap(uintptr_t vtable, const void *replacement, void **callbacks, bool fullScan);
 
 #ifdef __cplusplus
 }

@@ -36,10 +36,20 @@ fn link_handler() -> Option<LinkHandler> {
     (raw != 0).then(|| unsafe { core::mem::transmute::<usize, LinkHandler>(raw) })
 }
 
+fn resolved(name: &str, fallback: u32) -> u32 {
+    super::host_names::number(name).map_or(fallback, u32::from)
+}
+
 fn opens_link(frame: &[u8]) -> bool {
-    let module = u16::from_le_bytes([frame[2], frame[3]]);
+    let module = u32::from(u16::from_le_bytes([frame[2], frame[3]]));
     let method = u32::from_le_bytes([frame[4], frame[5], frame[6], frame[7]]);
-    (module == BROWSER_MODULE && method == BROWSER_OPEN) || (module == LINKING_MODULE && method == LINKING_OPEN_URL)
+    let targets = [
+        ("Browser", BROWSER_MODULE, "Browser.open", BROWSER_OPEN),
+        ("Linking", LINKING_MODULE, "Linking.openURL", LINKING_OPEN_URL),
+    ];
+    targets.into_iter().any(|(module_name, module_fallback, method_name, method_fallback)| {
+        module == resolved(module_name, u32::from(module_fallback)) && method == resolved(method_name, method_fallback)
+    })
 }
 
 fn link_in<'a>(cursor: &mut Cursor<'a>, depth: u32) -> Option<&'a [u8]> {
@@ -90,6 +100,7 @@ fn first_link(arguments: &[u8]) -> Option<&[u8]> {
 }
 
 pub fn claimed(frame: &[u8]) -> bool {
+    super::host_log::record(frame, "discord");
     let Some(handler) = link_handler() else { return false };
     if frame.len() < CALL_HEADER || frame[0] != CALL_KIND || !opens_link(frame) {
         return false;

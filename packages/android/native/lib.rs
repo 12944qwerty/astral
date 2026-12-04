@@ -36,16 +36,18 @@ fn optional_text(env: &mut JNIEnv, value: &JString) -> Option<String> {
 }
 
 fn texts(env: &mut JNIEnv, array: &JObjectArray) -> Vec<String> {
+    texts_up_to(env, array, MAX_PROPERTY_NAMES)
+}
+
+fn texts_up_to(env: &mut JNIEnv, array: &JObjectArray, limit: i32) -> Vec<String> {
     if array.is_null() {
         return Vec::new();
     }
-    let count = env
-        .get_array_length(array)
-        .unwrap_or(0)
-        .min(MAX_PROPERTY_NAMES);
+    let count = env.get_array_length(array).unwrap_or(0).min(limit);
     let mut values = Vec::new();
     for index in 0..count {
         let Ok(element) = env.get_object_array_element(array, index) else {
+            values.push(String::new());
             continue;
         };
         let value = JString::from(element);
@@ -134,8 +136,39 @@ pub extern "system" fn Java_app_astral_android_Native_attachBridge<'local>(
     let Ok(reference) = env.new_global_ref(&class) else {
         return;
     };
-    app::set_bridge(Arc::new(JniBridge::new(vm, reference, methods)));
+    let bridge = Arc::new(JniBridge::new(vm, reference, methods));
+    let _ = HOST_BRIDGE.set(Arc::clone(&bridge));
+    astral_core::wire::host_send::astral_host_calls_set_invoker(Some(invoke_host));
+    app::set_bridge(bridge);
 }
+
+static HOST_BRIDGE: OnceLock<Arc<JniBridge>> = OnceLock::new();
+
+unsafe extern "C" fn invoke_host(frame: *const u8, length: usize) -> core::ffi::c_int {
+    let Some(bridge) = HOST_BRIDGE.get() else { return 0 };
+    if frame.is_null() || length == 0 {
+        return 0;
+    }
+    let frame = unsafe { core::slice::from_raw_parts(frame, length) };
+    core::ffi::c_int::from(bridge.invoke_host(frame))
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_installHostNames<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    tables: JObjectArray<'local>,
+) -> jint {
+    let lines = texts_up_to(&mut env, &tables, MAX_HOST_NAMES);
+    let entries = lines
+        .split(|line| line == HOST_TABLE_BREAK)
+        .flat_map(|table| table.iter().zip(0..=u16::MAX).map(|(name, number)| (name.clone(), number)))
+        .collect::<Vec<_>>();
+    jint::try_from(astral_core::wire::host_names::install(entries)).unwrap_or(jint::MAX)
+}
+
+const HOST_TABLE_BREAK: &str = "\u{0}";
+const MAX_HOST_NAMES: i32 = 32_768;
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_markVisible<'local>(

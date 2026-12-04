@@ -31,6 +31,9 @@ const USAGE: &str = "usage: astral dev <command>
   icons use <id>         switch icon pack (discord for Discord's own) and refresh icons in place
   fonts use <id>         switch font pack (discord for Discord's own)
   network <action>       Discord API traffic, credentials masked: start, stop, clear, list, follow, show <id>
+  host <start|stop|clear|list|follow>  record the host calls Discord and astral send, decoded with field names
+  host names [filter]    Phoenix host module, method and field numbers resolved on the device
+  host call <M.method> [json] [body]  send a Phoenix host call; an object names its fields, other JSON is the argument; body is text
   theme list             the installed themes and the active one
   theme use <id>         switch to a theme; on-screen views recolour at once
   theme import <file>    convert an Unbound theme (JSON) into an astral theme and select it
@@ -423,6 +426,23 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
             println!("{}", dev.json("POST", "/icon-pack", &json!({"id": id}))?)
         }
         ("network", [action, ..]) => network(&dev, action, rest.get(1).map(String::as_str))?,
+        ("host", [action]) if ["start", "stop", "clear", "list", "follow"].contains(&action.as_str()) => {
+            host_log(&dev, action)?
+        }
+        ("host", [names, rest @ ..]) if names == "names" => println!(
+            "{}",
+            dev.json("POST", "/host-call", &json!({"names": rest.first().map_or("", String::as_str)}))?
+        ),
+        ("host", [call, method, rest @ ..]) if call == "call" => {
+            let arguments: Value = match rest.first() {
+                Some(text) => serde_json::from_str(text).map_err(|error| format!("Failed to read the host call arguments: {error}"))?,
+                None => Value::Null,
+            };
+            println!(
+                "{}",
+                dev.json("POST", "/host-call", &json!({"method": method, "arguments": arguments, "body": rest.get(1)}))?
+            );
+        }
         ("fonts", [use_, id]) if use_ == "use" => {
             println!("{}", dev.json("POST", "/font-pack", &json!({"id": id}))?)
         }
@@ -566,6 +586,40 @@ fn network(dev: &Dev, action: &str, argument: Option<&str>) -> Result<(), String
             return Err(
                 "usage: astral dev network <start|stop|clear|list|follow|show <id>>".into(),
             );
+        }
+    }
+    Ok(())
+}
+
+fn host_page(dev: &Dev, body: &Value) -> Result<Value, String> {
+    let reply = dev.json("POST", "/host-call", body)?;
+    serde_json::from_str(&reply).map_err(|error| error.to_string())
+}
+
+fn host_log(dev: &Dev, action: &str) -> Result<(), String> {
+    match action {
+        "start" | "stop" => {
+            let page = host_page(dev, &json!({ "recording": action == "start", "after": u64::MAX }))?;
+            println!("recording: {}", page["recording"]);
+        }
+        "clear" => {
+            host_page(dev, &json!({ "clear": true, "after": u64::MAX }))?;
+        }
+        "list" => {
+            for call in host_page(dev, &json!({ "after": 0 }))?["calls"].as_array().into_iter().flatten() {
+                println!("{call}");
+            }
+        }
+        _ => {
+            host_page(dev, &json!({ "recording": true, "after": u64::MAX }))?;
+            let mut from = 0;
+            loop {
+                for call in host_page(dev, &json!({ "after": from }))?["calls"].as_array().into_iter().flatten() {
+                    from = from.max(call["id"].as_u64().unwrap_or(from));
+                    println!("{call}");
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
         }
     }
     Ok(())

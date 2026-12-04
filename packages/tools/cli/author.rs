@@ -16,8 +16,8 @@ pub const USAGE: &str = "usage: astral-dev <command>
   status | push <folder> | watch <folder> | eval <id> <lua> | logs [-f] | restart | network ...
                                    talk to a device with Developer mode on (set DEVICE)";
 
-const DEVICE_COMMANDS: [&str; 12] = [
-    "status", "push", "watch", "eval", "logs", "restart", "network", "enable", "disable", "theme",
+const DEVICE_COMMANDS: [&str; 13] = [
+    "status", "push", "watch", "eval", "logs", "restart", "network", "host", "enable", "disable", "theme",
     "pair", "backup",
 ];
 
