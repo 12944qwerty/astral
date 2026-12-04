@@ -1,0 +1,6 @@
+ADD = "Add Attachment"
+ADDED = "Attachment added"
+FAILED = "Couldn't add the attachment"
+FULL = "This message already has 10 attachments"
+UNAVAILABLE = "Couldn't read that file"
+UPLOADING = "Uploading the attachment…"

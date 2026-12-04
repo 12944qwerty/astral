@@ -818,3 +818,13 @@ authors = [
 	{ name = "justjxke", id = "852558183087472640" },
 	{ name = "adrian", id = "224617799434108928" },
 ]
+
+[[plugins]]
+id = "astral.add-attachments"
+name = "Add Attachments"
+version = "0.1.0"
+min_api_version = "0.1.27"
+description = "Adds a file to a message you already sent, from its long-press menu."
+icon = "FileIcon"
+base = "plugins/astral.add-attachments/"
+authors = [{ name = "Lumap", id = "585278686291427338" }, { name = "adrian", id = "224617799434108928" }]

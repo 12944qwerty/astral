@@ -1,0 +1,16 @@
+id = "astral.add-attachments"
+name = "Add Attachments"
+description = "Adds a file to a message you already sent, from its long-press menu."
+version = "0.1.0"
+min_api_version = "0.1.27"
+icon = "FileIcon"
+main = "main.lua"
+permissions = ["discord.api", "discord.messages", "files.read", "network", "ui.message_actions", "ui.toasts"]
+
+[[authors]]
+name = "Lumap"
+id = "585278686291427338"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"
