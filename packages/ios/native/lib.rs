@@ -375,6 +375,16 @@ pub extern "C" fn astral_ios_icon_path(name: AstralText) -> AstralOwned {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_message_of_identifier(identifier: AstralText) -> u64 {
+    astral_core::wire::message_menu::message_of_identifier(identifier.bytes())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_is_message_boundary(identifier: AstralText) -> bool {
+    astral_core::wire::message_menu::is_message_boundary(identifier.bytes())
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_font_replacement(requested: AstralText) -> AstralOwned {
     AstralOwned::text(app::fonts::replacement_line(&String::from_utf8_lossy(
         requested.bytes(),

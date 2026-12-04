@@ -10,7 +10,6 @@
 #include "PhoenixWire.h"
 
 static void (*gOriginalSendEvent)(UIWindow *, SEL, UIEvent *);
-static NSArray<NSString *> *gMessagePrefixes;
 static UIView *(*gOriginalHitTest)(UIWindow *, SEL, CGPoint, UIEvent *);
 static NSHashTable<UIView *> *gOverflowActions;
 static NSString *const kOverflowActionPrefix = @"astral.tap.overflow.";
@@ -52,11 +51,8 @@ static UIView *HitTest(UIWindow *window, SEL selector, CGPoint point, UIEvent *e
 static uint64_t MessageIn(UIView *view, int depth)
 {
     NSString *identifier = view.accessibilityIdentifier;
-    for (NSString *prefix in gMessagePrefixes) {
-        if (![identifier hasPrefix:prefix]) continue;
-        unsigned long long message = strtoull([identifier substringFromIndex:prefix.length].UTF8String, NULL, 10);
-        if (message) return message;
-    }
+    uint64_t found = identifier.length ? astral_ios_message_of_identifier(AstralTextOf(identifier)) : 0;
+    if (found) return found;
     if (depth > 12) return 0;
     for (UIView *child in view.subviews) {
         uint64_t message = MessageIn(child, depth + 1);
@@ -68,8 +64,8 @@ static uint64_t MessageIn(UIView *view, int depth)
 static uint64_t MessageAt(UIView *view)
 {
     for (UIView *current = view; current; current = current.superview) {
-        if ([current.accessibilityIdentifier isEqualToString:@"message-row"]) return MessageIn(current, 0);
-        if ([current.accessibilityIdentifier hasPrefix:@"message.content:"]) return MessageIn(current, 0);
+        NSString *identifier = current.accessibilityIdentifier;
+        if (identifier.length && astral_ios_is_message_boundary(AstralTextOf(identifier))) return MessageIn(current, 0);
     }
     return 0;
 }
@@ -156,7 +152,6 @@ void AstralInstallMessageMenu(void)
 {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        gMessagePrefixes = @[ @"message.content:", @"message.author:", @"message.avatar:", @"message.timestamp:" ];
         SEL hitTest = @selector(hitTest:withEvent:);
         Method hitTestMethod = class_getInstanceMethod(UIWindow.class, hitTest);
         gOriginalHitTest = (UIView * (*)(UIWindow *, SEL, CGPoint, UIEvent *)) method_getImplementation(hitTestMethod);

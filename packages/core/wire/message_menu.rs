@@ -80,6 +80,14 @@ fn with_tracking<T>(work: impl FnOnce(&mut Tracking) -> T) -> Option<T> {
     Some(work(tracking.get_or_insert_with(Tracking::default)))
 }
 
+pub fn message_of_identifier(identifier: &[u8]) -> u64 {
+    MESSAGE_PREFIXES.iter().find_map(|prefix| prefixed(identifier, prefix)).unwrap_or(0)
+}
+
+pub fn is_message_boundary(identifier: &[u8]) -> bool {
+    identifier == b"message-row" || identifier.starts_with(b"message.content:")
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_message_menu_provider(provider: Option<MenuProvider>) {
     PROVIDER.set(provider);
@@ -99,7 +107,7 @@ fn message_of(bytes: &[u8], span: &Span) -> u64 {
     let Some(identifier) = find_string(bytes, span, properties::current().accessibility_id) else {
         return 0;
     };
-    MESSAGE_PREFIXES.iter().find_map(|prefix| prefixed(identifier, prefix)).unwrap_or(0)
+    message_of_identifier(identifier)
 }
 
 fn number_at(bytes: &[u8], span: &Span, wanted: u16) -> Option<i64> {
