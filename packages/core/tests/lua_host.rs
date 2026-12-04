@@ -413,7 +413,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.28' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.29' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -447,7 +447,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.28");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.29");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -1227,6 +1227,12 @@ fn gateway_message_events_and_haptics(work: &Path) {
         push(&record, text_at(arguments, 0));
         json!(true)
     });
+    let announcements = recorder::<String>();
+    let announced = announcements.clone();
+    on("announce", move |arguments| {
+        push(&announced, text_at(arguments, 0));
+        json!(true)
+    });
     start_host(&root, developer_settings(&root), Some(&root.join("discord")));
     let medium = |count: usize| vec!["medium".to_owned(); count];
     assert_eq!(
@@ -1254,6 +1260,11 @@ fn gateway_message_events_and_haptics(work: &Path) {
         ),
         "false:false:false:false"
     );
+    assert_eq!(
+        eval("astral.gateway-events-restricted", "return tostring(astral.ui.announce('Saved')) .. ':' .. tostring(pcall(astral.ui.announce, ''))"),
+        "true:false"
+    );
+    assert_eq!(recorded(&announcements), vec!["Saved".to_owned()]);
     assert!(process(r#"{"op":0,"t":"READY","d":{"user":{"id":"100000000000000001"}}}"#).is_none());
     assert!(process(r#"{"op":0,"t":"MESSAGE_CREATE","d":{"id":"200000000000000001","channel_id":"200000000000000002","author":{"id":"200000000000000003"},"mentions":[{"id":"100000000000000001"}],"content":"private message text"}}"#).is_none());
     assert_eq!(recorded(&strengths), medium(1));

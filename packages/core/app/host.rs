@@ -150,6 +150,9 @@ pub enum Request<'a> {
     },
     RefreshDecorations,
     RefreshSettings,
+    Announce {
+        text: &'a str,
+    },
     InjectGateway {
         message: &'a str,
     },

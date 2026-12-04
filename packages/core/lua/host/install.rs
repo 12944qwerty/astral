@@ -305,6 +305,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("patch", node_patch),
                 ("insert", node_insert),
                 ("haptic", api::astral_lua_ui_haptic),
+                ("announce", api::astral_lua_ui_announce),
                 ("keep_awake", api::astral_lua_ui_keep_awake),
                 ("share", api::astral_lua_ui_share),
                 ("share_file", share_file),

@@ -648,6 +648,19 @@ unsafe fn ui_haptic(state: *mut LuaState) -> Outcome {
     }
 }
 
+const MAX_ANNOUNCEMENT: usize = 1000;
+
+unsafe fn ui_announce(state: *mut LuaState) -> Outcome {
+    let text = unsafe { check_text(state, 1) }?;
+    if text.trim().is_empty() || text.len() > MAX_ANNOUNCEMENT {
+        return Err("astral.ui.announce: text must be 1 to 1000 bytes".into());
+    }
+    match platform_call("announce", &serde_json::json!([text])) {
+        Platform::Missing => Err("astral.ui.announce: announcements are unavailable on this build".into()),
+        reply => unsafe { push_flag(state, matches!(reply, Platform::Value(Value::Bool(true)))) },
+    }
+}
+
 const MIN_AUDIO_RATE: f64 = 0.5;
 const MAX_AUDIO_RATE: f64 = 3.0;
 
@@ -1014,6 +1027,7 @@ lua_function!(astral_lua_ui_copy, ui_copy);
 lua_function!(astral_lua_ui_paste, ui_paste);
 lua_function!(astral_lua_ui_open, ui_open);
 lua_function!(astral_lua_ui_haptic, ui_haptic);
+lua_function!(astral_lua_ui_announce, ui_announce);
 lua_function!(astral_lua_media_set_audio_rate, media_set_audio_rate);
 lua_function!(astral_lua_background_keep_alive, background_keep_alive);
 lua_function!(astral_lua_ui_keep_awake, ui_keep_awake);

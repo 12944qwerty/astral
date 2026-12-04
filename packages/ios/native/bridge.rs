@@ -58,6 +58,7 @@ pub enum AstralRequestKind {
     MeasureText,
     PickDate,
     EditMedia,
+    Announce,
 }
 
 #[repr(C)]
@@ -302,6 +303,7 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         Request::RefreshDecorations => Outgoing::new(Kind::RefreshDecorations),
         Request::RefreshSettings => Outgoing::new(Kind::RefreshSettings),
         Request::InjectGateway { message } => Outgoing::new(Kind::InjectGateway).texts(&[message]),
+        Request::Announce { text } => Outgoing::new(Kind::Announce).texts(&[text]),
     }
 }
 

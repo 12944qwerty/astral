@@ -505,6 +505,15 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun announce(text: String) {
+        mainHandler.post {
+            val activity = activeActivity() ?: return@post
+            if (activity.isFinishing || activity.isDestroyed) return@post
+            activity.window.decorView.announceForAccessibility(text)
+        }
+    }
+
+    @JvmStatic
     fun copyText(value: String) {
         mainHandler.post {
             val activity = activeActivity() ?: return@post

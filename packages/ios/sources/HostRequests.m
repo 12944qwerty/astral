@@ -608,6 +608,15 @@ static AstralReply HandleTriggerHaptic(const AstralRequest *request)
     return Haptic(AstralStringOfText(request->first));
 }
 
+static AstralReply HandleAnnounce(const AstralRequest *request)
+{
+    NSString *text = AstralStringOfText(request->first);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text);
+    });
+    return Flag(YES);
+}
+
 static AstralReply HandleWriteClipboard(const AstralRequest *request)
 {
     NSString *text = AstralStringOfText(request->first);

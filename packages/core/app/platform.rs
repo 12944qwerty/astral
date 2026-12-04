@@ -20,6 +20,7 @@ enum Method {
     ReadClipboard,
     OpenUrl,
     TriggerHaptic,
+    Announce,
     Speak,
     PlaySound,
     StopAudio,
@@ -73,6 +74,7 @@ impl Method {
             "readClipboard" => Method::ReadClipboard,
             "openURL" => Method::OpenUrl,
             "triggerHaptic" => Method::TriggerHaptic,
+            "announce" => Method::Announce,
             "speak" => Method::Speak,
             "playSound" => Method::PlaySound,
             "stopAudio" => Method::StopAudio,
@@ -296,6 +298,7 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         Method::TriggerHaptic => flag(&host::request(Request::TriggerHaptic {
             strength: arguments.text(0),
         })),
+        Method::Announce => flag(&host::request(Request::Announce { text: arguments.text(0) })),
         Method::Speak => flag(&host::request(Request::Speak {
             rate_permille: scaled(arguments.number(2)),
             text: arguments.text(0),

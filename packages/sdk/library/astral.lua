@@ -1005,6 +1005,10 @@ function astral.ui.notify(title, body, options) end
 ---@return boolean entered
 function astral.ui.picture_in_picture(size) end
 function astral.ui.haptic(strength) end
+---Reads text aloud through VoiceOver or TalkBack when one is on, without moving focus. Needs no permission; API 0.1.29.
+---@param text string
+---@return boolean announced
+function astral.ui.announce(text) end
 ---Plays haptics in a rhythm: strings are strengths ("light", "medium", "heavy"…), numbers are pauses in milliseconds before the next one. Needs `ui.haptics` and API 0.1.21.
 ---@param steps (string|integer)[]
 function astral.ui.haptic_pattern(steps) end

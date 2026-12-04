@@ -73,6 +73,7 @@ pub enum Method {
     SyncRead,
     SyncWrite,
     PictureInPicture,
+    Announce,
 }
 
 #[derive(Clone, Copy)]
@@ -83,7 +84,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 44] = [
+    const ALL: [Method; 45] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -128,6 +129,7 @@ impl Method {
         Method::SyncRead,
         Method::SyncWrite,
         Method::PictureInPicture,
+        Method::Announce,
     ];
 
     const fn name(self) -> &'static str {
@@ -141,6 +143,7 @@ impl Method {
             Method::ShowAlert => "showAlert",
             Method::ShowTooltip => "showTooltip",
             Method::TriggerHaptic => "triggerHaptic",
+            Method::Announce => "announce",
             Method::CopyText => "copyText",
             Method::PickFile => "pickFile",
             Method::CancelFilePick => "cancelFilePick",
@@ -202,6 +205,7 @@ impl Method {
             | Method::StopAudio => "()V",
             Method::OpenReport
             | Method::TriggerHaptic
+            | Method::Announce
             | Method::CopyText
             | Method::OpenUrl
             | Method::ShowTooltip
@@ -431,6 +435,7 @@ impl Bridge for JniBridge {
             Request::ShowTooltip { text } => {
                 into_reply(self.locked(Method::ShowTooltip, &[Argument::Text(text)]))
             }
+            Request::Announce { text } => succeeded(&self.locked(Method::Announce, &[Argument::Text(text)])),
             Request::TriggerHaptic { strength } => {
                 succeeded(&self.locked(Method::TriggerHaptic, &[Argument::Text(strength)]))
             }
