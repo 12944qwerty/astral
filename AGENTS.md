@@ -9,3 +9,4 @@
 - Keep Discord account data, screenshots, IPAs and decrypted binaries out of the repository.
 - Everything in `packages/tools` is Rust; new tooling becomes an `astral` subcommand, never a shell script.
 - Every install, jailed or jailbroken, runs the same code path; never add anything that needs a jailbreak (code patching, ElleKit, `/var/jb` only features).
+- Skills in `.claude/skills` cover plugin authoring (`astral-plugins`), porting (`astral-porting`), device proof (`astral-device`) and releases (`astral-release`); load the one for the task before starting.
