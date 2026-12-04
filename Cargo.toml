@@ -22,6 +22,10 @@ lto = true
 codegen-units = 1
 debug = false
 
+[profile.ci]
+inherits = "dev"
+debug = false
+
 [profile.device]
 inherits = "release"
 debug = 1

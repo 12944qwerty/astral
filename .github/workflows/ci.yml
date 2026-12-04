@@ -195,6 +195,8 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
+    env:
+      ASTRAL_RUST_PROFILE: ci
     defaults:
       run:
         shell: bash
@@ -277,6 +279,8 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
+    env:
+      ASTRAL_RUST_PROFILE: ci
     defaults:
       run:
         shell: bash
