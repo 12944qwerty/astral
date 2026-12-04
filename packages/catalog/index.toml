@@ -68,7 +68,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.preview-message"
 name = "Preview Message"
-version = "0.0.8"
+version = "0.0.9"
 description = "Preview a message before sending it."
 icon = "ChatDotsIcon"
 base = "plugins/astral.preview-message/"
