@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Hej '{{'user'}}'! Jeg har det '{{'mood = fantastisk'}}'.
 SAVE_COMMAND = "Gem kommando"
 SAVE_FAILED = "Kommandoen kunne ikke gemmes."
 SETTINGS_INTRO = "Opret skråstregskommandoer, der sender gemt tekst, billeder og videoer."
+ATTACHMENT_COUNT = "{count, plural, one {# vedhæftet fil} other {# vedhæftede filer}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "En kommando kan højst have {max} vedhæftede filer."
+MEDIA_UNAVAILABLE = "De valgte medier er ikke tilgængelige. Vælg et lokalt foto eller en lokal video."

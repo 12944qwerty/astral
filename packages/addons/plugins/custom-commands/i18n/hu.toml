@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Szia, '{{'user'}}'! Ma '{{'mood = remekül'}}' érzem ma
 SAVE_COMMAND = "Parancs mentése"
 SAVE_FAILED = "Nem sikerült menteni a parancsot."
 SETTINGS_INTRO = "Hozz létre perjeles parancsokat, amelyek mentett szöveget, képeket és videókat küldenek."
+ATTACHMENT_COUNT = "{count, plural, one {# melléklet} other {# melléklet}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Egy parancsnak legfeljebb {max} melléklete lehet."
+MEDIA_UNAVAILABLE = "A kiválasztott média nem érhető el. Válassz egy helyi fotót vagy videót."

@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "你好，'{{'user'}}'！我今天感觉'{{'mood = 很棒
 SAVE_COMMAND = "保存命令"
 SAVE_FAILED = "无法保存命令。"
 SETTINGS_INTRO = "创建可发送已保存文本、图片和视频的斜杠命令。"
+ATTACHMENT_COUNT = "{count, plural, other {# 个附件}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "每个命令最多只能有 {max} 个附件。"
+MEDIA_UNAVAILABLE = "所选媒体不可用。请选择本地照片或视频。"

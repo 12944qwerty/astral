@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Ciao '{{'utente'}}'! Mi sento '{{'umore = benissimo'}}'.
 SAVE_COMMAND = "Salva comando"
 SAVE_FAILED = "Impossibile salvare il comando."
 SETTINGS_INTRO = "Crea comandi slash che inviano testo, immagini e video salvati."
+ATTACHMENT_COUNT = "{count, plural, one {# allegato} many {# di allegati} other {# allegati}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Un comando può avere al massimo {max} allegati."
+MEDIA_UNAVAILABLE = "Il contenuto selezionato non è disponibile. Scegli una foto o un video locale."

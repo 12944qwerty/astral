@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Bonjour '{{'utilisateur'}}' ! Je me sens '{{'humeur = su
 SAVE_COMMAND = "Enregistrer la commande"
 SAVE_FAILED = "Impossible d’enregistrer la commande."
 SETTINGS_INTRO = "Créez des commandes slash qui envoient du texte, des images et des vidéos enregistrés."
+ATTACHMENT_COUNT = "{count, plural, one {# pièce jointe} many {# de pièces jointes} other {# pièces jointes}}"
+MEDIA_DETAILS = "{kind} · {size} Ko"
+TOO_MANY_ATTACHMENTS = "Une commande peut avoir au maximum {max} pièces jointes."
+MEDIA_UNAVAILABLE = "Le média sélectionné n’est pas disponible. Choisissez une photo ou une vidéo locale."

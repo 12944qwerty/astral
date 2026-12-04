@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Halo '{{'user'}}'! Aku sedang merasa '{{'mood = senang'}
 SAVE_COMMAND = "Simpan perintah"
 SAVE_FAILED = "Perintah tidak dapat disimpan."
 SETTINGS_INTRO = "Buat perintah garis miring yang mengirim teks, gambar, dan video yang tersimpan."
+ATTACHMENT_COUNT = "{count, plural, other {# lampiran}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Sebuah perintah dapat memiliki maksimal {max} lampiran."
+MEDIA_UNAVAILABLE = "Media yang dipilih tidak tersedia. Pilih foto atau video lokal."

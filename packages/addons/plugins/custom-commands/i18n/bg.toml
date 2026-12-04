@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Здравей, '{{'user'}}'! Чувствам се '{{'
 SAVE_COMMAND = "Запази командата"
 SAVE_FAILED = "Командата не можа да бъде запазена."
 SETTINGS_INTRO = "Създавай команди с наклонена черта, които изпращат запазен текст, изображения и видеа."
+ATTACHMENT_COUNT = "{count, plural, one {# прикачен файл} other {# прикачени файла}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Една команда може да има най-много {max} прикачени файла."
+MEDIA_UNAVAILABLE = "Избраната медия не е налична. Избери локална снимка или видео."

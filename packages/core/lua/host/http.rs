@@ -518,6 +518,18 @@ fn option_values(options: &Value) -> Value {
     Value::Object(values)
 }
 
+const MAX_COMMAND_FILES: usize = 10;
+
+fn command_attachment(file: &Value) -> Option<Attachment> {
+    let data = file.get("data").and_then(Value::as_str)?;
+    Some(Attachment {
+        name: file.get("name").and_then(Value::as_str).unwrap_or("file.png").to_owned(),
+        content_type: file.get("content_type").and_then(Value::as_str).unwrap_or("image/png").to_owned(),
+        description: file.get("description").and_then(Value::as_str).map(str::to_owned),
+        data: data.as_bytes().to_vec(),
+    })
+}
+
 fn lua_reply(reply: Option<Value>) -> CommandReply {
     let Some(mut reply) = reply else { return CommandReply::Silent };
     if reply.is_string() {
@@ -526,21 +538,17 @@ fn lua_reply(reply: Option<Value>) -> CommandReply {
     let Some(mut message) = reply.get("send").filter(|send| send.is_object()).cloned() else {
         return CommandReply::Local(reply);
     };
-    let file = message
-        .as_object_mut()
-        .and_then(|object| object.remove("file"))
-        .unwrap_or(Value::Null);
-    let attachments = file
-        .get("data")
-        .and_then(Value::as_str)
-        .map(|data| Attachment {
-            name: file.get("name").and_then(Value::as_str).unwrap_or("file.png").to_owned(),
-            content_type: file.get("content_type").and_then(Value::as_str).unwrap_or("image/png").to_owned(),
-            description: file.get("description").and_then(Value::as_str).map(str::to_owned),
-            data: data.as_bytes().to_vec(),
-        })
-        .into_iter()
-        .collect();
+    let object = message.as_object_mut();
+    let single = object.as_ref().and_then(|object| object.get("file")).cloned();
+    let listed = object.and_then(|object| {
+        object.remove("file");
+        object.remove("files")
+    });
+    let files: Vec<Value> = match listed {
+        Some(Value::Array(files)) => files,
+        _ => single.into_iter().collect(),
+    };
+    let attachments = files.iter().take(MAX_COMMAND_FILES).filter_map(command_attachment).collect();
     CommandReply::Send { message, attachments }
 }
 

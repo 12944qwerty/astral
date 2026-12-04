@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Привіт, '{{'user'}}'! У мене '{{'mood = чу�
 SAVE_COMMAND = "Зберегти команду"
 SAVE_FAILED = "Не вдалося зберегти команду."
 SETTINGS_INTRO = "Створюй слеш-команди, які надсилають збережений текст, зображення та відео."
+ATTACHMENT_COUNT = "{count, plural, one {# вкладення} few {# вкладення} many {# вкладень} other {# вкладення}}"
+MEDIA_DETAILS = "{kind} · {size} КБ"
+TOO_MANY_ATTACHMENTS = "Команда може мати не більше {max} вкладень."
+MEDIA_UNAVAILABLE = "Вибране медіа недоступне. Вибери локальне фото чи відео."

@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Hallo '{{'user'}}'! Mir geht es '{{'mood = großartig'}}
 SAVE_COMMAND = "Befehl speichern"
 SAVE_FAILED = "Der Befehl konnte nicht gespeichert werden."
 SETTINGS_INTRO = "Erstelle Slash-Befehle, die gespeicherte Texte, Bilder und Videos senden."
+ATTACHMENT_COUNT = "{count, plural, one {# Anhang} other {# Anhänge}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Ein Befehl kann höchstens {max} Anhänge haben."
+MEDIA_UNAVAILABLE = "Die ausgewählten Medien sind nicht verfügbar. Wähle ein lokales Foto oder Video."

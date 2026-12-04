@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "こんにちは、'{{'user'}}'さん!今日の気分は'
 SAVE_COMMAND = "コマンドを保存"
 SAVE_FAILED = "コマンドを保存できませんでした。"
 SETTINGS_INTRO = "保存したテキスト、画像、動画を送信するスラッシュコマンドを作成できます。"
+ATTACHMENT_COUNT = "{count, plural, other {#個の添付ファイル}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "1つのコマンドに添付できるファイルは最大{max}個です。"
+MEDIA_UNAVAILABLE = "選択したメディアは利用できません。端末内の写真か動画を選んでください。"

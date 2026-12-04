@@ -486,7 +486,7 @@ authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "2
 [[plugins]]
 id = "astral.custom-commands"
 name = "Custom Commands"
-version = "0.0.2"
+version = "0.0.3"
 description = "Create slash commands that send saved text, images, and videos."
 icon = "KeyboardIcon"
 base = "plugins/astral.custom-commands/"

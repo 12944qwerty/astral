@@ -1,12 +1,29 @@
 local STORAGE_KEY = "commands"
 local DESCRIPTION_LIMIT = 100
 local MEDIA_LIMIT = 360 * 1024
+local MAX_ATTACHMENTS = 10
+local KILOBYTE = 1024
 local MEDIA_EXTENSIONS = { "png", "jpg", "jpeg", "gif", "webp", "heic", "mp4", "mov", "m4v", "webm" }
 local EPHEMERAL = "ephemeral"
 local t = astral.i18n.t
 
 local function unquoted(text)
 	return (text:gsub("'({{)'", "%1"):gsub("'(}})'", "%1"))
+end
+
+local function media_of(command)
+	if type(command.files) == "table" then
+		return command.files
+	end
+	return command.media and { command.media } or {}
+end
+
+local function media_bytes(files)
+	local total = 0
+	for _, file in ipairs(files) do
+		total += #file.data * 3 // 4
+	end
+	return total
 end
 
 local function saved()
@@ -66,7 +83,7 @@ local function validate(command, list, original)
 	if #(command.description or "") > DESCRIPTION_LIMIT then
 		return t("DESCRIPTION_TOO_LONG", { max = DESCRIPTION_LIMIT })
 	end
-	if (command.response or "") == "" and not command.media then
+	if (command.response or "") == "" and #media_of(command) == 0 then
 		return t("EMPTY_COMMAND")
 	end
 	for _, argument in ipairs(arguments(command.response)) do
@@ -102,19 +119,23 @@ local function register(command)
 		options = options,
 		execute = function(values)
 			local text = fill(command.response, values)
+			local files = media_of(command)
 			if values[EPHEMERAL] then
-				if command.media then
+				if #files > 0 then
 					return t("EPHEMERAL_WITH_ATTACHMENTS")
 				end
 				return text
 			end
 			local send = { content = text }
-			if command.media then
-				send.file = {
-					name = command.media.name,
-					data = astral.base64.decode(command.media.data),
-					content_type = command.media.content_type,
-				}
+			if #files > 0 then
+				send.files = {}
+				for _, file in ipairs(files) do
+					send.files[#send.files + 1] = {
+						name = file.name,
+						data = astral.base64.decode(file.data),
+						content_type = file.content_type,
+					}
+				end
 			end
 			return { send = send }
 		end,
@@ -144,7 +165,7 @@ local function open_editor(original)
 		name = existing and existing.name or "",
 		description = existing and existing.description or "",
 		response = existing and existing.response or "",
-		media = existing and existing.media or nil,
+		files = existing and table.move(media_of(existing), 1, #media_of(existing), 1, {}) or {},
 	}
 	local sheet
 	local function items(message)
@@ -197,17 +218,32 @@ local function open_editor(original)
 			list_items[#list_items + 1] =
 				{ type = astral.SheetItemType.Text, text = t("ARGUMENTS", { names = table.concat(names, ", ") }) }
 		end
-		if draft.media then
+		if #draft.files > 0 then
+			list_items[#list_items + 1] =
+				{ type = astral.SheetItemType.Heading, text = t("ATTACHMENT_COUNT", { count = #draft.files }) }
+		end
+		for index, file in ipairs(draft.files) do
+			local kind = file.content_type:sub(1, 6) == "video/" and t("MEDIA_VIDEO") or t("MEDIA_IMAGE")
+			local size = math.max(1, #file.data * 3 // 4 // KILOBYTE)
 			list_items[#list_items + 1] = {
 				type = astral.SheetItemType.Row,
-				action = "remove-media",
+				action = $"remove-media:{index}",
+				background = 0x1FFFFFFF,
+				radius = 12,
+				padding = 12,
 				items = {
-					{ type = astral.SheetItemType.Text, text = draft.media.name },
+					{ type = astral.SheetItemType.Text, text = file.name, bold = true, grow = true, lines = 1 },
+					{
+						type = astral.SheetItemType.Text,
+						text = t("MEDIA_DETAILS", { kind = kind, size = size }),
+						color = astral.SheetColor.Muted,
+					},
+					{ type = astral.SheetItemType.Text, text = "✕", color = astral.SheetColor.Muted },
 				},
 			}
 		end
 		local buttons = {
-			{ label = t("ATTACH_MEDIA"), action = "attach" },
+			{ label = t("ATTACH_MEDIA"), action = "attach", disabled = #draft.files >= MAX_ATTACHMENTS },
 			{ label = t("SAVE_COMMAND"), action = "save", style = astral.ButtonStyle.Primary },
 		}
 		if original then
@@ -229,19 +265,26 @@ local function open_editor(original)
 		elseif action == "description" or action == "response" then
 			draft[action] = tostring(value)
 			refresh()
-		elseif action == "remove-media" then
-			draft.media = nil
+		elseif action:match("^remove%-media:%d+$") then
+			table.remove(draft.files, tonumber(action:match("%d+$")))
 			refresh()
 		elseif action == "attach" then
-			astral.files.pick(MEDIA_EXTENSIONS, function(file)
+			if #draft.files >= MAX_ATTACHMENTS then
+				refresh(t("TOO_MANY_ATTACHMENTS", { max = MAX_ATTACHMENTS }))
+				return
+			end
+			astral.files.pick(MEDIA_EXTENSIONS, function(file, reason)
 				if not file then
+					if reason and reason != "cancelled" then
+						refresh(t("MEDIA_UNAVAILABLE"))
+					end
 					return
 				end
-				if #file.data > MEDIA_LIMIT then
+				if media_bytes(draft.files) + #file.data > MEDIA_LIMIT then
 					refresh(t("MEDIA_TOO_LARGE"))
 					return
 				end
-				draft.media =
+				draft.files[#draft.files + 1] =
 					{ name = file.name, data = astral.base64.encode(file.data), content_type = content_type(file.name) }
 				refresh()
 			end)

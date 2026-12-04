@@ -1487,7 +1487,7 @@ fn commands(work: &Path) {
         &root,
         "commands",
         &manifest("astral.commands-test", &["commands"]),
-        "astral.commands.register({name = 'echo', description = 'Echo', options = {{name = 'text', type = 'string', required = true}},\n  execute = function(args, context) last = context.channel_id return 'you said ' .. args.text end})\nastral.commands.register({name = 'post', description = 'Post', execute = function()\n  return {send = {content = 'card', file = {name = 'card.png', data = 'PNGDATA'}}} end})\n",
+        "astral.commands.register({name = 'echo', description = 'Echo', options = {{name = 'text', type = 'string', required = true}},\n  execute = function(args, context) last = context.channel_id return 'you said ' .. args.text end})\nastral.commands.register({name = 'post', description = 'Post', execute = function()\n  return {send = {content = 'card', files = {{name = 'card.png', data = 'PNGDATA'}, {name = 'clip.mp4', data = 'MP4DATA', content_type = 'video/mp4'}}}} end})\n",
     );
     let dispatched = recorder::<String>();
     let record = dispatched.clone();
@@ -1569,6 +1569,7 @@ fn commands(work: &Path) {
     assert_eq!(sending.url, "https://discord.com/api/v9/channels/100000000000000002/messages");
     let body = String::from_utf8_lossy(&sending.body);
     assert!(body.contains("PNGDATA") && body.contains(r#""filename":"card.png""#));
+    assert!(body.contains("MP4DATA") && body.contains(r#""filename":"clip.mp4""#));
     assert!(
         sending
             .headers

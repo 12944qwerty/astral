@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Xin chào '{{'user'}}'! Mình đang thấy '{{'mood = tu
 SAVE_COMMAND = "Lưu lệnh"
 SAVE_FAILED = "Không thể lưu lệnh."
 SETTINGS_INTRO = "Tạo lệnh gạch chéo để gửi văn bản, hình ảnh và video đã lưu."
+ATTACHMENT_COUNT = "{count, plural, other {# tệp đính kèm}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Một lệnh chỉ có thể có tối đa {max} tệp đính kèm."
+MEDIA_UNAVAILABLE = "Phương tiện đã chọn không khả dụng. Hãy chọn ảnh hoặc video trên máy."

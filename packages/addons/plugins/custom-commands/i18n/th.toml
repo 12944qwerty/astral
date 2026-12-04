@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "สวัสดี '{{'user'}}'! ฉันรู้ส�
 SAVE_COMMAND = "บันทึกคำสั่ง"
 SAVE_FAILED = "ไม่สามารถบันทึกคำสั่งได้"
 SETTINGS_INTRO = "สร้างคำสั่งสแลชที่ส่งข้อความ รูปภาพ และวิดีโอที่บันทึกไว้"
+ATTACHMENT_COUNT = "{count, plural, other {ไฟล์แนบ # ไฟล์}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "คำสั่งหนึ่งมีไฟล์แนบได้สูงสุด {max} ไฟล์"
+MEDIA_UNAVAILABLE = "สื่อที่เลือกใช้งานไม่ได้ เลือกรูปภาพหรือวิดีโอในเครื่อง"

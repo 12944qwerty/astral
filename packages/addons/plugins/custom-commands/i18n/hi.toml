@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "नमस्ते '{{'user'}}'! मैं '{{'mood = gr
 SAVE_COMMAND = "कमांड सेव करें"
 SAVE_FAILED = "कमांड सेव नहीं हो सका।"
 SETTINGS_INTRO = "ऐसे स्लैश कमांड बनाएँ जो सेव किया गया टेक्स्ट, इमेज और वीडियो भेजें।"
+ATTACHMENT_COUNT = "{count, plural, one {# अटैचमेंट} other {# अटैचमेंट}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "एक कमांड में ज़्यादा से ज़्यादा {max} अटैचमेंट हो सकते हैं।"
+MEDIA_UNAVAILABLE = "चुना गया मीडिया उपलब्ध नहीं है। कोई लोकल फ़ोटो या वीडियो चुनें।"

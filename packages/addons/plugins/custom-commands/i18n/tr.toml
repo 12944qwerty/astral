@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Merhaba '{{'kullanıcı'}}'! Kendimi '{{'ruh_hali = hari
 SAVE_COMMAND = "Komutu kaydet"
 SAVE_FAILED = "Komut kaydedilemedi."
 SETTINGS_INTRO = "Kayıtlı metin, görsel ve video gönderen eğik çizgi komutları oluştur."
+ATTACHMENT_COUNT = "{count, plural, one {# ek} other {# ek}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Bir komutta en fazla {max} ek olabilir."
+MEDIA_UNAVAILABLE = "Seçilen medya kullanılamıyor. Cihazındaki bir fotoğrafı veya videoyu seç."

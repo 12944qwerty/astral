@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Hei '{{'käyttäjä'}}'! Minulla on '{{'fiilis = mahtava
 SAVE_COMMAND = "Tallenna komento"
 SAVE_FAILED = "Komentoa ei voitu tallentaa."
 SETTINGS_INTRO = "Luo kauttaviivakomentoja, jotka lähettävät tallennettua tekstiä, kuvia ja videoita."
+ATTACHMENT_COUNT = "{count, plural, one {# liite} other {# liitettä}}"
+MEDIA_DETAILS = "{kind} · {size} kt"
+TOO_MANY_ATTACHMENTS = "Komennolla voi olla enintään {max} liitettä."
+MEDIA_UNAVAILABLE = "Valittu media ei ole käytettävissä. Valitse laitteella oleva kuva tai video."

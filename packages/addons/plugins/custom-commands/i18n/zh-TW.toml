@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "你好，'{{'user'}}'！我現在感覺'{{'mood = 很棒
 SAVE_COMMAND = "儲存指令"
 SAVE_FAILED = "無法儲存指令。"
 SETTINGS_INTRO = "建立可傳送已儲存文字、圖片和影片的斜線指令。"
+ATTACHMENT_COUNT = "{count, plural, other {# 個附件}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "一個指令最多只能有 {max} 個附件。"
+MEDIA_UNAVAILABLE = "無法使用所選的媒體。請選擇本機的照片或影片。"

@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "¡Hola, '{{'usuario'}}'! Me siento '{{'estado = genial'}
 SAVE_COMMAND = "Guardar comando"
 SAVE_FAILED = "No se pudo guardar el comando."
 SETTINGS_INTRO = "Crea comandos de barra que envían texto, imágenes y videos guardados."
+ATTACHMENT_COUNT = "{count, plural, one {# archivo adjunto} many {# archivos adjuntos} other {# archivos adjuntos}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Un comando puede tener como máximo {max} archivos adjuntos."
+MEDIA_UNAVAILABLE = "El contenido seleccionado no está disponible. Elige una foto o un video local."

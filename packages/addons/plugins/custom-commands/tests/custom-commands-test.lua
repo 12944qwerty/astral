@@ -83,15 +83,17 @@ button()
 sheets[3].fn("edit:greet")
 local edit = sheets[4]
 edit.fn("attach")
+edit.fn("attach")
+assert(edit.spec.items[#edit.spec.items - 1].action == "remove-media:2")
+edit.fn("remove-media:2")
+edit.fn("attach")
 edit.fn("name", "hello")
 edit.fn("save")
 assert(commands.greet == nil and commands.hello, "renamed")
 local with_file = commands.hello.execute({ user = "Ada" })
-assert(
-	with_file.send.file.name == "cat.PNG"
-		and with_file.send.file.data == "\137PNG"
-		and with_file.send.file.content_type == "image/png"
-)
+local first = with_file.send.files[1]
+assert(#with_file.send.files == 2 and first.name == "cat.PNG")
+assert(first.data == "\137PNG" and first.content_type == "image/png")
 assert(commands.hello.execute({ user = "Ada", ephemeral = true }) == "EPHEMERAL_WITH_ATTACHMENTS")
 button()
 sheets[5].fn("create")

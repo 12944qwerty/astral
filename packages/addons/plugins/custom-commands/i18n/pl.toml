@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Cześć '{{'user'}}'! Czuję się '{{'mood = świetnie'}
 SAVE_COMMAND = "Zapisz polecenie"
 SAVE_FAILED = "Nie udało się zapisać polecenia."
 SETTINGS_INTRO = "Twórz polecenia z ukośnikiem, które wysyłają zapisany tekst, obrazy i filmy."
+ATTACHMENT_COUNT = "{count, plural, one {# załącznik} few {# załączniki} many {# załączników} other {# załącznika}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Polecenie może mieć maksymalnie {max} załączników."
+MEDIA_UNAVAILABLE = "Wybrane multimedia są niedostępne. Wybierz zdjęcie lub film zapisany na urządzeniu."

@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Olá, '{{'usuário'}}'! Estou me sentindo '{{'humor = ó
 SAVE_COMMAND = "Salvar comando"
 SAVE_FAILED = "Não foi possível salvar o comando."
 SETTINGS_INTRO = "Crie comandos de barra que enviam textos, imagens e vídeos salvos."
+ATTACHMENT_COUNT = "{count, plural, one {# anexo} many {# anexos} other {# anexos}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Um comando pode ter no máximo {max} anexos."
+MEDIA_UNAVAILABLE = "A mídia selecionada não está disponível. Escolha uma foto ou um vídeo local."

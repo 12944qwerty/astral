@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Привет, '{{'user'}}'! У меня '{{'mood = от�
 SAVE_COMMAND = "Сохранить команду"
 SAVE_FAILED = "Не удалось сохранить команду."
 SETTINGS_INTRO = "Создавайте слеш-команды, которые отправляют сохранённый текст, изображения и видео."
+ATTACHMENT_COUNT = "{count, plural, one {# вложение} few {# вложения} many {# вложений} other {# вложения}}"
+MEDIA_DETAILS = "{kind} · {size} КБ"
+TOO_MANY_ATTACHMENTS = "У команды может быть не больше {max} вложений."
+MEDIA_UNAVAILABLE = "Выбранный файл недоступен. Выберите фото или видео с устройства."

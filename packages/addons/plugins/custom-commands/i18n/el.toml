@@ -30,3 +30,7 @@ RESPONSE_PLACEHOLDER = "Γεια σου '{{'user'}}'! Νιώθω '{{'mood = υπ
 SAVE_COMMAND = "Αποθήκευση εντολής"
 SAVE_FAILED = "Δεν ήταν δυνατή η αποθήκευση της εντολής."
 SETTINGS_INTRO = "Δημιούργησε εντολές με κάθετο που στέλνουν αποθηκευμένο κείμενο, εικόνες και βίντεο."
+ATTACHMENT_COUNT = "{count, plural, one {# συνημμένο} other {# συνημμένα}}"
+MEDIA_DETAILS = "{kind} · {size} KB"
+TOO_MANY_ATTACHMENTS = "Μια εντολή μπορεί να έχει έως {max} συνημμένα."
+MEDIA_UNAVAILABLE = "Τα επιλεγμένα πολυμέσα δεν είναι διαθέσιμα. Διάλεξε μια τοπική φωτογραφία ή βίντεο."
