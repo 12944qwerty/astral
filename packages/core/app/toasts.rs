@@ -166,6 +166,10 @@ fn card(toast: u64, spec: &Value) -> Node {
     card
 }
 
+pub fn preview(spec: &Value) -> Node {
+    card(0, spec)
+}
+
 fn banner(properties: &AstralWireProperties, entering: bool) -> Node {
     let open = properties::property_named("open").unwrap_or_default();
     let dismissible = properties::property_named("dismissible").unwrap_or_default();

@@ -713,6 +713,10 @@ fn render(sheet: u64, spec: &Value, values: &HashMap<String, String>) -> (Node, 
     (content, layout)
 }
 
+pub fn preview(spec: &Value) -> Node {
+    render(0, spec, &HashMap::new()).0
+}
+
 fn options(spec: &Value) -> SheetOptions {
     SheetOptions {
         expanded: spec["expanded"].as_bool() == Some(true) || spec["compact"].as_bool() != Some(true),

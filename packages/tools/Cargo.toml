@@ -25,11 +25,13 @@ flate2 = "1"
 glob = "0.3"
 plist = "1"
 regex = "1"
+resvg = { version = "0.45", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.10"
 sha2 = "0.10"
 toml = "0.8"
+ttf-parser = "0.25"
 tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
 ureq = { version = "2", default-features = false, features = ["tls"] }
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }

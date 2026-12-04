@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use astral_tools::{
     android, android_compat, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
     doctor, feed, fuzz, headers, i18n, ipa, lint, mcp, palette, pgo, readme, release,
-    release_notes, sideload, signing, stage, test, theos, third_party, toml_get, vphone,
+    release_notes, render, sideload, signing, stage, test, theos, third_party, toml_get, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -119,6 +119,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         theos::run,
     ),
     ("readme", "readme [--check]", readme::run),
+    (
+        "render",
+        "render <sheet|toast> <spec.json|-> [--output <png>] [--width 390] [--scale 2] [--font <ttf>] [--mono <ttf>] [--offline]",
+        render::run,
+    ),
     ("replay", "replay <plugin>... <capture>", fuzz::replay),
     ("sdk", "sdk <install|enums [--check]>", create::sdk),
     (

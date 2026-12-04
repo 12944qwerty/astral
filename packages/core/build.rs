@@ -48,11 +48,16 @@ fn generated(properties: &[(String, u16)]) -> String {
         .enumerate()
         .map(|(index, (name, _))| format!("        {index} => self.{} = value,\n", snake_case(name)))
         .collect();
+    let getters: String = properties
+        .iter()
+        .enumerate()
+        .map(|(index, (name, _))| format!("        {index} => Some(self.{}),\n", snake_case(name)))
+        .collect();
     format!(
         "#[repr(C)]\n#[derive(Clone, Copy)]\npub struct AstralWireProperties {{\n{fields}}}\n\n\
          pub const FALLBACK: AstralWireProperties = AstralWireProperties {{\n{fallbacks}}};\n\n\
          pub const NAMES: [&str; {count}] = [\n{names}];\n\n\
-         impl AstralWireProperties {{\n    pub fn set(&mut self, index: usize, value: u16) {{\n        match index {{\n{setters}        _ => {{}}\n        }}\n    }}\n}}\n",
+         impl AstralWireProperties {{\n    pub fn set(&mut self, index: usize, value: u16) {{\n        match index {{\n{setters}        _ => {{}}\n        }}\n    }}\n\n    pub fn get(&self, index: usize) -> Option<u16> {{\n        match index {{\n{getters}        _ => None,\n        }}\n    }}\n}}\n",
         count = properties.len()
     )
 }

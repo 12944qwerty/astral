@@ -41,6 +41,7 @@ pub mod plugin_tests;
 pub mod readme;
 pub mod release;
 pub mod release_notes;
+pub mod render;
 pub mod repo;
 pub mod rust_magic;
 pub mod sdk_files;

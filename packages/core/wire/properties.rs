@@ -76,6 +76,15 @@ fn remember_all_names(names: &[*const c_char]) {
     *ALL_NAMES.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(table);
 }
 
+pub fn name_of(id: u16) -> Option<&'static str> {
+    let properties = current();
+    NAMES
+        .iter()
+        .enumerate()
+        .find(|(index, _)| properties.get(*index) == Some(id))
+        .map(|(_, name)| *name)
+}
+
 pub fn property_named(name: &str) -> Option<u16> {
     ALL_NAMES
         .read()

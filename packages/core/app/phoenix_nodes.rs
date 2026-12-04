@@ -85,6 +85,18 @@ impl Node {
         self.children.push(node);
         self
     }
+
+    pub fn kind(&self) -> &'static [u8] {
+        self.kind
+    }
+
+    pub fn props(&self) -> &[(u16, Prop)] {
+        &self.props
+    }
+
+    pub fn children(&self) -> &[Node] {
+        &self.children
+    }
 }
 
 fn put_prop(out: &mut Out, property: u16, value: &Prop) {
