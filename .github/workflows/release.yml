@@ -1,35 +1,52 @@
 name: Release
 
 on:
-  workflow_dispatch:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: read
   packages: read
 
-env:
-  ASTRAL_RUST_PROFILE: release
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release-please:
+  label:
+    name: Name the release
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     outputs:
-      created: ${{ steps.release.outputs.release_created }}
-      tag: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.label.outputs.version }}
+      order: ${{ steps.label.outputs.order }}
+      previous: ${{ steps.label.outputs.previous }}
     steps:
-      - id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag against version.txt
+        id: label
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(cat version.txt)"
+          if [ "v${version}" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match version.txt ${version}; run cargo astral release first"
+            exit 1
+          fi
+          previous="$(git tag --list 'v[0-9]*' --sort=-v:refname --merged HEAD^ | grep -v -- '-' | head -1 || true)"
+          {
+            echo "version=$version"
+            echo "order=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)"
+            echo "previous=$previous"
+          } >> "$GITHUB_OUTPUT"
 
   fuzz:
     name: Fuzz and benchmark the rewriter
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    needs: label
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -66,70 +83,111 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  package:
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+  build:
+    needs: label
+    uses: ./.github/workflows/artifacts.yml
+    with:
+      android_channel: alpha
+      build_suffix: ${{ needs.label.outputs.order }}
+    secrets:
+      DKRYPT_API_KEY: ${{ secrets.DKRYPT_API_KEY }}
+
+  publish:
+    name: Publish the beta and feeds
+    needs: [label, fuzz, build]
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/astral-app/astral-ci@sha256:c371d54ecddfd6bd9da3be22206f1841d976a4c3323bcfb64decaed3a9d78778
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ github.token }}
-    defaults:
-      run:
-        shell: bash
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       contents: write
-      id-token: write
-      attestations: write
-      packages: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: true
+          fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          version: "1.31.0"
-          backend: local
+          path: artifacts
 
-      - name: Build the astral CLI
+      - name: Use the Android job's astral CLI
         run: |
-          mbx build --quiet -p astral-tools
-          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+          chmod +x artifacts/astral-cli-linux/astral
+          echo "$GITHUB_WORKSPACE/artifacts/astral-cli-linux" >> "$GITHUB_PATH"
 
-      - name: Build
-        run: |
-          mbx exec make -C packages/ios package FINALPACKAGE=1
-
-      - name: Record provenance
-        env:
-          TAG: ${{ needs.release-please.outputs.tag }}
-        run: |
-          set -euo pipefail
-          cd packages/ios/packages
-          shasum -a 256 -- *.deb > SHA256SUMS
-          jq -n \
-            --arg tag "$TAG" \
-            --arg commit "$GITHUB_SHA" \
-            --arg repository "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" \
-            --arg workflow "$GITHUB_WORKFLOW_REF" \
-            --arg runner "$RUNNER_OS $RUNNER_ARCH $ImageOS $ImageVersion" \
-            --arg built "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --rawfile sums SHA256SUMS \
-            '{tag: $tag, source: {repository: $repository, commit: $commit}, builder: {workflow: $workflow, run: $run, runner: $runner}, built: $built,
-              artifacts: ($sums | split("\n") | map(select(length > 0) | split("  ") | {name: .[1], sha256: .[0]}))}' > provenance.json
-
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
-        if: github.event.repository.visibility == 'public'
-        with:
-          subject-path: packages/ios/packages/*.deb
-
-      - name: Attach the package
+      - name: Create the release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.tag }}
-        run: |-
-          gh release upload "$TAG" packages/ios/packages/*.deb packages/ios/packages/SHA256SUMS packages/ios/packages/provenance.json --clobber
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.label.outputs.version }}
+          PREVIOUS: ${{ needs.label.outputs.previous }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          release="astral-${VERSION}"
+          cp "$(find artifacts/astral-deb -name '*_iphoneos-arm64.deb' | head -1)" "assets/${release}.deb"
+          cp "$(find artifacts/astral-deb -name '*_iphoneos-arm64e.deb' | head -1)" "assets/${release}-roothide.deb"
+          cp artifacts/astral-ipa/astral.ipa "assets/${release}.ipa"
+          cp artifacts/astral-android/astral-module.apk assets/
+          (cd artifacts/astral-android/sideload && zip -q "$GITHUB_WORKSPACE/assets/astral.apks" ./*.apk)
+          find artifacts -name SHA256SUMS -o -name provenance.json | while read -r file; do cp "$file" assets/; done
+          if [ -n "$PREVIOUS" ]; then
+            changes="$(astral release-notes --since "$PREVIOUS")"
+          else
+            changes="$(astral release-notes)"
+          fi
+          notes="astral ${VERSION} beta. astral is below 1.0, so every release is a beta.
+
+          ${changes}
+
+          - iOS: sideload the IPA, add the AltStore source https://astral-app.github.io/astral/app-repo.json, or add the APT repo https://astral-app.github.io/astral/repo/ on a jailbroken device (the -roothide deb is for roothide jailbreaks).
+          - Android: install astral.apks with SAI or another split installer, or the module APK with LSPosed."
+          gh release create "$TAG" --draft --prerelease --verify-tag --title "astral ${VERSION}" --notes "$notes"
+          gh release upload "$TAG" assets/*
+          gh release edit "$TAG" --draft=false --latest
+          ipa="assets/${release}.ipa"
+          {
+            echo "tag=$TAG"
+            echo "ipa=$ipa"
+            echo "ipa_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$ipa")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Remove the old alphas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+            --jq '.[] | select(.tagName | test("-alpha\\.")) | .tagName' |
+            while read -r tag; do
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            done
+
+      - uses: ./.github/actions/site
+        with:
+          token: ${{ github.token }}
+          ipa: ${{ steps.release.outputs.ipa }}
+          ipa-url: ${{ steps.release.outputs.ipa_url }}
+          description: astral ${{ needs.label.outputs.version }}
+
+  pages:
+    name: Deploy the feeds
+    needs: publish
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

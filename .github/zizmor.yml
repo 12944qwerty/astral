@@ -4,7 +4,6 @@ rules:
       - dependabot-merge.yml
   self-repository:
     ignore:
-      - alpha.yml
       - artifacts.yml
       - catalog.yml
       - ci-image.yml

@@ -33,5 +33,5 @@ fn groups_changes_and_counts_internal_ones() {
         notes(&subjects(&["ci: x"])),
         "1 internal change (refactors, builds, CI, docs)."
     );
-    assert_eq!(notes(&[]), "No user-facing changes since the last alpha.");
+    assert_eq!(notes(&[]), "No user-facing changes since the last release.");
 }

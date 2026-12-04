@@ -1,7 +1,7 @@
 use crate::flags::Flags;
 use crate::repo;
 
-const ALPHA_TAGS: &str = "v*-alpha.*";
+const RELEASE_TAGS: &str = "v[0-9]*";
 const FALLBACK_COMMITS: &str = "30";
 const SECTIONS: [(&str, &str); 3] = [("feat", "Added"), ("fix", "Fixed"), ("perf", "Faster")];
 
@@ -60,12 +60,12 @@ pub fn notes(subjects: &[String]) -> String {
         ));
     }
     if out.is_empty() {
-        return "No user-facing changes since the last alpha.".to_owned();
+        return "No user-facing changes since the last release.".to_owned();
     }
     out.join("\n\n")
 }
 
-fn previous_alpha() -> Option<String> {
+fn previous_release() -> Option<String> {
     let tag = repo::output(
         &repo::path(&[]),
         "git",
@@ -74,7 +74,7 @@ fn previous_alpha() -> Option<String> {
             "--tags",
             "--abbrev=0",
             "--match",
-            ALPHA_TAGS,
+            RELEASE_TAGS,
             "HEAD^",
         ]
         .map(str::to_owned),
@@ -94,7 +94,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
 }
 
 pub fn current(since: Option<String>) -> Result<String, String> {
-    let since = since.or_else(previous_alpha);
+    let since = since.or_else(previous_release);
     let mut log = vec![
         "log".to_owned(),
         "--no-merges".to_owned(),

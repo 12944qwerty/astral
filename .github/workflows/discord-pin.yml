@@ -63,13 +63,13 @@ jobs:
           echo "due=$due" >> "$GITHUB_OUTPUT"
 
   pin:
-    name: Scan and pin it for alphas
+    name: Scan and pin it for releases
     needs: resolve
     if: needs.resolve.outputs.due == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
-      actions: write
+      actions: read
       contents: write
       issues: write
     env:
@@ -130,7 +130,7 @@ jobs:
             echo "outcome=unsupported" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Pin it and build an alpha
+      - name: Pin it for the next release
         if: steps.scan.outputs.outcome == 'supported'
         env:
           ARTIFACT: ${{ steps.ipa.outputs.artifact-id }}
@@ -141,9 +141,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$PIN_FILE"
-          git commit -m "chore(release): pin Discord $short ($BUILD) for alphas"
+          git commit -m "chore(release): pin Discord $short ($BUILD) for releases"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
-          gh workflow run alpha.yml --repo "$GITHUB_REPOSITORY" --ref main
 
       - name: Report an unsupported build
         if: steps.scan.outputs.outcome == 'unsupported'

@@ -46,7 +46,7 @@ Jailed and jailbroken installs run the same path. The one piece of code it patch
 
 ### Installation
 
-There is no release yet. The [Release artifacts](https://github.com/astral-app/astral/actions/workflows/artifacts.yml) workflow builds every package weekly.
+astral is in beta: every release is versioned `0.MINOR.PATCH` until 1.0. Get the newest one from [Releases](https://github.com/astral-app/astral/releases), the AltStore source `https://astral-app.github.io/astral/app-repo.json` or the APT repo `https://astral-app.github.io/astral/repo/`.
 
 | Platform              | Package                                                    |
 | --------------------- | ---------------------------------------------------------- |
