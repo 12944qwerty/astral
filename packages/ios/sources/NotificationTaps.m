@@ -19,6 +19,7 @@ static BOOL OpenAstralLink(UNNotificationResponse *response)
     NSString *link = response.notification.request.content.userInfo[AstralNotificationLinkKey];
     NSURL *url = [link isKindOfClass:NSString.class] ? [NSURL URLWithString:link] : nil;
     if (!url) return NO;
+    if (astral_ios_open_link(AstralTextOf(url.absoluteString))) return YES;
     dispatch_async(dispatch_get_main_queue(), ^{
         [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
     });
