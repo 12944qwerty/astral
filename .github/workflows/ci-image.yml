@@ -63,7 +63,7 @@ jobs:
           SHA: ${{ github.sha }}
         run: |-
           set -euo pipefail
-          for target in ios android; do
+          for target in ios android lint; do
             docker build --target "$target" --tag "$IMAGE:$target" --tag "$IMAGE:$target-$SHA" .github/ci-image
             docker push "$IMAGE:$target-$SHA"
             docker push "$IMAGE:$target"
@@ -77,7 +77,7 @@ jobs:
           {
             echo "### CI images"
             echo
-            for target in ios android; do
+            for target in ios android lint; do
               digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$target-$SHA")
               echo "- $target: \`${digest}\`"
             done

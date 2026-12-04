@@ -211,7 +211,10 @@ pub extern "system" fn Java_app_astral_android_Native_fetchHttps<'local>(
 ) -> jbyteArray {
     let url = text(&mut env, &url);
     let limit = u64::try_from(limit).unwrap_or(0);
-    java_bytes(&mut env, astral_core::network::http::fetch_https(&url, limit))
+    java_bytes(
+        &mut env,
+        astral_core::network::http::fetch_https(&url, limit),
+    )
 }
 
 #[unsafe(no_mangle)]
