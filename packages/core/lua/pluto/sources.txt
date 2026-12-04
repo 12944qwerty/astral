@@ -75,4 +75,14 @@ vendor/pluto/src/vendor/Soup/soup/Thread.cpp
 vendor/pluto/src/vendor/Soup/soup/Capture.cpp
 vendor/pluto/src/vendor/Soup/soup/log.cpp
 vendor/pluto/src/vendor/Soup/soup/os.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonNode.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonObject.cpp
+vendor/pluto/src/vendor/Soup/soup/time.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonArray.cpp
+vendor/pluto/src/vendor/Soup/soup/json.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonBool.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonFloat.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonInt.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonNull.cpp
+vendor/pluto/src/vendor/Soup/soup/JsonString.cpp
 packages/core/lua/pluto/unavailable-libraries.cpp
