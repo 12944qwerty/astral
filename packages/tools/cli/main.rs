@@ -2,8 +2,8 @@ use std::process::ExitCode;
 
 use astral_tools::{
     android, android_compat, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
-    doctor, feed, fuzz, headers, i18n, ipa, lint, palette, pgo, readme, release, release_notes,
-    sideload, signing, stage, test, theos, third_party, toml_get, vphone,
+    doctor, feed, fuzz, headers, i18n, ipa, lint, mcp, palette, pgo, readme, release,
+    release_notes, sideload, signing, stage, test, theos, third_party, toml_get, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -96,6 +96,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         fuzz::fuzz,
     ),
     ("lint", "lint [--only rust,lua,native]", lint::run),
+    ("mcp", "mcp", mcp::run),
     (
         "toml",
         "toml get <file> <dotted.key> [--default <text>]",

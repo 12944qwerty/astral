@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"astral": {
+			"command": "cargo",
+			"args": ["astral", "mcp"]
+		}
+	}
+}

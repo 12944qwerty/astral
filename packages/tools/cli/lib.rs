@@ -31,6 +31,7 @@ pub mod lua_enums;
 pub mod lua_icons;
 pub mod lua_permissions;
 pub mod macho;
+pub mod mcp;
 pub mod objc_boxing;
 pub mod palette;
 pub mod pgo;
