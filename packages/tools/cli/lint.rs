@@ -279,6 +279,7 @@ fn lint_lua() -> Result<(), String> {
     check_pluto(&pluto_files()?)?;
     typecheck_lua()?;
     crate::lua_enums::check_plugins()?;
+    crate::lua_permissions::check_plugins()?;
     crate::lua_enums::sync_sdk(true)?;
     workflows::lint_all()
 }

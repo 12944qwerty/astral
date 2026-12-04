@@ -1732,6 +1732,10 @@ const PLUGIN_DEFINED: [&str; 2] = ["astral.on_reload", "astral.on_stop"];
 
 const SURFACE_WALKER: &str = "local found, seen = {}, {}\nlocal function walk(path, value, depth)\n  if depth > 3 or seen[value] then return end\n  seen[value] = true\n  for key, child in pairs(value) do\n    if type(key) == 'string' and key:match('^[a-z][a-z0-9_]*$') then\n      local name = path .. '.' .. key\n      if type(child) == 'function' then found[#found + 1] = name elseif type(child) == 'table' then walk(name, child, depth + 1) end\n    end\n  end\nend\nwalk('astral', astral, 0)\ntable.sort(found)\nreturn table.concat(found, '\\n')";
 
+const PERMISSION_MAP_HEADER: &str = "[permissions]\n";
+
+const PERMISSION_PROBE: &str = "local lines = {}\nlocal noop = function() end\nPROBE_ARGUMENTS = { {}, { '1' }, { {} }, { '1', noop }, { {}, noop }, { '1', '1' }, { '1', {} }, { '1', '1', noop }, { '1', {}, noop }, { 1, noop } }\nlocal function probe(path, value, depth)\n  if depth > 3 then return end\n  local keys = {}\n  for key in pairs(value) do if type(key) == 'string' and key:match('^[a-z][a-z0-9_]*$') then keys[#keys + 1] = key end end\n  table.sort(keys)\n  for _, key in ipairs(keys) do\n    local child, name = value[key], path .. '.' .. key\n    if type(child) == 'function' then\n      local needed\n      for _, arguments in ipairs(PROBE_ARGUMENTS) do\n        local _, problem = pcall(child, table.unpack(arguments, 1, 3))\n        needed = tostring(problem):match(\"permission '([%w._]+)' is not declared\")\n        if needed then break end\n      end\n      if needed then lines[#lines + 1] = string.format('\"%s\" = \"%s\"', name, needed) end\n    elseif type(child) == 'table' and name != 'astral.enums' then probe(name, child, depth + 1) end\n  end\nend\nprobe('astral', astral, 0)\nreturn table.concat(lines, '\\n')";
+
 fn sdk_functions() -> std::collections::BTreeSet<String> {
     let sdk = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../sdk/library/astral.lua")).expect("sdk");
     sdk.lines()
@@ -1747,6 +1751,7 @@ fn runtime_surface_matches_the_sdk(work: &Path) {
     plugin(&root, "surface", &manifest("astral.surface", &[]), "return true");
     start_host(&root, developer_settings(&root), None);
     let runtime: std::collections::BTreeSet<String> = eval("astral.surface", SURFACE_WALKER).lines().map(str::to_owned).collect();
+    let permissions = eval("astral.surface", PERMISSION_PROBE);
     let documented = sdk_functions();
     let undocumented: Vec<&String> = runtime.difference(&documented).collect();
     let missing: Vec<&String> = documented
@@ -1759,6 +1764,16 @@ fn runtime_surface_matches_the_sdk(work: &Path) {
         "add these to packages/sdk/library/astral.lua: {undocumented:?}"
     );
     assert!(missing.is_empty(), "the SDK declares functions the runtime lacks: {missing:?}");
+    let map_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../sdk/permissions.toml");
+    let expected = format!("{PERMISSION_MAP_HEADER}{permissions}\n");
+    if std::env::var_os("ASTRAL_UPDATE_PERMISSIONS").is_some() {
+        std::fs::write(map_path, &expected).expect("write permissions.toml");
+    }
+    assert_eq!(
+        std::fs::read_to_string(map_path).unwrap_or_default(),
+        expected,
+        "packages/sdk/permissions.toml is stale; rerun with ASTRAL_UPDATE_PERMISSIONS=1"
+    );
 }
 
 #[test]
