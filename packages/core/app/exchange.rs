@@ -29,6 +29,7 @@ struct Pending {
     request: HttpRequest,
     mark_staff: bool,
     intercepted: bool,
+    inspected: u64,
 }
 
 static NEXT_EXCHANGE: AtomicU64 = AtomicU64::new(1);
@@ -94,7 +95,11 @@ pub fn begin(request: &str, stages: u32) -> Value {
     }
     let host = host_of(&request.url);
     let flags = plan_flags(&request.method, &request.url, has_json_body(&request)) & stages;
+    let inspect = super::inspector::recording() && crate::network::policy::is_discord_host(&host);
     if flags & BLOCK != 0 {
+        if inspect {
+            super::inspector::begin(&request, "blocked");
+        }
         super::note_blocked_request();
         return json!({ "block": true });
     }
@@ -116,17 +121,27 @@ pub fn begin(request: &str, stages: u32) -> Value {
     if intercepted {
         let decision = super::intercept_http_request(&mut request);
         if let Some(response) = decision.response {
+            if inspect {
+                let answered = super::inspector::begin(&request, "answered by a plugin");
+                super::inspector::finish(answered, &response);
+            }
             return json!({ "respond": network::response_json(&response) });
         }
         changed |= decision.changed;
     }
     let forwarded = changed.then(|| network::request_json(&request));
     let mark_staff = flags & MARK_STAFF != 0;
-    let exchange = (mark_staff || intercepted).then(|| {
+    let inspected = if inspect {
+        super::inspector::begin(&request, if changed { "changed" } else { "sent" })
+    } else {
+        0
+    };
+    let exchange = (mark_staff || intercepted || inspected != 0).then(|| {
         remember(Pending {
             request,
             mark_staff,
             intercepted,
+            inspected,
         })
     });
     json!({ "request": forwarded, "exchange": exchange })
@@ -148,6 +163,7 @@ pub fn finish(exchange: u64, response: &str) -> Option<Value> {
         without_headers(&mut response.headers, &STALE_RESPONSE_HEADERS);
         changed = true;
     }
+    super::inspector::finish(pending.inspected, &response);
     changed.then(|| network::response_json(&response))
 }
 
@@ -166,6 +182,7 @@ mod tests {
                 request: network::request_of(&Value::Null),
                 mark_staff: false,
                 intercepted: false,
+                inspected: 0,
             });
         }
         assert!(PENDING.lock().unwrap().len() <= PENDING_CAPACITY);

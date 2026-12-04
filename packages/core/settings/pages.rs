@@ -324,6 +324,60 @@ fn crashes_page() -> Value {
     page(tr("ASTRAL_RECENT_CRASHES"), sections)
 }
 
+const NETWORK_ROWS: usize = 100;
+
+fn network_row() -> Value {
+    with(
+        row("network", tr("ASTRAL_NETWORK_INSPECTOR"), "res://ic_mana_globe", ROW_LINK),
+        json!({"subtitle": tr("ASTRAL_NETWORK_INSPECTOR_SUBTITLE")}),
+    )
+}
+
+fn network_request_row(entry: &Value) -> Value {
+    let method = entry["method"].as_str().unwrap_or("GET");
+    let url = entry["url"].as_str().unwrap_or_default();
+    let path = url.split_once("/api/").map_or(url, |(_, rest)| rest);
+    let status = entry["status"].as_u64().map_or("…".to_owned(), |status| status.to_string());
+    let mut details = vec![status, entry["outcome"].as_str().unwrap_or_default().to_owned()];
+    if let Some(duration) = entry["durationMs"].as_i64() {
+        details.insert(1, format!("{duration} ms"));
+    }
+    let id = entry["id"].as_u64().unwrap_or_default();
+    with(
+        row(
+            &format!("network-request.{id}"),
+            &format!("{method} /{path}"),
+            "res://ic_mana_globe",
+            ROW_INFO,
+        ),
+        json!({"subtitle": details.join(" · ")}),
+    )
+}
+
+fn network_page() -> Value {
+    let recording = with(
+        row("network-record", tr("ASTRAL_NETWORK_RECORD"), "res://ic_mana_globe", ROW_SWITCH),
+        json!({"on": crate::app::inspector::recording(), "subtitle": tr("ASTRAL_NETWORK_RECORD_SUBTITLE")}),
+    );
+    let entries = crate::app::inspector::list(0);
+    let mut rows: Vec<Value> = entries
+        .as_array()
+        .map(|entries| entries.iter().rev().take(NETWORK_ROWS).map(network_request_row).collect())
+        .unwrap_or_default();
+    let recorded = !rows.is_empty();
+    if !recorded {
+        rows.push(row("network-empty", tr("ASTRAL_NETWORK_EMPTY"), "res://ic_mana_globe", ROW_INFO));
+    }
+    let mut sections = vec![section("", vec![recording]), section("", rows)];
+    if recorded {
+        sections.push(section(
+            "",
+            vec![row("network-clear", tr("ASTRAL_NETWORK_CLEAR"), "res://ic_mana_trash", ROW_ACTION)],
+        ));
+    }
+    page(tr("ASTRAL_NETWORK_INSPECTOR"), sections)
+}
+
 fn disable_blamed_plugin(index: usize) {
     let reports = host_list("crashReports");
     let Some(plugin) = reports.get(index).and_then(|report| blamed_plugin(report, &plugins())) else {
@@ -435,7 +489,10 @@ fn general_page(context: &Context) -> Value {
                         row("soft-restart", tr("ASTRAL_SOFT_RESTART"), "res://ic_mana_refresh", ROW_LINK),
                         json!({"subtitle": tr("ASTRAL_RESTART_ASTRALS_RUNTIME_THEME_AND_ICONS")}),
                     ),
-                ],
+                ]
+                .into_iter()
+                .chain(developer.then(network_row))
+                .collect(),
             ),
         ],
     )
@@ -1741,6 +1798,7 @@ pub fn model(route: &str) -> Value {
         "marketplace" => marketplace_page(),
         "updates" => updates_page(&context),
         "crashes" => crashes_page(),
+        "network" => network_page(),
         _ => page("astral", Vec::new()),
     }
 }
@@ -1770,6 +1828,17 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
     if key == "switch.crash-reports" {
         toggle("crash-reports");
         return simple("sendPendingCrashes", &json!([]));
+    }
+    if key == "network" {
+        return Some("network".into());
+    }
+    if key == "switch.network-record" {
+        crate::app::inspector::set_recording(!crate::app::inspector::recording());
+        return None;
+    }
+    if key == "network-clear" {
+        crate::app::inspector::clear();
+        return None;
     }
     if key == "crash-clear" {
         return simple("clearCrashReports", &json!([]));

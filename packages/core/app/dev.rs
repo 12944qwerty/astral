@@ -54,6 +54,7 @@ enum Route {
     ImportBackup,
     Gateway,
     Debug,
+    Network,
 }
 
 impl Route {
@@ -70,6 +71,7 @@ impl Route {
             ("POST", "/backup") => Route::ImportBackup,
             ("POST", "/gateway") => Route::Gateway,
             ("POST", "/debug") => Route::Debug,
+            ("POST", "/network") => Route::Network,
             _ => return None,
         })
     }
@@ -90,6 +92,18 @@ fn route(current: &App, request: &Value) -> Value {
     let body = text("body");
     let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
     match route {
+        Route::Network => {
+            if let Some(recording) = parsed.get("recording").and_then(Value::as_bool) {
+                super::inspector::set_recording(recording);
+            }
+            if parsed.get("clear").and_then(Value::as_bool) == Some(true) {
+                super::inspector::clear();
+            }
+            let after = parsed.get("after").and_then(Value::as_u64).unwrap_or(0);
+            let mut body = super::inspector::status();
+            body["requests"] = super::inspector::list(after);
+            response(OK, body)
+        }
         Route::Themes => {
             let themes = theme::list(current);
             let identifiers: Vec<Value> = themes

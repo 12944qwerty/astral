@@ -30,6 +30,7 @@ const USAGE: &str = "usage: astral dev <command>
   emoji use <id>         switch emoji pack (discord for Discord's own)
   icons use <id>         switch icon pack (discord for Discord's own) and refresh icons in place
   fonts use <id>         switch font pack (discord for Discord's own)
+  network <action>       Discord API traffic, credentials masked: start, stop, clear, list, follow, show <id>
   theme list             the installed themes and the active one
   theme use <id>         switch to a theme; on-screen views recolour at once
   theme import <file>    convert an Unbound theme (JSON) into an astral theme and select it
@@ -421,6 +422,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         ("icons", [use_, id]) if use_ == "use" => {
             println!("{}", dev.json("POST", "/icon-pack", &json!({"id": id}))?)
         }
+        ("network", [action, ..]) => network(&dev, action, rest.get(1).map(String::as_str))?,
         ("fonts", [use_, id]) if use_ == "use" => {
             println!("{}", dev.json("POST", "/font-pack", &json!({"id": id}))?)
         }
@@ -474,6 +476,97 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
             println!("{}", dev.json("POST", "/backup", &json!({"backup": text}))?);
         }
         _ => return Err(USAGE.into()),
+    }
+    Ok(())
+}
+
+fn network_page(dev: &Dev, body: &Value) -> Result<Value, String> {
+    let reply = dev.json("POST", "/network", body)?;
+    serde_json::from_str(&reply).map_err(|error| error.to_string())
+}
+
+fn network_line(entry: &Value) -> String {
+    let status = entry
+        .get("status")
+        .and_then(Value::as_i64)
+        .map_or_else(|| "…".to_owned(), |status| status.to_string());
+    let duration = entry
+        .get("durationMs")
+        .and_then(Value::as_i64)
+        .map_or_else(String::new, |duration| format!("{duration} ms"));
+    format!(
+        "{:>5} {:>4} {:<6} {:>8}  {}  {}",
+        entry["id"],
+        status,
+        entry["method"].as_str().unwrap_or_default(),
+        duration,
+        entry["url"].as_str().unwrap_or_default(),
+        entry["outcome"].as_str().unwrap_or_default(),
+    )
+}
+
+fn network(dev: &Dev, action: &str, argument: Option<&str>) -> Result<(), String> {
+    match action {
+        "start" | "stop" => {
+            let page = network_page(
+                dev,
+                &json!({ "recording": action == "start", "after": u64::MAX }),
+            )?;
+            println!("recording: {}", page["recording"]);
+        }
+        "clear" => {
+            network_page(dev, &json!({ "clear": true, "after": u64::MAX }))?;
+        }
+        "list" => {
+            for entry in network_page(dev, &json!({}))?["requests"]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                println!("{}", network_line(entry));
+            }
+        }
+        "show" => {
+            let wanted = argument
+                .and_then(|id| id.parse::<u64>().ok())
+                .ok_or("usage: astral dev network show <id>")?;
+            let page = network_page(dev, &json!({}))?;
+            let entry = page["requests"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|entry| entry["id"].as_u64() == Some(wanted))
+                .ok_or_else(|| format!("no request {wanted}"))?;
+            print_indented(&entry.to_string());
+        }
+        "follow" => {
+            network_page(dev, &json!({ "recording": true, "after": u64::MAX }))?;
+            let mut printed = std::collections::BTreeSet::new();
+            let mut from = 0;
+            loop {
+                let page = network_page(dev, &json!({ "after": from }))?;
+                let mut waiting = None;
+                for entry in page["requests"].as_array().into_iter().flatten() {
+                    let id = entry["id"].as_u64().unwrap_or_default();
+                    let settled = entry.get("status").is_some_and(|status| !status.is_null())
+                        || entry["outcome"] == "blocked";
+                    if !settled {
+                        waiting = waiting.or(Some(id));
+                    } else if printed.insert(id) {
+                        println!("{}", network_line(entry));
+                    }
+                    if waiting.is_none() {
+                        from = id;
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+        }
+        _ => {
+            return Err(
+                "usage: astral dev network <start|stop|clear|list|follow|show <id>>".into(),
+            );
+        }
     }
     Ok(())
 }

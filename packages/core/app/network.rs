@@ -69,7 +69,8 @@ pub fn plan(probe: &Probe) -> Plan {
         transform_message: probe.json_body
             && crate::lua::host::events::has_outgoing_message_transforms()
             && network_policy::outgoing_message_target(probe.host, probe.path, method).is_some(),
-        intercept: crate::lua::host::http::wants_http(method, &host, probe.path),
+        intercept: crate::lua::host::http::wants_http(method, &host, probe.path)
+            || (super::inspector::recording() && network_policy::is_discord_host(&host)),
         rewrite_image: rewrite_image(method, &host, probe.url).is_some(),
     }
 }
