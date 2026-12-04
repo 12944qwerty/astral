@@ -2,6 +2,7 @@
 
 use workspace_hack as _;
 
+mod assets;
 mod bridge;
 #[cfg(target_vendor = "apple")]
 mod facts;

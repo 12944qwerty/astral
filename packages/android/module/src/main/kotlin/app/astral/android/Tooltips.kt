@@ -16,8 +16,6 @@ import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
 
 object Tooltips {
-    private const val VISIBLE_MS = 3000L
-    private const val GAP_DP = 18f
     private const val BACKGROUND = 0xFA121214.toInt()
     private val main = Handler(Looper.getMainLooper())
     private var lastX = 0f
@@ -45,41 +43,47 @@ object Tooltips {
             if (activity.isFinishing) return@post
             shown?.dismiss()
             val density = activity.resources.displayMetrics.density
+            val (maxTextWidth, paddingX, paddingY, arrowHeight, radius) = Native.tooltipStyle()
             val label = TextView(activity).apply {
                 this.text = text
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 paint.isFakeBoldText = true
                 maxLines = 3
-                maxWidth = (260 * density).toInt()
+                maxWidth = (maxTextWidth * density).toInt()
                 gravity = Gravity.CENTER
-                setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
                 background = GradientDrawable().apply {
                     setColor(BACKGROUND)
-                    cornerRadius = 8 * density
+                    cornerRadius = (radius * density).toFloat()
                 }
             }
             label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-            val width = label.measuredWidth
-            val height = label.measuredHeight
             val screen = activity.resources.displayMetrics.widthPixels
-            val inset = (8 * density).toInt()
-            val gap = (GAP_DP * density).toInt()
-            val x = (lastX - width / 2f).toInt().coerceIn(inset, (screen - width - inset).coerceAtLeast(inset))
-            val above = (lastY - height - gap).toInt()
-            val y = if (above > inset * 4) above else (lastY + gap).toInt()
-            val popup = PopupWindow(label, width, height, false).apply {
+            val safeTop = activity.window.decorView.rootWindowInsets?.systemWindowInsetTop ?: 0
+            val placed = Native.tooltipPlace(
+                (lastX / density).toDouble(),
+                (lastY / density).toDouble(),
+                (label.measuredWidth / density).toDouble(),
+                (label.measuredHeight / density).toDouble(),
+                (screen / density).toDouble(),
+                (safeTop / density).toDouble(),
+            )
+            val (x, y, width, height) = placed
+            val below = placed[5] != 0.0
+            label.setPadding((paddingX * density).toInt(), (paddingY * density).toInt(), (paddingX * density).toInt(), (paddingY * density).toInt())
+            val bodyTop = if (below) arrowHeight else 0.0
+            val popup = PopupWindow(label, (width * density).toInt(), ((height - arrowHeight) * density).toInt(), false).apply {
                 isTouchable = false
                 animationStyle = android.R.style.Animation_Toast
             }
-            popup.showAtLocation(activity.window.decorView, Gravity.TOP or Gravity.START, x, y)
+            popup.showAtLocation(activity.window.decorView, Gravity.TOP or Gravity.START, (x * density).toInt(), ((y + bodyTop) * density).toInt())
             shown = popup
             main.postDelayed({
                 if (shown === popup) {
                     popup.dismiss()
                     shown = null
                 }
-            }, VISIBLE_MS)
+            }, Native.tooltipStyle()[5].toLong())
         }
     }
 }

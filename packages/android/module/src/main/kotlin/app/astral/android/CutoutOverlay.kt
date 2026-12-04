@@ -23,13 +23,11 @@ import io.github.libxposed.api.XposedModule
 import java.io.File
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
-import kotlin.math.min
 
 object CutoutOverlay {
     private const val REVEAL_DELAY_MS = 1000L
     private const val REVEAL_MS = 200L
     private const val SETTLE_MS = 800L
-    private const val LOGO_ASPECT = 1.0
     private val main = Handler(Looper.getMainLooper())
     private val SETTLE_TOKEN = Any()
     private var active = WeakReference<Activity>(null)
@@ -71,18 +69,16 @@ object CutoutOverlay {
         }
         val reshaped = shownRect != rect
         shownRect = rect
-        val width = rect.width().toFloat()
-        val height = rect.height().toFloat()
-        val island = width > height && rect.top > 0
-        val notch = width > height && rect.top <= 0
-        val corner = when {
-            notch -> height * 0.65f
-            island -> height / 2
-            else -> min(width, height) / 2
+        val shape = Native.cutoutShape(rect.left.toDouble(), rect.top.toDouble(), rect.width().toDouble(), rect.height().toDouble())
+        if (shape == null) {
+            shownRect = null
+            hide(activity)
+            return
         }
-        val logoHeight = min(width, height) * if (notch || island) 0.8f else 0.6f
-        val logoWidth = min(logoHeight * LOGO_ASPECT.toFloat(), width)
-        val logoFrame = FrameLayout.LayoutParams(logoWidth.toInt().coerceAtLeast(1), (logoWidth / LOGO_ASPECT).toInt().coerceAtLeast(1), android.view.Gravity.CENTER)
+        val corner = shape[1].toFloat()
+        val logoWidth = shape[4].toInt().coerceAtLeast(1)
+        val logoHeight = shape[5].toInt().coerceAtLeast(1)
+        val logoFrame = FrameLayout.LayoutParams(logoWidth, logoHeight, android.view.Gravity.CENTER)
         val token = decor.windowToken ?: return
         val params = panelParams(rect, token)
         val container = if (owner.get() === activity) overlay else null
@@ -97,7 +93,7 @@ object CutoutOverlay {
                 val top = if (rect.top <= 0) 0f else corner
                 cornerRadii = floatArrayOf(top, top, top, top, corner, corner, corner, corner)
             }
-            val bitmap = readLogo(logoWidth.toInt().coerceAtLeast(1), (logoWidth / LOGO_ASPECT).toInt().coerceAtLeast(1)) ?: return
+            val bitmap = readLogo(logoWidth, logoHeight) ?: return
             val image = ImageView(activity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 isClickable = false

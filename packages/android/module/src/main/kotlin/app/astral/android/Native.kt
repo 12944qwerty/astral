@@ -18,6 +18,11 @@ object Native {
     @JvmStatic external fun cachedImage(url: String): ByteArray?
     @JvmStatic external fun rewrite(ops: ByteArray, length: Int): ByteArray?
     @JvmStatic external fun renderSvg(svg: ByteArray, width: Int, height: Int): ByteArray?
+    @JvmStatic external fun tooltipStyle(): DoubleArray
+    @JvmStatic external fun tooltipPlace(touchX: Double, touchY: Double, textWidth: Double, textHeight: Double, boundsWidth: Double, safeTop: Double): DoubleArray
+    @JvmStatic external fun isOwnAsset(name: String): Boolean
+    @JvmStatic external fun assetImage(name: String, pixels: Int, dark: Boolean): ByteArray?
+    @JvmStatic external fun cutoutShape(x: Double, y: Double, width: Double, height: Double): DoubleArray?
 
     @JvmStatic external fun plugins(): String
 

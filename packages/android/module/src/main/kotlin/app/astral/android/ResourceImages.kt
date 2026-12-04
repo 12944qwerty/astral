@@ -1,6 +1,7 @@
 package app.astral.android
 
 import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -21,10 +22,8 @@ object ResourceImages {
     private val identifiers = ConcurrentHashMap<String, Int>()
     private val images = ConcurrentHashMap<Int, Image>()
     private var aliases: Map<String, String> = emptyMap()
-    private lateinit var assets: File
 
-    fun install(module: XposedModule, app: ApplicationInfo, resources: File) {
-        assets = File(resources, "assets")
+    fun install(module: XposedModule, app: ApplicationInfo) {
         aliases = runCatching {
             ZipFile(app.sourceDir).use { zip ->
                 val entry = zip.getEntry("assets/phoenix_fat_client_aliases.txt") ?: return@use emptyMap()
@@ -41,12 +40,12 @@ object ResourceImages {
             val name = raw?.substringBefore('#') ?: ""
             val pluginIcon = if (name.startsWith("astral_plugin_")) Native.iconPath(name) else ""
             if (kind != "drawable" || chain.getArg(2) != app.packageName ||
-                !(name.startsWith("ic_") || ownAsset(name) != null || pluginIcon.isNotEmpty())) return@intercept chain.proceed()
+                !(name.startsWith("ic_") || Native.isOwnAsset(name) || pluginIcon.isNotEmpty())) return@intercept chain.proceed()
             val resource = chain.thisObject as Resources
             val arguments = chain.args.toTypedArray().apply { this[0] = name }
             var original = chain.proceed(arguments) as Int
             if (original == 0) aliases[name]?.let { original = resource.getIdentifier(it, kind, chain.getArg(2) as? String) }
-            if (original == 0 && ownAsset(name) == null && pluginIcon.isEmpty() && Native.iconPath(name).isEmpty()) return@intercept 0
+            if (original == 0 && !Native.isOwnAsset(name) && pluginIcon.isEmpty() && Native.iconPath(name).isEmpty()) return@intercept 0
             val fallback = original
             identifiers.computeIfAbsent(name) {
                 val identifier = nextID.incrementAndGet()
@@ -65,18 +64,9 @@ object ResourceImages {
         }
     }
 
-    private fun ownAsset(name: String): File? {
-        if (!name.startsWith("astral_") || name.any { !(it.isLetterOrDigit() || it == '_') }) return null
-        val base = name.removePrefix("astral_")
-        return listOf("svg", "png").map { File(assets, "$base.$it") }.firstOrNull { it.isFile }
-    }
-
     private fun drawable(resources: Resources, name: String): Drawable? = runCatching {
         val path = Native.iconPath(name)
-        if (path.isEmpty()) {
-            val file = ownAsset(name) ?: return@runCatching null
-            return@runCatching if (file.extension == "png") pngDrawable(resources, file) else svgDrawable(resources, file)
-        }
+        if (path.isEmpty()) return@runCatching assetDrawable(resources, name)
         if (path.endsWith(".svg")) return@runCatching svgDrawable(resources, File(path))
         val bitmap = BitmapFactory.decodeFile(path) ?: return@runCatching null
         val scale = if (path.endsWith("@3x.png")) 3 else if (path.endsWith("@2x.png")) 2 else 1
@@ -84,10 +74,12 @@ object ResourceImages {
         BitmapDrawable(resources, bitmap)
     }.getOrNull()
 
-    private fun pngDrawable(resources: Resources, file: File): Drawable? {
+    private fun assetDrawable(resources: Resources, name: String): Drawable? {
         val size = (24 * resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        val bitmap = BitmapFactory.decodeFile(file.path) ?: return null
-        val scaled = Bitmap.createScaledBitmap(bitmap, size, size, true)
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val png = Native.assetImage(name, size, night != Configuration.UI_MODE_NIGHT_NO) ?: return null
+        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
+        val scaled = if (bitmap.width == size) bitmap else Bitmap.createScaledBitmap(bitmap, size, size, true)
         scaled.density = resources.displayMetrics.densityDpi
         return BitmapDrawable(resources, scaled)
     }

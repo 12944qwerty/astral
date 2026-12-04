@@ -2,19 +2,11 @@
 
 #import <objc/runtime.h>
 
+#import "AstralCore.h"
 #import "PhoenixImage.h"
 
 static NSString *const kTapPrefix = @"astral.tap.";
 static NSString *const kTagPrefix = @"astral.tag.";
-static const CGFloat kMaxTextWidth = 230;
-static const CGFloat kPaddingX = 14;
-static const CGFloat kPaddingY = 10;
-static const CGFloat kArrowHeight = 8;
-static const CGFloat kArrowHalfWidth = 8;
-static const CGFloat kAnchorGap = 3;
-static const CGFloat kEdgeInset = 8;
-static const CGFloat kRadius = 8;
-static const NSTimeInterval kVisible = 3.0;
 static const NSTimeInterval kKeyboardGuard = 0.6;
 static const CGFloat kNearbySlop = 16;
 static const NSUInteger kNearbySearchLimit = 400;
@@ -147,29 +139,33 @@ static UIColor *TextColor(UIView *window)
 
 static UIBezierPath *BubblePath(CGSize body, CGFloat arrowX, BOOL arrowUp)
 {
-    CGFloat top = arrowUp ? kArrowHeight : 0;
+    AstralTooltipStyle style = astral_ios_tooltip_style();
+    CGFloat arrowHeight = style.arrow_height;
+    CGFloat arrowHalfWidth = style.arrow_half_width;
+    CGFloat radius = style.radius;
+    CGFloat top = arrowUp ? arrowHeight : 0;
     CGFloat bottom = top + body.height;
     CGFloat right = body.width;
     UIBezierPath *path = [UIBezierPath bezierPath];
-    [path moveToPoint:CGPointMake(kRadius, top)];
+    [path moveToPoint:CGPointMake(radius, top)];
     if (arrowUp) {
-        [path addLineToPoint:CGPointMake(arrowX - kArrowHalfWidth, top)];
+        [path addLineToPoint:CGPointMake(arrowX - arrowHalfWidth, top)];
         [path addLineToPoint:CGPointMake(arrowX, 0)];
-        [path addLineToPoint:CGPointMake(arrowX + kArrowHalfWidth, top)];
+        [path addLineToPoint:CGPointMake(arrowX + arrowHalfWidth, top)];
     }
-    [path addLineToPoint:CGPointMake(right - kRadius, top)];
-    [path addArcWithCenter:CGPointMake(right - kRadius, top + kRadius) radius:kRadius startAngle:-M_PI_2 endAngle:0 clockwise:YES];
-    [path addLineToPoint:CGPointMake(right, bottom - kRadius)];
-    [path addArcWithCenter:CGPointMake(right - kRadius, bottom - kRadius) radius:kRadius startAngle:0 endAngle:M_PI_2 clockwise:YES];
+    [path addLineToPoint:CGPointMake(right - radius, top)];
+    [path addArcWithCenter:CGPointMake(right - radius, top + radius) radius:radius startAngle:-M_PI_2 endAngle:0 clockwise:YES];
+    [path addLineToPoint:CGPointMake(right, bottom - radius)];
+    [path addArcWithCenter:CGPointMake(right - radius, bottom - radius) radius:radius startAngle:0 endAngle:M_PI_2 clockwise:YES];
     if (!arrowUp) {
-        [path addLineToPoint:CGPointMake(arrowX + kArrowHalfWidth, bottom)];
-        [path addLineToPoint:CGPointMake(arrowX, bottom + kArrowHeight)];
-        [path addLineToPoint:CGPointMake(arrowX - kArrowHalfWidth, bottom)];
+        [path addLineToPoint:CGPointMake(arrowX + arrowHalfWidth, bottom)];
+        [path addLineToPoint:CGPointMake(arrowX, bottom + arrowHeight)];
+        [path addLineToPoint:CGPointMake(arrowX - arrowHalfWidth, bottom)];
     }
-    [path addLineToPoint:CGPointMake(kRadius, bottom)];
-    [path addArcWithCenter:CGPointMake(kRadius, bottom - kRadius) radius:kRadius startAngle:M_PI_2 endAngle:M_PI clockwise:YES];
-    [path addLineToPoint:CGPointMake(0, top + kRadius)];
-    [path addArcWithCenter:CGPointMake(kRadius, top + kRadius) radius:kRadius startAngle:M_PI endAngle:-M_PI_2 clockwise:YES];
+    [path addLineToPoint:CGPointMake(radius, bottom)];
+    [path addArcWithCenter:CGPointMake(radius, bottom - radius) radius:radius startAngle:M_PI_2 endAngle:M_PI clockwise:YES];
+    [path addLineToPoint:CGPointMake(0, top + radius)];
+    [path addArcWithCenter:CGPointMake(radius, top + radius) radius:radius startAngle:M_PI endAngle:-M_PI_2 clockwise:YES];
     [path closePath];
     return path;
 }
@@ -188,31 +184,26 @@ static UIView *TooltipView(NSString *text, UIWindow *window)
     label.textColor = TextColor(window);
     label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     label.numberOfLines = 0;
-    CGSize fitted = [label sizeThatFits:CGSizeMake(kMaxTextWidth, CGFLOAT_MAX)];
-    CGSize body = CGSizeMake(ceil(fitted.width) + kPaddingX * 2, ceil(fitted.height) + kPaddingY * 2);
+    AstralTooltipStyle style = astral_ios_tooltip_style();
+    CGSize fitted = [label sizeThatFits:CGSizeMake(style.max_text_width, CGFLOAT_MAX)];
     CGRect anchor = AnchorFrame(window);
-    UIEdgeInsets safe = window.safeAreaInsets;
-    CGFloat height = body.height + kArrowHeight;
-    CGFloat left = kEdgeInset;
-    CGFloat right = window.bounds.size.width - body.width - kEdgeInset;
-    CGFloat x = MAX(left, MIN(CGRectGetMidX(anchor) - body.width / 2, right));
-    CGFloat aboveY = CGRectGetMinY(anchor) - height - kAnchorGap;
-    BOOL below = aboveY < safe.top + kEdgeInset;
-    CGFloat y = below ? CGRectGetMaxY(anchor) + kAnchorGap : aboveY;
-    CGFloat arrowX = MAX(kRadius + kArrowHalfWidth, MIN(CGRectGetMidX(anchor) - x, body.width - kRadius - kArrowHalfWidth));
-    UIView *bubble = [[UIView alloc] initWithFrame:CGRectMake(x, y, body.width, height)];
+    AstralTooltipFrame placed = astral_ios_tooltip_place((AstralRect){anchor.origin.x, anchor.origin.y, anchor.size.width, anchor.size.height},
+                                                         fitted.width, fitted.height, window.bounds.size.width, window.safeAreaInsets.top);
+    CGSize body = CGSizeMake(placed.frame.width, placed.frame.height - style.arrow_height);
+    BOOL below = placed.below;
+    UIView *bubble = [[UIView alloc] initWithFrame:CGRectMake(placed.frame.x, placed.frame.y, placed.frame.width, placed.frame.height)];
     bubble.userInteractionEnabled = NO;
     bubble.isAccessibilityElement = YES;
     bubble.accessibilityLabel = text;
     CAShapeLayer *shape = [CAShapeLayer layer];
-    shape.path = BubblePath(body, arrowX, below).CGPath;
+    shape.path = BubblePath(body, placed.arrow_x, below).CGPath;
     shape.fillColor = BubbleColor(window).CGColor;
     shape.shadowColor = UIColor.blackColor.CGColor;
     shape.shadowOpacity = 0.24;
     shape.shadowRadius = 6;
     shape.shadowOffset = CGSizeMake(0, 2);
     [bubble.layer addSublayer:shape];
-    label.frame = CGRectMake(kPaddingX, (below ? kArrowHeight : 0) + kPaddingY, ceil(fitted.width), ceil(fitted.height));
+    label.frame = CGRectMake(style.padding_x, (below ? style.arrow_height : 0) + style.padding_y, ceil(fitted.width), ceil(fitted.height));
     [bubble addSubview:label];
     return bubble;
 }
@@ -231,7 +222,7 @@ void AstralShowTooltip(NSString *text)
                          animations:^{
                              bubble.alpha = 1;
                          }];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kVisible * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(astral_ios_tooltip_style().visible_seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             if (gTooltipView == bubble) DismissTooltip();
         });
     });

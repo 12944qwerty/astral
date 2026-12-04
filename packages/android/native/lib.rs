@@ -4,6 +4,7 @@ mod apk_signer;
 mod bridge;
 mod facts;
 mod phoenix_access;
+mod shapes;
 
 use std::sync::{Arc, OnceLock};
 
