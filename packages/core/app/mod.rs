@@ -404,6 +404,7 @@ pub fn pending_updates() -> Vec<u8> {
     let mut merged = Vec::new();
     collect(&mut merged, |buffer| unsafe { wire::commands::astral_wire_take_commands(buffer) });
     collect(&mut merged, |buffer| unsafe { wire::mentions::astral_wire_retry_mentions(buffer) });
+    let authors_learned = wire::decorate::take_authors_learned();
     if REFRESH_DECORATIONS.swap(false, Ordering::AcqRel) || wire::patch::astral_wire_take_refresh_busy() != 0 {
         collect(&mut merged, |buffer| unsafe {
             wire::message_text::astral_wire_refresh_message_texts(buffer)
@@ -427,6 +428,10 @@ pub fn pending_updates() -> Vec<u8> {
         if wire::patch::astral_wire_take_refresh_busy() != 0 {
             REFRESH_DECORATIONS.store(true, Ordering::Release);
         }
+    } else if authors_learned {
+        collect(&mut merged, |buffer| unsafe {
+            wire::decorate::astral_wire_refresh_author_tags(buffer)
+        });
     }
     unsafe { wire::identifiers::astral_wire_note_identifiers(merged.as_ptr(), merged.len()) };
     merged
@@ -918,7 +923,7 @@ pub fn developer_log(line: &str) {
 }
 
 pub fn decorations_pending() -> bool {
-    REFRESH_DECORATIONS.load(Ordering::Acquire)
+    REFRESH_DECORATIONS.load(Ordering::Acquire) || crate::wire::decorate::authors_learned()
 }
 
 pub fn custom_emoji_pack() -> bool {

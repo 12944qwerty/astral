@@ -307,6 +307,8 @@ type InlineTimes = HashMap<u64, (i32, Vec<u8>)>;
 
 static TRACKED: Mutex<Option<HashMap<i32, Tracked>>> = Mutex::new(None);
 static AUTHORS: Mutex<Vec<(u64, u64)>> = Mutex::new(Vec::new());
+static UNAUTHORED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+static AUTHORS_LEARNED: AtomicBool = AtomicBool::new(false);
 static DECORATED: Mutex<Option<HashMap<i32, Tags>>> = Mutex::new(None);
 static BADGES: Mutex<Option<HashMap<i32, Vec<u8>>>> = Mutex::new(None);
 static BACKGROUNDS: Mutex<Option<Backgrounds>> = Mutex::new(None);
@@ -360,12 +362,50 @@ fn author_slot(message: u64) -> usize {
     (message % TRACK_CAPACITY as u64) as usize
 }
 
+const MAX_UNAUTHORED: usize = 256;
+
 fn remember_author(message: u64, user: u64) {
     let mut authors = lock(&AUTHORS);
     if authors.is_empty() {
         authors.resize(TRACK_CAPACITY, (0, 0));
     }
-    authors[author_slot(message)] = (message, user);
+    let slot = &mut authors[author_slot(message)];
+    if *slot == (message, user) {
+        return;
+    }
+    *slot = (message, user);
+    drop(authors);
+    if forget_unauthored(message) {
+        AUTHORS_LEARNED.store(true, Ordering::Release);
+    }
+}
+
+fn note_unauthored(message: u64) {
+    let mut unauthored = lock(&UNAUTHORED);
+    if unauthored.contains(&message) {
+        return;
+    }
+    if unauthored.len() >= MAX_UNAUTHORED {
+        unauthored.remove(0);
+    }
+    unauthored.push(message);
+}
+
+fn forget_unauthored(message: u64) -> bool {
+    let mut unauthored = lock(&UNAUTHORED);
+    let Some(position) = unauthored.iter().position(|entry| *entry == message) else {
+        return false;
+    };
+    unauthored.swap_remove(position);
+    true
+}
+
+pub fn authors_learned() -> bool {
+    AUTHORS_LEARNED.load(Ordering::Acquire)
+}
+
+pub fn take_authors_learned() -> bool {
+    AUTHORS_LEARNED.swap(false, Ordering::AcqRel)
 }
 
 pub fn author_of(message: u64) -> u64 {
@@ -3235,7 +3275,9 @@ fn decorate_author(decorator: AstralDecorator, message: u64) -> Option<([AstralT
     let mut tags = [AstralTag::zeroed(); MAX_TAGS];
     let count = unsafe { decorator(&context, tags.as_mut_ptr(), MAX_TAGS) };
     STAT_AUTHORS.fetch_add(1, Ordering::Relaxed);
-    if context.user_id != 0 {
+    if context.user_id == 0 {
+        note_unauthored(message);
+    } else {
         STAT_WITH_USER.fetch_add(1, Ordering::Relaxed);
     }
     if context.channel_id != 0 {
@@ -3600,6 +3642,18 @@ mod tests {
         merged_media_margin, remember_block, remember_block_children, remember_reply, reply_body, span_sets, sticker_bubble_block,
         string_is, wants_media_host, write_column_bubble, write_preview_style,
     };
+
+    #[test]
+    fn learning_an_unauthored_rows_author_asks_for_a_refresh() {
+        super::take_authors_learned();
+        super::remember_author(9_100_000_000_000_001, 42);
+        assert!(!super::take_authors_learned());
+        super::note_unauthored(9_100_000_000_000_002);
+        super::remember_author(9_100_000_000_000_002, 42);
+        assert!(super::take_authors_learned());
+        super::remember_author(9_100_000_000_000_002, 42);
+        assert!(!super::take_authors_learned());
+    }
 
     #[test]
     fn badges_join_the_first_tag_that_asks() {
