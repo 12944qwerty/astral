@@ -5,6 +5,7 @@ pub mod hooks;
 pub mod http;
 pub mod install;
 pub mod nodes;
+pub mod regex;
 pub mod spans;
 pub mod text_style;
 pub mod timers;

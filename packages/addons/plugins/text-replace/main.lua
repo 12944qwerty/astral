@@ -71,14 +71,31 @@ local function replace_literal(value, find, replacement)
 	return table.concat(output)
 end
 
-local function pattern_of(find)
-	local body = find:match("^/(.+)/%a*$")
-	return body or find
+local SUPPORTED_FLAGS = "gimsu"
+local compiled = {}
+
+local function regex_flags(flags)
+	local kept, seen = {}, {}
+	for flag in flags:gmatch(".") do
+		if SUPPORTED_FLAGS:find(flag, 1, true) and not seen[flag] then
+			seen[flag] = true
+			kept[#kept + 1] = flag
+		end
+	end
+	return #kept > 0 and table.concat(kept) or "g"
 end
 
-local function lua_replacement(replacement)
-	local escaped = replacement:gsub("%%", "%%%%")
-	return (escaped:gsub("%$(%d)", "%%%1"))
+local function regex_of(find)
+	if compiled[find] == nil then
+		local body, flags = find:match("^/(.+)/(%a*)$")
+		local ok, pattern = pcall(regex.new, $"/{body or find}/{regex_flags(flags or "")}")
+		compiled[find] = ok and pattern or false
+	end
+	return compiled[find] or nil
+end
+
+local function regex_replacement(replacement)
+	return (replacement:gsub("%$&", "$0"))
 end
 
 local function applies(rule, content)
@@ -103,8 +120,11 @@ local function apply_rules(content)
 	end
 	for _, rule in ipairs(ruleset.regexRules) do
 		if applies(rule, content) then
-			local ok, rewritten =
-				pcall(string.gsub, content, pattern_of(rule.find), lua_replacement(with_newlines(rule.replace)))
+			local pattern = regex_of(rule.find)
+			local ok, rewritten = pattern != nil, nil
+			if ok then
+				ok, rewritten = pcall(pattern.substitute, pattern, content, regex_replacement(with_newlines(rule.replace)))
+			end
 			if ok then
 				content = rewritten
 			end

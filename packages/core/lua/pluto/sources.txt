@@ -33,17 +33,12 @@ vendor/pluto/src/vendor/Soup/soup/rand.cpp
 vendor/pluto/src/vendor/Soup/soup/spaceship.cpp
 vendor/pluto/src/vendor/Soup/soup/string.cpp
 vendor/pluto/src/vendor/Soup/soup/version_compare.cpp
-vendor/pluto/src/lregex.cpp
 vendor/pluto/src/lbase64.cpp
 vendor/pluto/src/lcryptolib.cpp
 vendor/pluto/src/lurllib.cpp
 vendor/pluto/src/lxml.cpp
 vendor/pluto/src/lbigint.cpp
 vendor/pluto/src/lbufferlib.cpp
-vendor/pluto/src/vendor/Soup/soup/Regex.cpp
-vendor/pluto/src/vendor/Soup/soup/RegexConstraint.cpp
-vendor/pluto/src/vendor/Soup/soup/RegexGroup.cpp
-vendor/pluto/src/vendor/Soup/soup/RegexGroupConstraint.cpp
 vendor/pluto/src/vendor/Soup/soup/base64.cpp
 vendor/pluto/src/vendor/Soup/soup/Uri.cpp
 vendor/pluto/src/vendor/Soup/soup/urlenc.cpp

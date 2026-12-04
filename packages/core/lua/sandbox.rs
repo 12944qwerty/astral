@@ -50,8 +50,7 @@ unsafe extern "C" fn spend_budget(state: *mut LuaState, _: *mut LuaDebug) {
     }
 }
 
-pub const PLUTO_LIBRARIES: [(&str, lua::CFunction); 8] = [
-    ("regex", lua::luaopen_regex),
+pub const PLUTO_LIBRARIES: [(&str, lua::CFunction); 7] = [
     ("base64", lua::luaopen_base64),
     ("base32", lua::luaopen_base32),
     ("crypto", lua::luaopen_crypto),

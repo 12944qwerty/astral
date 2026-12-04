@@ -113,12 +113,18 @@ buttons.regexRules()
 local regex_list = sheets[#sheets]
 regex_list.handler("add", "")
 local regex_editor = sheets[#sheets]
-regex_editor.handler("change:find", "/(%d+)kg/")
+regex_editor.handler("change:find", [[/(\d+)kg/]])
 regex_editor.handler("change:replace", "$1 kilograms")
 regex_editor.handler("change:onlyIfIncludes", "weight")
 regex_editor.handler("save", "")
 assert(transform("weight 5kg", {}) == "weight 5 kilograms")
 assert(transform("5kg", {}) == nil)
+regex_list.handler("add", "")
+local shout_editor = sheets[#sheets]
+shout_editor.handler("change:find", "/HELLO/gi")
+shout_editor.handler("change:replace", "<$&>")
+shout_editor.handler("save", "")
+assert(transform("hello Hello", {}) == "<hello> <Hello>")
 
 list.handler(list.spec.items[1].action, "")
 local edit = sheets[#sheets]
@@ -137,7 +143,7 @@ assert(tester.spec.items[1].items[2].key == "example")
 buttons.export()
 assert(toasts[#toasts] == "RULESET_COPIED")
 local exported = encoded[tonumber(clipboard:match("%d+"))]
-assert(exported.version == 1 and exported.regexRules[1].find == "/(%d+)kg/")
+assert(exported.version == 1 and exported.regexRules[1].find == [[/(\d+)kg/]])
 
 stored.ruleset = nil
 clipboard = "not json"

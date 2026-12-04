@@ -4,6 +4,7 @@ use std::sync::OnceLock;
 use crate::lua::api::{self as lua, CFunction, LuaState};
 use crate::lua::host::api::{self as api, guarded};
 use crate::lua::host::http;
+use crate::lua::host::regex;
 use crate::lua::host::ui;
 use crate::lua::host::{self as host, Plugin};
 
@@ -166,6 +167,11 @@ entries! {
     override_setting => ui::override_setting,
     clear_setting => ui::clear_setting,
     require => ui::require,
+    regex_new => regex::new,
+    regex_match => regex::match_text,
+    regex_search => regex::search,
+    regex_replace => regex::replace,
+    regex_substitute => regex::substitute_text,
 }
 
 unsafe fn function(state: *mut LuaState, plugin: *mut Plugin, name: &str, body: CFunction) {
@@ -434,6 +440,27 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
         crate::lua::enums::push_all(state);
         lua::set_field(state, -2, "enums");
         lua::lua_setglobal(state, c"astral".as_ptr());
+        install_regex(state, plugin);
+    }
+}
+
+unsafe fn install_regex(state: *mut LuaState, plugin: *mut Plugin) {
+    unsafe {
+        lua::new_table(state);
+        for (name, body) in [
+            ("new", regex_new as CFunction),
+            ("match", regex_match),
+            ("search", regex_search),
+            ("replace", regex_replace),
+            ("substitute", regex_substitute),
+        ] {
+            function(state, plugin, name, body);
+        }
+        lua::lua_pushvalue(state, -1);
+        lua::set_field(state, -2, "__index");
+        lua::lua_pushvalue(state, -1);
+        lua::set_field(state, lua::REGISTRYINDEX, regex::REGISTRY_KEY);
+        lua::lua_setglobal(state, c"regex".as_ptr());
     }
 }
 

@@ -1,7 +1,8 @@
 id = "astral.text-replace"
 name = "Text Replace"
 description = "Replace text in messages before you send them."
-version = "0.0.4"
+version = "0.0.5"
+min_api_version = "0.1.28"
 icon = "TextIcon"
 main = "main.lua"
 permissions = ["discord.messages.send", "storage", "ui.clipboard", "ui.dialogs", "ui.toasts"]
