@@ -803,6 +803,32 @@ pub fn composer_styles(text: &[u8]) -> Value {
     Value::Array(result)
 }
 
+pub fn emit_audio_playback(change: crate::wire::playback::Change, playback: &crate::wire::playback::Playback) {
+    let _held = host::lock();
+    for plugin in host::plugins() {
+        if !unsafe { (*plugin).running() } {
+            continue;
+        }
+        for subscription in subscriptions(plugin, |callback| callback.event == Event::AudioPlayback) {
+            let Some(reference) = reference_of(plugin, subscription) else {
+                continue;
+            };
+            let state = unsafe { (*plugin).state() };
+            unsafe {
+                lua::push_reference(state, reference);
+                lua::lua_createtable(state, 0, 4);
+                set_text(state, "state", change.name());
+                set_text(state, "id", &playback.id);
+                set_text(state, "url", &playback.url);
+                set_text(state, "title", &playback.title);
+            }
+            if !host::call_or_stop(plugin, 1, 0, Event::AudioPlayback.value()) {
+                break;
+            }
+        }
+    }
+}
+
 pub fn emit_notification_reply(plugin_id: &str, channel: &str, message: &str, text: &str) {
     let _held = host::lock();
     for plugin in host::plugins() {

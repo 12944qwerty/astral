@@ -1337,6 +1337,7 @@ const fn event_permission(event: Event) -> Capability {
         Event::NotificationReply => Capability::UiNotifications,
         Event::StickerPick | Event::GifPick => Capability::UiComposer,
         Event::LinkOpen | Event::PictureInPictureStart | Event::PictureInPictureStop => Capability::UiNavigate,
+        Event::AudioPlayback => Capability::Audio,
     }
 }
 

@@ -124,6 +124,7 @@ local Event = {
 	LinkOpen = "link.open",
 	PictureInPictureStart = "picture_in_picture.start",
 	PictureInPictureStop = "picture_in_picture.stop",
+	AudioPlayback = "audio.playback",
 }
 
 ---@enum astral.SheetItemType
@@ -662,6 +663,11 @@ function astral.audio.speak(text, options) end
 ---@return boolean
 function astral.audio.play(file, options) end
 function astral.audio.stop() end
+---Plays an https audio URL in Discord's own voice message player, which also fills the lock-screen now-playing card. Needs `audio`; API 0.1.33.
+---@param url string
+---@param options? { id: string?, title: string? }
+---@return boolean started
+function astral.audio.stream(url, options) end
 
 astral.time = {}
 function astral.time.now_ms() end
@@ -1198,6 +1204,7 @@ astral.events = {}
 ---@field data any the event's payload
 ---Subscribes to an event. `astral.Event.Gateway` sees every Discord gateway dispatch, or only the types listed in `types`;
 ---return `false` to drop the event or a table to replace its data.
+---`astral.Event.AudioPlayback` (needs `audio`, API 0.1.33) gets `{ state = "start"|"pause"|"stop"|"finish", id, url, title }` for Discord's voice message player.
 ---@param event astral.Event
 ---@param callback fun(event: any): any
 ---@param types? string[] gateway event types to receive

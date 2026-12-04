@@ -253,6 +253,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("speak", api::astral_lua_audio_speak),
                 ("play", api::astral_lua_audio_play),
                 ("stop", api::astral_lua_audio_stop),
+                ("stream", api::astral_lua_audio_stream),
             ],
         );
         group(

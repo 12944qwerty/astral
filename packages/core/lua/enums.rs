@@ -128,6 +128,7 @@ lua_enums! {
         LinkOpen = "link.open",
         PictureInPictureStart = "picture_in_picture.start",
         PictureInPictureStop = "picture_in_picture.stop",
+        AudioPlayback = "audio.playback",
     }
     SheetItemType {
         Heading = "heading",

@@ -1,6 +1,6 @@
 local values, stored, rates, inserts, intercepts = {}, {}, {}, {}, {}
 local gateway, refreshes, changes = nil, 0, {}
-local toasts, shares = {}, {}
+local toasts, shares, streams, playback, requests = {}, {}, {}, nil, {}
 
 local section = {}
 function section.choice(_, key, _, _, default)
@@ -53,6 +53,17 @@ astral = {
 		end,
 	},
 	discord = {
+		request = function(options, callback)
+			requests[#requests + 1] = options.path
+			callback({
+				ok = true,
+				body = {
+					{ id = "702", channel_id = "7", flags = 8192, attachments = { { id = "701", url = "https://cdn.discordapp.com/attachments/7/701/v.ogg" } } },
+					{ id = "900", channel_id = "7", flags = 8192, attachments = { { id = "901", url = "https://cdn.discordapp.com/attachments/7/901/v.ogg" } } },
+					{ id = "800", channel_id = "7", flags = 0, attachments = {} },
+				},
+			})
+		end,
 		raw_message = |channel, message| -> channel == "1" and message == "9" and {
 			attachments = { { url = "https://cdn.discordapp.com/a/voice-message.ogg", filename = "voice-message.ogg" } },
 		} or nil,
@@ -67,11 +78,30 @@ astral = {
 		encode = |value| -> value,
 	},
 	events = {
-		on = function(_, fn)
-			gateway = fn
+		on = function(event, fn)
+			if event == "audio.playback" then
+				playback = fn
+			else
+				gateway = fn
+			end
 		end,
 	},
-	Event = { Gateway = "gateway" },
+	audio = {
+		stream = function(url, options)
+			streams[#streams + 1] = { url = url, id = options.id }
+			return true
+		end,
+	},
+	list = {
+		find = function(list, test)
+			for _, item in ipairs(list) do
+				if test(item) then
+					return item
+				end
+			end
+		end,
+	},
+	Event = { Gateway = "gateway", AudioPlayback = "audio.playback" },
 	InsertNodeType = { View = "view", Text = "text" },
 	Align = { Center = "center" },
 	Justify = { Center = "center" },
@@ -119,6 +149,31 @@ assert(history.body[2].flags == 0)
 local live = gateway({ type = "MESSAGE_CREATE", data = { flags = 0, attachments = { { filename = "memo.m4a" } } } })
 assert(live and live.flags == 8192)
 assert(gateway({ type = "MESSAGE_CREATE", data = { flags = 0, attachments = {} } }) == nil)
+
+local function voice_message(id, attachment)
+	return {
+		id = id,
+		channel_id = "5",
+		flags = 8192,
+		attachments = { { id = attachment, url = $"https://cdn.discordapp.com/attachments/5/{attachment}/v.ogg" } },
+	}
+end
+intercepts.GET.response({}, { status = 200, body = { voice_message("300", "301"), voice_message("100", "101") } })
+gateway({ type = "MESSAGE_CREATE", data = voice_message("200", "201") })
+local finished = { state = "finish", id = "101", url = "https://cdn.discordapp.com/attachments/5/101/v.ogg", title = "Voice Message" }
+playback(finished)
+assert(#streams == 0)
+values.autoplay = true
+playback({ state = "stop", id = "101", url = finished.url })
+assert(#streams == 0)
+playback(finished)
+assert(streams[1].id == "201" and streams[1].url:find("/201/"))
+playback({ state = "finish", id = "301", url = "https://cdn.discordapp.com/attachments/5/301/v.ogg" })
+assert(#streams == 1 and requests[1]:find("^/channels/5/messages%?after=301"))
+playback({ state = "finish", id = "701", url = "https://cdn.discordapp.com/attachments/7/701/v.ogg" })
+assert(streams[2].id == "901")
+playback({ state = "finish", id = "901", url = "https://cdn.discordapp.com/attachments/7/901/v.ogg" })
+assert(#streams == 2)
 
 changes.speed()
 assert(refreshes >= 3)

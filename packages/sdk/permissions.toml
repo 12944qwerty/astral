@@ -2,6 +2,7 @@
 "astral.audio.play" = "audio"
 "astral.audio.speak" = "audio"
 "astral.audio.stop" = "audio"
+"astral.audio.stream" = "audio"
 "astral.background.keep_alive" = "background"
 "astral.background.push_registered" = "background"
 "astral.commands.register" = "commands"

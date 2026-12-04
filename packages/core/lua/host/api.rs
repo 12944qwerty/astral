@@ -802,6 +802,17 @@ unsafe fn audio_speak(state: *mut LuaState) -> Outcome {
     }
 }
 
+unsafe fn audio_stream(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::Audio) }?;
+    let url = unsafe { check_text(state, 1) }?;
+    if !url.starts_with("https://") || url.len() > 4096 {
+        return Err("astral.audio.stream: url is an https URL".into());
+    }
+    let id = unsafe { table_text(state, 2, c"id") }.unwrap_or_default();
+    let title = unsafe { table_text(state, 2, c"title") }.unwrap_or_default();
+    unsafe { push_flag(state, crate::wire::playback::play(&url, &id, &title).is_ok()) }
+}
+
 fn plugin_sound_path(directory: &str, relative: &str) -> Option<String> {
     let requested = std::path::Path::new(relative);
     if relative.is_empty() || requested.is_absolute() || requested.components().any(|part| part.as_os_str() == "..") {
@@ -1136,6 +1147,7 @@ lua_function!(astral_lua_background_push_registered, background_push_registered)
 lua_function!(astral_lua_audio_speak, audio_speak);
 lua_function!(astral_lua_audio_play, audio_play);
 lua_function!(astral_lua_audio_stop, audio_stop);
+lua_function!(astral_lua_audio_stream, audio_stream);
 lua_function!(astral_lua_ui_notify, ui_notify);
 lua_function!(astral_lua_ui_open_channel, ui_open_channel);
 lua_function!(astral_lua_ui_scroll_to, ui_scroll_to);

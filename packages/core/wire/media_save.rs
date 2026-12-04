@@ -25,7 +25,7 @@ fn arguments_end(frame: &[u8]) -> Option<usize> {
     (end <= frame.len()).then_some(end)
 }
 
-fn text_fields(frame: &[u8]) -> Option<Vec<(u16, String)>> {
+pub(super) fn text_fields(frame: &[u8]) -> Option<Vec<(u16, String)>> {
     let end = arguments_end(frame)?;
     let mut cursor = Cursor::new(&frame[..end], CALL_HEADER);
     if cursor.read8() != Tag::Map as u8 {
