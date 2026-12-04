@@ -450,7 +450,7 @@ authors = [
 [[plugins]]
 id = "astral.anonymise-filenames"
 name = "Anonymise File Names"
-version = "0.0.2"
+version = "0.0.3"
 description = "Replaces the names of files you upload with random characters, a fixed name or a timestamp, keeping the extension."
 icon = "FileIcon"
 base = "plugins/astral.anonymise-filenames/"

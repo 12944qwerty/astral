@@ -32,8 +32,28 @@ astral = {
 	i18n = {
 		t = |key| -> key,
 	},
+	InsertNodeType = { View = "view", Text = "text", Image = "image" },
+	Align = { Center = "center" },
+	Justify = { Center = "center" },
+	ui = {
+		patch = function(_, fn)
+			draft_patch = fn
+		end,
+		insert = function(_, build, press)
+			draft_build, draft_press = build, press
+		end,
+		refresh = function() end,
+	},
 }
+astral.time.after = function(_, fn)
+	fn()
+end
 dofile(arg[1])
+assert(draft_build() == nil)
+draft_patch({ key = "1" })
+local row = draft_build()
+assert(row.action == "toggle" and row.label == "ANONYMISE_FILE_NAME")
+assert(row.children[2].children[2].text == "USING_ANONYMOUS_NAME")
 local json = { ["content-type"] = "application/json" }
 local upload =
 	intercepts[1].request({ headers = json, body = '{files = {{filename = "holiday photo.tar.gz", id = "1"}}}' })
@@ -53,4 +73,8 @@ local stamped = intercepts[1].request({ headers = json, body = '{files = {{filen
 assert(stamped.body.files[1].filename == "1700000000000.jpeg")
 values.anonymise = false
 assert(intercepts[1].request({ headers = json, body = '{files = {{filename = "c.png", id = "4"}}}' }) == nil)
+draft_patch({ key = "1" })
+draft_press()
+local kept = intercepts[1].request({ headers = json, body = '{files = {{filename = "d.png", id = "5"}}}' })
+assert(kept.body.files[1].filename != "d.png")
 print("anonymise-filenames ok")
