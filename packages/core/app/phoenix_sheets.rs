@@ -680,11 +680,9 @@ const SUPPORTED_ITEMS: [&str; 15] = [
 ];
 
 fn items_supported(items: &Value) -> bool {
-    items
-        .as_array()
-        .into_iter()
-        .flatten()
-        .all(|item| SUPPORTED_ITEMS.contains(&text_field(item, "type")) && items_supported(&item["items"]))
+    items.as_array().into_iter().flatten().all(|item| {
+        SUPPORTED_ITEMS.contains(&text_field(item, "type")) && text_field(item, "long_action").is_empty() && items_supported(&item["items"])
+    })
 }
 
 pub fn supports(spec: &Value) -> bool {

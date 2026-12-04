@@ -83,10 +83,12 @@ local open = inserts["gif-favorites-search-open"]
 assert(open.build({}).position == astral.InsertPosition.Start)
 open.press({ channel_id = "42" }, "collections")
 local list = sheets[#sheets]
-assert(list.spec.items[1].action == "open:1")
+assert(list.spec.items[1].text == "HOLD_TO_DELETE")
+assert(list.spec.items[2].action == "open:1" and list.spec.items[2].long_action == "delete:1")
 list.handler("open:1")
 local collection = sheets[#sheets]
-assert(collection.spec.title == "Reactions" and collection.spec.items[1].items[1].action == "gif:1")
+assert(collection.spec.title == "Reactions" and collection.spec.items[1].text == "HOLD_TO_REMOVE")
+assert(collection.spec.items[2].items[1].action == "gif:1" and collection.spec.items[2].items[1].long_action == "remove:1")
 collection.handler("gif:1")
 assert(requests[1].options.path == "/channels/42/messages")
 assert(requests[1].options.body.content == "https://media.tenor.com/a.gif" and dismissed == 1)
@@ -101,5 +103,25 @@ assert(#stored.collections[1].gifs == 0 and #requests == 1)
 collection.handler("delete")
 confirms[1].callback(true)
 assert(#stored.collections == 0)
-assert(sheets[#sheets].spec.items[1].text == "EMPTY")
+list = sheets[#sheets]
+assert(list.spec.items[1].text == "EMPTY" and list.spec.footer[1].action == "create")
+
+list.handler("create", " Memes ")
+assert(stored.collections[1].name == "Memes" and #stored.collections[1].gifs == 0)
+assert(list.spec.items[2].action == "open:1")
+list.handler("create", "memes")
+assert(#stored.collections == 1)
+
+media = { "https://media.tenor.com/c.gif" }
+add.press({}, "add")
+sheets[#sheets].handler("add:1")
+open.press({ channel_id = "42" }, "collections")
+sheets[#sheets].handler("open:1")
+sheets[#sheets].handler("remove:1")
+assert(#stored.collections[1].gifs == 0 and #requests == 1)
+
+open.press({ channel_id = "42" }, "collections")
+sheets[#sheets].handler("delete:1")
+confirms[2].callback(true)
+assert(#stored.collections == 0)
 print("gif-collections ok")

@@ -736,7 +736,7 @@ authors = [{ name = "mantikafasi", id = "287555395151593473" }, { name = "adrian
 [[plugins]]
 id = "astral.gif-collections"
 name = "GIF Collections"
-version = "0.0.2"
+version = "0.0.3"
 min_api_version = "0.1.18"
 description = "Sort GIFs into your own collections and open them from the GIF picker."
 icon = "GifIcon"

@@ -790,6 +790,7 @@ function astral.ui.pick_date(spec, callback) end
 ---@field spacing? number gap between the children of `row` and `column`
 ---@field lines? integer at most this many lines of text
 ---@field action? string sent to the handler when the item is tapped or the input is submitted; an `input` without it has no send button
+---@field long_action? string sent to the handler when the item is held
 ---@field change_action? string sent with the input's text on every edit
 ---@field key? string an `input` keeps its typed text and focus across `update` while its key stays the same
 ---@field height? number fixed height for `image` or `video`, or height of a scrolling `code` block (minimum with `fill`)
