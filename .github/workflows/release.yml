@@ -135,7 +135,6 @@ jobs:
           cp artifacts/astral-ipa/astral.ipa "assets/${release}.ipa"
           cp artifacts/astral-android/astral-module.apk assets/
           (cd artifacts/astral-android/sideload && zip -q "$GITHUB_WORKSPACE/assets/astral.apks" ./*.apk)
-          find artifacts -name SHA256SUMS -o -name provenance.json | while read -r file; do cp "$file" assets/; done
           if [ -n "$PREVIOUS" ]; then
             changes="$(astral release-notes --since "$PREVIOUS")"
           else
