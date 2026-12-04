@@ -61,6 +61,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      actions: write
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
@@ -79,8 +80,30 @@ jobs:
           chmod +x artifacts/astral-cli-linux/astral
           echo "$GITHUB_WORKSPACE/artifacts/astral-cli-linux" >> "$GITHUB_PATH"
 
+      - name: Check that this is still main's newest commit
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "newest=false" >> "$GITHUB_OUTPUT"
+          changed="$(gh api "repos/$GITHUB_REPOSITORY/compare/${GITHUB_SHA}...${head}" --jq '.files[].filename')"
+          triggering="$(grep -E '^(packages/|Cargo\.(toml|lock)$|version\.txt$|\.github/workflows/(alpha|artifacts)\.yml$)' <<<"$changed" | grep -vE '^packages/(addons|catalog|sdk)/' || true)"
+          if [ -n "$triggering" ]; then
+            echo "::notice::main moved on to ${head}, whose own alpha replaces this one"
+          else
+            echo "::notice::main moved on to ${head} without starting an alpha; starting one"
+            gh workflow run alpha.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
+
       - name: Create the pre-release
         id: release
+        if: steps.current.outputs.newest == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ needs.label.outputs.commit }}
@@ -114,6 +137,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Remove the older alphas
+        if: steps.current.outputs.newest == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT: ${{ steps.release.outputs.tag }}
@@ -135,6 +159,7 @@ jobs:
             done
 
       - uses: ./.github/actions/site
+        if: steps.current.outputs.newest == 'true'
         with:
           token: ${{ github.token }}
           ipa: ${{ steps.release.outputs.ipa }}
@@ -144,6 +169,7 @@ jobs:
   pages:
     name: Deploy the feeds
     needs: publish
+    if: needs.publish.outputs.tag != ''
     runs-on: ubuntu-latest
     concurrency:
       group: pages-deploy
