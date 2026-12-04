@@ -47,6 +47,7 @@ enum Route {
     UnboundTheme,
     Theme,
     IconPack,
+    FontPack,
     EmojiPack,
     Reload,
     ExportBackup,
@@ -62,6 +63,7 @@ impl Route {
             ("POST", "/unbound-theme") => Route::UnboundTheme,
             ("POST", "/theme") => Route::Theme,
             ("POST", "/icon-pack") => Route::IconPack,
+            ("POST", "/font-pack") => Route::FontPack,
             ("POST", "/emoji-pack") => Route::EmojiPack,
             ("POST", "/reload") => Route::Reload,
             ("GET", "/backup") => Route::ExportBackup,
@@ -106,13 +108,16 @@ fn route(current: &App, request: &Value) -> Value {
             super::refresh_settings();
             response(OK, json!({ "active": theme::active(current) }))
         }
-        Route::Theme | Route::IconPack | Route::EmojiPack => {
+        Route::Theme | Route::IconPack | Route::FontPack | Route::EmojiPack => {
             let Some(identifier) = parsed.get("id").and_then(Value::as_str).map(str::to_owned) else {
                 return response(BAD_REQUEST, json!({ "error": "id is required" }));
             };
             match route {
                 Route::IconPack if !select_pack(current, PackKind::Icons, &identifier) => {
                     return response(BAD_REQUEST, json!({ "error": "no such icon pack" }));
+                }
+                Route::FontPack if !select_pack(current, PackKind::Fonts, &identifier) => {
+                    return response(BAD_REQUEST, json!({ "error": "no such font pack" }));
                 }
                 Route::EmojiPack if !select_pack(current, PackKind::Emoji, &identifier) => {
                     return response(BAD_REQUEST, json!({ "error": "no such emoji pack" }));

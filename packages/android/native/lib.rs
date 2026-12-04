@@ -405,11 +405,13 @@ pub extern "system" fn Java_app_astral_android_Native_notePressedIdentifier<'loc
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_fontFaces<'local>(
+pub extern "system" fn Java_app_astral_android_Native_fontReplacement<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
+    requested: JString<'local>,
 ) -> jstring {
-    java_text(&mut env, &app::font_faces())
+    let requested = text(&mut env, &requested);
+    java_text(&mut env, &app::fonts::replacement_line(&requested))
 }
 
 #[unsafe(no_mangle)]

@@ -375,8 +375,10 @@ pub extern "C" fn astral_ios_icon_path(name: AstralText) -> AstralOwned {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_font_faces() -> AstralOwned {
-    AstralOwned::text(app::font_faces())
+pub extern "C" fn astral_ios_font_replacement(requested: AstralText) -> AstralOwned {
+    AstralOwned::text(app::fonts::replacement_line(&String::from_utf8_lossy(
+        requested.bytes(),
+    )))
 }
 
 #[unsafe(no_mangle)]

@@ -29,6 +29,7 @@ const USAGE: &str = "usage: astral dev <command>
   restart                soft restart: reload plugins, the theme and icons in place without relaunching Discord
   emoji use <id>         switch emoji pack (discord for Discord's own)
   icons use <id>         switch icon pack (discord for Discord's own) and refresh icons in place
+  fonts use <id>         switch font pack (discord for Discord's own)
   theme list             the installed themes and the active one
   theme use <id>         switch to a theme; on-screen views recolour at once
   theme import <file>    convert an Unbound theme (JSON) into an astral theme and select it
@@ -419,6 +420,9 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         }
         ("icons", [use_, id]) if use_ == "use" => {
             println!("{}", dev.json("POST", "/icon-pack", &json!({"id": id}))?)
+        }
+        ("fonts", [use_, id]) if use_ == "use" => {
+            println!("{}", dev.json("POST", "/font-pack", &json!({"id": id}))?)
         }
         ("gateway", [file]) => println!("{}", dev.request("POST", "/gateway", Some(read(file)?))?),
         ("restart", _) => println!("{}", dev.json("POST", "/reload", &json!({}))?),

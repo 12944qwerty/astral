@@ -5,6 +5,7 @@ mod dev;
 mod discord;
 pub mod exchange;
 mod ffi;
+pub mod fonts;
 pub mod guest_event;
 pub mod guest_source;
 pub mod hook_cache;
