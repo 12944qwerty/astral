@@ -2570,6 +2570,11 @@ fn forget_block(batch: &Batch, backgrounds: &mut Backgrounds, id: i32, kept: &[u
 }
 
 fn forget_removed_rows(batch: &Batch, backgrounds: &mut Backgrounds, out: &mut Out, changed: &mut c_int) {
+    for removed in super::children::removed_descendants() {
+        if backgrounds.rows.remove(&removed).is_some() {
+            untrack_inside(&mut backgrounds.inside, removed);
+        }
+    }
     for span in batch.spans.iter().filter(|span| span.op == Op::Remove) {
         for position in 0..span.child_count {
             let id = batch.child(span, position);

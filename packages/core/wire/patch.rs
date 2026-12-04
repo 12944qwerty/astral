@@ -183,6 +183,30 @@ fn insert_patched(state: &mut State, id: i32, patched: Patched) {
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+fn forget_nodes(state: &mut State, gone: &super::fast_map::HashSet<i32>) {
+    if gone.is_empty() {
+        return;
+    }
+    for removed in gone {
+        orphan_wrappers(state, *removed);
+    }
+    state.patched.retain(|id, _| !gone.contains(id));
+    state.seen.retain(|id, _| !gone.contains(id));
+    state.scaled.retain(|id, text| !gone.contains(id) && !gone.contains(&text.owner));
+    state.anchors.retain(|id, _| !gone.contains(id));
+    state.labeled.retain(|id, _| !gone.contains(id));
+    state.known_wrappers.retain(|id, _| !gone.contains(id));
+}
+
+fn removed_in(bytes: *const u8, spans: &[Span]) -> super::fast_map::HashSet<i32> {
+    let mut gone: super::fast_map::HashSet<i32> = super::children::removed_descendants().into_iter().collect();
+    for span in spans.iter().filter(|span| span.op == Op::Remove) {
+        let data = batch_of(bytes, span);
+        gone.extend((0..span.child_count).map(|position| child(data, span, position)));
+    }
+    gone
+}
 static PATCHER: Callback = Callback::new();
 static REFRESH_BUSY: AtomicBool = AtomicBool::new(false);
 
@@ -1481,19 +1505,11 @@ pub unsafe extern "C" fn wire_patch_nodes(
     let spans = spans_of(pointer, count);
     let properties = properties::current();
     with_state(|state| {
+        let gone = removed_in(bytes, spans);
+        forget_nodes(state, &gone);
         for span in spans {
             let data = batch_of(bytes, span);
             if span.op == Op::Remove {
-                for position in 0..span.child_count {
-                    let removed = child(data, span, position);
-                    state.patched.remove(&removed);
-                    state.seen.remove(&removed);
-                    state.scaled.remove(&removed);
-                    state.anchors.remove(&removed);
-                    state.labeled.remove(&removed);
-                    orphan_wrappers(state, removed);
-                    state.known_wrappers.remove(&removed);
-                }
                 continue;
             }
             if span.op == Op::Update {

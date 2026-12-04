@@ -107,6 +107,9 @@ pub fn note(bytes: &[u8]) {
     let Some(count) = scan(bytes, &mut spans) else { return };
     let Ok(mut named) = NAMED.lock() else { return };
     let named = named.get_or_insert_with(HashMap::default);
+    for removed in super::children::removed_descendants() {
+        named.remove(&removed);
+    }
     for span in &spans[..count] {
         if span.op == Op::SetRoot {
             crate::app::toasts::note_root(span.id);

@@ -38,6 +38,9 @@ fn observe(images: &mut HashMap<i32, Vec<u8>>, bytes: &[u8], span: &Span) {
 pub unsafe extern "C" fn wire_track_images(bytes: *const u8, pointer: *const Span, count: usize) {
     let Ok(mut images) = IMAGES.lock() else { return };
     let images = images.get_or_insert_with(HashMap::default);
+    for removed in super::children::removed_descendants() {
+        images.remove(&removed);
+    }
     for span in spans_of(pointer, count) {
         let data = batch_of(bytes, span);
         if span.op == Op::Create && type_is(data, span, b"image") {
@@ -52,9 +55,7 @@ pub unsafe extern "C" fn wire_track_images(bytes: *const u8, pointer: *const Spa
             continue;
         }
         for position in 0..span.child_count {
-            if let Some(name) = images.get_mut(&child(data, span, position)) {
-                name.clear();
-            }
+            images.remove(&child(data, span, position));
         }
     }
 }

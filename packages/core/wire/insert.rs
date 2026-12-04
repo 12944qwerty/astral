@@ -236,6 +236,9 @@ impl State {
     }
 
     fn note_seen(&mut self, bytes: *const u8, spans: &[Span]) {
+        for removed in super::children::removed_descendants() {
+            self.seen.remove(&removed);
+        }
         for span in spans {
             let data = batch_of(bytes, span);
             match Op::parse(span.op) {

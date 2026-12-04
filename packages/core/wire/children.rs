@@ -8,6 +8,7 @@ use super::out::Out;
 
 const MAX_LIST_CHILDREN: usize = 1 << 16;
 const EMPTY: i32 = 0;
+const MAX_REMOVED: usize = 1 << 16;
 
 #[derive(Default)]
 struct Lists {
@@ -37,10 +38,33 @@ impl Lists {
         }
     }
 
+    fn remove_subtree(&mut self, root: i32, removed: &mut Vec<i32>) {
+        let mut pending = vec![root];
+        while let Some(node) = pending.pop() {
+            if removed.len() >= MAX_REMOVED {
+                return;
+            }
+            let Some(children) = self.children.remove(&node) else { continue };
+            for child in children {
+                if self.parents.get(&child) == Some(&node) {
+                    self.parents.remove(&child);
+                    removed.push(child);
+                    pending.push(child);
+                }
+            }
+        }
+    }
+
     fn clear(&mut self) {
         self.children.clear();
         self.parents.clear();
     }
+}
+
+static REMOVED: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+
+pub fn removed_descendants() -> Vec<i32> {
+    REMOVED.lock().map(|removed| removed.clone()).unwrap_or_default()
 }
 
 static LISTS: Mutex<Option<Lists>> = Mutex::new(None);
@@ -91,9 +115,13 @@ fn note(lists: &mut Lists, bytes: &[u8], span: &Span) -> Option<Vec<i32>> {
             lists.insert(span.id, children_at(bytes, span));
         }
         Some(Op::Remove) => {
+            let mut descendants = Vec::new();
             for removed in children_at(bytes, span) {
-                lists.remove(&removed);
+                lists.remove_subtree(removed, &mut descendants);
                 lists.parents.remove(&removed);
+            }
+            if let Ok(mut batch) = REMOVED.lock() {
+                batch.extend(descendants);
             }
         }
         Some(Op::EditChildren) => {
@@ -135,6 +163,9 @@ pub unsafe extern "C" fn wire_expand_child_edits(
     let mut out = Out::default();
     let mut copied = 0;
     let mut expanded = false;
+    if let Ok(mut batch) = REMOVED.lock() {
+        batch.clear();
+    }
     with_lists(|lists| {
         for span in scanned {
             let Some(children) = note(lists, &data[..span.end], span) else {

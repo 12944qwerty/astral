@@ -463,6 +463,10 @@ pub unsafe extern "C" fn wire_track_colors(bytes: *const u8, pointer: *const Spa
     let spans = spans_of(pointer, count);
     let properties = properties::current();
     with_tracked(|tracked| {
+        let gone: super::fast_map::HashSet<i32> = super::children::removed_descendants().into_iter().collect();
+        if !gone.is_empty() {
+            tracked.retain(|(id, _), _| !gone.contains(id));
+        }
         for span in spans {
             let data = super::format::batch_of(bytes, span);
             if span.op == Op::Remove && span.child_count > 0 {

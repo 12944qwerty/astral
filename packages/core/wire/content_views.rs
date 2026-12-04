@@ -27,6 +27,9 @@ fn content_id(bytes: *const u8, span: &Span) -> Option<Option<u64>> {
 
 pub(crate) fn observe(bytes: *const u8, spans: &[Span]) {
     with_views(|views| {
+        for removed in super::children::removed_descendants() {
+            views.remove(&removed);
+        }
         for span in spans {
             if span.op == Op::Remove {
                 let data = batch_of(bytes, span);

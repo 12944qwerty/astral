@@ -81,6 +81,10 @@ fn emoji_properties(bytes: &[u8], span: &Span) -> (bool, Vec<EmojiProperty>) {
 }
 
 fn track_emoji_nodes(bytes: &[u8], spans: &[Span]) {
+    for removed in super::children::removed_descendants() {
+        forget(&TRACKED, removed);
+        forget(&REACTIONS, removed);
+    }
     for span in spans {
         if span.op == Op::Remove {
             for position in 0..span.child_count {

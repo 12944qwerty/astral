@@ -45,6 +45,9 @@ pub unsafe extern "C" fn wire_track_media(bytes: *const u8, pointer: *const Span
     let Ok(mut tracked) = TRACKED.lock() else { return };
     let tracked = tracked.get_or_insert_with(Tracked::default);
     let identifier = properties::current().accessibility_id;
+    for removed in super::children::removed_descendants() {
+        tracked.media.remove(&removed);
+    }
     for span in spans_of(pointer, count) {
         let data = batch_of(bytes, span);
         if span.op == Op::Remove {
