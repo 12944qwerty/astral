@@ -41,7 +41,7 @@ jobs:
           echo "native=$native" >> "$GITHUB_OUTPUT"
 
   check:
-    name: Lint and test (${{ matrix.part }})
+    name: Lint and test
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     env:
