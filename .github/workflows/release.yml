@@ -149,7 +149,7 @@ jobs:
           - Android: install astral.apks with SAI or another split installer, or the module APK with LSPosed."
           gh release create "$TAG" --draft --prerelease --verify-tag --title "astral ${VERSION}" --notes "$notes"
           gh release upload "$TAG" assets/*
-          gh release edit "$TAG" --draft=false --latest
+          gh release edit "$TAG" --draft=false
           ipa="assets/${release}.ipa"
           {
             echo "tag=$TAG"
