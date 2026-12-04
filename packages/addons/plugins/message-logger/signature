@@ -1,4 +1,4 @@
-signature = "FP251TM+fo4X+vt21NvQG/+QsoUl+UxBTUdLmUVCNnUSNTRS3LgdzZum4Ux1G/o/+p3xlx38IvpnKB6W7KSSCw=="
+signature = "sQruBu/i5nJvvNrm2+psrXKZpakO6itOZr5TK1cNogyKGEv5jnuC+V+XF1mGntEb25zgGqWHsLeADu6g9nvDDg=="
 
 [files]
 "i18n/bg.toml" = "ea2b84935e48423c7d878cc820514f277d14c98ebdafd42ba637d5c6bf59c2da"
@@ -7,7 +7,7 @@ signature = "FP251TM+fo4X+vt21NvQG/+QsoUl+UxBTUdLmUVCNnUSNTRS3LgdzZum4Ux1G/o/+p3
 "i18n/de.toml" = "d270513787832db76ddc22dea31001b65eb7f87c968f980521b91b66e7ad48a4"
 "i18n/el.toml" = "51ee1708156a031d4d09efa0c7f9b9963d158989e2b1411ef9610915a1d9d6a5"
 "i18n/en-GB.toml" = "2b553c054f1f76c44df63d532ebadabc64cea09380efc67d22d1d695a004328b"
-"i18n/en-US.toml" = "6328c10f94d62dcacd8cb81600cf285a887fa6104fc68e0a2b12a74a85483764"
+"i18n/en-US.toml" = "32f7909af76d31316793ce5e223aae179cc229e9db45d96334e056473c2f3be4"
 "i18n/es-419.toml" = "7f67cb9d6fcb3e5f69442f81102309df26139f43c156c0d24d1a734c4d6a80a7"
 "i18n/es-ES.toml" = "a28cad2ea15949dc8eeda4b2f2e7e578889e262eba1b720bcf2c4cf052072e5a"
 "i18n/fi.toml" = "0db797f92847039b74560f2bcd2d32719c1bdd6bee5898c84217daf8f9a8e48a"
@@ -33,6 +33,8 @@ signature = "FP251TM+fo4X+vt21NvQG/+QsoUl+UxBTUdLmUVCNnUSNTRS3LgdzZum4Ux1G/o/+p3
 "i18n/vi.toml" = "edf979d92f4be829737333b275f572728133b4e710a0265fac04445f4dbe0309"
 "i18n/zh-CN.toml" = "5e4f8abce54c08da2399329dca963ba1a3902021d152f254e2d9e948a08a3412"
 "i18n/zh-TW.toml" = "7522ce39015ee6416b57c77a3ab5827fda2e428d46700699e92e76a1acc161e1"
-"main.lua" = "26908c47752710d4a52a07a6b8b23f863b894361d8755f8cb15fc29aaf157a3d"
-"main.luac" = "42d4fc08dce215eecc600a7a3da1cd746b9a1a49ea364272caee56c9d82e16e1"
-"manifest.toml" = "f9b45117197b4c33820aec277b8c94f5ef255bef8e3c635af296a23bb37bbbfb"
+"lib/ignore-pickers.lua" = "3c66ee8790a69d47d2213e258bbfd72871980f50d7ae82198bb8e0d171c6982f"
+"lib/ignore-pickers.luac" = "d01d9785d8e9e5ec50fbb01371a03bd4a882f2374c5fca10e2d55751cf600ea4"
+"main.lua" = "128448af95e1780e1848eb246d42d2d9205949adc117e850a98f1fcb3a89ec7b"
+"main.luac" = "ea038bb1315fb939968e851af757d3aba9713e4e567449be01b8979af743aba5"
+"manifest.toml" = "068560f55f81428778d68299f0086fdc5a5623cd508c5f358418b3448b8db4b1"

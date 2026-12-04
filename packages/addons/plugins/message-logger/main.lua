@@ -1,4 +1,5 @@
 local t = astral.i18n.t
+local pickers = require("lib.ignore-pickers")
 
 local MAXIMUM_ENTRIES = 500
 local MAXIMUM_EDITS = 5
@@ -7,6 +8,8 @@ local MAXIMUM_CHANNELS = 100
 local DELETED = 0xFFF23F43
 local EDITED = 0xFF949BA4
 local HIGHLIGHT = "#F23F4326"
+local HIGHLIGHT_BAR = "#F23F43"
+local BAR_WIDTH = 2
 local REDRAW_DELAY_MS = 300
 
 local logging = astral.settings.section(t("LOGGING"))
@@ -19,8 +22,9 @@ logging:switch("persistLog", t("PERSIST_LOG"), true, t("PERSIST_LOG_SUBTITLE"))
 local deleted_section = astral.settings.section(t("DELETED_MESSAGES"))
 deleted_section:switch("redText", t("RED_TEXT"), true, t("RED_TEXT_SUBTITLE"))
 deleted_section:switch("deletedMarker", t("DELETED_MARKER"), true, t("DELETED_MARKER_SUBTITLE"))
-deleted_section:switch("deletedHighlight", t("DELETED_HIGHLIGHT"), false, t("DELETED_HIGHLIGHT_TINT_SUBTITLE"))
+deleted_section:switch("deletedHighlight", t("DELETED_HIGHLIGHT"), false, t("DELETED_HIGHLIGHT_SUBTITLE"))
 deleted_section:color("highlightBackground", t("HIGHLIGHT_BACKGROUND"), HIGHLIGHT)
+deleted_section:color("highlightBar", t("HIGHLIGHT_BAR"), HIGHLIGHT_BAR)
 
 local edited_section = astral.settings.section(t("EDITED_MESSAGES"))
 edited_section:switch("inlineEdits", t("INLINE_EDITS"), true, t("INLINE_EDITS_SUBTITLE"))
@@ -29,14 +33,14 @@ edited_section:text("editedText", t("EDITED_TEXT"), "", { subtitle = t("EDITED_T
 local preferences = astral.settings.section(t("PREFERENCES"))
 preferences:switch("ignoreBots", t("IGNORE_BOTS"), true, t("IGNORE_BOTS_SUBTITLE"))
 preferences:switch("ignoreSelf", t("IGNORE_SELF"), false, t("IGNORE_SELF_SUBTITLE"))
-preferences:text("ignoreUsers", t("IGNORE_USERS"), "", { subtitle = t("IGNORE_USERS_SUBTITLE"), max_length = 4000 })
-preferences:text(
-	"ignoreChannels",
+preferences:button("ignoreUsersPicker", t("IGNORE_USERS"), pickers.open_users, { subtitle = t("IGNORE_USERS_SUBTITLE") })
+preferences:button(
+	"ignoreChannelsPicker",
 	t("IGNORE_CHANNELS"),
-	"",
-	{ subtitle = t("IGNORE_CHANNELS_SUBTITLE"), max_length = 4000 }
+	pickers.open_channels,
+	{ subtitle = t("IGNORE_CHANNELS_SUBTITLE") }
 )
-preferences:text("ignoreGuilds", t("IGNORE_GUILDS"), "", { subtitle = t("IGNORE_GUILDS_SUBTITLE"), max_length = 4000 })
+preferences:button("ignoreGuildsPicker", t("IGNORE_GUILDS"), pickers.open_guilds, { subtitle = t("IGNORE_GUILDS_SUBTITLE") })
 
 local log = { deleted = {}, edits = {}, attachments = {}, order = {} }
 local deleted_channels = {}
@@ -346,6 +350,20 @@ astral.ui.patch("message-row", function(node)
 		return nil
 	end
 	return { background = setting("highlightBackground", HIGHLIGHT) }
+end)
+
+astral.ui.insert("message-row", function(node)
+	if not node.message_id or not log.deleted[node.message_id] or not setting("deletedHighlight", false) then
+		return nil
+	end
+	return {
+		type = astral.InsertNodeType.View,
+		absolute = true,
+		position = astral.InsertPosition.Start,
+		width = BAR_WIDTH,
+		fill_height = true,
+		background = setting("highlightBar", HIGHLIGHT_BAR),
+	}
 end)
 
 local function forget(id)

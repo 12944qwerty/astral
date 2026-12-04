@@ -146,7 +146,7 @@ authors = [
 [[plugins]]
 id = "astral.message-logger"
 name = "Message Logger"
-version = "0.0.7"
+version = "0.0.8"
 description = "Keeps deleted and edited messages in the chat, and lists deleted server channels."
 icon = "EyeSlashIcon"
 base = "plugins/astral.message-logger/"

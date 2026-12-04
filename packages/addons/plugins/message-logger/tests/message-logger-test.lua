@@ -1,4 +1,6 @@
-local gateway, transform, row_patch
+package.path = arg[1]:match("^(.*)/[^/]+$") .. "/?.lua;" .. package.path
+local gateway, transform, row_patch, row_insert
+local sheets = {}
 local values, stored, dispatched, actions = {}, {}, {}, {}
 local cache = {
 	["1"] = { id = "1", content = "hello", author = { id = "a" } },
@@ -34,6 +36,9 @@ astral = {
 				section[name] = function() end
 			end
 			return section
+		end,
+		set = function(key, value)
+			values[key] = value
 		end,
 	},
 	storage = {
@@ -72,11 +77,40 @@ astral = {
 		patch = function(_, fn)
 			row_patch = fn
 		end,
+		insert = function(_, fn)
+			row_insert = fn
+		end,
+		sheet = function(spec, handler)
+			local handle = { spec = spec, handler = handler }
+			function handle.update(_, next_spec)
+				handle.spec = next_spec
+			end
+			function handle.close() end
+			sheets[#sheets + 1] = handle
+			return handle
+		end,
 		message_action = function(label, fn, options)
 			actions[#actions + 1] = { label = label, fn = fn, when = options.when }
 		end,
 	},
 }
+astral.discord.guilds = || -> { { id = "201", name = "Guild One" } }
+astral.discord.guild = |id| -> id == "201" and { name = "Guild One" } or nil
+astral.discord.user = |id| -> id == "101" and { global_name = "Friend" } or nil
+astral.discord.stored_scan = function(name, prefix)
+	if name == "relationships" then
+		return { { key = "101", value = { id = "101", type = 1 } }, { key = "102", value = { id = "102", type = 2 } } }
+	end
+	if name == "channels" and prefix == "201" then
+		return { { key = "201:301", value = { id = "301", name = "general", type = 0, position = 0 } } }
+	end
+	return {}
+end
+astral.discord.stored = function() return nil end
+astral.SheetItemType = { Row = "row", Text = "text" }
+astral.SheetColor = { Muted = "muted" }
+astral.InsertNodeType = { View = "view" }
+astral.InsertPosition = { Start = "start" }
 dofile(arg[1])
 assert(gateway({ type = "MESSAGE_DELETE", data = { channel_id = "c", id = "1" } }) == false)
 assert(gateway({ type = "MESSAGE_DELETE", data = { channel_id = "c", id = "2" } }) == nil)
@@ -102,6 +136,7 @@ assert(
 assert(row_patch({ message_id = "1" }) == nil)
 values.deletedHighlight = true
 assert(row_patch({ message_id = "1" }).background == "#F23F4326")
+assert(row_insert({ message_id = "1" }).background == "#F23F43" and row_insert({ message_id = "1" }).absolute)
 values.deletedHighlight = nil
 dismiss.fn({ message_id = "1", channel_id = "c" })
 assert(dispatched[1].kind == "MESSAGE_DELETE" and dispatched[1].data.id == "1")
@@ -132,4 +167,22 @@ cache["80"] = { id = "80", content = "- first\n- second", author = { id = "u" } 
 gateway({ type = "MESSAGE_UPDATE", data = { channel_id = "c", id = "80", content = "- first\n- third" } })
 assert(transform({ { text = "first" } }, { channel_id = "c", message_id = "80" }) == nil)
 assert(stored.log.edits["80"][1].text == "- first\n- second")
+values.ignoreUsers, values.ignoreGuilds, values.ignoreChannels = nil, nil, nil
+local pickers = require("lib.ignore-pickers")
+pickers.open_users()
+local users = sheets[#sheets]
+assert(#users.spec.items == 2 and users.spec.items[2].items[1].text == "Friend")
+users.handler("toggle:1")
+assert(values.ignoreUsers == "101" and users.spec.items[2].items[2].text == "✓")
+users.handler("toggle:1")
+assert(values.ignoreUsers == "")
+pickers.open_guilds()
+sheets[#sheets].handler("toggle:1")
+assert(values.ignoreGuilds == "201")
+pickers.open_channels()
+sheets[#sheets].handler("guild:1")
+local channels = sheets[#sheets]
+assert(channels.spec.title == "Guild One" and channels.spec.items[1].items[1].text == "#general")
+channels.handler("toggle:1")
+assert(values.ignoreChannels == "301")
 print("message-logger ok")
