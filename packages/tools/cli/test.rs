@@ -203,6 +203,7 @@ pub fn test_signatures() -> Result<(), String> {
     let folders = repo::plugin_folders()?;
     for folder in &folders {
         signing::verify_plugin(folder, &key)?;
+        signing::verify_bytecode(folder)?;
     }
     for folder in repo::pack_folders()? {
         signing::verify_pack(&folder, &key)?;

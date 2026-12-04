@@ -271,6 +271,26 @@ pub fn compile_plugin(folder: &Path) -> Result<(), String> {
     Ok(())
 }
 
+pub fn verify_bytecode(folder: &Path) -> Result<(), String> {
+    let manifest = read_manifest(folder)?;
+    for module in plugin_modules(folder)? {
+        let source = folder.join(&module);
+        let bytes = std::fs::read(&source).map_err(|error| format!("{module}: {error}"))?;
+        let rebuilt = compile_lua(&module_chunk(&manifest.id, &manifest.main, &module), &bytes)
+            .map_err(|error| format!("{module}: {error}"))?;
+        let signed_path = bytecode_path(&repo::text(&source));
+        let signed = std::fs::read(&signed_path).unwrap_or_default();
+        if signed != rebuilt {
+            return Err(format!(
+                "{}/{}: bytecode differs from its source; run cargo astral sign",
+                name_of(folder),
+                bytecode_path(&module)
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn write_plugin_signature(folder: &Path, key: &SigningKey) -> Result<(), String> {
     compile_plugin(folder)?;
     write_signature(folder, &plugin_files(folder)?, key)
