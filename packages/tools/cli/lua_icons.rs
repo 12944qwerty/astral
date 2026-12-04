@@ -22,9 +22,14 @@ pub fn check_plugins() -> Result<(), String> {
     for folder in folders {
         let mut source = String::new();
         crate::lua_permissions::plugin_sources(&folder, &mut source)?;
-        let name = folder.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = folder
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
         for image in unknown_images(&known, &source) {
-            problems.push(format!("{name}: res://{image} is not one of Phoenix's images"));
+            problems.push(format!(
+                "{name}: res://{image} is not one of Phoenix's images"
+            ));
         }
     }
     if problems.is_empty() {
