@@ -650,7 +650,7 @@ authors = [
 [[plugins]]
 id = "astral.platform-indicators"
 name = "Platform Indicators"
-version = "0.0.2"
+version = "0.0.3"
 min_api_version = "0.1.14"
 description = "Shows which platforms users are online on, such as desktop, mobile, web, console or VR, in the member list, profiles and messages."
 icon = "LaptopPhoneIcon"

@@ -28,6 +28,9 @@ local section = astral.settings.section(t("SHOW_INDICATORS"))
 section:switch("memberList", t("MEMBER_LIST"), true, t("MEMBER_LIST_SUBTITLE"))
 section:switch("profiles", t("PROFILES"), true, t("PROFILES_SUBTITLE"))
 section:switch("messages", t("MESSAGES"), true, t("MESSAGES_SUBTITLE"))
+astral.settings
+	.section(t("STATUS"))
+	:switch("colorMobileIndicator", t("COLOR_MOBILE_INDICATOR"), false, t("COLOR_MOBILE_INDICATOR_SUBTITLE"))
 
 local presences, tracked = {}, 0
 
@@ -85,6 +88,47 @@ local function remember_sessions(user_id, sessions)
 	remember(user_id, client_status)
 end
 
+local function show_mobile(entry)
+	local client_status = type(entry) == "table" and entry.client_status
+	if type(client_status) != "table" then
+		return false
+	end
+	local mobile = client_status.mobile
+	if (mobile != "idle" and mobile != "dnd") or client_status.desktop == "online" then
+		return false
+	end
+	client_status.mobile = "online"
+	return true
+end
+
+local function show_mobile_merged(merged)
+	local changed = false
+	if type(merged) != "table" then
+		return false
+	end
+	for _, friend in ipairs(merged.friends or {}) do
+		changed = show_mobile(friend) or changed
+	end
+	for _, guild in ipairs(merged.guilds or {}) do
+		for _position, presence in ipairs(type(guild) == "table" and guild or {}) do
+			changed = show_mobile(presence) or changed
+		end
+	end
+	return changed
+end
+
+local function color_mobile(event, data)
+	if astral.settings.values.colorMobileIndicator != true then
+		return false
+	end
+	if event.type == "READY" or event.type == "READY_SUPPLEMENTAL" then
+		return show_mobile_merged(data.merged_presences)
+	elseif event.type == "PRESENCE_UPDATE" then
+		return show_mobile(data)
+	end
+	return false
+end
+
 local me
 
 astral.events.on(astral.Event.Gateway, function(event)
@@ -101,7 +145,7 @@ astral.events.on(astral.Event.Gateway, function(event)
 		remember_entry(data)
 	end
 	astral.ui.refresh()
-	return nil
+	return color_mobile(event, data) and data or nil
 end, { "READY", "READY_SUPPLEMENTAL", "PRESENCE_UPDATE", "SESSIONS_REPLACE" })
 
 local function label(entry)

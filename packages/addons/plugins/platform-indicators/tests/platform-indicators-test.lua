@@ -101,4 +101,13 @@ values.messages = false
 assert(decorator({ user_id = "1" }) == nil)
 values.memberList = false
 assert(inserts[2].build({ key = "1" }) == nil)
+assert(values.colorMobileIndicator == false)
+assert(gateway({ type = "PRESENCE_UPDATE", data = { user = { id = "5" }, client_status = { mobile = "idle" } } }) == nil)
+values.colorMobileIndicator = true
+local colored = gateway({ type = "PRESENCE_UPDATE", data = { user = { id = "5" }, status = "idle", client_status = { mobile = "idle" } } })
+assert(colored.client_status.mobile == "online" and colored.status == "idle")
+assert(gateway({ type = "PRESENCE_UPDATE", data = { user = { id = "6" }, client_status = { mobile = "dnd", desktop = "online" } } }) == nil)
+local merged = gateway({ type = "READY_SUPPLEMENTAL", data = { merged_presences = { friends = { { user_id = "7", client_status = { mobile = "dnd" } } }, guilds = {} } } })
+assert(merged.merged_presences.friends[1].client_status.mobile == "online")
+values.colorMobileIndicator = false
 print("platform-indicators ok")
