@@ -135,7 +135,10 @@ pub fn rules() -> Vec<Rule> {
         },
         Rule {
             name: "lua types",
-            affects: |path| (lua(path) && under(path, &["packages/sdk/"])) || path == ".luarc.json",
+            affects: |path| {
+                (lua(path) && under(path, &["packages/sdk/", "packages/addons/"]))
+                    || path == ".luarc.json"
+            },
             run: |_, _| lint::typecheck_lua(),
         },
         Rule {

@@ -181,7 +181,7 @@ A pill with two or three colours draws Phoenix's native `backgroundGradient`; `S
 
 ## Autocomplete
 
-`packages/sdk/library/astral.lua` describes the whole API for lua-language-server (the Lua extension in VS Code, Zed, Neovim and others), and `.luarc.json` loads it, so `astral.` completes, enums list their members and typos are flagged. Plugins outside this repository copy `packages/sdk/library` and point `workspace.library` at it. `astral lint` runs the same checks on every plugin.
+`packages/sdk/library/astral.lua` describes the whole API for lua-language-server (the Lua extension in VS Code, Zed, Neovim and others), and `.luarc.json` loads it, so `astral.` completes, enums list their members and typos are flagged. `packages/sdk/pluto.lua` is a lua-language-server plugin that rewrites Pluto's interpolation, lambdas, `for list as item`, `??`, `??=` and `..=` into plain Lua before checking, and `runtime.nonstandardSymbol` covers `!=`, compound assignment and `continue`, so Pluto code type-checks with no syntax errors. Plugins outside this repository run `astral sdk install`, which copies both and writes a `.luarc.json` that uses them; editors ask once before running the plugin. `astral lint` type-checks every plugin and fails on any warning.
 
 ## Decorations
 

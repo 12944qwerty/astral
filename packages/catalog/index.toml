@@ -147,7 +147,7 @@ authors = [
 [[plugins]]
 id = "astral.message-logger"
 name = "Message Logger"
-version = "0.0.8"
+version = "0.0.9"
 description = "Keeps deleted and edited messages in the chat, and lists deleted server channels."
 icon = "EyeSlashIcon"
 base = "plugins/astral.message-logger/"
@@ -297,7 +297,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.text-replace"
 name = "Text Replace"
-version = "0.0.5"
+version = "0.0.6"
 min_api_version = "0.1.28"
 description = "Replace text in messages before you send them."
 icon = "TextIcon"
@@ -714,7 +714,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.voice-message-tools"
 name = "Voice Message Tools"
-version = "0.0.4"
+version = "0.0.5"
 min_api_version = "0.1.26"
 description = "Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages."
 icon = "MicrophoneIcon"

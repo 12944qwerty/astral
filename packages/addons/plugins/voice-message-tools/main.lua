@@ -95,20 +95,21 @@ local function pill(action, text, label_text)
 end
 
 local function voice_file(node)
-	local message = node.channel_id and node.message_id and astral.discord.message(node.channel_id, node.message_id)
+	local message = node.channel_id and node.message_id and astral.discord.raw_message(node.channel_id, node.message_id)
 	local attachment = type(message) == "table" and type(message.attachments) == "table" and message.attachments[1]
 	if type(attachment) != "table" or type(attachment.url) != "string" then
 		return nil
 	end
-	return attachment.url, attachment.filename or "voice-message.ogg"
+	return { url = attachment.url, name = type(attachment.filename) == "string" and attachment.filename or "voice-message.ogg" }
 end
 
 local function download(node)
-	local url, name = voice_file(node)
-	if not url then
+	local file = voice_file(node)
+	if not file then
 		astral.ui.toast(t("DOWNLOAD_FAILED"))
 		return
 	end
+	local url, name = file.url, file.name
 	astral.ui.toast(t("DOWNLOADING", { name = name }))
 	astral.ui.share_file(url, name, function(saved)
 		if not saved then

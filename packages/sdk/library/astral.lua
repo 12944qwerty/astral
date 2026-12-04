@@ -1160,7 +1160,7 @@ function astral.ui.message_background(decorator) end
 ---@class astral.MessageActionOptions
 ---@field icon? string
 ---@field danger? boolean draws the row in Discord's red destructive style, like Delete
----@field when? fun(node: astral.Node): boolean shows the action only for messages it returns true for
+---@field when? fun(node: astral.Node): boolean|string shows the action only for messages it returns true for; a string shows it under that label
 ---@param label string
 ---@param callback fun(node: astral.Node)
 ---@param options? astral.MessageActionOptions
@@ -1172,7 +1172,7 @@ function astral.ui.message_action(label, callback, options) end
 ---@class astral.MenuActionOptions
 ---@field icon? string
 ---@field danger? boolean
----@field when? fun(menu: astral.Menu): boolean shows the action only in menus it returns true for
+---@field when? fun(menu: astral.Menu): boolean|string shows the action only in menus it returns true for; a string shows it under that label
 ---Adds a row to Discord's popover menus: a long-pressed server's popover, or a long-pressed channel's sheet, after Copy Channel ID. Needs `ui.message_actions`.
 ---@param label string
 ---@param callback fun(menu: astral.Menu)

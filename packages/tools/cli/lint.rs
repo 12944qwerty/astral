@@ -164,7 +164,7 @@ pub fn test_rust() -> Result<(), String> {
 pub fn typecheck_lua() -> Result<(), String> {
     let logs = repo::scratch()?;
     let result = std::process::Command::new("lua-language-server")
-        .arg(format!("--check={}", repo::text(&repo::path(&[SDK_PATH]))))
+        .arg(format!("--check={}", repo::text(&repo::root()?)))
         .arg(format!(
             "--configpath={}",
             repo::text(&repo::path(&[".luarc.json"]))

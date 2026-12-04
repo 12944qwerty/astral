@@ -53,7 +53,7 @@ astral = {
 		end,
 	},
 	discord = {
-		message = |channel, message| -> channel == "1" and message == "9" and {
+		raw_message = |channel, message| -> channel == "1" and message == "9" and {
 			attachments = { { url = "https://cdn.discordapp.com/a/voice-message.ogg", filename = "voice-message.ogg" } },
 		} or nil,
 	},

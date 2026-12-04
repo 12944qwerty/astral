@@ -79,7 +79,7 @@ local function friends()
 	for _, row in ipairs(astral.discord.stored_scan("relationships", nil, MAX_ROWS) or {}) do
 		local value = type(row) == "table" and row.value or nil
 		local id = type(value) == "table" and (value.id or value.user_id) or nil
-		if type(id) == "string" and value.type == FRIEND then
+		if type(value) == "table" and type(id) == "string" and value.type == FRIEND then
 			entries[#entries + 1] = { id = id, name = user_name(id) }
 		end
 	end

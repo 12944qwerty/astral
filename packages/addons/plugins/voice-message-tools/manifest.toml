@@ -1,13 +1,14 @@
 id = "astral.voice-message-tools"
 name = "Voice Message Tools"
 description = "Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages."
-version = "0.0.4"
+version = "0.0.5"
 min_api_version = "0.1.26"
 icon = "MicrophoneIcon"
 main = "main.lua"
 permissions = [
 	"audio",
 	"discord.messages",
+	"discord.messages.content",
 	"events.gateway",
 	"media.offer",
 	"net.discord",

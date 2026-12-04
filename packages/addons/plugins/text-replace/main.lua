@@ -121,12 +121,11 @@ local function apply_rules(content)
 	for _, rule in ipairs(ruleset.regexRules) do
 		if applies(rule, content) then
 			local pattern = regex_of(rule.find)
-			local ok, rewritten = pattern != nil, nil
-			if ok then
-				ok, rewritten = pcall(pattern.substitute, pattern, content, regex_replacement(with_newlines(rule.replace)))
-			end
-			if ok then
-				content = rewritten
+			if pattern then
+				local ok, rewritten = pcall(pattern.substitute, pattern, content, regex_replacement(with_newlines(rule.replace)))
+				if ok then
+					content = rewritten
+				end
 			end
 		end
 		if #content > MAXIMUM_OUTPUT_LENGTH then
