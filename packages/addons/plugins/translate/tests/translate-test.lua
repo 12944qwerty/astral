@@ -43,6 +43,17 @@ astral = {
 	time = {
 		now_ms = || -> now_milliseconds,
 	},
+	secrets = {
+		get = |key| -> storage[key] != "" and storage[key] or nil,
+		set = function(key, value)
+			storage[key] = value
+			return true
+		end,
+		delete = function(key)
+			storage[key] = ""
+			return true
+		end,
+	},
 	storage = {
 		get = function(key, fallback)
 			if storage[key] == nil then

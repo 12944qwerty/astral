@@ -59,6 +59,8 @@ pub enum AstralRequestKind {
     PickDate,
     EditMedia,
     Announce,
+    ReadSecret,
+    WriteSecret,
 }
 
 #[repr(C)]
@@ -304,6 +306,10 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         Request::RefreshSettings => Outgoing::new(Kind::RefreshSettings),
         Request::InjectGateway { message } => Outgoing::new(Kind::InjectGateway).texts(&[message]),
         Request::Announce { text } => Outgoing::new(Kind::Announce).texts(&[text]),
+        Request::ReadSecret { name } => Outgoing::new(Kind::ReadSecret).texts(&[name]),
+        Request::WriteSecret { name, value } => {
+            Outgoing::new(Kind::WriteSecret).texts(&[name, value])
+        }
     }
 }
 

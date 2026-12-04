@@ -74,6 +74,8 @@ pub enum Method {
     SyncWrite,
     PictureInPicture,
     Announce,
+    ReadSecret,
+    WriteSecret,
 }
 
 #[derive(Clone, Copy)]
@@ -84,7 +86,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 45] = [
+    const ALL: [Method; 47] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -130,6 +132,8 @@ impl Method {
         Method::SyncWrite,
         Method::PictureInPicture,
         Method::Announce,
+        Method::ReadSecret,
+        Method::WriteSecret,
     ];
 
     const fn name(self) -> &'static str {
@@ -144,6 +148,8 @@ impl Method {
             Method::ShowTooltip => "showTooltip",
             Method::TriggerHaptic => "triggerHaptic",
             Method::Announce => "announce",
+            Method::ReadSecret => "readSecret",
+            Method::WriteSecret => "writeSecret",
             Method::CopyText => "copyText",
             Method::PickFile => "pickFile",
             Method::CancelFilePick => "cancelFilePick",
@@ -224,6 +230,8 @@ impl Method {
             Method::KeepAwake | Method::FpsOverlay => "(Z)Z",
             Method::SyncWrite | Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
+            Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
+            Method::WriteSecret => "(Ljava/lang/String;Ljava/lang/String;)Z",
             Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
             Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
@@ -253,6 +261,9 @@ impl Method {
                 | Method::SyncForgetFolder
                 | Method::SyncRead
                 | Method::SyncWrite
+                | Method::Announce
+                | Method::ReadSecret
+                | Method::WriteSecret
         )
     }
 
@@ -264,12 +275,14 @@ impl Method {
             | Method::KeepAwake
             | Method::FpsOverlay
             | Method::ShareText
-            | Method::PictureInPicture => Returns::Flag,
+            | Method::PictureInPicture
+            | Method::WriteSecret => Returns::Flag,
             Method::PasteText
             | Method::MeasureText
             | Method::EnvironmentFacts
             | Method::SyncFolderName
-            | Method::SyncRead => Returns::Text,
+            | Method::SyncRead
+            | Method::ReadSecret => Returns::Text,
             _ => Returns::Nothing,
         }
     }
@@ -435,7 +448,16 @@ impl Bridge for JniBridge {
             Request::ShowTooltip { text } => {
                 into_reply(self.locked(Method::ShowTooltip, &[Argument::Text(text)]))
             }
-            Request::Announce { text } => succeeded(&self.locked(Method::Announce, &[Argument::Text(text)])),
+            Request::Announce { text } => {
+                succeeded(&self.locked(Method::Announce, &[Argument::Text(text)]))
+            }
+            Request::ReadSecret { name } => {
+                into_reply(self.call(Method::ReadSecret, &[Argument::Text(name)]))
+            }
+            Request::WriteSecret { name, value } => into_reply(self.call(
+                Method::WriteSecret,
+                &[Argument::Text(name), Argument::Text(value)],
+            )),
             Request::TriggerHaptic { strength } => {
                 succeeded(&self.locked(Method::TriggerHaptic, &[Argument::Text(strength)]))
             }

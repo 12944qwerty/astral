@@ -648,6 +648,60 @@ unsafe fn ui_haptic(state: *mut LuaState) -> Outcome {
     }
 }
 
+const MAX_SECRET_KEY: usize = 64;
+const MAX_SECRET_VALUE: usize = 8192;
+
+unsafe fn secret_name(state: *mut LuaState, function: &str) -> Result<String, String> {
+    unsafe { require_permission(state, Capability::Secrets) }?;
+    let key = unsafe { check_text(state, 1) }?;
+    let valid = !key.is_empty()
+        && key.len() <= MAX_SECRET_KEY
+        && key
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'));
+    if !valid {
+        return Err(format!("{function}: key must be 1 to 64 letters, digits, '_', '-' or '.'"));
+    }
+    let plugin = crate::lua::host::plugin_of(state);
+    Ok(format!("{}/{key}", unsafe { (*plugin).identifier() }))
+}
+
+unsafe fn secrets_get(state: *mut LuaState) -> Outcome {
+    let name = unsafe { secret_name(state, "astral.secrets.get") }?;
+    match platform_call("readSecret", &serde_json::json!([name])) {
+        Platform::Missing => Err("astral.secrets.get: secure storage is unavailable on this build".into()),
+        Platform::Value(Value::String(value)) => {
+            unsafe { push_text(state, &value) };
+            Ok(1)
+        }
+        _ => {
+            unsafe { lua::lua_pushnil(state) };
+            Ok(1)
+        }
+    }
+}
+
+unsafe fn write_secret(state: *mut LuaState, name: &str, value: &str, function: &str) -> Outcome {
+    match platform_call("writeSecret", &serde_json::json!([name, value])) {
+        Platform::Missing => Err(format!("{function}: secure storage is unavailable on this build")),
+        reply => unsafe { push_flag(state, matches!(reply, Platform::Value(Value::Bool(true)))) },
+    }
+}
+
+unsafe fn secrets_set(state: *mut LuaState) -> Outcome {
+    let name = unsafe { secret_name(state, "astral.secrets.set") }?;
+    let value = unsafe { check_text(state, 2) }?;
+    if value.is_empty() || value.len() > MAX_SECRET_VALUE {
+        return Err("astral.secrets.set: value must be 1 to 8192 bytes; use astral.secrets.delete to remove it".into());
+    }
+    unsafe { write_secret(state, &name, &value, "astral.secrets.set") }
+}
+
+unsafe fn secrets_delete(state: *mut LuaState) -> Outcome {
+    let name = unsafe { secret_name(state, "astral.secrets.delete") }?;
+    unsafe { write_secret(state, &name, "", "astral.secrets.delete") }
+}
+
 const MAX_ANNOUNCEMENT: usize = 1000;
 
 unsafe fn ui_announce(state: *mut LuaState) -> Outcome {
@@ -1028,6 +1082,9 @@ lua_function!(astral_lua_ui_paste, ui_paste);
 lua_function!(astral_lua_ui_open, ui_open);
 lua_function!(astral_lua_ui_haptic, ui_haptic);
 lua_function!(astral_lua_ui_announce, ui_announce);
+lua_function!(astral_lua_secrets_get, secrets_get);
+lua_function!(astral_lua_secrets_set, secrets_set);
+lua_function!(astral_lua_secrets_delete, secrets_delete);
 lua_function!(astral_lua_media_set_audio_rate, media_set_audio_rate);
 lua_function!(astral_lua_background_keep_alive, background_keep_alive);
 lua_function!(astral_lua_ui_keep_awake, ui_keep_awake);

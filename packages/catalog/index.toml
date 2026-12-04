@@ -36,7 +36,8 @@ authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "2
 [[plugins]]
 id = "astral.reviewdb"
 name = "ReviewDB"
-version = "0.0.7"
+version = "0.0.8"
+min_api_version = "0.1.29"
 description = "Leave reviews on other users' profiles and see what others think of you."
 icon = "StarIcon"
 base = "plugins/astral.reviewdb/"
@@ -333,7 +334,8 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.translate"
 name = "Translate"
-version = "0.0.6"
+version = "0.0.7"
+min_api_version = "0.1.29"
 description = "Translate messages."
 icon = "LanguageIcon"
 base = "plugins/astral.translate/"

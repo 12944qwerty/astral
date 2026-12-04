@@ -90,9 +90,8 @@ local function language_label(code)
 	return code
 end
 
-local function stored(key)
-	local value = astral.storage.get(key, "")
-	return type(value) == "string" and value or ""
+local function secret(key)
+	return astral.secrets.get(key) or ""
 end
 
 local function save_session(payload)
@@ -109,16 +108,16 @@ local function save_session(payload)
 	then
 		return false
 	end
-	astral.storage.set("access_token", payload.accessToken)
-	astral.storage.set("refresh_token", payload.refreshToken)
+	astral.secrets.set("access_token", payload.accessToken)
+	astral.secrets.set("refresh_token", payload.refreshToken)
 	astral.storage.set("expires_in", payload.expiresIn)
 	astral.storage.set("expires_at_ms", astral.time.now_ms() + math.floor(payload.expiresIn * 1000))
 	return true
 end
 
 local function clear_session()
-	astral.storage.set("access_token", "")
-	astral.storage.set("refresh_token", "")
+	astral.secrets.delete("access_token")
+	astral.secrets.delete("refresh_token")
 	astral.storage.set("expires_in", 0)
 	astral.storage.set("expires_at_ms", 0)
 end
@@ -402,7 +401,7 @@ local function complete_refresh(access_token, failure)
 end
 
 local function refresh_session(callback)
-	local refresh_token = stored("refresh_token")
+	local refresh_token = secret("refresh_token")
 	if refresh_token == "" then
 		callback(nil, "Connect a Discord account in Translate settings")
 		return
@@ -422,8 +421,8 @@ local function refresh_session(callback)
 			if refresh_in_flight_token != refresh_token then
 				return
 			end
-			if stored("refresh_token") != refresh_token then
-				local current_access_token = stored("access_token")
+			if secret("refresh_token") != refresh_token then
+				local current_access_token = secret("access_token")
 				complete_refresh(
 					current_access_token != "" and current_access_token or nil,
 					current_access_token != "" and nil or "Discord account changed while refreshing Translate"
@@ -431,7 +430,7 @@ local function refresh_session(callback)
 				return
 			end
 			if response and response.ok and type(response.json) == "table" and save_session(response.json) then
-				complete_refresh(stored("access_token"))
+				complete_refresh(secret("access_token"))
 				return
 			end
 			if response and tonumber(response.status) == 401 then
@@ -477,7 +476,7 @@ local function send_unbound(content, source, target, access_token, retried, dest
 end
 
 local function translate_unbound(content, source, target, destination)
-	local access_token = stored("access_token")
+	local access_token = secret("access_token")
 	local expires_at = astral.storage.get("expires_at_ms", 0)
 	if access_token != "" and type(expires_at) == "number" and expires_at - 15000 > astral.time.now_ms() then
 		send_unbound(content, source, target, access_token, false, destination)
@@ -516,7 +515,7 @@ local function translate_message(node)
 		return
 	end
 	local service = astral.settings.get("service", "auto")
-	local has_account = stored("refresh_token") != ""
+	local has_account = secret("refresh_token") != ""
 	local use_unbound = service == "unbound" or service == "auto" and has_account
 	local maximum_bytes = use_unbound and 16000 or 400
 	if #content > maximum_bytes then

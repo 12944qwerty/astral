@@ -59,7 +59,7 @@ local function date_text(seconds)
 end
 
 local function token()
-	local value = astral.storage.get("token")
+	local value = astral.secrets.get("token")
 	return type(value) == "string" and value != "" and value or nil
 end
 
@@ -685,7 +685,7 @@ local function finish_sign_in(location, done)
 			toast(t("LOGIN_INVALID_PAYLOAD"))
 			return
 		end
-		astral.storage.set("token", body.token)
+		astral.secrets.set("token", body.token)
 		toast(t("LOGIN_SUCCESS"))
 		register_account_buttons()
 		fetch_current_user(function()

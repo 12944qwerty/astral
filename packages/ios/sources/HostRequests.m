@@ -5,6 +5,7 @@
 #import "AstralRequestKinds.h"
 
 #import <AVFoundation/AVFoundation.h>
+#import <Security/Security.h>
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
 #import <objc/message.h>
@@ -615,6 +616,39 @@ static AstralReply HandleAnnounce(const AstralRequest *request)
         UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text);
     });
     return Flag(YES);
+}
+
+static NSString *const kPluginSecretsService = @"app.astral.plugin-secrets";
+
+static NSMutableDictionary *SecretQuery(NSString *name)
+{
+    return [@{
+        (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService : kPluginSecretsService,
+        (__bridge id)kSecAttrAccount : name,
+    } mutableCopy];
+}
+
+static AstralReply HandleReadSecret(const AstralRequest *request)
+{
+    NSMutableDictionary *query = SecretQuery(AstralStringOfText(request->first));
+    query[(__bridge id)kSecReturnData] = @YES;
+    query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
+    CFTypeRef found = NULL;
+    if (SecItemCopyMatching((__bridge CFDictionaryRef)query, &found) != errSecSuccess || !found) return Text(nil);
+    NSData *data = (__bridge_transfer NSData *)found;
+    return Text([[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]);
+}
+
+static AstralReply HandleWriteSecret(const AstralRequest *request)
+{
+    NSMutableDictionary *query = SecretQuery(AstralStringOfText(request->first));
+    NSString *value = AstralStringOfText(request->second);
+    SecItemDelete((__bridge CFDictionaryRef)query);
+    if (value.length == 0) return Flag(YES);
+    query[(__bridge id)kSecValueData] = [value dataUsingEncoding:NSUTF8StringEncoding];
+    query[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+    return Flag(SecItemAdd((__bridge CFDictionaryRef)query, NULL) == errSecSuccess);
 }
 
 static AstralReply HandleWriteClipboard(const AstralRequest *request)

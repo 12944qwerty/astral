@@ -84,4 +84,5 @@ capabilities! {
     DiscordRelationships = "discord.relationships", "ASTRAL_PERMISSION_DISCORD_RELATIONSHIPS", "res://ic_mana_friends";
     Network = "network", "ASTRAL_PERMISSION_NETWORK", "res://ic_mana_link";
     Storage = "storage", "ASTRAL_PERMISSION_STORAGE", "res://ic_mana_download";
+    Secrets = "secrets", "ASTRAL_PERMISSION_SECRETS", "res://ic_mana_lock";
 }

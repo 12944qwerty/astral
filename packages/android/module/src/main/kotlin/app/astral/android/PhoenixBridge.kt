@@ -630,6 +630,12 @@ object PhoenixBridge {
     fun syncWrite(contents: String): Boolean = SyncFolder.write(contents)
 
     @JvmStatic
+    fun readSecret(name: String): String? = PluginSecrets.read(name)
+
+    @JvmStatic
+    fun writeSecret(name: String, value: String): Boolean = PluginSecrets.write(name, value)
+
+    @JvmStatic
     fun importBackup() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)

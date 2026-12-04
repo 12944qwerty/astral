@@ -1272,6 +1272,20 @@ function astral.commands.register(command) end
 ---@param name string
 function astral.commands.unregister(name) end
 
+astral.secrets = {}
+---Reads a value this plugin stored with `astral.secrets.set`, or nil. Needs `secrets`; API 0.1.29.
+---@param key string 1 to 64 letters, digits, `_`, `-` or `.`
+---@return string?
+function astral.secrets.get(key) end
+---Stores up to 8 KiB in the Keychain (iOS) or an Android Keystore-sealed store, kept apart from plugin storage, backups and the debug card. Needs `secrets`; API 0.1.29.
+---@param key string
+---@param value string
+---@return boolean stored
+function astral.secrets.set(key, value) end
+---Removes a stored value. Needs `secrets`; API 0.1.29.
+---@param key string
+---@return boolean removed
+function astral.secrets.delete(key) end
 astral.json = {}
 ---@param text string
 ---@return any value nil when the text is not JSON

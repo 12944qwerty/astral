@@ -153,6 +153,13 @@ pub enum Request<'a> {
     Announce {
         text: &'a str,
     },
+    ReadSecret {
+        name: &'a str,
+    },
+    WriteSecret {
+        name: &'a str,
+        value: &'a str,
+    },
     InjectGateway {
         message: &'a str,
     },

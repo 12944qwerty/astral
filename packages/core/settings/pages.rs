@@ -558,7 +558,10 @@ fn conflict_detail(plugin: &Value) -> Option<String> {
     let first = conflicts.first()?;
     let names: Vec<String> = conflicts.iter().map(|conflict| string(conflict, "name")).collect();
     let target = array(first, "on").first().and_then(Value::as_str).unwrap_or_default().to_owned();
-    Some(tr_with("ASTRAL_PLUGIN_CONFLICT", &[("plugins", names.join(", ")), ("target", target)]))
+    Some(tr_with(
+        "ASTRAL_PLUGIN_CONFLICT",
+        &[("plugins", names.join(", ")), ("target", target)],
+    ))
 }
 
 fn plugins_page() -> Value {

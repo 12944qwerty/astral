@@ -50,6 +50,17 @@ astral = {
 			return fallback
 		end,
 	},
+	secrets = {
+		get = |key| -> stored[key],
+		set = function(key, value)
+			stored[key] = value
+			return true
+		end,
+		delete = function(key)
+			stored[key] = nil
+			return true
+		end,
+	},
 	storage = {
 		get = |key| -> stored[key],
 		set = function(key, value)

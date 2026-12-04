@@ -1261,7 +1261,10 @@ fn gateway_message_events_and_haptics(work: &Path) {
         "false:false:false:false"
     );
     assert_eq!(
-        eval("astral.gateway-events-restricted", "return tostring(astral.ui.announce('Saved')) .. ':' .. tostring(pcall(astral.ui.announce, ''))"),
+        eval(
+            "astral.gateway-events-restricted",
+            "return tostring(astral.ui.announce('Saved')) .. ':' .. tostring(pcall(astral.ui.announce, ''))"
+        ),
         "true:false"
     );
     assert_eq!(recorded(&announcements), vec!["Saved".to_owned()]);
@@ -1757,16 +1760,71 @@ fn sdk_functions() -> std::collections::BTreeSet<String> {
         .collect()
 }
 
+fn plugin_secrets(work: &Path) {
+    let root = work.join("secrets-host");
+    plugin(&root, "keeper", &manifest("astral.secrets-keeper", &["secrets"]), "return true");
+    plugin(&root, "outsider", &manifest("astral.secrets-outsider", &[]), "return true");
+    let vault: Arc<Mutex<std::collections::BTreeMap<String, String>>> = Arc::default();
+    let writes = vault.clone();
+    on("writeSecret", move |arguments| {
+        let (name, value) = (text_at(arguments, 0), text_at(arguments, 1));
+        let mut vault = writes.lock().unwrap();
+        if value.is_empty() {
+            vault.remove(&name);
+        } else {
+            vault.insert(name, value);
+        }
+        json!(true)
+    });
+    let reads = vault.clone();
+    on("readSecret", move |arguments| {
+        reads
+            .lock()
+            .unwrap()
+            .get(&text_at(arguments, 0))
+            .map_or(Value::Null, |value| json!(value))
+    });
+    start_host(&root, developer_settings(&root), None);
+    assert_eq!(
+        eval(
+            "astral.secrets-keeper",
+            "local stored = astral.secrets.set('token', 'abc') local read = astral.secrets.get('token') local removed = astral.secrets.delete('token') return tostring(stored) .. read .. tostring(removed) .. tostring(astral.secrets.get('token')) .. tostring(pcall(astral.secrets.set, '../x', 'y'))"
+        ),
+        "trueabctruenilfalse"
+    );
+    assert!(eval("astral.secrets-outsider", "return select(2, pcall(astral.secrets.get, 'token'))").contains("permission 'secrets'"));
+    eval("astral.secrets-keeper", "astral.secrets.set('kept', 'v') return true");
+    stop_host();
+    assert_eq!(
+        vault.lock().unwrap().keys().cloned().collect::<Vec<_>>(),
+        vec!["astral.secrets-keeper/kept".to_owned()]
+    );
+}
+
 fn plugin_conflicts(work: &Path) {
     let root = work.join("conflict-host");
     let paint = |color: &str, answer: bool| {
-        let request = if answer { "return { status = 200, body = '{}' }" } else { "return nil" };
+        let request = if answer {
+            "return { status = 200, body = '{}' }"
+        } else {
+            "return nil"
+        };
         format!(
             "astral.ui.patch({{ id = 'composer.gift' }}, function() return {{ background = {color}, hidden = true }} end)\nastral.net.intercept({{ method = 'POST', path = '/channels/%d+/messages$', request = function() {request} end }})\n"
         )
     };
-    plugin(&root, "a-first", &manifest("astral.conflict-first", &["ui.patch", "net.discord"]), &paint("0xFF00FF00", false));
-    plugin(&root, "b-second", &manifest("astral.conflict-second", &["ui.patch", "net.discord"]), &paint("0xFFFF0000", true));
+    plugin(
+        &root,
+        "a-first",
+        &manifest("astral.conflict-first", &["ui.patch", "net.discord"]),
+        &paint("0xFF00FF00", false),
+    );
+    plugin(
+        &root,
+        "b-second",
+        &manifest("astral.conflict-second", &["ui.patch", "net.discord"]),
+        &paint("0xFFFF0000", true),
+    );
     plugin(
         &root,
         "c-reader",
@@ -1777,8 +1835,17 @@ fn plugin_conflicts(work: &Path) {
     let target = patch_target(c"composer.gift", c"view", "composer.gift".len(), 0, 0);
     let mut patch = AstralNodePatch::default();
     assert_eq!(unsafe { nodes::astral_lua_patch_node(&raw const target, &raw mut patch) }, 1);
-    let mut send = request("POST", "https://discord.com/api/v9/channels/1/messages", "/api/v9/channels/1/messages", &[], "{}");
-    assert_eq!(http::intercept_request(&mut send).response.map(|response| response.status), Some(200));
+    let mut send = request(
+        "POST",
+        "https://discord.com/api/v9/channels/1/messages",
+        "/api/v9/channels/1/messages",
+        &[],
+        "{}",
+    );
+    assert_eq!(
+        http::intercept_request(&mut send).response.map(|response| response.status),
+        Some(200)
+    );
     let plugins = lua_host::plugins_json();
     let conflicts = |identifier: &str| {
         plugins
@@ -1832,6 +1899,7 @@ fn lua_host_scenarios() {
     let work = support::work("lua-host");
     runtime_surface_matches_the_sdk(&work);
     plugin_conflicts(&work);
+    plugin_secrets(&work);
     network_requests(&work);
     outgoing_message_transforms(&work);
     composer_styles(&work);

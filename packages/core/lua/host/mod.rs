@@ -980,8 +980,13 @@ fn conflicts_json(plugin: &Plugin, all: &[*mut Plugin]) -> Vec<Value> {
     conflicts::of(plugin.identifier())
         .into_iter()
         .filter_map(|(other, targets)| {
-            let other = all.iter().map(|other| unsafe { &**other }).find(|candidate| candidate.identifier() == other)?;
-            other.running().then(|| json!({"id": other.identifier(), "name": other.package.name, "on": targets}))
+            let other = all
+                .iter()
+                .map(|other| unsafe { &**other })
+                .find(|candidate| candidate.identifier() == other)?;
+            other
+                .running()
+                .then(|| json!({"id": other.identifier(), "name": other.package.name, "on": targets}))
         })
         .collect()
 }

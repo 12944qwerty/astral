@@ -262,6 +262,16 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             ],
         );
         group(state, plugin, "base64", &[("encode", base64_encode), ("decode", base64_decode)]);
+        group(
+            state,
+            plugin,
+            "secrets",
+            &[
+                ("get", api::astral_lua_secrets_get),
+                ("set", api::astral_lua_secrets_set),
+                ("delete", api::astral_lua_secrets_delete),
+            ],
+        );
         group(state, plugin, "protobuf", &[("set_bool_path", protobuf_set_bool_path)]);
         group(
             state,
