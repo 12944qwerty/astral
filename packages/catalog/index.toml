@@ -68,7 +68,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.preview-message"
 name = "Preview Message"
-version = "0.0.7"
+version = "0.0.8"
 description = "Preview a message before sending it."
 icon = "ChatDotsIcon"
 base = "plugins/astral.preview-message/"
@@ -537,7 +537,7 @@ authors = [
 [[plugins]]
 id = "astral.picker-video-previews"
 name = "Picker Video Previews"
-version = "0.0.4"
+version = "0.0.5"
 min_api_version = "0.1.7"
 description = "Plays videos when you long-press them in the media picker, instead of showing a still frame."
 icon = "VideoIcon"
@@ -560,7 +560,7 @@ authors = [
 [[plugins]]
 id = "astral.picture-in-picture"
 name = "Picture In Picture"
-version = "0.0.7"
+version = "0.0.8"
 min_api_version = "0.1.0"
 description = "Adds a picture in picture button to videos and video embeds such as YouTube in the media viewer, so they keep playing in a floating window."
 icon = "VideoIcon"
@@ -622,7 +622,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.character-counter"
 name = "Character Counter"
-version = "0.0.4"
+version = "0.0.5"
 min_api_version = "0.0.0"
 description = "Shows the current message length and Discord's character limit in the composer."
 icon = "TextIcon"
@@ -636,7 +636,7 @@ authors = [
 [[plugins]]
 id = "astral.show-timeout-duration"
 name = "Show Timeout Duration"
-version = "0.0.2"
+version = "0.0.3"
 min_api_version = "0.0.0"
 description = "Shows how much longer a user's timeout will last."
 icon = "TimerIcon"

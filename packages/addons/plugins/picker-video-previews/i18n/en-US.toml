@@ -1,3 +1,4 @@
+DOWNLOADING = "Downloading…"
 PLAYBACK = "Playback"
 SOUND = "Play sound"
 SOUND_SUBTITLE = "Previews play with sound instead of muted."

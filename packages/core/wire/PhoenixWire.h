@@ -366,6 +366,7 @@ typedef struct {
     int32_t steps;
     char nativeKind[32];
     char nativeProps[1024];
+    char label[128];
 } AstralInsertNode;
 
 enum { kAstralInsertCapacity = 32 };

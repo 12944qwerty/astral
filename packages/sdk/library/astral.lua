@@ -1114,6 +1114,7 @@ function astral.ui.patch(selector, patcher) end
 ---@field bold? boolean
 ---@field weight? integer font weight from 100 to 900; bold is 600
 ---@field action? string passed to on_press when the node is tapped
+---@field label? string what VoiceOver and TalkBack read for the node; API 0.1.25
 ---@field value? number a slider's starting position, 0 to 1; API 0.1.22
 ---@field steps? integer a slider's number of stops, 100 by default; API 0.1.22
 ---@field kind? string a `native` node's Phoenix view type, such as "ring"; API 0.1.22

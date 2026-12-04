@@ -131,6 +131,7 @@ pub struct AstralInsertNode {
     pub steps: i32,
     pub native_kind: [c_char; 32],
     pub native_props: [c_char; 1024],
+    pub label: [c_char; 128],
 }
 
 impl AstralInsertNode {
@@ -159,6 +160,7 @@ impl AstralInsertNode {
             steps: 0,
             native_kind: [0; 32],
             native_props: [0; 1024],
+            label: [0; 128],
         }
     }
 }
@@ -398,9 +400,12 @@ fn property_count(node: &AstralInsertNode) -> u16 {
     count += 2 * u16::from(node.kind == INSERT_LOTTIE && !text_of(&node.uri).is_empty());
     count += 2 * u16::from(node.kind == INSERT_SLIDER);
     count += native_props(node).len() as u16;
+    let labelled = !text_of(&node.label).is_empty();
+    count += u16::from(labelled);
     if !text_of(&node.tap).is_empty() {
         count += 2;
-        count += 2 * u16::from(node.kind == INSERT_VIEW && !text_of(&node.text).is_empty());
+        let button = node.kind == INSERT_VIEW && !text_of(&node.text).is_empty();
+        count += u16::from(button) + u16::from(button && !labelled);
     }
     count
 }
@@ -620,10 +625,16 @@ fn put_node(out: &mut Out, id: i32, node: &AstralInsertNode) {
     if has(ALIGN) {
         out.prop_string(properties.align, node.align.value().as_bytes());
     }
+    let label = text_of(&node.label);
+    if !label.is_empty() {
+        out.prop_string(properties.accessibility_label, label);
+    }
     if !tap.is_empty() {
         out.prop_string(properties.accessibility_id, tap);
         if node.kind == INSERT_VIEW && !text.is_empty() {
-            out.prop_string(properties.accessibility_label, text);
+            if label.is_empty() {
+                out.prop_string(properties.accessibility_label, text);
+            }
             out.prop_string(properties.role, b"button");
         }
         out.put16(properties.on);

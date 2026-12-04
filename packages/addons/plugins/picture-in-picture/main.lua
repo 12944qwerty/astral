@@ -38,6 +38,7 @@ astral.ui.insert({ id = "viewer-more", path = "^" }, function()
 		background = BUTTON_BACKGROUND,
 		radius = ICON_SIZE / 2 + BUTTON_PADDING,
 		action = "picture_in_picture",
+		label = t("PICTURE_IN_PICTURE"),
 		children = {
 			{
 				type = astral.InsertNodeType.Image,

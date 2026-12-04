@@ -154,8 +154,13 @@ local function show_preview(channel)
 	if open_sheet then
 		open_sheet:close()
 	end
+	local ok, items = pcall(preview_items, text, channel)
+	if not ok then
+		astral.toasts.error(t("PREVIEW_FAILED", { reason = tostring(items) }))
+		return
+	end
 	open_sheet = astral.ui.sheet(
-		{ title = t("MESSAGE_PREVIEW"), items = preview_items(text, channel) },
+		{ title = t("MESSAGE_PREVIEW"), items = items },
 		function(action)
 			if action == "closed" then
 				open_sheet = nil
@@ -205,6 +210,7 @@ astral.ui.insert({ id = "composer.expressions", path = "^" }, function()
 		height = 32,
 		radius = 8,
 		action = "preview",
+		label = t("PREVIEW_MESSAGE"),
 		children = {
 			{
 				type = astral.InsertNodeType.Image,

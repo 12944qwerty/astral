@@ -383,6 +383,7 @@ unsafe fn read_insert_node(
     };
     node.parent = parent;
     unsafe { copy_field(state, "text", &mut node.text) };
+    unsafe { copy_field(state, "label", &mut node.label) };
     if let Some(icon) = unsafe { field_text(state, "icon") }.filter(|icon| !icon.is_empty() && icon.len() < 256)
         && let Some(uri) = plugin_icon_uri(context.plugin, &icon).filter(|uri| uri.len() < node.uri.len())
     {

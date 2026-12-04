@@ -127,6 +127,7 @@ astral.ui.insert({ id = "composer-controls-frame", path = "^^" }, function()
 				background = SURFACE,
 				padding = { 7, 0, 7, 0 },
 				fixed = true,
+				label = t("COUNTER_LABEL", { length = length, limit = limit }),
 				children = {
 					{
 						type = astral.InsertNodeType.Text,

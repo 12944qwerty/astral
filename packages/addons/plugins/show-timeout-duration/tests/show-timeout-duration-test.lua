@@ -28,6 +28,10 @@ astral.Pill = function(text)
 			self.shape = shape
 			return self
 		end,
+		on_press = function(self, action)
+			self.action = action
+			return self
+		end,
 	}
 end
 dofile(arg[1])

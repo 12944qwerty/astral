@@ -60,14 +60,26 @@ local function keep_ticking()
 	end)
 end
 
-astral.ui.decorate(astral.Target.MessageAuthor, function(node)
+local function timeout_remaining(node)
 	local member = node.user_id and node:member()
 	local deadline = member and parse_iso_ms(member.communication_disabled_until)
 	local now = astral.time.now_ms()
 	if not deadline or deadline <= now then
 		return nil
 	end
+	return format_remaining(deadline, now)
+end
+
+astral.ui.decorate(astral.Target.MessageAuthor, function(node)
+	local remaining = timeout_remaining(node)
+	if not remaining then
+		return nil
+	end
 	keep_ticking()
-	local remaining = format_remaining(deadline, now)
-	return Pill("• " .. t("TIMEOUT_REMAINING", { remaining = remaining })):shaped(Shape.Text)
+	return Pill("• " .. t("TIMEOUT_REMAINING", { remaining = remaining })):shaped(Shape.Text):on_press("timeout")
+end, function(node)
+	local remaining = timeout_remaining(node)
+	if remaining then
+		astral.ui.tooltip(t("TIMEOUT_EXPIRES_IN", { remaining = remaining }))
+	end
 end)
