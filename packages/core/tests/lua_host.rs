@@ -413,7 +413,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.29' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.30' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -447,7 +447,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.29");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.30");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -1760,6 +1760,48 @@ fn sdk_functions() -> std::collections::BTreeSet<String> {
         .collect()
 }
 
+fn plugin_images(work: &Path) {
+    use astral_core::support::image_cache;
+    let root = work.join("images-host");
+    image_cache::configure(&root.join("image-cache"));
+    plugin(&root, "fetcher", &manifest("astral.images-fetcher", &["network"]), "return true");
+    plugin(
+        &root,
+        "discord",
+        &manifest("astral.images-discord", &["net.discord"]),
+        "return true",
+    );
+    let url = "https://cdn.discordapp.com/avatars/1/a.png";
+    assert!(image_cache::store(url, b"\x89PNG\r\n\x1a\nrest"));
+    assert!(!image_cache::store("https://example.com/page", b"<html>"));
+    start_host(&root, developer_settings(&root), None);
+    assert_eq!(
+        eval(
+            "astral.images-discord",
+            &format!(
+                "astral.images.pin('{url}') local pinned = astral.images.cached('{url}') local outside = pcall(astral.images.pin, 'https://example.com/a.png') local plain = pcall(astral.images.prefetch, 'http://cdn.discordapp.com/a.png') return tostring(pinned) .. tostring(outside) .. tostring(plain) .. tostring(astral.images.cached('https://example.com/b.png'))"
+            )
+        ),
+        "truefalsefalsefalse"
+    );
+    assert_eq!(
+        eval(
+            "astral.images-fetcher",
+            &format!("astral.images.prefetch({{'{url}'}}) astral.images.unpin('{url}') return 'ok'")
+        ),
+        "ok"
+    );
+    stop_host();
+    let pins = std::fs::read_to_string(root.join("image-cache").join("pins.json")).unwrap();
+    assert!(pins.contains("astral.images-discord") && !pins.contains("astral.images-fetcher"));
+    image_cache::forget_owner("astral.images-discord");
+    assert!(
+        !std::fs::read_to_string(root.join("image-cache").join("pins.json"))
+            .unwrap()
+            .contains("astral.images-discord")
+    );
+}
+
 fn plugin_secrets(work: &Path) {
     let root = work.join("secrets-host");
     plugin(&root, "keeper", &manifest("astral.secrets-keeper", &["secrets"]), "return true");
@@ -1900,6 +1942,7 @@ fn lua_host_scenarios() {
     runtime_surface_matches_the_sdk(&work);
     plugin_conflicts(&work);
     plugin_secrets(&work);
+    plugin_images(&work);
     network_requests(&work);
     outgoing_message_transforms(&work);
     composer_styles(&work);

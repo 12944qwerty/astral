@@ -15,6 +15,7 @@ object Native {
 
     @JvmStatic external fun webScript(): String
     @JvmStatic external fun fetchHttps(url: String, limit: Int): ByteArray?
+    @JvmStatic external fun cachedImage(url: String): ByteArray?
     @JvmStatic external fun rewrite(ops: ByteArray, length: Int): ByteArray?
     @JvmStatic external fun renderSvg(svg: ByteArray, width: Int, height: Int): ByteArray?
 

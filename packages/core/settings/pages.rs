@@ -1596,6 +1596,7 @@ fn plugin_action(identifier: &str, key: &str, changed: &Changed) -> Option<Strin
         if let Some(root) = directory.parent() {
             crate::plugins::rollback::forget(root, identifier);
         }
+        crate::support::image_cache::forget_owner(identifier);
         host("removeStorage", &json!([identifier]));
         host("remove", &json!([identifier]));
         host("rescan", &json!([]));

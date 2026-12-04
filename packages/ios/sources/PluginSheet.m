@@ -6,6 +6,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 
+#import "AstralCore.h"
 #import "PhoenixImage.h"
 
 static const CGFloat kInset = 16;
@@ -615,15 +616,27 @@ static NSArray<NSDictionary *> *ItemList(id value)
     }
     NSURL *url = [address hasPrefix:@"https://"] ? [NSURL URLWithString:address] : nil;
     if (!url) return;
-    [[NSURLSession.sharedSession dataTaskWithURL:url
-                               completionHandler:^(NSData *data, __unused NSURLResponse *response, __unused NSError *error) {
-                                   UIImage *image = data ? PreviewImage(data) : nil;
-                                   if (!image) return;
-                                   [gImages setObject:image forKey:address];
-                                   dispatch_async(dispatch_get_main_queue(), ^{
-                                       completion(image);
-                                   });
-                               }] resume];
+    void (^deliver)(NSData *) = ^(NSData *data) {
+        UIImage *image = data ? PreviewImage(data) : nil;
+        if (!image) return;
+        [gImages setObject:image forKey:address];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(image);
+        });
+    };
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        AstralOwned owned = astral_ios_cached_image(AstralTextOf(address));
+        if (owned.bytes) {
+            NSData *data = [NSData dataWithBytes:owned.bytes length:owned.length];
+            astral_ios_free(owned);
+            deliver(data);
+            return;
+        }
+        [[NSURLSession.sharedSession dataTaskWithURL:url
+                                   completionHandler:^(NSData *data, __unused NSURLResponse *response, __unused NSError *error) {
+                                       deliver(data);
+                                   }] resume];
+    });
 }
 
 - (NSAttributedString *)richText:(NSDictionary *)item label:(UILabel *)label

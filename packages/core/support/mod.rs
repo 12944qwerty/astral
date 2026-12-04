@@ -4,6 +4,7 @@ pub mod dev_server;
 pub mod dex;
 pub mod files;
 pub mod host_callback;
+pub mod image_cache;
 pub mod json_bounds;
 pub mod log;
 pub mod platform_codec;

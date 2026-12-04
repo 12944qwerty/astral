@@ -86,3 +86,9 @@ pub extern "C" fn astral_ios_render_svg(svg: AstralText, pixels: u32) -> AstralO
     astral_core::render::svg::png(svg.bytes(), pixels, pixels)
         .map_or(AstralOwned::NONE, AstralOwned::new)
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_cached_image(url: AstralText) -> AstralOwned {
+    let url = String::from_utf8_lossy(url.bytes());
+    astral_core::support::image_cache::read(&url).map_or(AstralOwned::NONE, AstralOwned::new)
+}

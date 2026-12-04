@@ -4,6 +4,7 @@ pub mod events;
 pub mod exports;
 pub mod hooks;
 pub mod http;
+pub mod images;
 pub mod install;
 pub mod nodes;
 pub mod regex;

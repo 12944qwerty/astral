@@ -474,7 +474,8 @@ object PluginSheet {
             return
         }
         Thread {
-            val bitmap = runCatching { URL(address).openStream().use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return@Thread
+            val cached = runCatching { Native.cachedImage(address) }.getOrNull()?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            val bitmap = cached ?: runCatching { URL(address).openStream().use { BitmapFactory.decodeStream(it) } }.getOrNull() ?: return@Thread
             images.put(address, bitmap)
             loaded(bitmap)
         }.start()
@@ -487,7 +488,8 @@ object PluginSheet {
             return
         }
         Thread {
-            val bytes = runCatching { URL(address).openStream().use { it.readBytes() } }.getOrNull() ?: return@Thread
+            val bytes = runCatching { Native.cachedImage(address) }.getOrNull()
+                ?: runCatching { URL(address).openStream().use { it.readBytes() } }.getOrNull() ?: return@Thread
             val drawable = runCatching {
                 ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
                     val scale = minOf(

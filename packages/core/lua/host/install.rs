@@ -4,6 +4,7 @@ use std::sync::OnceLock;
 use crate::lua::api::{self as lua, CFunction, LuaState};
 use crate::lua::host::api::{self as api, guarded};
 use crate::lua::host::http;
+use crate::lua::host::images;
 use crate::lua::host::regex;
 use crate::lua::host::ui;
 use crate::lua::host::{self as host, Plugin};
@@ -100,6 +101,10 @@ entries! {
     base64_encode => api::base64_encode,
     base64_decode => api::base64_decode,
     protobuf_set_bool_path => api::protobuf_set_bool_path,
+    images_prefetch => images::prefetch,
+    images_pin => images::pin,
+    images_unpin => images::unpin,
+    images_cached => images::cached,
     log => ui::log,
     translate => ui::translate,
     settings_switch => ui::settings_switch,
@@ -270,6 +275,17 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("get", api::astral_lua_secrets_get),
                 ("set", api::astral_lua_secrets_set),
                 ("delete", api::astral_lua_secrets_delete),
+            ],
+        );
+        group(
+            state,
+            plugin,
+            "images",
+            &[
+                ("prefetch", images_prefetch),
+                ("pin", images_pin),
+                ("unpin", images_unpin),
+                ("cached", images_cached),
             ],
         );
         group(state, plugin, "protobuf", &[("set_bool_path", protobuf_set_bool_path)]);

@@ -198,6 +198,7 @@ pub fn prepare(launch: Launch) -> &'static App {
     let (directory, length) = raw(&state);
     unsafe { crate::diagnostics::reports::astral_reports_configure(directory, length) };
     let _ = std::fs::create_dir_all(format!("{state}/plugins"));
+    crate::support::image_cache::configure(&std::path::Path::new(&state).join("image-cache"));
     let previous_exit = unsafe { crate::diagnostics::exit_record::astral_exit_record_take(directory, length, 0) };
     let previous_session = reports::open_trace(&state, now_seconds());
     let verdict = crate::diagnostics::launch_guard::begin(std::path::Path::new(&state), previous_exit);

@@ -218,6 +218,16 @@ pub extern "system" fn Java_app_astral_android_Native_fetchHttps<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_cachedImage<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    url: JString<'local>,
+) -> jbyteArray {
+    let url = text(&mut env, &url);
+    java_bytes(&mut env, astral_core::support::image_cache::read(&url))
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_rewrite<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,

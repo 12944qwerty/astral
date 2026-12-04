@@ -1286,6 +1286,22 @@ function astral.secrets.set(key, value) end
 ---@param key string
 ---@return boolean removed
 function astral.secrets.delete(key) end
+
+---@class astral.images
+astral.images = {}
+---Downloads images into astral's on-disk cache in the background, so plugin sheets show them without waiting on the network. Takes one https URL or up to 64; needs `network`, or `net.discord` for Discord media; API 0.1.30.
+---@param urls string|string[]
+function astral.images.prefetch(urls) end
+---Prefetches images and keeps them through cache eviction until `unpin`, or until the plugin is uninstalled. At most 512 per plugin; same permissions as `prefetch`; API 0.1.30.
+---@param urls string|string[]
+function astral.images.pin(urls) end
+---Releases images pinned with `astral.images.pin`; they stay cached until evicted. API 0.1.30.
+---@param urls string|string[]
+function astral.images.unpin(urls) end
+---Whether an image is in astral's on-disk cache. API 0.1.30.
+---@param url string
+---@return boolean
+function astral.images.cached(url) end
 astral.json = {}
 ---@param text string
 ---@return any value nil when the text is not JSON
