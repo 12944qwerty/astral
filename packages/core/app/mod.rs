@@ -418,6 +418,9 @@ pub fn pending_updates() -> Vec<u8> {
     let mut merged = Vec::new();
     collect(&mut merged, |buffer| unsafe { wire::commands::astral_wire_take_commands(buffer) });
     collect(&mut merged, |buffer| unsafe { wire::mentions::astral_wire_retry_mentions(buffer) });
+    collect(&mut merged, |buffer| unsafe {
+        wire::profile_tabs::astral_wire_refresh_profile_tabs(buffer)
+    });
     let authors_learned = wire::decorate::take_authors_learned();
     if REFRESH_DECORATIONS.swap(false, Ordering::AcqRel) || wire::patch::astral_wire_take_refresh_busy() != 0 {
         collect(&mut merged, |buffer| unsafe {
@@ -937,7 +940,7 @@ pub fn developer_log(line: &str) {
 }
 
 pub fn decorations_pending() -> bool {
-    REFRESH_DECORATIONS.load(Ordering::Acquire) || crate::wire::decorate::authors_learned()
+    REFRESH_DECORATIONS.load(Ordering::Acquire) || crate::wire::decorate::authors_learned() || crate::wire::profile_tabs::dirty()
 }
 
 pub fn custom_emoji_pack() -> bool {

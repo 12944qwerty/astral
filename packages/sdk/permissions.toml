@@ -81,6 +81,7 @@
 "astral.ui.pick_date" = "ui.dialogs"
 "astral.ui.picture_in_picture" = "ui.navigate"
 "astral.ui.press" = "ui.press"
+"astral.ui.profile_tab" = "ui.insert"
 "astral.ui.scroll_to" = "ui.navigate"
 "astral.ui.share" = "media.offer"
 "astral.ui.share_file" = "media.offer"

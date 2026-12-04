@@ -357,6 +357,29 @@ pub fn profile_user_of(method: &str, path: &str) -> Option<u64> {
     user.parse().ok()
 }
 
+pub fn profile_user() -> u64 {
+    PROFILE_USER.load(Ordering::Relaxed)
+}
+
+pub(crate) fn adopt_page(out: &mut Out, id: i32, identifier: &[u8], user: u64) -> bool {
+    with_state(|state| {
+        if state.prefixes.is_empty() || !state.has_room_for(id) {
+            return false;
+        }
+        let prefixes = state.prefixes.clone();
+        let mut target = Target {
+            identifier: identifier.to_vec(),
+            kind: b"view".to_vec(),
+            user,
+            ..Target::default()
+        };
+        let built = evaluate(out, &prefixes, id, &mut target, false);
+        state.track(id, target);
+        built
+    })
+    .unwrap_or(false)
+}
+
 pub fn note_profile_request(method: &str, path: &str) {
     if let Some(user) = profile_user_of(method, path) {
         PROFILE_USER.store(user, Ordering::Relaxed);

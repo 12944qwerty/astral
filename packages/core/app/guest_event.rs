@@ -109,6 +109,9 @@ pub fn decode<'a>(event: &'a [u8], ids: &EventIds) -> Event<'a> {
 }
 
 fn press(node: i32) -> i32 {
+    if crate::wire::profile_tabs::native_pressed(node) {
+        crate::lua::host::platform("refreshDecorations", &serde_json::json!([]));
+    }
     match super::press(node) {
         Some(super::pressable::Pressable::MessageAction) => HANDLED_CLOSE_MENU,
         Some(_) => HANDLED,

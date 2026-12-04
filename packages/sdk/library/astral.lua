@@ -1144,6 +1144,11 @@ function astral.ui.patch(selector, patcher) end
 ---@param build fun(node: astral.PatchTarget): astral.InsertNode|astral.InsertNode[]|nil
 ---@param on_press? fun(node: astral.PatchTarget, action: string, value?: number) `value` is a slider's new position
 function astral.ui.insert(selector, build, on_press) end
+---Adds a tab to user profiles after Discord's own. Tapping it shows the nodes `build` returns in place of the tab pages; `node.author_id` is the profile's user. Needs `ui.insert`; at most 2 per plugin; API 0.1.31.
+---@param label string 1 to 32 characters
+---@param build fun(node: astral.PatchTarget): astral.InsertNode|astral.InsertNode[]|nil
+---@param on_press? fun(node: astral.PatchTarget, action: string, value?: number)
+function astral.ui.profile_tab(label, build, on_press) end
 ---@class astral.MessageBackgroundStyle
 ---@field color astral.Color|integer|string
 ---@field radius? number

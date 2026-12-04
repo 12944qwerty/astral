@@ -1655,6 +1655,41 @@ pub unsafe fn register_node_insert(state: *mut LuaState) -> Outcome {
     Ok(0)
 }
 
+const PROFILE_TAB_LABEL: core::ops::RangeInclusive<usize> = 1..=32;
+
+pub unsafe fn register_profile_tab(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::UiInsert) }?;
+    let label = unsafe { check_text(state, 1) }?;
+    unsafe { check_type(state, 2, lua::TFUNCTION) }?;
+    if !PROFILE_TAB_LABEL.contains(&label.chars().count()) {
+        return Err("astral.ui.profile_tab: label must be 1 to 32 characters".into());
+    }
+    let plugin = me(state);
+    if plugin.profile_tabs.len() >= 2 || plugin.node_inserts.len() >= 16 {
+        return Err("astral.ui.profile_tab: at most 2 profile tabs per plugin".into());
+    }
+    let build = unsafe { reference_at(state, 2) };
+    let press = if unsafe { lua::is_function(state, 3) } {
+        unsafe { reference_at(state, 3) }
+    } else {
+        NOREF
+    };
+    let identifier = host::NEXT_INSERT.fetch_add(1, Ordering::Relaxed);
+    plugin.node_inserts.push(crate::lua::host::NodeInsert {
+        identifier,
+        prefix: crate::wire::profile_tabs::page_identifier(identifier),
+        kind: String::new(),
+        build,
+        press,
+    });
+    plugin
+        .profile_tabs
+        .push(crate::wire::profile_tabs::Registered { identifier, label });
+    host::sync_insert_prefixes();
+    host::sync_profile_tabs();
+    Ok(0)
+}
+
 pub unsafe fn register_node_patch(state: *mut LuaState) -> Outcome {
     let (prefix, kind) = unsafe { prefixed_registration(state, Capability::UiPatch, "astral.ui.patch") }?;
     let plugin = me(state);

@@ -6,6 +6,7 @@
 #import "AstralCore.h"
 #import "FilePicker.h"
 #import "PhoenixImage.h"
+#import "PhoenixSettings.h"
 #import "Tooltips.h"
 #include "PhoenixWire.h"
 
@@ -81,6 +82,19 @@ static void NotePressedChannel(UIView *view)
     }
 }
 
+static void NotePressedProfileTab(UIView *view)
+{
+    if (!astral_wire_profile_tab_active()) return;
+    NSUInteger depth = 0;
+    for (UIView *current = view; current && depth < 6; current = current.superview, depth++) {
+        NSString *label = current.accessibilityLabel;
+        if (!label.length) continue;
+        const char *text = label.UTF8String;
+        if (astral_wire_note_pressed_label((const uint8_t *)text, strlen(text))) AstralPhoenixRefreshDecorations();
+        return;
+    }
+}
+
 static uint64_t MessageAtRow(UIView *view)
 {
     UICollectionViewCell *cell = nil;
@@ -103,6 +117,7 @@ static void SendEvent(UIWindow *self, SEL selector, UIEvent *event)
         for (UITouch *touch in event.allTouches) {
             if (touch.phase != UITouchPhaseBegan || !touch.view) continue;
             NotePressedChannel(touch.view);
+            NotePressedProfileTab(touch.view);
             uint64_t message = MessageAt(touch.view);
             if (!message) message = MessageAtRow(touch.view);
             if (message) astral_ios_set_menu_message(astral_wire_current_channel(), message);

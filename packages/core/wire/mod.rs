@@ -28,6 +28,7 @@ pub mod names;
 pub mod out;
 pub mod pages;
 pub mod patch;
+pub mod profile_tabs;
 pub mod properties;
 pub mod rewrite;
 pub mod rewriter;

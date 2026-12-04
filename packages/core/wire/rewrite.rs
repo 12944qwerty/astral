@@ -21,6 +21,7 @@ use super::names::wire_color_names;
 use super::out::{AstralWireBuffer, Out, WIRE_VERSION};
 use super::pages::{wire_rewrite_pages, wire_set_template_source};
 use super::patch::wire_patch_nodes;
+use super::profile_tabs::wire_profile_tabs;
 use super::theme::{wire_patch_colors, wire_theme_active, wire_track_colors};
 
 unsafe extern "C" {
@@ -30,10 +31,11 @@ unsafe extern "C" {
 type Stage = unsafe extern "C" fn(*const u8, *const Span, usize, *mut Out, *mut c_int, usize);
 type Expansion = unsafe extern "C" fn(*const u8, usize, *mut Span, *mut usize, *mut usize) -> *mut u8;
 
-const STAGES: [Stage; 13] = [
+const STAGES: [Stage; 14] = [
     wire_decorate,
     wire_patch_nodes,
     wire_insert_nodes,
+    wire_profile_tabs,
     wire_decorate_mentions,
     wire_message_menu,
     wire_popover_menu,

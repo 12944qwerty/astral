@@ -248,6 +248,7 @@ pub struct Plugin {
     pub message_background_decorators: Vec<c_int>,
     pub node_patches: Vec<NodePatch>,
     pub node_inserts: Vec<NodeInsert>,
+    pub profile_tabs: Vec<crate::wire::profile_tabs::Registered>,
     pub message_actions: Vec<MessageAction>,
     pub menu_actions: Vec<MessageAction>,
     pub network_requests: BTreeMap<u64, c_int>,
@@ -679,7 +680,9 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
     sync_patch_prefixes();
     let plugin_ref = unsafe { &mut *plugin };
     plugin_ref.node_inserts.clear();
+    plugin_ref.profile_tabs.clear();
     sync_insert_prefixes();
+    sync_profile_tabs();
     trace_running();
 }
 
@@ -737,6 +740,16 @@ pub fn sync_insert_prefixes() {
         |plugin| plugin.node_inserts.iter().map(wire_insert_prefix).collect(),
         crate::wire::insert::astral_wire_set_insert_prefixes,
     );
+}
+
+pub fn sync_profile_tabs() {
+    let registered = plugins()
+        .into_iter()
+        .map(|plugin| unsafe { &*plugin })
+        .filter(|plugin| plugin.running())
+        .flat_map(|plugin| plugin.profile_tabs.iter().cloned())
+        .collect();
+    crate::wire::profile_tabs::set_registered(registered);
 }
 
 pub(crate) fn runnable(plugin: &Plugin) -> bool {
