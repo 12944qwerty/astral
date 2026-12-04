@@ -230,7 +230,7 @@ static void ScheduleTween(void)
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kTweenFrameNs), gQueue, ^{
         pthread_mutex_lock(&gLock);
         AstralWireBuffer buffer = {};
-        bool live = gHostOriginal && gHostContext && !astral_wire_unsupported_version() && !gRewriteDisabled.load();
+        bool live = Live();
         if (astral_wire_tween_frame(&buffer, MonotonicMs())) {
             if (live)
                 Send(&buffer);
@@ -277,15 +277,16 @@ static void WaitForPlugins(void)
     gPluginWaitOver = true;
 }
 
-static bool InterceptHostCall(void *context, const uint8_t *frame, size_t length, void *result)
+static bool IsBatch(const uint8_t *frame, size_t length)
 {
-    WaitForPlugins();
-    if (length < 4 || frame[0] || frame[1] || frame[2] || frame[3] || gRewriteDisabled.load())
-        return gHostOriginal(context, frame, length, result);
+    return frame && length >= 4 && !frame[0] && !frame[1] && !frame[2] && !frame[3];
+}
+
+template <typename Forward> static auto RewriteBatch(const uint8_t *frame, size_t length, Forward forward) -> decltype(forward(frame, length))
+{
     pthread_mutex_lock(&gLock);
-    gHostContext = context;
     RecordFirstFrame(frame + 4, length - 4);
-    bool handled;
+    decltype(forward(frame, length)) handled;
     @autoreleasepool {
         NSUInteger captured = Capture([NSData dataWithBytesNoCopy:(void *)(frame + 4) length:length - 4 freeWhenDone:NO]);
         int unsupportedBefore = astral_wire_unsupported_version();
@@ -295,9 +296,9 @@ static bool InterceptHostCall(void *context, const uint8_t *frame, size_t length
             std::vector<uint8_t> replacement(4 + rewritten.length, 0);
             memcpy(replacement.data() + 4, rewritten.bytes, rewritten.length);
             astral_wire_buffer_free(&rewritten);
-            handled = gHostOriginal(context, replacement.data(), replacement.size(), result);
+            handled = forward(replacement.data(), replacement.size());
         } else {
-            handled = gHostOriginal(context, frame, length, result);
+            handled = forward(frame, length);
         }
         if (astral_wire_rewrite_failures() >= kMaxRewriteFailures) DisableRewriting();
         int unsupported = astral_wire_unsupported_version();
@@ -306,6 +307,16 @@ static bool InterceptHostCall(void *context, const uint8_t *frame, size_t length
     pthread_mutex_unlock(&gLock);
     ScheduleRetry();
     return handled;
+}
+
+static bool InterceptHostCall(void *context, const uint8_t *frame, size_t length, void *result)
+{
+    WaitForPlugins();
+    if (gHostVtableOriginal || !IsBatch(frame, length) || gRewriteDisabled.load()) return gHostOriginal(context, frame, length, result);
+    pthread_mutex_lock(&gLock);
+    gHostContext = context;
+    pthread_mutex_unlock(&gLock);
+    return RewriteBatch(frame, length, [&](const uint8_t *bytes, size_t count) { return gHostOriginal(context, bytes, count, result); });
 }
 
 static NSString *ResolveProperties(const struct mach_header *image)
@@ -328,16 +339,21 @@ static NSString *ResolveProperties(const struct mach_header *image)
 static HostAnswer InterceptHostVtableCall(void *callbacks, const uint8_t *frame, size_t length)
 {
     gHostCallbacks.store(callbacks);
+    auto forward = [&](const uint8_t *bytes, size_t count) { return gHostVtableOriginal(callbacks, bytes, count); };
+    if (IsBatch(frame, length) && !gRewriteDisabled.load()) {
+        WaitForPlugins();
+        return RewriteBatch(frame, length, forward);
+    }
     if (frame && length >= 16 && frame[0] == 1) {
         if (astral_host_call_claimed(frame, length)) return {kNoAnswer, NULL, 0};
         AstralWireBuffer call;
         if (!gRewriteDisabled.load() && astral_host_call_rewrite(frame, length, &call)) {
-            HostAnswer answer = gHostVtableOriginal(callbacks, call.bytes, call.length);
+            HostAnswer answer = forward(call.bytes, call.length);
             astral_wire_buffer_free(&call);
             return answer;
         }
     }
-    return gHostVtableOriginal(callbacks, frame, length);
+    return forward(frame, length);
 }
 
 static void InstallHostVtable(const struct mach_header *image)
@@ -424,16 +440,25 @@ static void InstallHostCall(const struct mach_header *image, uint64_t hostCall)
     });
 }
 
+static bool HostReachable(void)
+{
+    return (gHostVtableOriginal && gHostCallbacks.load()) || (gHostOriginal && gHostContext);
+}
+
 static bool Live(void)
 {
-    return gHostOriginal && gHostContext && !astral_wire_unsupported_version() && !gRewriteDisabled.load();
+    return HostReachable() && !astral_wire_unsupported_version() && !gRewriteDisabled.load();
 }
 
 static void SendBytes(const uint8_t *bytes, size_t length)
 {
     std::vector<uint8_t> frame(4 + length, 0);
     memcpy(frame.data() + 4, bytes, length);
-    gHostOriginal(gHostContext, frame.data(), frame.size(), NULL);
+    void *callbacks = gHostCallbacks.load();
+    if (gHostVtableOriginal && callbacks)
+        gHostVtableOriginal(callbacks, frame.data(), frame.size());
+    else
+        gHostOriginal(gHostContext, frame.data(), frame.size(), NULL);
 }
 
 static void Send(AstralWireBuffer *buffer)
