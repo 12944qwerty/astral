@@ -1,0 +1,32 @@
+id = "astral.new-guild-settings"
+name = "New Guild Settings"
+description = "Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu."
+version = "0.1.0"
+min_api_version = "0.1.0"
+icon = "BellIcon"
+main = "main.lua"
+permissions = ["events.gateway", "discord.api", "ui.message_actions", "ui.toasts"]
+
+[[authors]]
+name = "Glitchy"
+id = "269567451199569920"
+
+[[authors]]
+name = "Nuckyz"
+id = "235834946571337729"
+
+[[authors]]
+name = "carince"
+id = "818323528755314698"
+
+[[authors]]
+name = "Mopi"
+id = "1022189106614243350"
+
+[[authors]]
+name = "GabiRP"
+id = "507955112027750401"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"
