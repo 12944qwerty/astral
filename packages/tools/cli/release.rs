@@ -93,18 +93,12 @@ fn write_version(version: &str) -> Result<(), String> {
     for parts in CRATES {
         set_value(parts, "\n[package]", "version", version)?;
     }
-    repo::run(
+    repo::output(
         &repo::path(&[]),
         "cargo",
-        &[
-            "metadata",
-            "--format-version",
-            "1",
-            "--offline",
-            "--no-deps",
-        ]
-        .map(str::to_owned),
+        &["update", "--workspace", "--offline"].map(str::to_owned),
     )
+    .map(drop)
 }
 
 pub fn run(arguments: &[String]) -> Result<(), String> {
