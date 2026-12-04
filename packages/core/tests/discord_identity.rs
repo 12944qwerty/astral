@@ -29,4 +29,10 @@ fn own_author_snapshots_take_the_current_tag() {
     assert!(stale["messages"][0]["author"]["primary_guild"].is_null());
     identity::update_current_user(&json!({"id": OTHER, "primary_guild": tag("X")}));
     assert!(!identity::refresh_own_snapshots(&mut stale));
+
+    let mut history = json!([{"id": "3", "author": {"id": ME, "username": "old", "primary_guild": tag("OLD")}}]);
+    identity::update_current_user(&json!({"id": ME, "username": "new", "primary_guild": tag("NEW")}));
+    assert!(identity::refresh_own_snapshots(&mut history));
+    assert_eq!(history[0]["author"]["username"], "new");
+    assert_eq!(history[0]["author"]["primary_guild"]["tag"], "NEW");
 }

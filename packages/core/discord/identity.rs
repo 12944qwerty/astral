@@ -2,7 +2,8 @@ use std::sync::Mutex;
 
 use serde_json::{Map, Value};
 
-const PROFILE_FIELDS: [&str; 7] = [
+const PROFILE_FIELDS: [&str; 8] = [
+    "username",
     "primary_guild",
     "clan",
     "avatar",

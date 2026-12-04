@@ -484,7 +484,8 @@ fn refresh_own_identity(envelope: &mut Value) -> bool {
             identity::update_current_user(data);
             false
         }
-        "INITIAL_GUILD" | "GUILD_CREATE" => {
+        "READY" => false,
+        _ => {
             if !identity::known()
                 && let Some(user) = crate::discord::cache::stored_current_user()
             {
@@ -492,7 +493,6 @@ fn refresh_own_identity(envelope: &mut Value) -> bool {
             }
             identity::refresh_own_snapshots(data)
         }
-        _ => false,
     }
 }
 

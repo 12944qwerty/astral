@@ -326,6 +326,27 @@ fn is_command_index(method: &str, path: &str) -> bool {
     method == "GET" && path.len() > SUFFIX.len() && path.ends_with(SUFFIX)
 }
 
+fn is_message_history(method: &str, path: &str) -> bool {
+    method == "GET" && path.contains("/channels/") && path.ends_with("/messages")
+}
+
+fn refresh_own_messages(request: &HttpRequest, response: &mut HttpResponse) -> bool {
+    if !is_message_history(&request.method, &request.path)
+        || response.status != crate::network::status::OK
+        || !crate::discord::identity::known()
+    {
+        return false;
+    }
+    let Ok(mut messages) = serde_json::from_slice::<Value>(&response.body) else {
+        return false;
+    };
+    if !crate::discord::identity::refresh_own_snapshots(&mut messages) {
+        return false;
+    }
+    response.body = messages.to_string().into_bytes();
+    true
+}
+
 fn is_interaction(method: &str, path: &str) -> bool {
     method == "POST" && path.ends_with("/interactions")
 }
@@ -766,7 +787,7 @@ pub fn wants_http(method: &str, host_name: &str, path: &str) -> bool {
         return false;
     }
     crate::wire::insert::note_profile_request(method, path);
-    if gif_results(method, path) {
+    if gif_results(method, path) || (is_message_history(method, path) && crate::discord::identity::known()) {
         return true;
     }
     let _held = host::lock();
@@ -880,7 +901,7 @@ pub fn intercept_response(request: &HttpRequest, response: &mut HttpResponse) ->
     cache_gif_results(request, response);
     let _held = host::lock();
     complete_pending_interaction(request);
-    let mut changed = false;
+    let mut changed = refresh_own_messages(request, response);
     if is_command_index(&request.method, &request.path) && response.status == crate::network::status::OK && has_commands() {
         changed = inject_commands(&mut response.body);
     }
