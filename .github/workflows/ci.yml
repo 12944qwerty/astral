@@ -211,6 +211,8 @@ jobs:
           version: "1.31.0"
           backend: github
           cache-key-suffix: ${{ github.job }}
+          github-cache-mode: objects
+          isolate-objects-cache: "true"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -295,6 +297,8 @@ jobs:
           version: "1.31.0"
           backend: github
           cache-key-suffix: ${{ github.job }}
+          github-cache-mode: objects
+          isolate-objects-cache: "true"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
