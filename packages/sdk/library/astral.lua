@@ -1239,6 +1239,13 @@ astral.image = {}
 ---@param spec astral.ImageSpec
 ---@return string? png
 function astral.image.render(spec) end
+---Width in points `text` takes in astral's image font, for laying out `astral.image.render` specs. API 0.1.32.
+---@param text string
+---@param size number 1 to 200
+---@param weight? "regular"|"semibold"|"bold"
+---@param mono? boolean
+---@return number
+function astral.image.measure(text, size, weight, mono) end
 
 astral.background = {}
 astral.web = {}
@@ -1257,6 +1264,13 @@ astral.diagnostics = {}
 ---Returns astral's sanitized environment: versions, platform, install mode, device, report count and every plugin's state.
 ---@return table
 function astral.diagnostics.environment() end
+---A zip of astral's sanitized logs, crash records and state files. Internal plugins only (`internal`); API 0.1.32.
+---@return string? zip
+function astral.diagnostics.archive() end
+---Packs debug-card JSON into the compressed alt-text format astral's support tools read. Internal plugins only (`internal`); API 0.1.32.
+---@param json string
+---@return string
+function astral.diagnostics.pack(json) end
 
 astral.commands = {}
 ---@class astral.CommandOption
@@ -1270,7 +1284,7 @@ astral.commands = {}
 ---@field options? astral.CommandOption[]
 ---@field execute fun(args: table<string, any>, context: { channel_id: string, guild_id?: string }): string|table|nil
 ---Adds a slash command to Discord's own command picker. Return text or a message to reply only to you,
----or `{ send = { content, file = { name, data, content_type } } }`, or `files` with up to 10 of them, to have Discord send it to the channel. Return nil to answer later with `astral.messages.send_local`.
+---or `{ send = { content, file = { name, data, content_type, description } } }`, or `files` with up to 10 of them, to have Discord send it to the channel; give binary files as `data_base64` (API 0.1.32). Return nil to answer later with `astral.messages.send_local`.
 ---@param command astral.Command
 function astral.commands.register(command) end
 ---Removes a slash command this plugin registered. Needs `commands`.

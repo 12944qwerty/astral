@@ -1,0 +1,4 @@
+COMMAND_DESCRIPTION = "Posts astral's debug card for support"
+MESSAGE_DESCRIPTION = "Add a note above the card"
+DIAGNOSTICS_DESCRIPTION = "Attach a zip of astral's logs, crash records and state"
+FAILED = "Couldn't build the debug report on this device."

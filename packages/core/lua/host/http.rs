@@ -538,13 +538,20 @@ fn option_values(options: &Value) -> Value {
 
 const MAX_COMMAND_FILES: usize = 10;
 
+fn attachment_data(file: &Value) -> Option<Vec<u8>> {
+    if let Some(encoded) = file.get("data_base64").and_then(Value::as_str) {
+        return crate::lua::host::install::decode_base64(encoded);
+    }
+    file.get("data").and_then(Value::as_str).map(|data| data.as_bytes().to_vec())
+}
+
 fn command_attachment(file: &Value) -> Option<Attachment> {
-    let data = file.get("data").and_then(Value::as_str)?;
+    let data = attachment_data(file)?;
     Some(Attachment {
         name: file.get("name").and_then(Value::as_str).unwrap_or("file.png").to_owned(),
         content_type: file.get("content_type").and_then(Value::as_str).unwrap_or("image/png").to_owned(),
         description: file.get("description").and_then(Value::as_str).map(str::to_owned),
-        data: data.as_bytes().to_vec(),
+        data,
     })
 }
 
@@ -568,6 +575,13 @@ fn lua_reply(reply: Option<Value>) -> CommandReply {
     };
     let attachments = files.iter().take(MAX_COMMAND_FILES).filter_map(command_attachment).collect();
     CommandReply::Send { message, attachments }
+}
+
+pub fn run_command(name: &str, options: &Value, context: &CommandContext) -> Option<CommandReply> {
+    match run_plugin_command(name, &json!({ "options": options }), context) {
+        Outcome::Replied(reply) => Some(reply),
+        Outcome::Unknown | Outcome::Failed => None,
+    }
 }
 
 enum Outcome {

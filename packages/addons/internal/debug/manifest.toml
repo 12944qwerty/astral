@@ -1,0 +1,10 @@
+id = "astral.debug"
+name = "Debug Card"
+description = "Adds /debug, which posts astral's debug card and optionally a diagnostics zip for support."
+version = "1.0.0"
+icon = "res://ic_mana_bug"
+main = "main.lua"
+permissions = ["commands", "diagnostics", "internal"]
+
+[[authors]]
+name = "astral"

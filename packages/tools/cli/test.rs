@@ -205,6 +205,9 @@ pub fn test_signatures() -> Result<(), String> {
         signing::verify_plugin(folder, &key)?;
         signing::verify_bytecode(folder)?;
     }
+    for folder in repo::internal_plugin_folders()? {
+        signing::verify_bytecode(&folder)?;
+    }
     for folder in repo::pack_folders()? {
         signing::verify_pack(&folder, &key)?;
     }

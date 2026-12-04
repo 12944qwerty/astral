@@ -58,6 +58,7 @@ capabilities! {
     MessagesLocal = "messages.local", "ASTRAL_PERMISSION_MESSAGES_LOCAL", "res://ic_mana_chat";
     Background = "background", "ASTRAL_PERMISSION_BACKGROUND", "res://ic_mana_moon";
     Diagnostics = "diagnostics", "ASTRAL_PERMISSION_DIAGNOSTICS", "res://ic_mana_bug";
+    Internal = "internal", "ASTRAL_PERMISSION_INTERNAL", "res://ic_mana_shield";
     Commands = "commands", "ASTRAL_PERMISSION_COMMANDS", "res://ic_mana_slash";
     UiText = "ui.text", "ASTRAL_PERMISSION_UI_TEXT", "res://ic_mana_text";
     UiImages = "ui.images", "ASTRAL_PERMISSION_UI_IMAGES", "res://ic_mana_image";

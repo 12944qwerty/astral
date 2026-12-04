@@ -7,17 +7,32 @@ struct InternalPlugin {
     files: &'static [(&'static str, &'static [u8])],
 }
 
-const PLUGINS: &[InternalPlugin] = &[InternalPlugin {
-    identifier: "astral.support-gate",
-    files: &[
-        ("manifest.toml", include_bytes!("../../addons/internal/support-gate/manifest.toml")),
-        ("main.lua", include_bytes!("../../addons/internal/support-gate/main.lua")),
-        (
-            "i18n/en-US.toml",
-            include_bytes!("../../addons/internal/support-gate/i18n/en-US.toml"),
-        ),
-    ],
-}];
+macro_rules! internal_file {
+    ($plugin:literal, $name:literal) => {
+        ($name, include_bytes!(concat!("../../addons/internal/", $plugin, "/", $name)))
+    };
+}
+
+const PLUGINS: &[InternalPlugin] = &[
+    InternalPlugin {
+        identifier: "astral.support-gate",
+        files: &[
+            internal_file!("support-gate", "manifest.toml"),
+            internal_file!("support-gate", "main.lua"),
+            internal_file!("support-gate", "main.luac"),
+            internal_file!("support-gate", "i18n/en-US.toml"),
+        ],
+    },
+    InternalPlugin {
+        identifier: "astral.debug",
+        files: &[
+            internal_file!("debug", "manifest.toml"),
+            internal_file!("debug", "main.lua"),
+            internal_file!("debug", "main.luac"),
+            internal_file!("debug", "i18n/en-US.toml"),
+        ],
+    },
+];
 
 pub fn root_beside(plugins: &str) -> Option<PathBuf> {
     Path::new(plugins).parent().map(|parent| parent.join(FOLDER))
@@ -55,6 +70,7 @@ mod tests {
         let directories = extract(&root);
         assert_eq!(directories.len(), PLUGINS.len());
         assert!(root.join("astral.support-gate/manifest.toml").is_file());
+        assert!(root.join("astral.debug/main.luac").is_file());
         assert_eq!(extract(&root), directories);
         let _ = std::fs::remove_dir_all(base);
     }

@@ -258,7 +258,6 @@ pub fn start() -> usize {
             },
         );
         install_decorators();
-        debug::register();
         pages::configure(current);
         dev::start(current);
         if current.recovering() && !safe_mode {

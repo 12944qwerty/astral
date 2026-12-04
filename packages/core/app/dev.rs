@@ -166,14 +166,7 @@ fn route(current: &App, request: &Value) -> Value {
             super::refresh_settings();
             response(OK, json!({ "imported": true }))
         }
-        Route::Debug => {
-            let report = super::debug::report(parsed.get("diagnostics").and_then(Value::as_bool) == Some(true));
-            let encode = |bytes: Option<Vec<u8>>| bytes.map(|bytes| crate::lua::host::install::encode_base64(&bytes));
-            response(
-                OK,
-                json!({ "card": encode(report.card), "alt": report.alt, "diagnostics": encode(report.diagnostics) }),
-            )
-        }
+        Route::Debug => debug_report(parsed.get("diagnostics").and_then(Value::as_bool) == Some(true)),
         Route::Gateway => {
             let queued = !body.is_empty() && host::request(host::Request::InjectGateway { message: &body }).flag();
             let status = if queued { OK } else { BAD_REQUEST };
@@ -183,6 +176,29 @@ fn route(current: &App, request: &Value) -> Value {
             )
         }
     }
+}
+
+fn debug_report(diagnostics: bool) -> Value {
+    use crate::lua::host::http::{CommandContext, CommandReply, run_command};
+    let options = json!([{ "name": "diagnostics", "value": diagnostics }]);
+    let context = CommandContext {
+        channel_id: String::new(),
+        guild_id: None,
+    };
+    let Some(CommandReply::Send { attachments, .. }) = run_command("debug", &options, &context) else {
+        return response(BAD_REQUEST, json!({ "error": "the astral.debug internal plugin is not running" }));
+    };
+    let encode = |content_type: &str| {
+        attachments
+            .iter()
+            .find(|attachment| attachment.content_type == content_type)
+            .map(|attachment| crate::lua::host::install::encode_base64(&attachment.data))
+    };
+    let alt = attachments.iter().find_map(|attachment| attachment.description.clone());
+    response(
+        OK,
+        json!({ "card": encode("image/png"), "alt": alt, "diagnostics": encode("application/zip") }),
+    )
 }
 
 fn status() -> Value {

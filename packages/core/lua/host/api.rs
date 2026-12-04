@@ -60,6 +60,16 @@ pub unsafe fn require_permission(state: *mut LuaState, capability: Capability) -
     }
 }
 
+pub unsafe fn require_internal(state: *mut LuaState, call: &str) -> Result<(), String> {
+    unsafe { require_permission(state, Capability::Internal) }?;
+    let plugin = crate::lua::host::plugin_of(state);
+    if !plugin.is_null() && unsafe { (*plugin).internal } {
+        Ok(())
+    } else {
+        Err(format!("{call} is only available to astral's internal plugins"))
+    }
+}
+
 pub fn set_storage_path(path: &str) {
     *STORAGE_PATH.write().unwrap_or_else(|poisoned| poisoned.into_inner()) = path.to_owned();
 }
@@ -1019,6 +1029,38 @@ unsafe fn diagnostics_environment(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+unsafe fn diagnostics_archive(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.diagnostics.archive") }?;
+    let environment = crate::app::debug::environment();
+    match crate::app::debug::archive(&environment) {
+        Some(zip) => unsafe { lua::push_bytes(state, &zip) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
+unsafe fn diagnostics_pack(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.diagnostics.pack") }?;
+    let text = unsafe { check_text(state, 1) }?;
+    unsafe { lua::push_str(state, &crate::app::debug_alt::pack(&text)) };
+    Ok(1)
+}
+
+unsafe fn image_measure(state: *mut LuaState) -> Outcome {
+    let text = unsafe { check_text(state, 1) }?;
+    let size = unsafe { lua::to_number(state, 2) };
+    if !(1.0..=200.0).contains(&size) {
+        return Err("astral.image.measure: size is 1 to 200".into());
+    }
+    let weight = unsafe { optional_text(state, 3) }
+        .and_then(|weight| crate::lua::enums::FontWeight::parse(&weight))
+        .unwrap_or(crate::lua::enums::FontWeight::Regular);
+    let mono = unsafe { lua::lua_toboolean(state, 4) } != 0;
+    let width = crate::render::image::measure(&text, size as f32, weight, mono);
+    unsafe { lua::lua_pushnumber(state, f64::from(width)) };
+    Ok(1)
+}
+
 unsafe fn code_highlight(state: *mut LuaState) -> Outcome {
     let code = unsafe { check_bytes(state, 1) }?.to_vec();
     let language = unsafe { optional_text(state, 2) }.unwrap_or_default();
@@ -1106,6 +1148,9 @@ lua_function!(astral_lua_ui_can_send_staged, ui_can_send_staged);
 lua_function!(astral_lua_ui_composer_replying, ui_composer_replying);
 lua_function!(astral_lua_ui_refresh, ui_refresh);
 lua_function!(astral_lua_diagnostics_environment, diagnostics_environment);
+lua_function!(astral_lua_diagnostics_archive, diagnostics_archive);
+lua_function!(astral_lua_diagnostics_pack, diagnostics_pack);
+lua_function!(astral_lua_image_measure, image_measure);
 lua_function!(astral_lua_code_highlight, code_highlight);
 pub unsafe fn base64_encode(state: *mut LuaState) -> Outcome {
     let bytes = unsafe { check_bytes(state, 1) }?;

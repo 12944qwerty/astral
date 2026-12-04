@@ -413,7 +413,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.31' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.32' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -447,7 +447,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.31");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.32");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -641,7 +641,30 @@ fn compiled_chunk(source: &str, chunk: &str) -> Vec<u8> {
 fn internal_plugins_stay_on(work: &Path) {
     let root = work.join("internal-host");
     std::fs::create_dir_all(root.join("plugins")).expect("plugins");
+    plugin(
+        &root,
+        "pretender",
+        &manifest("astral.pretender", &["internal", "diagnostics"]),
+        "return true",
+    );
+    plugin(&root, "outsider", &manifest("astral.outsider", &["diagnostics"]), "return true");
     support::start_host_with(&root, developer_settings(&root), None, true);
+    assert_eq!(
+        eval("astral.debug", "return astral.diagnostics.pack('{}'):sub(1, 29)"),
+        "ASTRAL_DEBUG_COMPRESSED:ast1:"
+    );
+    assert!(
+        eval("astral.pretender", "return select(2, pcall(astral.diagnostics.pack, '{}'))")
+            .contains("only available to astral's internal plugins")
+    );
+    assert!(eval("astral.outsider", "return select(2, pcall(astral.diagnostics.archive))").contains("permission 'internal'"));
+    assert!(
+        eval(
+            "astral.outsider",
+            "return astral.image.measure('astral', 11) > 0 and 'measured' or 'zero'"
+        )
+        .contains("measured")
+    );
     let identifier = "astral.support-gate";
     let listed = lua_host::plugins_json();
     let gate = listed

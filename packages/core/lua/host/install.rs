@@ -355,7 +355,12 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             "commands",
             &[("register", register_command), ("unregister", unregister_command)],
         );
-        group(state, plugin, "image", &[("render", render_image)]);
+        group(
+            state,
+            plugin,
+            "image",
+            &[("render", render_image), ("measure", api::astral_lua_image_measure)],
+        );
         group(state, plugin, "web", &[("inject", web_inject)]);
         group(
             state,
@@ -370,7 +375,11 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             state,
             plugin,
             "diagnostics",
-            &[("environment", api::astral_lua_diagnostics_environment)],
+            &[
+                ("environment", api::astral_lua_diagnostics_environment),
+                ("archive", api::astral_lua_diagnostics_archive),
+                ("pack", api::astral_lua_diagnostics_pack),
+            ],
         );
         group(state, plugin, "code", &[("highlight", api::astral_lua_code_highlight)]);
         group(

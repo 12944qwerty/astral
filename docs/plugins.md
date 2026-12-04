@@ -131,6 +131,8 @@ Each plugin gets its own `lua_State` with `base`, `table`, `string`, `math`, `ut
 | `astral.commands.unregister(name)` | Removes a command this plugin registered; the picker drops it the next time Discord loads its commands. Needs `commands` |
 | `astral.image.render{width, height, scale?, background?, items}` | Draws `rect`, `circle` and `text` items into a PNG on the device, for cards and previews |
 | `astral.diagnostics.environment()` | astral's sanitized environment (versions, platform, install mode, device, reports) plus every plugin's state; needs `diagnostics` |
+| `astral.diagnostics.archive()`, `astral.diagnostics.pack(json)` | A zip of sanitized logs, crash records and state, and the compressed alt-text format support tools read; only astral's internal plugins, which declare `internal` (API 0.1.32) |
+| `astral.image.measure(text, size, weight?, mono?)` | Width in points of `text` in the image font, for laying out `astral.image.render` specs (API 0.1.32) |
 | `astral.json.decode(text)`, `encode(value, { indent }?)`, `array(table?)` | JSON for plugins with sorted keys; `indent` pretty-prints, and `array` keeps an empty table encoding as `[]` |
 | `astral.toml.decode(text)`, `encode(table)` | TOML for plugins: `decode` returns a table or nil, `encode` writes pretty TOML from a table (API 0.1.24) |
 | `astral.discord.raw_message(channel_id, message_id)` | The full stored message record without the author's private fields; needs `discord.messages.content` |
@@ -162,6 +164,10 @@ astral.files.pick({ "json" }, function(file, reason)
 	astral.log("Selected:", file.name)
 end)
 ```
+
+## Internal plugins
+
+Client features written as plugins live in `packages/addons/internal/` and ship inside astral: Support Gate and Debug Card, which adds `/debug`. They always run, cannot be removed, load their committed `.luac` (rebuilt by `cargo astral sign`, checked by `cargo astral test`), and may declare `internal`, which unlocks APIs no marketplace plugin can call. A marketplace plugin that declares `internal` still gets an error from those APIs.
 
 ## Builtins
 
