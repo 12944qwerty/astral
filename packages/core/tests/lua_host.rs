@@ -413,7 +413,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.27' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.28' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -431,6 +431,13 @@ fn plugin_api_compatibility(work: &Path) {
         ),
         "true"
     );
+    assert_eq!(
+        eval(
+            "astral.api-supported",
+            "local found = regex.new([[/(\\w+)@(\\w+)/]]):match('foo@bar') return found[1] .. found[2] .. base64.encode('hi') .. url.encode('a b') .. crypto.sha256('abc'):sub(1, 6)"
+        ),
+        "foobaraGk=a%20bba7816"
+    );
     let plugins = lua_host::plugins_json();
     let find = |identifier: &str| {
         plugins
@@ -440,7 +447,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.27");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.28");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(

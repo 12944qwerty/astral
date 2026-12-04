@@ -1,5 +1,9 @@
 local enums = dofile(arg[1])
 
+for _, name in ipairs({ "regex", "base64", "base32", "crypto", "url", "xml", "bigint", "buffer" }) do
+	rawset(_G, name, require("pluto:" .. name))
+end
+
 local function with_enums(value)
 	if rawget(value, "enums") == nil then
 		rawset(value, "enums", enums)

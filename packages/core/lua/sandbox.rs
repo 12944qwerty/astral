@@ -50,18 +50,34 @@ unsafe extern "C" fn spend_budget(state: *mut LuaState, _: *mut LuaDebug) {
     }
 }
 
+pub const PLUTO_LIBRARIES: [(&str, lua::CFunction); 8] = [
+    ("regex", lua::luaopen_regex),
+    ("base64", lua::luaopen_base64),
+    ("base32", lua::luaopen_base32),
+    ("crypto", lua::luaopen_crypto),
+    ("url", lua::luaopen_url),
+    ("xml", lua::luaopen_xml),
+    ("bigint", lua::luaopen_bigint),
+    ("buffer", lua::luaopen_buffer),
+];
+
+pub fn is_pluto_library(name: &str) -> bool {
+    PLUTO_LIBRARIES.iter().any(|(library, _)| *library == name)
+}
+
 unsafe fn open_safe_libraries(state: *mut LuaState) {
-    let libraries: [(&[u8], lua::CFunction); 6] = [
-        (b"_G\0", lua::luaopen_base),
-        (b"table\0", lua::luaopen_table),
-        (b"string\0", lua::luaopen_string),
-        (b"math\0", lua::luaopen_math),
-        (b"utf8\0", lua::luaopen_utf8),
-        (b"coroutine\0", lua::luaopen_coroutine),
+    let libraries: [(&str, lua::CFunction); 6] = [
+        ("_G", lua::luaopen_base),
+        ("table", lua::luaopen_table),
+        ("string", lua::luaopen_string),
+        ("math", lua::luaopen_math),
+        ("utf8", lua::luaopen_utf8),
+        ("coroutine", lua::luaopen_coroutine),
     ];
-    for (name, open) in libraries {
+    for (name, open) in libraries.into_iter().chain(PLUTO_LIBRARIES) {
+        let name = std::ffi::CString::new(name).unwrap_or_default();
         unsafe {
-            lua::luaL_requiref(state, name.as_ptr().cast(), open, 1);
+            lua::luaL_requiref(state, name.as_ptr(), open, 1);
             lua::pop(state, 1);
         }
     }

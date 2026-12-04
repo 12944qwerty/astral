@@ -2013,6 +2013,13 @@ pub unsafe fn require(state: *mut LuaState) -> Outcome {
         return Ok(1);
     }
     unsafe { lua::pop(state, 1) };
+    if let Some(library) = name.strip_prefix("pluto:").filter(|library| crate::lua::sandbox::is_pluto_library(library)) {
+        unsafe {
+            lua::get_field(state, lua::REGISTRYINDEX, "_LOADED");
+            lua::get_field(state, -1, library);
+        }
+        return Ok(1);
+    }
     let (owner, module) = match name.strip_prefix(SHARED_PREFIX).and_then(|rest| rest.split_once('/')) {
         Some((identifier, module)) => (shared_owner(identifier, module)?, module),
         None => (&*plugin, name.as_str()),

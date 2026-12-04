@@ -88,6 +88,14 @@ unsafe extern "C" {
     pub fn luaopen_math(state: *mut LuaState) -> c_int;
     pub fn luaopen_utf8(state: *mut LuaState) -> c_int;
     pub fn luaopen_coroutine(state: *mut LuaState) -> c_int;
+    pub fn luaopen_regex(state: *mut LuaState) -> c_int;
+    pub fn luaopen_base64(state: *mut LuaState) -> c_int;
+    pub fn luaopen_base32(state: *mut LuaState) -> c_int;
+    pub fn luaopen_crypto(state: *mut LuaState) -> c_int;
+    pub fn luaopen_url(state: *mut LuaState) -> c_int;
+    pub fn luaopen_xml(state: *mut LuaState) -> c_int;
+    pub fn luaopen_bigint(state: *mut LuaState) -> c_int;
+    pub fn luaopen_buffer(state: *mut LuaState) -> c_int;
 }
 
 pub unsafe fn pop(state: *mut LuaState, count: c_int) {
