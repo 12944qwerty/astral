@@ -4,12 +4,13 @@ use crate::lua::host::text_style::{self, Field};
 use core::ffi::{c_char, c_int};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::{Value, json};
 
 use crate::lua::api::{self as lua, LuaState, NOREF};
 use crate::lua::host::hooks::{
-    busy, c_text, guild_of, message_author, patch_color, patch_number, patch_quad, push_snowflake_field, push_target_author,
+    busy, c_text, deferred, guild_of, message_author, patch_color, patch_number, patch_quad, push_snowflake_field, push_target_author,
     push_target_channel, read_node_patch, resolve_channel, running_plugins, set_optional, set_text, snowflake, write_raw, write_text,
 };
 use crate::lua::host::{self as host, NodeInsert, Plugin};
@@ -760,6 +761,7 @@ pub unsafe extern "C" fn astral_lua_name_color(context: *const AstralNameContext
 }
 
 const REMEMBERED_TAG_ROWS: usize = 512;
+const DECORATION_CAPACITY: usize = 4;
 const FRESH_TAGS: std::time::Duration = std::time::Duration::from_secs(30);
 
 struct TagMemory {
@@ -1014,15 +1016,75 @@ pub unsafe extern "C" fn astral_lua_decorate(context: *const AstralDecorationCon
     if let Some(remembered) = remembered_tags(context, tags, true) {
         return remembered;
     }
-    let Some(_held) = host::try_lock() else {
-        if let Some(remembered) = remembered_tags(context, tags, false) {
-            return remembered;
-        }
-        return busy(0);
+    queue_decoration(context);
+    if let Some(remembered) = remembered_tags(context, tags, false) {
+        return remembered;
+    }
+    deferred(0)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct QueuedDecoration {
+    message: u64,
+    user: u64,
+    channel: u64,
+}
+
+static QUEUED_DECORATIONS: Mutex<Vec<QueuedDecoration>> = Mutex::new(Vec::new());
+static DECORATION_WORKER: AtomicBool = AtomicBool::new(false);
+
+fn queue_decoration(context: &AstralDecorationContext) {
+    let queued = QueuedDecoration {
+        message: context.message_id,
+        user: context.user_id,
+        channel: context.channel_id,
     };
-    let count = decorate_with_lua(context, tags);
-    remember_tags(context, &tags[..count]);
-    count
+    let mut queue = QUEUED_DECORATIONS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if !queue.contains(&queued) {
+        queue.push(queued);
+    }
+    drop(queue);
+    if !DECORATION_WORKER.swap(true, Ordering::AcqRel) {
+        crate::support::executor::spawn(run_queued_decorations);
+    }
+}
+
+pub fn decorations_queued() -> bool {
+    DECORATION_WORKER.load(Ordering::Acquire)
+}
+
+fn take_queued_decorations() -> Vec<QueuedDecoration> {
+    core::mem::take(&mut *QUEUED_DECORATIONS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
+}
+
+fn run_queued_decorations() {
+    loop {
+        let queued = take_queued_decorations();
+        if !queued.is_empty() {
+            decorate_queued(&queued);
+            crate::wire::decorate::mark_authors_learned();
+        }
+        DECORATION_WORKER.store(false, Ordering::Release);
+        let more = !QUEUED_DECORATIONS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_empty();
+        if !more || DECORATION_WORKER.swap(true, Ordering::AcqRel) {
+            return;
+        }
+    }
+}
+
+fn decorate_queued(queued: &[QueuedDecoration]) {
+    let _held = host::lock();
+    for entry in queued {
+        let context = AstralDecorationContext {
+            prefix: c"message.author:".as_ptr(),
+            message_id: entry.message,
+            user_id: entry.user,
+            channel_id: entry.channel,
+        };
+        let mut tags = [AstralTag::zeroed(); DECORATION_CAPACITY];
+        let count = decorate_with_lua(&context, &mut tags);
+        remember_tags(&context, &tags[..count]);
+    }
 }
 
 pub fn set_menu_message(channel: u64, message: u64) {

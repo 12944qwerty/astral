@@ -939,7 +939,10 @@ pub fn developer_log(line: &str) {
 }
 
 pub fn decorations_pending() -> bool {
-    REFRESH_DECORATIONS.load(Ordering::Acquire) || crate::wire::decorate::authors_learned() || crate::wire::profile_tabs::dirty()
+    REFRESH_DECORATIONS.load(Ordering::Acquire)
+        || crate::wire::decorate::authors_learned()
+        || crate::lua::host::nodes::decorations_queued()
+        || crate::wire::profile_tabs::dirty()
 }
 
 pub fn custom_emoji_pack() -> bool {

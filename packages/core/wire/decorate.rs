@@ -404,6 +404,10 @@ pub fn authors_learned() -> bool {
     AUTHORS_LEARNED.load(Ordering::Acquire)
 }
 
+pub fn mark_authors_learned() {
+    AUTHORS_LEARNED.store(true, Ordering::Release);
+}
+
 pub fn take_authors_learned() -> bool {
     AUTHORS_LEARNED.swap(false, Ordering::AcqRel)
 }

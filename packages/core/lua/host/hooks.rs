@@ -133,6 +133,11 @@ pub fn busy<T>(fallback: T) -> T {
     fallback
 }
 
+pub fn deferred<T>(fallback: T) -> T {
+    BUSY_FALLBACKS.fetch_add(1, core::sync::atomic::Ordering::AcqRel);
+    fallback
+}
+
 pub fn busy_fallbacks() -> u64 {
     BUSY_FALLBACKS.load(core::sync::atomic::Ordering::Acquire)
 }

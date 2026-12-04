@@ -465,14 +465,26 @@ fn plugin_api_compatibility(work: &Path) {
     let mut tags = [AstralTag::zeroed(); 4];
     assert_eq!(
         unsafe { nodes::astral_lua_decorate(&raw const context, tags.as_mut_ptr(), tags.len()) },
-        1
+        0
     );
+    assert_eq!(decorated_by_worker(&context, &mut tags), 1);
     assert_eq!(tags[0].shape, 4);
     assert_eq!(tags[0].gradient_count, 3);
     assert_eq!(tags[0].gradient, [0xFFF0_B232, 0xFFF0_B232, 0xFF94_9BA4]);
     stop_host();
     assert_eq!(recorded(&cleanup).len(), 1);
     assert!(recorded(&cleanup)[0].contains("ASTRAL_CLEANUP"));
+}
+
+fn decorated_by_worker(context: &AstralDecorationContext, tags: &mut [AstralTag]) -> usize {
+    let started = std::time::Instant::now();
+    loop {
+        let count = unsafe { nodes::astral_lua_decorate(context, tags.as_mut_ptr(), tags.len()) };
+        if count > 0 || started.elapsed() > std::time::Duration::from_secs(2) {
+            return count;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
 }
 
 fn message_background(work: &Path) {
@@ -1366,10 +1378,7 @@ fn gateway_message_events_and_haptics(work: &Path) {
         channel_id: 200_000_000_000_000_007,
     };
     let mut tags = [AstralTag::zeroed(); 4];
-    assert_eq!(
-        unsafe { nodes::astral_lua_decorate(&raw const context, tags.as_mut_ptr(), tags.len()) },
-        0
-    );
+    assert_eq!(decorated_by_worker(&context, &mut tags), 0);
     let mut entries: [AstralMenuEntry; 4] = unsafe { core::mem::zeroed() };
     assert_eq!(unsafe { nodes::astral_lua_message_menu(entries.as_mut_ptr(), entries.len()) }, 1);
     assert_eq!(c_text(&entries[0].label), "Inspect");
