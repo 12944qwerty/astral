@@ -7,7 +7,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde_json::{Value, json};
 
 use crate::lua::api::{self as lua, LuaState, NOREF};
-use crate::lua::host::api::{Outcome, check_bytes, check_integer, check_text, check_type, message_argument, opt_text, require_permission};
+use crate::lua::host::api::{
+    Outcome, check_bytes, check_integer, check_text, check_type, has_permission, message_argument, opt_text, require_permission,
+};
 use crate::lua::host::{self as host, Platform, Plugin, SettingsButton, Switch, TextSetting};
 use crate::lua::json::to_json;
 
@@ -702,6 +704,72 @@ pub unsafe fn edit_media(state: *mut LuaState) -> Outcome {
         abandon_request(|plugin| &mut plugin.edit_requests, me(state), state, request);
         return Err("astral.media.edit: could not open the editor".into());
     }
+    unsafe { lua::lua_pushinteger(state, request as i64) };
+    Ok(1)
+}
+
+const MAX_SHARED_BYTES: u64 = 64 << 20;
+const MAX_SHARED_NAME: usize = 128;
+const DISCORD_MEDIA_HOSTS: [&str; 2] = ["cdn.discordapp.com", "media.discordapp.net"];
+
+fn url_host(url: &str) -> &str {
+    let rest = url.strip_prefix("https://").unwrap_or_default();
+    rest.split(['/', '?', '#', ':']).next().unwrap_or_default()
+}
+
+fn shared_file_name(name: &str) -> Option<String> {
+    let cleaned: String = name
+        .chars()
+        .map(|character| {
+            if matches!(character, '/' | '\\' | ':') || character.is_control() {
+                '_'
+            } else {
+                character
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim().trim_start_matches('.');
+    (!cleaned.is_empty()).then(|| cleaned.chars().take(MAX_SHARED_NAME).collect())
+}
+
+fn download_shared_file(request: u64, url: &str, name: &str) -> bool {
+    let Some(bytes) = crate::network::http::fetch_https(url, MAX_SHARED_BYTES) else {
+        return false;
+    };
+    let folder = std::env::temp_dir().join("astral-shares").join(request.to_string());
+    let path = folder.join(name);
+    if std::fs::create_dir_all(&folder)
+        .and_then(|()| std::fs::write(&path, bytes))
+        .is_err()
+    {
+        return false;
+    }
+    host::platform_flag("shareText", &json!([format!("file://{}", path.display())]))
+}
+
+pub unsafe fn share_file(state: *mut LuaState) -> Outcome {
+    let plugin = me(state);
+    unsafe { require_permission(state, Capability::MediaOffer) }?;
+    let url = unsafe { check_text(state, 1) }?;
+    let name = unsafe { check_text(state, 2) }?;
+    unsafe { check_type(state, 3, lua::TFUNCTION) }?;
+    if url.len() > MAX_EDIT_URL || url_host(&url).is_empty() {
+        return Err("astral.ui.share_file: give an https URL".into());
+    }
+    let discord_media = DISCORD_MEDIA_HOSTS.contains(&url_host(&url));
+    let reachable = unsafe { has_permission(state, Capability::Network) }
+        || (discord_media && unsafe { has_permission(state, Capability::NetDiscord) });
+    if !reachable {
+        return Err("astral.ui.share_file: needs network, or net.discord for Discord media".into());
+    }
+    let Some(name) = shared_file_name(&name) else {
+        return Err("astral.ui.share_file: give a file name".into());
+    };
+    let request = start_request(|plugin| &mut plugin.file_shares, plugin, state, 3);
+    std::thread::spawn(move || {
+        let shared = download_shared_file(request, &url, &name);
+        crate::lua::host::complete_file_share(request, shared);
+    });
     unsafe { lua::lua_pushinteger(state, request as i64) };
     Ok(1)
 }

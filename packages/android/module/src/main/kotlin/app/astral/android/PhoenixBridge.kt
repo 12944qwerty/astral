@@ -44,6 +44,7 @@ object PhoenixBridge {
     private const val NO_DATE = Long.MIN_VALUE
     private const val TWEEN_FRAME_MS = 16L
     private const val NOTIFICATION_CHANNEL = "astral"
+    private const val FILE_SCHEME = "file://"
     private var speech: TextToSpeech? = null
     private var speechReady = false
     private val speechQueue = mutableListOf<(TextToSpeech) -> Unit>()
@@ -724,10 +725,28 @@ object PhoenixBridge {
     @JvmStatic
     fun fpsOverlay(on: Boolean): Boolean = FpsOverlay.show(activeActivity(), on)
 
+    private fun saveToDownloads(context: Context, file: java.io.File): Boolean {
+        if (!file.isFile || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)) ?: "application/octet-stream"
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type)
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+        }
+        return runCatching {
+            val resolver = context.contentResolver
+            val target = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+            resolver.openOutputStream(target)?.use { output -> file.inputStream().use { it.copyTo(output) } } ?: return false
+            file.delete()
+            true
+        }.getOrDefault(false)
+    }
+
     @JvmStatic
     fun shareText(text: String): Boolean {
         val activity = activeActivity() ?: return false
         if (text.isEmpty()) return false
+        if (text.startsWith(FILE_SCHEME)) return saveToDownloads(activity, java.io.File(text.removePrefix(FILE_SCHEME)))
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         mainHandler.post { runCatching { activity.startActivity(Intent.createChooser(send, null)) } }
         return true

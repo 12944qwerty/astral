@@ -74,11 +74,7 @@ end
 
 local speed_supported = astral.media.set_audio_rate(1) != false
 
-local function speed_pill(node)
-	if not speed_supported then
-		return nil
-	end
-	local speed = apply(node.channel_id)
+local function pill(action, text, label_text)
 	return {
 		type = astral.InsertNodeType.View,
 		row = true,
@@ -90,18 +86,55 @@ local function speed_pill(node)
 		padding = { 8, 0, 8, 0 },
 		margin = { 6, 0, 0, 0 },
 		fixed = true,
-		action = "speed",
-		text = t("SPEED_BUTTON", { speed = label(speed) }),
+		action = action,
+		label = label_text,
 		children = {
-			{ type = astral.InsertNodeType.Text, text = label(speed), size = 12, weight = 600, color = PILL_TEXT },
+			{ type = astral.InsertNodeType.Text, text = text, size = 12, weight = 600, color = PILL_TEXT },
 		},
 	}
 end
 
+local function voice_file(node)
+	local message = node.channel_id and node.message_id and astral.discord.message(node.channel_id, node.message_id)
+	local attachment = type(message) == "table" and type(message.attachments) == "table" and message.attachments[1]
+	if type(attachment) != "table" or type(attachment.url) != "string" then
+		return nil
+	end
+	return attachment.url, attachment.filename or "voice-message.ogg"
+end
+
+local function download(node)
+	local url, name = voice_file(node)
+	if not url then
+		astral.ui.toast(t("DOWNLOAD_FAILED"))
+		return
+	end
+	astral.ui.toast(t("DOWNLOADING", { name = name }))
+	astral.ui.share_file(url, name, function(saved)
+		if not saved then
+			astral.ui.toast(t("DOWNLOAD_FAILED"))
+		end
+	end)
+end
+
+local function pills(node)
+	local items = {}
+	if speed_supported then
+		local speed = apply(node.channel_id)
+		items[#items + 1] = pill("speed", label(speed), t("SPEED_BUTTON", { speed = label(speed) }))
+	end
+	if node.message_id then
+		items[#items + 1] = pill("download", "↓", t("DOWNLOAD"))
+	end
+	return #items > 0 and items or nil
+end
+
 for _, control in ipairs({ "Play", "Pause" }) do
-	astral.ui.insert({ id = control, path = "^" }, speed_pill, function(node, action)
+	astral.ui.insert({ id = control, path = "^" }, pills, function(node, action)
 		if action == "speed" then
 			step(node.channel_id)
+		elseif action == "download" then
+			download(node)
 		end
 	end)
 end

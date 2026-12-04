@@ -853,8 +853,11 @@ static AstralReply HandleShareText(const AstralRequest *request)
 {
     NSString *text = AstralStringOfText(request->first);
     if (!text.length) return Flag(NO);
+    NSURL *file = [text hasPrefix:@"file://"] ? [NSURL fileURLWithPath:[text substringFromIndex:7]] : nil;
+    if (file && ![NSFileManager.defaultManager fileExistsAtPath:file.path]) return Flag(NO);
+    id item = file ?: text;
     dispatch_async(dispatch_get_main_queue(), ^{
-        UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ text ] applicationActivities:nil];
+        UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ item ] applicationActivities:nil];
         UIViewController *top = TopController();
         sheet.popoverPresentationController.sourceView = top.view;
         [top presentViewController:sheet animated:YES completion:nil];

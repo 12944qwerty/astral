@@ -256,6 +256,7 @@ pub struct Plugin {
     pub sheets: BTreeMap<u64, c_int>,
     pub toasts: BTreeMap<u64, c_int>,
     pub file_picks: BTreeMap<u64, c_int>,
+    pub file_shares: BTreeMap<u64, c_int>,
     pub event_callbacks: BTreeMap<u64, EventCallback>,
     pub http_hooks: Vec<HttpHook>,
     pub image_rewriters: Vec<(String, c_int)>,
@@ -612,6 +613,7 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
     release_all(state, core::mem::take(&mut plugin_ref.confirm_requests).into_values());
     release_all(state, core::mem::take(&mut plugin_ref.date_requests).into_values());
     release_all(state, core::mem::take(&mut plugin_ref.edit_requests).into_values());
+    release_all(state, core::mem::take(&mut plugin_ref.file_shares).into_values());
     for (request, reference) in core::mem::take(&mut plugin_ref.web_auth_requests) {
         platform("cancelWebAuth", &json!([request]));
         unsafe { lua::release(state, reference) };
@@ -1314,6 +1316,19 @@ pub fn complete_web_auth(request: u64, url: Option<String>, cookies: Option<Stri
         push_optional(state, error.as_deref());
     }
     call_or_stop(plugin, 3, 0, "web authorization callback");
+}
+
+pub fn complete_file_share(request: u64, shared: bool) {
+    let _held = lock();
+    let Some((plugin, reference)) = take_callback(|plugin| plugin.file_shares.remove(&request)) else {
+        return;
+    };
+    if !unsafe { (*plugin).running() } {
+        return;
+    }
+    let state = unsafe { push_callback(plugin, reference, true) };
+    unsafe { lua::lua_pushboolean(state, c_int::from(shared)) };
+    call_or_stop(plugin, 1, 0, "file share");
 }
 
 pub fn complete_file_pick(request: u64, name: Option<&[u8]>, data: Option<&[u8]>, error: Option<&str>) {

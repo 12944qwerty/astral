@@ -1016,6 +1016,12 @@ function astral.ui.keep_awake(on) end
 ---@param text string
 ---@return boolean opened
 function astral.ui.share(text) end
+---Downloads the https file at `url` as `name` and hands it to the system: the share sheet on iOS, Downloads on Android. Calls `callback(saved)`. Needs `media.offer`, plus `network`, or `net.discord` for Discord media; API 0.1.26.
+---@param url string
+---@param name string
+---@param callback fun(saved: boolean)
+---@return integer request
+function astral.ui.share_file(url, name, callback) end
 ---The width in points of `text` in the system font at `size` (16 by default) and `weight` (100–900, 400 by default), or nil where the build cannot measure. API 0.1.21.
 ---@param text string
 ---@param size? number

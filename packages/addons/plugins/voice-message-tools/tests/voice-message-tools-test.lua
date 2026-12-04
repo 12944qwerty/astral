@@ -1,5 +1,6 @@
 local values, stored, rates, inserts, intercepts = {}, {}, {}, {}, {}
 local gateway, refreshes, changes = nil, 0, {}
+local toasts, shares = {}, {}
 
 local section = {}
 function section.choice(_, key, _, _, default)
@@ -43,6 +44,18 @@ astral = {
 		refresh = function()
 			refreshes += 1
 		end,
+		toast = function(text)
+			toasts[#toasts + 1] = text
+		end,
+		share_file = function(url, name, callback)
+			shares[#shares + 1] = { url = url, name = name }
+			callback(false)
+		end,
+	},
+	discord = {
+		message = |channel, message| -> channel == "1" and message == "9" and {
+			attachments = { { url = "https://cdn.discordapp.com/a/voice-message.ogg", filename = "voice-message.ogg" } },
+		} or nil,
 	},
 	net = {
 		intercept = function(spec)
@@ -69,16 +82,23 @@ local play = inserts.Play
 assert(play and inserts.Pause)
 assert(rates[1] == 1)
 rates = {}
-local pill = play.build({ channel_id = "1" })
+local pill = play.build({ channel_id = "1" })[1]
 assert(pill.children[1].text == "1×" and rates[1] == 1)
 play.press({ channel_id = "1" }, "speed")
 assert(values.speed == "1.5" and rates[2] == 1.5 and refreshes == 1)
-assert(play.build({ channel_id = "1" }).children[1].text == "1.5×")
+assert(play.build({ channel_id = "1" })[1].children[1].text == "1.5×")
+local controls = play.build({ channel_id = "1", message_id = "9" })
+assert(#controls == 2 and controls[2].action == "download")
+play.press({ channel_id = "1", message_id = "9" }, "download")
+assert(shares[1].url == "https://cdn.discordapp.com/a/voice-message.ogg" and shares[1].name == "voice-message.ogg")
+assert(toasts[1]:find("^DOWNLOADING") and toasts[2] == "DOWNLOAD_FAILED")
+play.press({ channel_id = "1", message_id = "8" }, "download")
+assert(#shares == 1 and toasts[3] == "DOWNLOAD_FAILED")
 
 values.perChat = true
 play.press({ channel_id = "2" }, "speed")
 assert(values.speed == "1.5" and stored.chatSpeeds["2"] == "2.0" and rates[#rates] == 2)
-assert(play.build({ channel_id = "1" }).children[1].text == "1.5×" and rates[#rates] == 1.5)
+assert(play.build({ channel_id = "1" })[1].children[1].text == "1.5×" and rates[#rates] == 1.5)
 
 local send = intercepts.POST.request
 local voice = send({ body = { content = "", attachments = { { id = "0", filename = "clip.mp3" } } } })
