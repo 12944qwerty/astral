@@ -1443,6 +1443,7 @@ function astral.storage.remove(key) end
 function astral.storage.keys() end
 
 astral.net = {}
+---Calls an https URL. `options.body` is text up to 256 KiB; `options.body_base64` sends up to 1 MiB of binary data instead (API 0.1.27). Needs `network`.
 function astral.net.request(options, callback) end
 ---@class astral.DiscordRequest
 ---@field id string pass to release or respond after returning astral.net.HOLD

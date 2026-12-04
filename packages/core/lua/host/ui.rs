@@ -1819,6 +1819,8 @@ fn valid_request_url(url: &str) -> bool {
         && !crate::lua::host::http::contains_control(url)
 }
 
+const MAX_BINARY_BODY: usize = 1 << 20;
+
 fn network_options(mut options: Value) -> Result<Value, &'static str> {
     if !options.is_object() {
         return Err("astral.net.request: options must be an object");
@@ -1861,6 +1863,18 @@ fn network_options(mut options: Value) -> Result<Value, &'static str> {
         }
         if method == "GET" || method == "HEAD" {
             return Err("astral.net.request: GET and HEAD requests cannot have a body");
+        }
+    }
+    if let Some(encoded) = options.get("body_base64") {
+        if options.get("body").is_some() {
+            return Err("astral.net.request: pass body or body_base64, not both");
+        }
+        if method == "GET" || method == "HEAD" {
+            return Err("astral.net.request: GET and HEAD requests cannot have a body");
+        }
+        let decoded = encoded.as_str().and_then(crate::lua::host::install::decode_base64);
+        if !decoded.is_some_and(|bytes| bytes.len() <= MAX_BINARY_BODY) {
+            return Err("astral.net.request: body_base64 must be base64 of at most 1 MiB");
         }
     }
     let mut timeout = 15000;
@@ -2080,4 +2094,24 @@ pub unsafe fn clear_setting(state: *mut LuaState) -> Outcome {
         crate::discord::settings_override::redispatch();
     }
     unsafe { push_flag(state, changed) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::network_options;
+    use serde_json::json;
+
+    #[test]
+    fn binary_bodies_are_base64_up_to_a_mebibyte() {
+        let encoded = crate::lua::host::install::encode_base64(&[0, 255, 1, 254]);
+        let options = json!({ "url": "https://example.com/upload", "method": "PUT", "body_base64": encoded });
+        assert!(network_options(options).is_ok());
+        let both = json!({ "url": "https://example.com/upload", "method": "PUT", "body": "x", "body_base64": "AA==" });
+        assert!(network_options(both).is_err());
+        let invalid = json!({ "url": "https://example.com/upload", "method": "PUT", "body_base64": "not base64!" });
+        assert!(network_options(invalid).is_err());
+        let large = crate::lua::host::install::encode_base64(&vec![7; (1 << 20) + 1]);
+        assert!(network_options(json!({ "url": "https://example.com/upload", "method": "PUT", "body_base64": large })).is_err());
+        assert!(network_options(json!({ "url": "https://example.com/a", "body_base64": "AA==" })).is_err());
+    }
 }

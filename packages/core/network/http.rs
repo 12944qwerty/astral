@@ -99,7 +99,11 @@ pub fn perform(options: &Value) -> Value {
             }
         }
     }
-    let body = options.get("body").and_then(Value::as_str).map(|body| body.as_bytes().to_vec());
+    let body = options
+        .get("body_base64")
+        .and_then(Value::as_str)
+        .and_then(crate::lua::host::install::decode_base64)
+        .or_else(|| options.get("body").and_then(Value::as_str).map(|body| body.as_bytes().to_vec()));
     if body.is_some() && !has_content_type {
         request = request.header("content-type", "application/octet-stream");
     }
