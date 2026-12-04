@@ -483,6 +483,14 @@ pub fn stepped_number(entry: &Switch, value: f64) -> f64 {
 }
 
 pub fn record_failure(plugin: &Plugin) {
+    if plugin.last_error.is_empty() {
+        crate::support::log::log(
+            crate::support::log::ERROR,
+            "plugin",
+            &format!("{} stopped without an error to report", plugin.identifier()),
+        );
+        return;
+    }
     platform(
         "recordFailure",
         &json!([plugin.identifier(), plugin.package.name, plugin.last_error]),
