@@ -4,18 +4,18 @@ local Pill, Shape = astral.Pill, astral.Shape
 local LOOKUP = "https://pronoundb.org/api/v2/lookup?platform=discord&ids="
 local BATCH = 50
 local PROFILE_SPACING_MS = 300
-local SETS = {
-	he = { "he", "him" },
-	she = { "she", "her" },
-	it = { "it", "its" },
-	they = { "they", "them" },
-}
-local PHRASES = {
+local LABELS = {
 	any = "PRONOUN_ANY",
 	ask = "PRONOUN_ASK",
 	avoid = "PRONOUN_AVOID",
+	he = "PRONOUN_HE",
+	it = "PRONOUN_IT",
 	other = "PRONOUN_OTHER",
+	she = "PRONOUN_SHE",
+	they = "PRONOUN_THEY",
+	unspecified = "PRONOUN_UNSPECIFIED",
 }
+local SENTENCES = { any = true, ask = true, avoid = true, other = true, unspecified = true }
 
 local settings = astral.settings.section(t("PRONOUNS"))
 settings:choice("format", t("PRONOUNS"), {
@@ -47,19 +47,16 @@ local function format_sets(sets)
 	if type(english) != "table" or #english == 0 then
 		return false
 	end
-	local phrase = #english == 1 and PHRASES[english[1]]
-	if phrase then
-		return t(phrase)
-	end
-	local parts = {}
-	if #english == 1 then
-		parts = SETS[english[1]] or { english[1] }
-	else
-		for _, set in ipairs(english) do
-			parts[#parts + 1] = (SETS[set] or { set })[1]
+	if #english > 1 then
+		local parts = {}
+		for _, code in ipairs(english) do
+			parts[#parts + 1] = capitalize(tostring(code))
 		end
+		return { text = table.concat(parts, "/") }
 	end
-	return table.concat(parts, "/")
+	local code = english[1]
+	local key = LABELS[code]
+	return { text = key and t(key) or tostring(code), sentence = SENTENCES[code] == true }
 end
 
 local function flush()
@@ -147,12 +144,16 @@ astral.ui.decorate(astral.Target.MessageAuthor, function(node)
 	if not id or (not astral.settings.get("showSelf", true) and is_self(id)) then
 		return nil
 	end
-	local pronouns = lookup(id)
-	if not pronouns then
+	local found = lookup(id)
+	if not found then
 		return nil
 	end
-	if astral.settings.get("format", "lowercase") == "capitalized" then
-		pronouns = capitalize(pronouns)
+	local capitalized = astral.settings.get("format", "lowercase") == "capitalized"
+	local pronouns
+	if type(found) == "table" then
+		pronouns = (capitalized or found.sentence) and found.text or found.text:lower()
+	else
+		pronouns = capitalized and capitalize(found) or found
 	end
 	local style = astral.settings.get("style", "text")
 	if style == "text" then

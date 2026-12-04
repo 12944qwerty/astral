@@ -18,7 +18,7 @@ end
 astral = {
 	log = function() end,
 	i18n = {
-		t = |key| -> key,
+		t = |key| -> ({ PRONOUN_HE = "He/Him", PRONOUN_THEY = "They/Them" })[key] or key,
 	},
 	Pill = pill,
 	Shape = { Text = "text", Pill = "pill" },

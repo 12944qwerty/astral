@@ -114,7 +114,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.pronoundb"
 name = "PronounDB"
-version = "0.0.6"
+version = "0.0.7"
 min_api_version = "0.1.0"
 description = "Adds pronouns to user messages using PronounDB."
 icon = "UserCircleIcon"
