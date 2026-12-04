@@ -804,3 +804,17 @@ description = "Merges a quick follow-up into your previous message as an edit, w
 icon = "ChatDotsIcon"
 base = "plugins/astral.message-burst/"
 authors = [{ name = "port", id = "1318383159645311009" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.split-large-messages"
+name = "Split Large Messages"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Sends a message over Discord's length limit as several messages instead of failing."
+icon = "TextIcon"
+base = "plugins/astral.split-large-messages/"
+authors = [
+	{ name = "Reycko", id = "1123725368004726794" },
+	{ name = "justjxke", id = "852558183087472640" },
+	{ name = "adrian", id = "224617799434108928" },
+]

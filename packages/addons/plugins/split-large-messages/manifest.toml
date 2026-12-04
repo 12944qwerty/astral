@@ -1,0 +1,28 @@
+id = "astral.split-large-messages"
+name = "Split Large Messages"
+description = "Sends a message over Discord's length limit as several messages instead of failing."
+version = "0.1.0"
+min_api_version = "0.1.0"
+icon = "TextIcon"
+main = "main.lua"
+permissions = [
+	"events.gateway",
+	"net.discord",
+	"discord.api",
+	"discord.guilds",
+	"discord.permissions",
+	"storage",
+	"ui.toasts",
+]
+
+[[authors]]
+name = "Reycko"
+id = "1123725368004726794"
+
+[[authors]]
+name = "justjxke"
+id = "852558183087472640"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

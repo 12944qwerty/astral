@@ -1,6 +1,6 @@
 # Plugins
 
-63 first-party plugins for astral, each in its own folder here.
+64 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -56,6 +56,7 @@
 - <img src="../../assets/readme-icons/show-me-your-name.svg" width="20" height="20" align="absmiddle" alt=""> [Show Me Your Name](show-me-your-name/): Display usernames next to display names, or show usernames only.
 - <img src="../../assets/readme-icons/show-timeout-duration.svg" width="20" height="20" align="absmiddle" alt=""> [Show Timeout Duration](show-timeout-duration/): Shows how much longer a user's timeout will last.
 - <img src="../../assets/readme-icons/song-link-converter.svg" width="20" height="20" align="absmiddle" alt=""> [Song Link Converter](song-link-converter/): Tapping a Spotify, Apple Music, YouTube Music or Deezer link opens the song in the music service you use instead.
+- <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Split Large Messages](split-large-messages/): Sends a message over Discord's length limit as several messages instead of failing.
 - <img src="../../assets/readme-icons/sticker-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Sticker Preview](sticker-preview/): Displays a preview of a selected sticker instead of sending it immediately.
 - <img src="../../assets/readme-icons/sticker-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Sticker Sizes](sticker-sizes/): Shows stickers in chat at the size you pick.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Text Replace](text-replace/): Replace text in messages before you send them.
