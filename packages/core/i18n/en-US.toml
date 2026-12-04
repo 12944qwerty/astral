@@ -168,6 +168,7 @@ ASTRAL_START_WITHOUT_PLUGINS_ON_THE_NEXT = "Start without plugins on the next la
 ASTRAL_STATUS = "Status"
 ASTRAL_STOPPED_AFTER_ERRORS = "Stopped after errors"
 ASTRAL_STOPPED_AFTER_ERRORS_DETAIL = "Stopped after errors: {error}"
+ASTRAL_PLUGIN_CONFLICT = "Also changed by {plugins}: {target}"
 ASTRAL_SUPPORTED = "Supported"
 ASTRAL_SYNC = "Sync folder"
 ASTRAL_SYNC_OFF = "Off"

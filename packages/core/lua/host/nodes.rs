@@ -173,6 +173,7 @@ pub unsafe extern "C" fn astral_lua_patch_node(target: *const AstralPatchTarget,
     let Some(_held) = host::try_lock() else { return busy(-1) };
     let identifier = unsafe { c_text(target.identifier) };
     let kind = unsafe { c_text(target.kind) };
+    let mut owners = crate::lua::host::conflicts::PatchOwners::default();
     for plugin in running_plugins() {
         let patches: Vec<(usize, c_int)> = unsafe { &*plugin }
             .node_patches
@@ -203,7 +204,9 @@ pub unsafe extern "C" fn astral_lua_patch_node(target: *const AstralPatchTarget,
                 break;
             }
             if unsafe { lua::is_table(state, -1) } {
+                let before = crate::lua::host::conflicts::PatchOwners::snapshot(patch);
                 unsafe { read_node_patch(state, patch) };
+                owners.note(&before, patch, unsafe { (*plugin).identifier() }, &identifier);
             }
             unsafe { lua::lua_settop(state, top) };
         }

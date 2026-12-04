@@ -1746,6 +1746,46 @@ fn sdk_functions() -> std::collections::BTreeSet<String> {
         .collect()
 }
 
+fn plugin_conflicts(work: &Path) {
+    let root = work.join("conflict-host");
+    let paint = |color: &str, answer: bool| {
+        let request = if answer { "return { status = 200, body = '{}' }" } else { "return nil" };
+        format!(
+            "astral.ui.patch({{ id = 'composer.gift' }}, function() return {{ background = {color}, hidden = true }} end)\nastral.net.intercept({{ method = 'POST', path = '/channels/%d+/messages$', request = function() {request} end }})\n"
+        )
+    };
+    plugin(&root, "a-first", &manifest("astral.conflict-first", &["ui.patch", "net.discord"]), &paint("0xFF00FF00", false));
+    plugin(&root, "b-second", &manifest("astral.conflict-second", &["ui.patch", "net.discord"]), &paint("0xFFFF0000", true));
+    plugin(
+        &root,
+        "c-reader",
+        &manifest("astral.conflict-reader", &["ui.patch", "net.discord"]),
+        "astral.ui.patch({ id = 'composer.gift' }, function() return { hidden = true } end)\nastral.net.intercept({ path = '/channels/%d+/messages$', response = function() end })\n",
+    );
+    start_host(&root, developer_settings(&root), None);
+    let target = patch_target(c"composer.gift", c"view", "composer.gift".len(), 0, 0);
+    let mut patch = AstralNodePatch::default();
+    assert_eq!(unsafe { nodes::astral_lua_patch_node(&raw const target, &raw mut patch) }, 1);
+    let mut send = request("POST", "https://discord.com/api/v9/channels/1/messages", "/api/v9/channels/1/messages", &[], "{}");
+    assert_eq!(http::intercept_request(&mut send).response.map(|response| response.status), Some(200));
+    let plugins = lua_host::plugins_json();
+    let conflicts = |identifier: &str| {
+        plugins
+            .as_array()
+            .and_then(|plugins| plugins.iter().find(|plugin| plugin["id"] == identifier))
+            .map(|plugin| plugin["conflicts"].clone())
+            .unwrap_or_default()
+    };
+    stop_host();
+    let first = conflicts("astral.conflict-first");
+    let on = first[0]["on"].as_array().cloned().unwrap_or_default();
+    assert_eq!(first[0]["id"], "astral.conflict-second");
+    assert!(on.contains(&json!("ui.patch composer.gift background")), "{first}");
+    assert!(on.contains(&json!("net.intercept POST /channels/%d+/messages$")), "{first}");
+    assert_eq!(conflicts("astral.conflict-second")[0]["id"], "astral.conflict-first");
+    assert_eq!(conflicts("astral.conflict-reader"), json!([]));
+}
+
 fn runtime_surface_matches_the_sdk(work: &Path) {
     let root = work.join("surface-host");
     plugin(&root, "surface", &manifest("astral.surface", &[]), "return true");
@@ -1780,6 +1820,7 @@ fn runtime_surface_matches_the_sdk(work: &Path) {
 fn lua_host_scenarios() {
     let work = support::work("lua-host");
     runtime_surface_matches_the_sdk(&work);
+    plugin_conflicts(&work);
     network_requests(&work);
     outgoing_message_transforms(&work);
     composer_styles(&work);

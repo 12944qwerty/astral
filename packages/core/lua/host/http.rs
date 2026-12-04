@@ -799,6 +799,23 @@ pub fn wants_http(method: &str, host_name: &str, path: &str) -> bool {
         .any(|plugin| unsafe { (*plugin).running() && (*plugin).http_hooks.iter().any(|hook| hook_matches(plugin, hook, method, path)) })
 }
 
+fn note_skipped_hooks(answered_by: *mut Plugin, request: &HttpRequest) {
+    let answerer = unsafe { (*answered_by).identifier() }.to_owned();
+    for plugin in host::plugins() {
+        if plugin == answered_by || !unsafe { (*plugin).running() } {
+            continue;
+        }
+        let skipped = unsafe { &(*plugin).http_hooks }
+            .iter()
+            .find(|hook| hook.request != NOREF && hook_matches(plugin, hook, &request.method, &request.path));
+        if let Some(hook) = skipped {
+            let method = if hook.method.is_empty() { "*" } else { hook.method.as_str() };
+            let target = format!("net.intercept {method} {}", hook.pattern);
+            crate::lua::host::conflicts::record(&answerer, unsafe { (*plugin).identifier() }, &target);
+        }
+    }
+}
+
 pub fn intercept_request(request: &mut HttpRequest) -> HttpDecision {
     let mut decision = HttpDecision::default();
     if request.body.len() > MAXIMUM_HTTP_BODY {
@@ -875,6 +892,7 @@ pub fn intercept_request(request: &mut HttpRequest) -> HttpDecision {
                 }
                 changes = outcome.0;
                 if let Some(response) = outcome.1 {
+                    note_skipped_hooks(plugin, request);
                     cache_gif_results(request, &response);
                     decision.response = Some(response);
                     return decision;
@@ -882,6 +900,7 @@ pub fn intercept_request(request: &mut HttpRequest) -> HttpDecision {
             }
             let Some(changes) = changes else { continue };
             if changes.get("status").is_some() {
+                note_skipped_hooks(plugin, request);
                 let response = response_from_json(&changes);
                 cache_gif_results(request, &response);
                 decision.response = Some(response);

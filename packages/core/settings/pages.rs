@@ -547,8 +547,18 @@ fn plugin_card(plugin: &Value) -> Value {
     }
     if flag(plugin, "failed") {
         card["error"] = json!(tr_with("ASTRAL_STOPPED_AFTER_ERRORS_DETAIL", &[("error", string(plugin, "error"))]));
+    } else if let Some(conflict) = conflict_detail(plugin) {
+        card["error"] = json!(conflict);
     }
     card
+}
+
+fn conflict_detail(plugin: &Value) -> Option<String> {
+    let conflicts = array(plugin, "conflicts");
+    let first = conflicts.first()?;
+    let names: Vec<String> = conflicts.iter().map(|conflict| string(conflict, "name")).collect();
+    let target = array(first, "on").first().and_then(Value::as_str).unwrap_or_default().to_owned();
+    Some(tr_with("ASTRAL_PLUGIN_CONFLICT", &[("plugins", names.join(", ")), ("target", target)]))
 }
 
 fn plugins_page() -> Value {

@@ -1,4 +1,5 @@
 pub mod api;
+pub mod conflicts;
 pub mod events;
 pub mod exports;
 pub mod hooks;
@@ -674,6 +675,7 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
     plugin_ref.composer_decorators.clear();
     plugin_ref.message_background_decorators.clear();
     plugin_ref.node_patches.clear();
+    conflicts::forget(plugin_ref.identifier());
     sync_patch_prefixes();
     let plugin_ref = unsafe { &mut *plugin };
     plugin_ref.node_inserts.clear();
@@ -971,10 +973,24 @@ pub fn stop() {
     set_platform(None);
 }
 
+fn conflicts_json(plugin: &Plugin, all: &[*mut Plugin]) -> Vec<Value> {
+    if !plugin.running() {
+        return Vec::new();
+    }
+    conflicts::of(plugin.identifier())
+        .into_iter()
+        .filter_map(|(other, targets)| {
+            let other = all.iter().map(|other| unsafe { &**other }).find(|candidate| candidate.identifier() == other)?;
+            other.running().then(|| json!({"id": other.identifier(), "name": other.package.name, "on": targets}))
+        })
+        .collect()
+}
+
 pub fn plugins_json() -> Value {
     let _held = lock();
     let mut list = Vec::new();
-    for plugin in plugins() {
+    let all = plugins();
+    for plugin in all.iter().copied() {
         let plugin = unsafe { &*plugin };
         let switches: Vec<Value> = plugin
             .switches
@@ -1049,6 +1065,7 @@ pub fn plugins_json() -> Value {
             "directory": plugin.package.directory,
             "signed": plugin.signed,
             "internal": plugin.internal,
+            "conflicts": conflicts_json(plugin, &all),
         }));
     }
     Value::Array(list)
