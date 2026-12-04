@@ -1,0 +1,98 @@
+[general]
+title = "astral"
+
+[[general.sections]]
+title = "astral"
+rows = [
+	{ key = "version", title = "ASTRAL_VERSION", icon = "ic_mana_circle_information", kind = "info", detail = "@version" },
+	{ key = "discord", title = "Discord", icon = "ic_mana_mobile_phone_settings", kind = "info", detail = "@discord-version" },
+	{ key = "whats-new", title = "ASTRAL_WHATS_NEW", icon = "ic_mana_bell", kind = "link", subtitle = "ASTRAL_WHATS_NEW_SUBTITLE" },
+]
+
+[[general.sections]]
+title = "ASTRAL_PREFERENCES"
+rows = [
+	{ key = "safe-mode", title = "ASTRAL_SAFE_MODE", icon = "ic_mana_shield", kind = "switch", subtitle = "ASTRAL_START_WITHOUT_PLUGINS_ON_THE_NEXT" },
+	{ key = "developer-mode", title = "ASTRAL_DEVELOPER_MODE", icon = "ic_mana_bug", kind = "switch", subtitle = "@developer-subtitle" },
+	{ key = "staff-devtools", title = "ASTRAL_STAFF_DEVTOOLS", icon = "ic_mana_wrench", kind = "switch", subtitle = "@staff-subtitle" },
+	{ key = "fps-overlay", title = "ASTRAL_FPS_OVERLAY", icon = "ic_mana_bug", kind = "switch", subtitle = "ASTRAL_FPS_OVERLAY_SUBTITLE" },
+]
+
+[[general.sections]]
+title = "ASTRAL_BACKUP"
+rows = [
+	{ key = "export-backup", title = "ASTRAL_EXPORT_SETTINGS", icon = "ic_mana_download", kind = "link", subtitle = "ASTRAL_SAVE_ASTRAL_AND_ADDON_SETTINGS_TO" },
+	{ key = "import-backup", title = "ASTRAL_IMPORT_SETTINGS", icon = "ic_mana_refresh", kind = "link", subtitle = "ASTRAL_RESTORE_A_BACKUP_AND_REINSTALL_ITS" },
+	{ insert = "sync" },
+]
+
+[[general.sections]]
+insert = "reports"
+
+[[general.sections]]
+title = "ASTRAL_DIAGNOSTICS"
+rows = [
+	{ key = "reload", title = "ASTRAL_RELOAD_PLUGINS", icon = "ic_mana_refresh", kind = "link", subtitle = "ASTRAL_RESTART_EVERY_ENABLED_PLUGIN" },
+	{ key = "soft-restart", title = "ASTRAL_SOFT_RESTART", icon = "ic_mana_refresh", kind = "link", subtitle = "ASTRAL_RESTART_ASTRALS_RUNTIME_THEME_AND_ICONS" },
+	{ insert = "network", when = "developer-mode" },
+]
+
+[design]
+title = "ASTRAL_DESIGN"
+
+[[design.sections]]
+title = "ASTRAL_THEMES"
+rows = [{ insert = "themes" }]
+
+[[design.sections]]
+title = "ASTRAL_APP_ICON"
+rows = [{ insert = "app-icons" }]
+
+[[design.sections]]
+title = "ASTRAL_ICON_PACKS"
+rows = [{ insert = "icon-packs" }]
+
+[[design.sections]]
+title = "ASTRAL_EMOJI_PACKS"
+rows = [
+	{ insert = "emoji-packs" },
+	{ key = "emoji-animated", title = "ASTRAL_ANIMATED_EMOJI", icon = "ic_mana_sparkles", kind = "switch", on = "@emoji-animated", subtitle = "ASTRAL_USE_A_PACKS_ANIMATED_EMOJI_WHERE" },
+]
+
+[[design.sections]]
+title = "ASTRAL_FONTS"
+rows = [{ insert = "font-packs" }]
+
+[[design.sections]]
+title = "ASTRAL_GET_MORE"
+rows = [
+	{ key = "import-unbound-theme", title = "ASTRAL_IMPORT_UNBOUND_THEME", icon = "ic_mana_download", kind = "link", subtitle = "ASTRAL_CONVERT_AN_UNBOUND_THEME_FILE_INTO" },
+	{ key = "browse", title = "ASTRAL_BROWSE_THEMES", icon = "ic_mana_shop", kind = "link" },
+]
+
+[updates]
+title = "ASTRAL_UPDATES"
+
+[[updates.sections]]
+title = "astral"
+rows = [
+	{ key = "astral", title = "astral", icon = "ic_mana_settings", kind = "info", detail = "@astral-status", subtitle = "@astral-installed" },
+]
+
+[[updates.sections]]
+title = "Discord"
+rows = [
+	{ key = "discord-build", title = "ASTRAL_BUILD", icon = "ic_mana_mobile_phone_settings", kind = "info", detail = "@discord-support", subtitle = "@discord-version" },
+]
+
+[[updates.sections]]
+title = "ASTRAL_ADDONS"
+rows = [{ insert = "addon-updates" }]
+
+[[updates.sections]]
+title = "ASTRAL_CHECK"
+rows = [
+	{ insert = "check-refresh" },
+	{ key = "auto-update", title = "ASTRAL_UPDATE_AUTOMATICALLY", icon = "ic_mana_download", kind = "switch", on = "@auto-update", subtitle = "ASTRAL_INSTALL_ADDON_UPDATES_WHEN_DISCORD_OPENS" },
+	{ key = "update-notifications", title = "ASTRAL_UPDATE_NOTIFICATIONS", icon = "ic_mana_bell", kind = "switch", on = "@update-notifications", subtitle = "ASTRAL_UPDATE_NOTIFICATIONS_SUBTITLE" },
+]

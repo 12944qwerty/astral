@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use serde_json::{Value, json};
 
 use crate::render::swatch::{color_text, parse_color, swatch_uri};
+use crate::settings::layout;
 use crate::settings::store::{AstralSettingsHandle, store};
 use crate::support::bridge::{AstralRustString, optional, text};
 use crate::support::host_callback::{AstralCallback, Changed, Reply, adopt_changed};
@@ -410,92 +411,113 @@ fn sync_row() -> Value {
     )
 }
 
-fn general_page(context: &Context) -> Value {
-    let developer = setting("developer-mode");
-    let developer_subtitle = if developer {
+fn developer_subtitle() -> String {
+    if setting("developer-mode") {
         tr_with("ASTRAL_PAIRING_CODE", &[("code", host_text("pairingCode"))])
     } else {
         tr("ASTRAL_RUN_PLUGINS_THAT_ASTRAL_HAS_NOT").to_owned()
-    };
-    let staff_subtitle = if capable("restartGatewaySession") {
+    }
+}
+
+fn staff_subtitle() -> &'static str {
+    if capable("restartGatewaySession") {
         tr("ASTRAL_UNLOCK_DISCORDS_STAFF_DEVTOOLS")
     } else {
         tr("ASTRAL_UNLOCK_DISCORDS_STAFF_DEVTOOLS_RELAUNCH_DISCORD")
-    };
-    page(
-        "astral",
-        vec![
-            section(
-                "astral",
-                vec![
-                    with(
-                        row("version", tr("ASTRAL_VERSION"), "res://ic_mana_circle_information", ROW_INFO),
-                        json!({"detail": version_with_commit()}),
-                    ),
-                    with(
-                        row("discord", "Discord", "res://ic_mana_mobile_phone_settings", ROW_INFO),
-                        json!({"detail": context.discord_version}),
-                    ),
-                    with(
-                        row("whats-new", tr("ASTRAL_WHATS_NEW"), "res://ic_mana_bell", ROW_LINK),
-                        json!({"subtitle": tr("ASTRAL_WHATS_NEW_SUBTITLE")}),
-                    ),
-                ],
+    }
+}
+
+pub const LAYOUT_VALUES: [&str; 10] = [
+    "version",
+    "discord-version",
+    "developer-subtitle",
+    "staff-subtitle",
+    "emoji-animated",
+    "astral-status",
+    "astral-installed",
+    "discord-support",
+    "auto-update",
+    "update-notifications",
+];
+pub const LAYOUT_ROWS: [&str; 9] = [
+    "sync",
+    "network",
+    "themes",
+    "app-icons",
+    "icon-packs",
+    "emoji-packs",
+    "font-packs",
+    "addon-updates",
+    "check-refresh",
+];
+pub const LAYOUT_SECTIONS: [&str; 1] = ["reports"];
+
+struct PageSource {
+    context: Context,
+}
+
+impl layout::Source for PageSource {
+    fn value(&self, name: &str) -> Value {
+        match name {
+            "version" => json!(version_with_commit()),
+            "discord-version" => json!(self.context.discord_version),
+            "developer-subtitle" => json!(developer_subtitle()),
+            "staff-subtitle" => json!(staff_subtitle()),
+            "emoji-animated" => json!(host("emojiAnimated", &json!([])).as_bool().unwrap_or(false)),
+            "astral-status" => json!(astral_status()),
+            "astral-installed" => json!(tr_with("ASTRAL_INSTALLED_DETAIL", &[("version", version())])),
+            "discord-support" => json!(if self.context.compatibility == "ready" {
+                tr("ASTRAL_SUPPORTED")
+            } else {
+                tr("ASTRAL_UNSUPPORTED")
+            }),
+            "auto-update" => json!(auto_updates()),
+            "update-notifications" => json!(update_notifications()),
+            _ => Value::Null,
+        }
+    }
+
+    fn rows(&self, name: &str) -> Vec<Value> {
+        match name {
+            "sync" => vec![sync_row()],
+            "network" => vec![network_row()],
+            "themes" => choice_rows(
+                &host_list("themes"),
+                &host_text("activeTheme"),
+                "theme.",
+                "res://ic_mana_paint_palette",
             ),
-            section(
-                tr("ASTRAL_PREFERENCES"),
-                vec![
-                    with(
-                        row("safe-mode", tr("ASTRAL_SAFE_MODE"), "res://ic_mana_shield", ROW_SWITCH),
-                        json!({"on": setting("safe-mode"), "subtitle": tr("ASTRAL_START_WITHOUT_PLUGINS_ON_THE_NEXT")}),
-                    ),
-                    with(
-                        row("developer-mode", tr("ASTRAL_DEVELOPER_MODE"), "res://ic_mana_bug", ROW_SWITCH),
-                        json!({"on": developer, "subtitle": developer_subtitle}),
-                    ),
-                    with(
-                        row("staff-devtools", tr("ASTRAL_STAFF_DEVTOOLS"), "res://ic_mana_wrench", ROW_SWITCH),
-                        json!({"on": setting("staff-devtools"), "subtitle": staff_subtitle}),
-                    ),
-                    with(
-                        row("fps-overlay", tr("ASTRAL_FPS_OVERLAY"), "res://ic_mana_bug", ROW_SWITCH),
-                        json!({"on": setting("fps-overlay"), "subtitle": tr("ASTRAL_FPS_OVERLAY_SUBTITLE")}),
-                    ),
-                ],
+            "app-icons" => app_icon_rows(),
+            "icon-packs" => icon_pack_rows(),
+            "emoji-packs" => choice_rows(
+                &host_list("emojiPacks"),
+                &host_text("activeEmojiPack"),
+                "emoji-pack.",
+                "res://ic_mana_reaction",
             ),
-            section(
-                tr("ASTRAL_BACKUP"),
-                vec![
-                    with(
-                        row("export-backup", tr("ASTRAL_EXPORT_SETTINGS"), "res://ic_mana_download", ROW_LINK),
-                        json!({"subtitle": tr("ASTRAL_SAVE_ASTRAL_AND_ADDON_SETTINGS_TO")}),
-                    ),
-                    with(
-                        row("import-backup", tr("ASTRAL_IMPORT_SETTINGS"), "res://ic_mana_refresh", ROW_LINK),
-                        json!({"subtitle": tr("ASTRAL_RESTORE_A_BACKUP_AND_REINSTALL_ITS")}),
-                    ),
-                    sync_row(),
-                ],
+            "font-packs" => choice_rows(
+                &host_list("fontPacks"),
+                &host_text("activeFontPack"),
+                "font-pack.",
+                "res://ic_mana_letters",
             ),
-            reports_section(),
-            section(
-                tr("ASTRAL_DIAGNOSTICS"),
-                vec![
-                    with(
-                        row("reload", tr("ASTRAL_RELOAD_PLUGINS"), "res://ic_mana_refresh", ROW_LINK),
-                        json!({"subtitle": tr("ASTRAL_RESTART_EVERY_ENABLED_PLUGIN")}),
-                    ),
-                    with(
-                        row("soft-restart", tr("ASTRAL_SOFT_RESTART"), "res://ic_mana_refresh", ROW_LINK),
-                        json!({"subtitle": tr("ASTRAL_RESTART_ASTRALS_RUNTIME_THEME_AND_ICONS")}),
-                    ),
-                ]
-                .into_iter()
-                .chain(developer.then(network_row))
-                .collect(),
-            ),
-        ],
-    )
+            "addon-updates" => addon_update_rows(),
+            "check-refresh" => vec![check_row("refresh", tr("ASTRAL_CHECK_FOR_UPDATES"))],
+            _ => Vec::new(),
+        }
+    }
+
+    fn section(&self, name: &str) -> Option<Value> {
+        (name == "reports").then(reports_section)
+    }
+
+    fn setting(&self, key: &str) -> bool {
+        setting(key)
+    }
+}
+
+fn declared_page(route: &str, context: Context) -> Value {
+    layout::render(route, &PageSource { context }).unwrap_or_else(|| page("astral", Vec::new()))
 }
 
 fn plugin_enabled(plugin: &Value) -> bool {
@@ -1073,15 +1095,9 @@ fn app_icon_rows() -> Vec<Value> {
     rows
 }
 
-fn design_page() -> Value {
-    let themes = choice_rows(
-        &host_list("themes"),
-        &host_text("activeTheme"),
-        "theme.",
-        "res://ic_mana_paint_palette",
-    );
+fn icon_pack_rows() -> Vec<Value> {
     let active_pack = host_text("activeIconPack");
-    let packs: Vec<Value> = host_list("iconPacks")
+    host_list("iconPacks")
         .iter()
         .map(|pack| {
             let id = string(pack, "id");
@@ -1100,48 +1116,7 @@ fn design_page() -> Value {
             });
             choice
         })
-        .collect();
-    let mut emoji = choice_rows(
-        &host_list("emojiPacks"),
-        &host_text("activeEmojiPack"),
-        "emoji-pack.",
-        "res://ic_mana_reaction",
-    );
-    let fonts = choice_rows(
-        &host_list("fontPacks"),
-        &host_text("activeFontPack"),
-        "font-pack.",
-        "res://ic_mana_letters",
-    );
-    emoji.push(with(
-        row("emoji-animated", tr("ASTRAL_ANIMATED_EMOJI"), "res://ic_mana_sparkles", ROW_SWITCH),
-        json!({"on": host("emojiAnimated", &json!([])).as_bool().unwrap_or(false), "subtitle": tr("ASTRAL_USE_A_PACKS_ANIMATED_EMOJI_WHERE")}),
-    ));
-    page(
-        tr("ASTRAL_DESIGN"),
-        vec![
-            section(tr("ASTRAL_THEMES"), themes),
-            section(tr("ASTRAL_APP_ICON"), app_icon_rows()),
-            section(tr("ASTRAL_ICON_PACKS"), packs),
-            section(tr("ASTRAL_EMOJI_PACKS"), emoji),
-            section(tr("ASTRAL_FONTS"), fonts),
-            section(
-                tr("ASTRAL_GET_MORE"),
-                vec![
-                    with(
-                        row(
-                            "import-unbound-theme",
-                            tr("ASTRAL_IMPORT_UNBOUND_THEME"),
-                            "res://ic_mana_download",
-                            ROW_LINK,
-                        ),
-                        json!({"subtitle": tr("ASTRAL_CONVERT_AN_UNBOUND_THEME_FILE_INTO")}),
-                    ),
-                    row("browse", tr("ASTRAL_BROWSE_THEMES"), "res://ic_mana_shop", ROW_LINK),
-                ],
-            ),
-        ],
-    )
+        .collect()
 }
 
 fn installed_version(identifier: &str, kind: &str) -> Option<String> {
@@ -1409,16 +1384,18 @@ fn last_catalog_refresh() -> i64 {
         .unwrap_or(0)
 }
 
-fn updates_page(context: &Context) -> Value {
+fn astral_status() -> String {
     let latest = latest_astral_version();
-    let installed = version();
-    let astral_status = if latest.is_empty() {
+    if latest.is_empty() {
         tr("ASTRAL_UNKNOWN").to_owned()
-    } else if version_is_newer(&latest, &installed) {
+    } else if version_is_newer(&latest, &version()) {
         tr_with("ASTRAL_UPDATE_TO", &[("version", latest.to_string())])
     } else {
         tr("ASTRAL_UP_TO_DATE").to_owned()
-    };
+    }
+}
+
+fn addon_update_rows() -> Vec<Value> {
     let mut addons: Vec<Value> = pending_updates()
         .iter()
         .map(|(package, kind)| {
@@ -1446,47 +1423,7 @@ fn updates_page(context: &Context) -> Value {
             ROW_INFO,
         ));
     }
-    let mut sections = Vec::new();
-    sections.push(section(
-        "astral",
-        vec![with(
-            row("astral", "astral", "res://ic_mana_settings", ROW_INFO),
-            json!({"detail": astral_status, "subtitle": tr_with("ASTRAL_INSTALLED_DETAIL", &[("version", installed.to_string())])}),
-        )],
-    ));
-    sections.push(section(
-        "Discord",
-        vec![with(
-            row("discord-build", tr("ASTRAL_BUILD"), "res://ic_mana_mobile_phone_settings", ROW_INFO),
-            json!({"detail": if context.compatibility == "ready" { tr("ASTRAL_SUPPORTED") } else { tr("ASTRAL_UNSUPPORTED") }, "subtitle": context.discord_version}),
-        )],
-    ));
-    sections.push(section(tr("ASTRAL_ADDONS"), addons));
-    sections.push(section(
-        tr("ASTRAL_CHECK"),
-        vec![
-            check_row("refresh", tr("ASTRAL_CHECK_FOR_UPDATES")),
-            with(
-                row(
-                    "auto-update",
-                    tr("ASTRAL_UPDATE_AUTOMATICALLY"),
-                    "res://ic_mana_download",
-                    ROW_SWITCH,
-                ),
-                json!({"on": auto_updates(), "subtitle": tr("ASTRAL_INSTALL_ADDON_UPDATES_WHEN_DISCORD_OPENS")}),
-            ),
-            with(
-                row(
-                    UPDATE_NOTIFICATIONS,
-                    tr("ASTRAL_UPDATE_NOTIFICATIONS"),
-                    "res://ic_mana_bell",
-                    ROW_SWITCH,
-                ),
-                json!({"on": update_notifications(), "subtitle": tr("ASTRAL_UPDATE_NOTIFICATIONS_SUBTITLE")}),
-            ),
-        ],
-    ));
-    page(tr("ASTRAL_UPDATES"), sections)
+    addons
 }
 
 fn catalog_package(kind: &str, identifier: &str) -> Option<Value> {
@@ -1779,7 +1716,7 @@ fn digits_value(digits: &[u8]) -> u64 {
 pub fn model(route: &str) -> Value {
     let context = context();
     if route == "general" {
-        return general_page(&context);
+        return declared_page("general", context);
     }
     if route == "plugins" || route.is_empty() {
         return plugins_page();
@@ -1794,9 +1731,9 @@ pub fn model(route: &str) -> Value {
         return plugin_page(identifier);
     }
     match route {
-        "design" => design_page(),
+        "design" => declared_page("design", context),
         "marketplace" => marketplace_page(),
-        "updates" => updates_page(&context),
+        "updates" => declared_page("updates", context),
         "crashes" => crashes_page(),
         "network" => network_page(),
         _ => page("astral", Vec::new()),
