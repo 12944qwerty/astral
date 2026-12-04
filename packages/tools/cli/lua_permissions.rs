@@ -35,7 +35,7 @@ pub fn missing_permissions(
         .collect()
 }
 
-fn plugin_sources(folder: &Path, out: &mut String) -> Result<(), String> {
+pub fn plugin_sources(folder: &Path, out: &mut String) -> Result<(), String> {
     let entries = std::fs::read_dir(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
     for entry in entries.flatten() {
         let path = entry.path();
