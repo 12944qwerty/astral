@@ -90,6 +90,7 @@ jobs:
     with:
       android_channel: alpha
       build_suffix: ${{ needs.label.outputs.order }}
+      pgo: true
     secrets:
       DKRYPT_API_KEY: ${{ secrets.DKRYPT_API_KEY }}
 

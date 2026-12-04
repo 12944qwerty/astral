@@ -19,6 +19,9 @@ on:
       build_suffix:
         type: string
         default: ""
+      pgo:
+        type: boolean
+        default: false
     secrets:
       DKRYPT_API_KEY:
         required: true
@@ -66,6 +69,12 @@ jobs:
         run: |
           mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+
+      - name: Train the PGO profile
+        if: inputs.pgo
+        run: |
+          astral pgo
+          echo "ASTRAL_PGO_PROFILE=$GITHUB_WORKSPACE/target/pgo/astral-core.profdata" >> "$GITHUB_ENV"
 
       - name: Build
         env:
@@ -201,6 +210,10 @@ jobs:
       - name: Download Discord for Android
         if: steps.discord-android-cache.outputs.cache-hit != 'true'
         run: astral android download --channel "$CHANNEL" --output discord
+
+      - name: Train the PGO profile
+        if: inputs.pgo
+        run: astral pgo
 
       - name: Build
         run: astral android build --output astral-android --patcher "$LSPATCH_JAR" discord/base.apk discord/config.arm64_v8a.apk discord/config.xxhdpi.apk discord/config.en.apk
