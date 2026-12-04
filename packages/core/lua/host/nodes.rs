@@ -120,7 +120,7 @@ fn matched_text(identifier: *const core::ffi::c_char) -> Option<String> {
         return None;
     }
     let raw = unsafe { core::ffi::CStr::from_ptr(identifier) }.to_bytes();
-    let start = raw.windows(TEXT_MARKER.len()).position(|window| window == TEXT_MARKER)? + TEXT_MARKER.len();
+    let start = crate::support::bytes::find(raw, TEXT_MARKER)? + TEXT_MARKER.len();
     let text: Vec<u8> = raw[start..].iter().rev().copied().collect();
     Some(String::from_utf8_lossy(&text).into_owned())
 }

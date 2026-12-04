@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{c_char, c_int};
-use std::collections::HashMap;
 use std::sync::Mutex;
 
 use serde_json::Value;

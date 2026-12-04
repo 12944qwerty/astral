@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::Op;
 use core::ffi::c_int;
-use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::format::{Span, batch_of, child, find_string, spans_of, type_is};
@@ -37,7 +37,7 @@ fn observe(images: &mut HashMap<i32, Vec<u8>>, bytes: &[u8], span: &Span) {
 #[unsafe(export_name = "wireTrackImages")]
 pub unsafe extern "C" fn wire_track_images(bytes: *const u8, pointer: *const Span, count: usize) {
     let Ok(mut images) = IMAGES.lock() else { return };
-    let images = images.get_or_insert_with(HashMap::new);
+    let images = images.get_or_insert_with(HashMap::default);
     for span in spans_of(pointer, count) {
         let data = batch_of(bytes, span);
         if span.op == Op::Create && type_is(data, span, b"image") {

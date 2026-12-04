@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use super::fast_map::HashMap;
 use std::sync::Mutex;
 
 use super::format::{Span, batch_of, child, find_string, spans_of, type_is};

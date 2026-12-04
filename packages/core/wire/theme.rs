@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::c_int;
-use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -425,7 +425,7 @@ pub unsafe extern "C" fn wire_patch_colors(bytes: *mut u8, pointer: *const Span,
 
 fn with_tracked<T>(work: impl FnOnce(&mut HashMap<(i32, u16), TrackedValue>) -> T) -> Option<T> {
     let mut tracked = TRACKED.lock().ok()?;
-    Some(work(tracked.get_or_insert_with(HashMap::new)))
+    Some(work(tracked.get_or_insert_with(HashMap::default)))
 }
 
 fn tracked_property(properties: &AstralWireProperties, property: u16, tag: u8) -> bool {

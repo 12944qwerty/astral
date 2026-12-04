@@ -1,7 +1,9 @@
 use super::tag::{Op, Tag};
 use crate::lua::enums::{Align, Justify};
 use core::ffi::{c_char, c_int};
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
+
+use super::fast_map::HashMap;
 use std::ffi::CString;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -300,7 +302,7 @@ static PUBLISHED: Mutex<Option<Published>> = Mutex::new(None);
 fn publish(id: i32, target: &Target) {
     if let Ok(mut published) = PUBLISHED.lock() {
         published
-            .get_or_insert_with(HashMap::new)
+            .get_or_insert_with(HashMap::default)
             .insert(id, (target.inserted[..target.top_level].to_vec(), target.at_start));
     }
 }

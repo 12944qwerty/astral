@@ -1,5 +1,5 @@
+use super::fast_map::HashMap;
 use super::tag::Op;
-use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::cursor::Cursor;
@@ -174,7 +174,7 @@ fn descendant_count(lists: &Lists, top: i32) -> usize {
 
 pub fn topmost_known() -> Option<i32> {
     with_lists(|lists| {
-        let mut tops = std::collections::HashSet::new();
+        let mut tops = super::fast_map::HashSet::default();
         for parent in lists.children.keys() {
             let mut node = *parent;
             let mut steps = 0;

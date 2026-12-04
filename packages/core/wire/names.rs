@@ -120,8 +120,7 @@ fn voter_row(batch: &Batch, id: i32) -> u64 {
 }
 
 fn is_header(bytes: &[u8], span: &Span, text: &[u8]) -> bool {
-    find_string(bytes, span, properties::current().role) == Some(b"header")
-        && text.windows(COUNT_SEPARATOR.len()).any(|window| window == COUNT_SEPARATOR)
+    find_string(bytes, span, properties::current().role) == Some(b"header") && crate::support::bytes::contains(text, COUNT_SEPARATOR)
 }
 
 fn number_property(bytes: &[u8], span: &Span, wanted: u16) -> f64 {

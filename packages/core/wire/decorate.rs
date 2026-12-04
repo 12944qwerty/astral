@@ -1,7 +1,7 @@
+use super::fast_map::{HashMap, HashSet};
 use super::tag::{Op, Tag};
 use crate::lua::enums::{BubbleGrouping, ReplyPlacement, TimePlacement};
 use core::ffi::{c_char, c_int};
-use std::collections::{HashMap, HashSet};
 use std::os::unix::ffi::OsStrExt;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -322,12 +322,12 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn with_tracked<T>(work: impl FnOnce(&mut HashMap<i32, Tracked>) -> T) -> T {
     let mut guard = lock(&TRACKED);
-    work(guard.get_or_insert_with(HashMap::new))
+    work(guard.get_or_insert_with(HashMap::default))
 }
 
 fn with_decorated<T>(work: impl FnOnce(&mut HashMap<i32, Tags>) -> T) -> T {
     let mut guard = lock(&DECORATED);
-    work(guard.get_or_insert_with(HashMap::new))
+    work(guard.get_or_insert_with(HashMap::default))
 }
 
 fn with_backgrounds<T>(work: impl FnOnce(&mut Backgrounds) -> T) -> T {
@@ -337,7 +337,7 @@ fn with_backgrounds<T>(work: impl FnOnce(&mut Backgrounds) -> T) -> T {
 
 fn with_inline_times<T>(work: impl FnOnce(&mut InlineTimes) -> T) -> T {
     let mut guard = lock(&INLINE_TIMES);
-    work(guard.get_or_insert_with(HashMap::new))
+    work(guard.get_or_insert_with(HashMap::default))
 }
 
 pub fn tracked(id: i32) -> Option<Tracked> {
@@ -664,7 +664,7 @@ fn remove_tags(out: &mut Out, slot: &mut Tags) {
 
 fn with_badges<T>(work: impl FnOnce(&mut HashMap<i32, Vec<u8>>) -> T) -> T {
     let mut guard = lock(&BADGES);
-    work(guard.get_or_insert_with(HashMap::new))
+    work(guard.get_or_insert_with(HashMap::default))
 }
 
 fn badge_label<'a>(bytes: &'a [u8], span: &Span) -> Option<&'a [u8]> {
@@ -1066,7 +1066,7 @@ fn has_property(bytes: &[u8], span: &Span, wanted: u16) -> bool {
 fn embedded_media_flags(batch: &Batch, id: i32) -> (bool, bool, bool) {
     let properties = properties::current();
     let mut nodes = vec![(id, 0)];
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::default();
     let (mut video, mut image, mut interactive) = (false, false, false);
     while let Some((node, depth)) = nodes.pop() {
         if !seen.insert(node) {
@@ -1164,7 +1164,7 @@ fn is_sticker_node(batch: &Batch, span: &Span) -> bool {
     } else {
         return false;
     };
-    find_string(batch.bytes, span, source).is_some_and(|url| url.windows(10).any(|part| part == b"/stickers/"))
+    find_string(batch.bytes, span, source).is_some_and(|url| crate::support::bytes::contains(url, b"/stickers/"))
 }
 
 fn sticker_bubble_block(batch: &Batch, links: &HashMap<i32, i32>, id: i32) -> Option<i32> {
@@ -1206,7 +1206,7 @@ fn remembered_forwarded(id: i32) -> bool {
 
 fn remember_forwarded(id: i32) {
     if let Ok(mut forwarded) = FORWARDED.lock() {
-        let ids = forwarded.get_or_insert_with(HashSet::new);
+        let ids = forwarded.get_or_insert_with(HashSet::default);
         if ids.len() >= FORWARDED_CAPACITY {
             ids.clear();
         }
@@ -1777,7 +1777,7 @@ fn publish_times(backgrounds: &Backgrounds) -> Vec<u64> {
         times.iter().map(|(message, (_, text))| (*message, text.clone())).collect()
     });
     let mut guard = lock(&ENSURED_TIMES);
-    let ensured = guard.get_or_insert_with(HashMap::new);
+    let ensured = guard.get_or_insert_with(HashMap::default);
     let fresh = published
         .iter()
         .filter(|(message, text)| ensured.get(*message) != Some(*text))
@@ -2814,8 +2814,8 @@ fn refresh_time_texts(batch: &Batch, backgrounds: &mut Backgrounds) -> Vec<u64> 
 
 fn message_backgrounds(batch: &Batch, out: &mut Out, changed: &mut c_int) {
     let properties = properties::current();
-    let mut links: HashMap<i32, i32> = HashMap::new();
-    let mut row_ids: HashSet<i32> = HashSet::new();
+    let mut links: HashMap<i32, i32> = HashMap::default();
+    let mut row_ids: HashSet<i32> = HashSet::default();
     let mut listed: Vec<ListedRow> = Vec::new();
     let mut contents: Vec<i32> = Vec::new();
     let mut media: Vec<i32> = Vec::new();
@@ -3042,7 +3042,7 @@ fn encoded_icon(path: &[u8]) -> Option<Vec<u8>> {
     if data.is_empty() || data.len() > MAX_ICON_FILE_BYTES {
         return None;
     }
-    let webp = path.windows(5).any(|window| window == b".webp");
+    let webp = crate::support::bytes::contains(path, b".webp");
     let mut uri = if webp {
         b"data:image/webp;base64,".to_vec()
     } else {
@@ -3671,10 +3671,10 @@ mod tests {
         assert!(super::joined_text("OPé".as_bytes(), &long).len() <= 31);
     }
     use crate::lua::enums::ReplyPlacement;
+    use crate::wire::fast_map::HashMap;
     use crate::wire::format::{MAX_SPANS, Span, wire_scan};
     use crate::wire::out::Out;
     use crate::wire::properties;
-    use std::collections::HashMap;
 
     fn sticker_batch(media_container: bool) -> (Vec<u8>, Vec<Span>) {
         let properties = properties::current();
@@ -3714,7 +3714,7 @@ mod tests {
         if wrapped {
             out.prop_quad(properties.padding, [0.0, 8.0, 0.0, 0.0]);
         }
-        let mut links = HashMap::from([(2, 1), (3, 1)]);
+        let mut links = HashMap::from_iter([(2, 1), (3, 1)]);
         if invite {
             out.create(4, b"view", 1);
             out.prop_string(properties.width, b"fill");
@@ -3776,7 +3776,7 @@ mod tests {
         let mut count = 0;
         assert_eq!(unsafe { wire_scan(bytes.as_ptr(), bytes.len(), spans.as_mut_ptr(), &mut count) }, 0);
         spans.truncate(count);
-        (bytes, spans, HashMap::from([(2, 1), (3, 1), (4, 3), (5, 3), (6, 5)]))
+        (bytes, spans, HashMap::from_iter([(2, 1), (3, 1), (4, 3), (5, 3), (6, 5)]))
     }
 
     #[test]
@@ -3853,7 +3853,7 @@ mod tests {
             bytes: &bytes,
             spans: &spans,
         };
-        let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
+        let links = HashMap::from_iter([(2, 1), (3, 2), (4, 3)]);
         assert!(is_sticker_node(&batch, spans.iter().find(|span| span.id == 4).unwrap()));
         assert_eq!(sticker_bubble_block(&batch, &links, 4), Some(2));
     }
@@ -3901,7 +3901,7 @@ mod tests {
             bytes: &bytes,
             spans: &spans,
         };
-        let links = HashMap::from([(2, 1), (3, 2)]);
+        let links = HashMap::from_iter([(2, 1), (3, 2)]);
 
         assert_eq!(sticker_bubble_block(&batch, &links, 3), Some(3));
     }
@@ -3941,7 +3941,7 @@ mod tests {
             ..Row::default()
         };
         let mut backgrounds = super::Backgrounds {
-            rows: HashMap::from([(1, row)]),
+            rows: HashMap::from_iter([(1, row)]),
             ..super::Backgrounds::default()
         };
 
@@ -3987,7 +3987,7 @@ mod tests {
             ..Row::default()
         };
         let mut backgrounds = super::Backgrounds {
-            rows: HashMap::from([(1, row)]),
+            rows: HashMap::from_iter([(1, row)]),
             ..super::Backgrounds::default()
         };
         let mut out = Out::default();
@@ -4049,7 +4049,7 @@ mod tests {
             ..Row::default()
         };
         let mut backgrounds = super::Backgrounds {
-            rows: HashMap::from([(1, row)]),
+            rows: HashMap::from_iter([(1, row)]),
             ..super::Backgrounds::default()
         };
         let mut out = Out::default();
@@ -4077,7 +4077,7 @@ mod tests {
             bytes: &bytes,
             spans: &spans,
         };
-        let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
+        let links = HashMap::from_iter([(2, 1), (3, 2), (4, 3)]);
         assert_eq!(sticker_bubble_block(&batch, &links, 4), None);
     }
 
@@ -4105,7 +4105,7 @@ mod tests {
             bytes: &bytes,
             spans: &spans,
         };
-        let links = HashMap::from([(2, 1), (3, 2), (4, 3)]);
+        let links = HashMap::from_iter([(2, 1), (3, 2), (4, 3)]);
         let forward = spans.iter().find(|span| span.id == 2).unwrap();
         assert!(is_content_block(&batch, forward));
         assert_eq!(forwarded_ancestor(&batch, &links, 4), Some(2));
@@ -4287,7 +4287,7 @@ mod tests {
             bytes: &bytes,
             spans: &spans[..count],
         };
-        let links = HashMap::from([
+        let links = HashMap::from_iter([
             (102, 101),
             (103, 102),
             (104, 102),

@@ -1,4 +1,5 @@
 pub mod bridge;
+pub mod bytes;
 pub mod crypto;
 pub mod dev_server;
 pub mod dex;

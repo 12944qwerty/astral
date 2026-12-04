@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
-use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -78,7 +78,7 @@ fn hash_of(text: &[u8], note: &[u8]) -> u64 {
 
 fn with_texts<T>(work: impl FnOnce(&mut HashMap<u64, TrackedText>) -> T) -> Option<T> {
     let mut texts = TEXTS.lock().ok()?;
-    Some(work(texts.get_or_insert_with(HashMap::new)))
+    Some(work(texts.get_or_insert_with(HashMap::default)))
 }
 
 fn text_for(texts: &mut HashMap<u64, TrackedText>, message: u64) -> &mut TrackedText {

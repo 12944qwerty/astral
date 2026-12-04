@@ -10,6 +10,7 @@ pub mod cursor;
 pub mod decorate;
 pub mod emoji;
 pub mod events;
+pub mod fast_map;
 pub mod format;
 pub mod host_calls;
 pub mod identifiers;

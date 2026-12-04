@@ -1,5 +1,5 @@
+use super::fast_map::HashMap;
 use super::tag::Op;
-use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::format::{Span, batch_of, child, wire_parent_of};
@@ -13,7 +13,7 @@ static CONTENT_VIEWS: Mutex<Option<HashMap<i32, u64>>> = Mutex::new(None);
 
 fn with_views<T>(work: impl FnOnce(&mut HashMap<i32, u64>) -> T) -> Option<T> {
     let mut views = CONTENT_VIEWS.lock().ok()?;
-    Some(work(views.get_or_insert_with(HashMap::new)))
+    Some(work(views.get_or_insert_with(HashMap::default)))
 }
 
 fn content_id(bytes: *const u8, span: &Span) -> Option<Option<u64>> {
@@ -55,6 +55,12 @@ pub(crate) fn observe(bytes: *const u8, spans: &[Span]) {
 }
 
 fn batch_message(bytes: *const u8, spans: &[Span], parent: i32) -> Option<Option<u64>> {
+    let indexed = super::index::with_index(spans.as_ptr(), spans.len(), |index| {
+        index.writes(parent).rev().find_map(|position| content_id(bytes, &spans[position]))
+    });
+    if let Some(found) = indexed {
+        return found;
+    }
     spans
         .iter()
         .rev()

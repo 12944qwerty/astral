@@ -1,6 +1,4 @@
 use super::tag::Op;
-use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hasher};
 use std::sync::Mutex;
 
 use super::format::{Span, child};
@@ -8,32 +6,14 @@ use super::format::{Span, child};
 const REMEMBERED_BATCHES: usize = 4;
 pub const INDEXED_SPANS: usize = 96;
 
-#[derive(Default)]
-pub struct IdHasher(u64);
-
-impl Hasher for IdHasher {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-
-    fn write(&mut self, bytes: &[u8]) {
-        for byte in bytes {
-            self.0 = (self.0 ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-
-    fn write_i32(&mut self, value: i32) {
-        self.0 = u64::from(value as u32).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    }
-}
-
-type IdMap<V> = HashMap<i32, V, BuildHasherDefault<IdHasher>>;
+type IdMap<V> = super::fast_map::HashMap<i32, V>;
 
 #[derive(Default)]
 pub struct BatchIndex {
     creations: IdMap<usize>,
     child_lists: IdMap<usize>,
     parents: IdMap<i32>,
+    writes: Vec<(i32, usize)>,
 }
 
 impl BatchIndex {
@@ -41,6 +21,7 @@ impl BatchIndex {
         self.creations.clear();
         self.child_lists.clear();
         self.parents.clear();
+        self.writes.clear();
     }
 
     fn fill(&mut self, bytes: &[u8], spans: &[Span]) {
@@ -49,7 +30,9 @@ impl BatchIndex {
             match Op::parse(span.op) {
                 Some(Op::Create) => {
                     index.creations.entry(span.id).or_insert(position);
+                    index.writes.push((span.id, position));
                 }
+                Some(Op::Update) => index.writes.push((span.id, position)),
                 Some(Op::SetChildren) => {
                     index.child_lists.insert(span.id, position);
                     for slot in 0..span.child_count {
@@ -59,6 +42,7 @@ impl BatchIndex {
                 _ => {}
             }
         }
+        index.writes.sort_unstable();
     }
 
     pub fn creation(&self, id: i32) -> Option<usize> {
@@ -67,6 +51,12 @@ impl BatchIndex {
 
     pub fn child_list(&self, id: i32) -> Option<usize> {
         self.child_lists.get(&id).copied()
+    }
+
+    pub fn writes(&self, id: i32) -> impl DoubleEndedIterator<Item = usize> + '_ {
+        let start = self.writes.partition_point(|(written, _)| *written < id);
+        let end = self.writes.partition_point(|(written, _)| *written <= id);
+        self.writes[start..end].iter().map(|(_, position)| *position)
     }
 
     pub fn parent(&self, id: i32) -> i32 {

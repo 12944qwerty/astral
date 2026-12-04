@@ -13,7 +13,7 @@ pub extern "C" fn astral_wire_set_image_rewriter(rewriter: Option<ImageRewriter>
 }
 
 fn asks_animation(uri: &[u8]) -> bool {
-    uri.windows(ANIMATED_QUERY.len()).any(|window| window == ANIMATED_QUERY)
+    crate::support::bytes::contains(uri, ANIMATED_QUERY)
 }
 
 fn put_rewritten(out: &mut Out, bytes: &[u8], span: &Span, uri: &[u8]) {

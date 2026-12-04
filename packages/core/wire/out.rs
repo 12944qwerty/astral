@@ -139,7 +139,7 @@ impl Out {
     }
 
     pub fn put_children(&mut self, parent: i32, children: &[i32]) {
-        let mut seen = std::collections::HashSet::with_capacity(children.len());
+        let mut seen = super::fast_map::HashSet::with_capacity_and_hasher(children.len(), Default::default());
         let unique: Vec<i32> = children.iter().copied().filter(|child| seen.insert(*child)).collect();
         self.put_op(Op::SetChildren);
         self.put(&parent.to_le_bytes());

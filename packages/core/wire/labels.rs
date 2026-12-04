@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{c_char, c_int};
-use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -40,7 +40,7 @@ struct Shown {
 
 fn with_shown<T>(work: impl FnOnce(&mut HashMap<i32, Shown>) -> T) -> T {
     let mut guard = SHOWN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    work(guard.get_or_insert_with(HashMap::new))
+    work(guard.get_or_insert_with(HashMap::default))
 }
 
 fn remember_shown(node: i32, original: &[u8], context: AstralLabelContext, text: &[u8]) {
@@ -210,7 +210,7 @@ fn first_span_text(bytes: &[u8], span: &Span) -> Option<StringAt> {
 fn contains(bytes: &[u8], span: &Span, needle: &[u8]) -> bool {
     bytes
         .get(span.start..span.end)
-        .is_some_and(|node| node.windows(needle.len()).any(|window| window == needle))
+        .is_some_and(|node| crate::support::bytes::contains(node, needle))
 }
 
 struct Relabel<'a> {
@@ -309,7 +309,7 @@ fn label_rows(relabel: &mut Relabel, spans: &[Span], links: &HashMap<i32, i32>) 
     label_profile(relabel, spans);
     let properties = properties::current();
     let bytes = relabel.bytes;
-    let mut rows: HashMap<i32, Row> = HashMap::new();
+    let mut rows: HashMap<i32, Row> = HashMap::default();
     for span in spans.iter().filter(|span| span.op == Op::Create) {
         if rows.len() >= MAX_NODES / 4 {
             break;
@@ -403,7 +403,7 @@ fn shift_spans(spans: &mut [Span], edits: &[Edit]) {
 fn collect(relabel: &mut Relabel, spans: &[Span]) {
     let properties = properties::current();
     let bytes = relabel.bytes;
-    let mut links = HashMap::new();
+    let mut links = HashMap::default();
     let mut rows = Vec::new();
     let mut authors: Vec<(i32, u64)> = Vec::new();
     for span in spans {

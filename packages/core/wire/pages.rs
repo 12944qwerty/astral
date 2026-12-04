@@ -1749,7 +1749,7 @@ pub unsafe extern "C" fn astral_page_refresh(spec: *const AstralPageSpec, buffer
         };
         let sections = builder.sections(&page);
         builder.children(list, &sections);
-        let kept: std::collections::HashSet<i32> = builder.page.ids[content_start..].iter().copied().collect();
+        let kept: super::fast_map::HashSet<i32> = builder.page.ids[content_start..].iter().copied().collect();
         let stale: Vec<i32> = previous.into_iter().filter(|id| !kept.contains(id)).collect();
         put_removal(&mut builder.out, &stale);
         let out = builder.out;

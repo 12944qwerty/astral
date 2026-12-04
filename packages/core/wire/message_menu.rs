@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
-use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -638,7 +638,7 @@ fn sheet_guild(batch: &Batch) -> Vec<u8> {
         .find_map(|span| {
             let uri = find_string(batch_of(batch.bytes, span), span, properties.uri)?;
             let rest = uri.split(|byte| *byte == b'?').next()?;
-            let start = rest.windows(7).position(|window| window == b"/icons/")? + 7;
+            let start = crate::support::bytes::find(rest, b"/icons/")? + 7;
             let id: Vec<u8> = rest[start..].iter().copied().take_while(u8::is_ascii_digit).collect();
             (!id.is_empty()).then_some(id)
         })

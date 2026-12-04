@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{c_char, c_int};
-use std::collections::HashMap;
 use std::ffi::CString;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -175,7 +175,7 @@ fn insert_patched(state: &mut State, id: i32, patched: Patched) {
     if !state.patched.contains_key(&id) {
         state.order.push_back(id);
         if state.order.len() > PATCHED_CAPACITY * ORDER_SLACK {
-            let live: std::collections::HashSet<i32> = state.patched.keys().copied().collect();
+            let live: super::fast_map::HashSet<i32> = state.patched.keys().copied().collect();
             state.order.retain(|node| live.contains(node));
         }
     }

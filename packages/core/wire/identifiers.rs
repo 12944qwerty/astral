@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{c_char, c_int};
-use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::cursor::Cursor;
@@ -69,7 +69,7 @@ pub(crate) fn sticker_media(bytes: &[u8], span: &Span) -> Option<u64> {
 
 fn note_sticker_media(bytes: &[u8], span: &Span) {
     let Ok(mut media) = STICKER_MEDIA.lock() else { return };
-    let media = media.get_or_insert_with(HashMap::new);
+    let media = media.get_or_insert_with(HashMap::default);
     match sticker_media(bytes, span) {
         Some(sticker) => {
             if media.len() >= MAX_IDENTIFIERS && !media.contains_key(&span.id) {
@@ -106,7 +106,7 @@ pub fn note(bytes: &[u8]) {
     let mut spans = vec![Span::default(); MAX_SPANS];
     let Some(count) = scan(bytes, &mut spans) else { return };
     let Ok(mut named) = NAMED.lock() else { return };
-    let named = named.get_or_insert_with(HashMap::new);
+    let named = named.get_or_insert_with(HashMap::default);
     for span in &spans[..count] {
         if span.op == Op::SetRoot {
             crate::app::toasts::note_root(span.id);

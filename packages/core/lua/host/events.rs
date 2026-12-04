@@ -427,7 +427,7 @@ fn note_ready_user(user: &Value) {
 
 fn note_oversized_ready(message: &[u8]) {
     let head = &message[..message.len().min(EVENT_NAME_WINDOW)];
-    if !head.windows(7).any(|window| window == b"\"READY\"") {
+    if !crate::support::bytes::contains(head, b"\"READY\"") {
         return;
     }
     if let Ok(ready) = serde_json::from_slice::<ReadyEnvelope>(message) {

@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
-use std::collections::HashMap;
 use std::ffi::CString;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -36,7 +36,7 @@ static REACTIONS: Mutex<Option<HashMap<i32, TrackedGlyph>>> = Mutex::new(None);
 
 fn remember<T>(map: &Mutex<Option<HashMap<i32, T>>>, id: i32, value: T) {
     let Ok(mut guard) = map.lock() else { return };
-    let entries = guard.get_or_insert_with(HashMap::new);
+    let entries = guard.get_or_insert_with(HashMap::default);
     if entries.len() >= TRACKED_NODES && !entries.contains_key(&id) {
         entries.clear();
     }
@@ -73,7 +73,7 @@ fn emoji_properties(bytes: &[u8], span: &Span) -> (bool, Vec<EmojiProperty>) {
         }
         touched = true;
         let Some(value) = bytes.get(at..cursor.offset()) else { continue };
-        if value.len() <= TRACKED_BYTES && value.windows(SCHEME.len()).any(|window| window == SCHEME) {
+        if value.len() <= TRACKED_BYTES && crate::support::bytes::contains(value, SCHEME) {
             found.push((property, tag, value.to_vec()));
         }
     }
@@ -196,7 +196,7 @@ fn cursor_bytes<'a>(cursor: &Cursor<'a>) -> &'a [u8] {
 fn contains_emoji(bytes: &[u8], span: &Span) -> bool {
     bytes
         .get(span.start..span.end)
-        .is_some_and(|node| node.windows(SCHEME.len()).any(|window| window == SCHEME))
+        .is_some_and(|node| crate::support::bytes::contains(node, SCHEME))
 }
 
 fn copy_node(bytes: &[u8], span: &Span, out: &mut Out) -> bool {
@@ -292,7 +292,7 @@ fn reaction_codepoints<'a>(bytes: &'a [u8], span: &Span) -> Option<&'a [u8]> {
     if rest.is_empty() {
         return None;
     }
-    let at = rest.windows(UNICODE_MARKER.len()).position(|window| window == UNICODE_MARKER)?;
+    let at = crate::support::bytes::find(rest, UNICODE_MARKER)?;
     let points = &rest[at + UNICODE_MARKER.len()..];
     (!points.is_empty() && points.len() < MAX_CODEPOINTS).then_some(points)
 }

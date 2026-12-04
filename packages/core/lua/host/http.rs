@@ -402,10 +402,7 @@ fn find_bytes(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize> {
     if from > haystack.len() {
         return None;
     }
-    haystack[from..]
-        .windows(needle.len())
-        .position(|window| window == needle)
-        .map(|index| index + from)
+    crate::support::bytes::find(&haystack[from..], needle).map(|index| index + from)
 }
 
 fn interaction_payload(request: &HttpRequest) -> Option<Value> {

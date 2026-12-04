@@ -1,6 +1,6 @@
+use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{c_char, c_int};
-use std::collections::HashMap;
 use std::ffi::CString;
 use std::sync::Mutex;
 
@@ -371,7 +371,7 @@ fn content_message(bytes: *const u8, spans: &[Span], id: i32) -> Option<u64> {
 
 fn with_pending<T>(work: impl FnOnce(&mut HashMap<i32, Pending>) -> T) -> Option<T> {
     let mut pending = PENDING.lock().ok()?;
-    Some(work(pending.get_or_insert_with(HashMap::new)))
+    Some(work(pending.get_or_insert_with(HashMap::default)))
 }
 
 fn remember(bytes: &[u8], span: &Span, message: u64) {

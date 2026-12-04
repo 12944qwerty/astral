@@ -1,8 +1,13 @@
 use core::ffi::{CStr, c_char, c_int};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use std::sync::LazyLock;
+
+use memchr::memmem::Finder;
+
 const MIN_SNOWFLAKE_DIGITS: usize = 15;
-const AVATAR_MARKERS: [&[u8]; 2] = [b"/avatars/", b"/users/"];
+
+static AVATAR_MARKERS: LazyLock<[Finder<'static>; 2]> = LazyLock::new(|| [Finder::new(b"/avatars/"), Finder::new(b"/users/")]);
 
 static CURRENT_CHANNEL: AtomicU64 = AtomicU64::new(0);
 static PRESSED_CHANNEL: AtomicU64 = AtomicU64::new(0);
@@ -18,17 +23,15 @@ pub fn parse_id(text: &[u8]) -> u64 {
 }
 
 pub fn avatar_user(text: &[u8]) -> u64 {
-    for marker in AVATAR_MARKERS {
-        for index in 0..text.len().saturating_sub(marker.len()) {
-            if text[index..].starts_with(marker) {
-                let user = parse_id(&text[index + marker.len()..]);
-                if user != 0 {
-                    return user;
-                }
-            }
-        }
-    }
-    0
+    AVATAR_MARKERS
+        .iter()
+        .flat_map(|marker| {
+            marker
+                .find_iter(text)
+                .map(move |index| parse_id(&text[index + marker.needle().len()..]))
+        })
+        .find(|user| *user != 0)
+        .unwrap_or(0)
 }
 
 pub fn prefixed(text: &[u8], prefix: &[u8]) -> Option<u64> {
