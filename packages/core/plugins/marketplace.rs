@@ -563,7 +563,7 @@ fn refresh(notify: Notify) {
         return;
     }
     notify.changed();
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         let url = config.catalog_url();
         let downloaded = config.download_catalog(&url);
         let failure = downloaded.as_ref().err().cloned().unwrap_or_default();
@@ -724,7 +724,7 @@ fn install(package: Value, kind: c_int, notify: Notify) {
         return;
     }
     notify.changed();
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         let result = match kind {
             KIND_THEME => config.install_theme(&package).map(|()| identifier.clone()),
             KIND_ICON_PACK => config.install_pack(&package, "icon-packs"),

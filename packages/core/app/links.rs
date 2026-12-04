@@ -52,7 +52,7 @@ pub fn settings_routes(url: &str) -> Option<Vec<String>> {
 
 fn open_settings(routes: Vec<String>) {
     crate::lua::host::platform_flag("openURL", &json!([DISCORD_SETTINGS]));
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         for _ in 0..SETTINGS_ATTEMPTS {
             std::thread::sleep(SETTINGS_RETRY);
             if crate::settings::navigator::open_routes(&routes) {
@@ -173,7 +173,7 @@ fn prompt_url(url: &str) {
         host::toast(tr("ASTRAL_LINK_URL_FAILED"), "");
         return;
     };
-    std::thread::spawn(move || match crate::plugins::marketplace::probe_url_package(&base) {
+    crate::support::executor::spawn(move || match crate::plugins::marketplace::probe_url_package(&base) {
         Ok(found) => {
             let name = found
                 .package
@@ -280,7 +280,7 @@ pub fn answered(install: bool) {
         None => None,
     };
     if let Some((kind, identifier)) = pending {
-        std::thread::spawn(move || {
+        crate::support::executor::spawn(move || {
             let name = link_package(&kind, &identifier).map(|package| package.name).unwrap_or_default();
             let (installed_kind, installed_identifier) = (kind.clone(), identifier.clone());
             let done: crate::support::host_callback::Changed = std::sync::Arc::new(move || {

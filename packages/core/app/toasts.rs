@@ -211,7 +211,7 @@ pub fn root_children_replaced() {
     let shown: Vec<u64> = TOASTS.lock().map(|toasts| toasts.keys().copied().collect()).unwrap_or_default();
     for toast in shown {
         if let Some(spec) = SPECS.lock().ok().and_then(|specs| specs.get(&toast).cloned()) {
-            std::thread::spawn(move || {
+            crate::support::executor::spawn(move || {
                 show(toast, &spec);
             });
         }
@@ -228,8 +228,7 @@ fn schedule_close(toast: u64, generation: u64, spec: &Value) {
     if duration == 0 {
         return;
     }
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(duration));
+    crate::support::executor::after(std::time::Duration::from_millis(duration), move || {
         let current = TOASTS
             .lock()
             .ok()
@@ -282,15 +281,17 @@ pub fn close(toast: u64) {
         specs.remove(&toast);
     }
     crate::wire::tween::wire_tween_toast(shown.banner, ENTER_OFFSET, false);
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(crate::wire::tween::TOAST_TWEEN_MS as u64));
-        crate::wire::tween::wire_tween_forget(shown.banner);
-        let mut out = Out::batch();
-        detach(&mut out, root, shown.banner, &shown.nodes);
-        deliver(out);
-    });
+    crate::support::executor::after(
+        std::time::Duration::from_millis(crate::wire::tween::TOAST_TWEEN_MS as u64),
+        move || {
+            crate::wire::tween::wire_tween_forget(shown.banner);
+            let mut out = Out::batch();
+            detach(&mut out, root, shown.banner, &shown.nodes);
+            deliver(out);
+        },
+    );
     if toast != 0 {
-        std::thread::spawn(move || crate::lua::host::sheet_event(toast, "closed", "", true));
+        crate::support::executor::spawn(move || crate::lua::host::sheet_event(toast, "closed", "", true));
     }
 }
 
@@ -302,6 +303,6 @@ pub fn press(identifier: &str) -> bool {
         return false;
     };
     let value = index.to_string();
-    std::thread::spawn(move || crate::lua::host::sheet_event(toast, "press", &value, false));
+    crate::support::executor::spawn(move || crate::lua::host::sheet_event(toast, "press", &value, false));
     true
 }

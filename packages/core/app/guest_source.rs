@@ -31,7 +31,7 @@ pub fn note(bundled: bool, source: &str) {
     host::log(&format!(
         "Phoenix runs app code from an over-the-air update ({source}); astral was checked against the built-in code"
     ));
-    std::thread::spawn(|| {
+    crate::support::executor::spawn(|| {
         host::request(Request::ShowAlert {
             title: tr("ASTRAL_OTA_GUEST_TITLE"),
             message: tr("ASTRAL_OTA_GUEST_MESSAGE"),

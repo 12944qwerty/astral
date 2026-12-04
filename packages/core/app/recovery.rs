@@ -10,8 +10,7 @@ pub const PROMPT: u64 = i64::MAX as u64;
 const SETTLE: Duration = Duration::from_millis(1500);
 
 pub fn prompt() {
-    std::thread::spawn(|| {
-        std::thread::sleep(SETTLE);
+    crate::support::executor::after(SETTLE, || {
         let spec = json!({
             "title": tr("ASTRAL_RECOVERY_TITLE"),
             "message": tr_with("ASTRAL_LAUNCH_RECOVERY", &[("count", crate::diagnostics::launch_guard::RECOVERY_AFTER.to_string())]),
@@ -43,8 +42,7 @@ pub fn announce_roll_back(failures: core::ffi::c_int, plugins: &[String]) {
         &format!("Rolled back plugin updates after failed launches: {}", plugins.join(", ")),
     );
     let names = plugins.join(", ");
-    std::thread::spawn(move || {
-        std::thread::sleep(SETTLE);
+    crate::support::executor::after(SETTLE, move || {
         super::host::toast(&message, &names);
     });
 }

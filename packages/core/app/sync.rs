@@ -119,7 +119,7 @@ pub fn choose() {
 }
 
 pub fn chosen() {
-    std::thread::spawn(|| {
+    crate::support::executor::spawn(|| {
         pull();
         push();
         super::refresh_settings();

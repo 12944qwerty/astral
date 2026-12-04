@@ -766,7 +766,7 @@ pub unsafe fn share_file(state: *mut LuaState) -> Outcome {
         return Err("astral.ui.share_file: give a file name".into());
     };
     let request = start_request(|plugin| &mut plugin.file_shares, plugin, state, 3);
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         let shared = download_shared_file(request, &url, &name);
         crate::lua::host::complete_file_share(request, shared);
     });

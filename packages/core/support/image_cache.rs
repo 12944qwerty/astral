@@ -170,7 +170,7 @@ pub fn prefetch(urls: Vec<String>, fetch: fn(&str, u64) -> Option<Vec<u8>>) {
     if wanted.is_empty() {
         return;
     }
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         for url in wanted {
             if let Some(bytes) = fetch(&url, MAX_IMAGE_BYTES) {
                 store(&url, &bytes);

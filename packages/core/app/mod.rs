@@ -307,7 +307,7 @@ pub fn mark_visible() {
     guard_file(crate::diagnostics::launch_guard::astral_launch_guard_mark_shown);
     if STARTED.load(Ordering::Acquire) {
         guard_file(crate::diagnostics::exit_record::astral_exit_record_clear);
-        std::thread::spawn(sync::pull);
+        crate::support::executor::spawn(sync::pull);
     }
 }
 
@@ -315,7 +315,7 @@ pub fn mark_hidden() {
     guard_file(crate::diagnostics::launch_guard::astral_launch_guard_mark_hidden);
     guard_file(crate::diagnostics::exit_record::astral_exit_record_mark_ended);
     if STARTED.load(Ordering::Acquire) {
-        std::thread::spawn(sync::push);
+        crate::support::executor::spawn(sync::push);
     }
 }
 
@@ -550,7 +550,7 @@ pub fn sheet_event(sheet: u64, action: String, value: String, closed: bool) {
     if sheet == 0 {
         return;
     }
-    std::thread::spawn(move || lua_host::sheet_event(sheet, &action, &value, closed));
+    crate::support::executor::spawn(move || lua_host::sheet_event(sheet, &action, &value, closed));
 }
 
 pub fn complete_confirm(request: u64, accepted: bool) {
@@ -623,7 +623,7 @@ pub fn notification_reply(plugin: String, channel: String, message: String, text
     if plugin.is_empty() || channel.is_empty() || text.trim().is_empty() {
         return;
     }
-    std::thread::spawn(move || crate::lua::host::events::emit_notification_reply(&plugin, &channel, &message, &text));
+    crate::support::executor::spawn(move || crate::lua::host::events::emit_notification_reply(&plugin, &channel, &message, &text));
 }
 
 pub fn emit_event(name: &str) {
@@ -967,7 +967,7 @@ pub fn record_https_check(check: &str) {
 pub fn overlay_view_gone(identifier: &str) {
     if identifier.starts_with(overlays::IDENTIFIER_PREFIX) {
         let identifier = identifier.to_owned();
-        std::thread::spawn(move || overlays::dismissed_identifier(&identifier));
+        crate::support::executor::spawn(move || overlays::dismissed_identifier(&identifier));
     }
 }
 
@@ -978,7 +978,7 @@ pub fn sheet_input_changed(identifier: &str, text: &str) {
 pub fn confirm(request: u64, spec: &str) -> bool {
     let parsed: serde_json::Value = serde_json::from_str(spec).unwrap_or_default();
     let answered: std::sync::Arc<dyn Fn(u64, bool) + Send + Sync> = std::sync::Arc::new(|request, accepted| {
-        std::thread::spawn(move || complete_confirm(request, accepted));
+        crate::support::executor::spawn(move || complete_confirm(request, accepted));
     });
     if phoenix_sheets::confirm(request, &parsed, answered) {
         return true;

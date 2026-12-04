@@ -218,7 +218,7 @@ pub fn send_pending() {
     if !automatic_reports() {
         return;
     }
-    std::thread::spawn(|| {
+    crate::support::executor::spawn(|| {
         let unsent: Vec<Value> = list()
             .as_array()
             .into_iter()
@@ -236,7 +236,7 @@ pub fn send_pending() {
 }
 
 pub fn refresh_issue_links() {
-    std::thread::spawn(|| {
+    crate::support::executor::spawn(|| {
         let mut found = false;
         for report in list().as_array().into_iter().flatten() {
             if report.get("sent").and_then(Value::as_bool) != Some(true) || report.get("issue").is_some() {
@@ -265,7 +265,7 @@ pub fn open_report(index: usize) {
         host::request(Request::OpenUrl { url: &url });
         return;
     }
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         match send(&report) {
             Some(Some(issue)) => {
                 let url = issue.get("url").and_then(Value::as_str).unwrap_or_default().to_owned();

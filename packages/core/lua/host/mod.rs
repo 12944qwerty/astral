@@ -436,8 +436,7 @@ pub fn redraw_after_busy() {
     if REDRAW_AFTER_BUSY.swap(true, Ordering::SeqCst) {
         return;
     }
-    std::thread::spawn(|| {
-        std::thread::sleep(std::time::Duration::from_millis(250));
+    crate::support::executor::after(std::time::Duration::from_millis(250), || {
         REDRAW_AFTER_BUSY.store(false, Ordering::SeqCst);
         refresh_decorations();
     });
@@ -815,7 +814,7 @@ fn reinstall_stale(plugin: *mut Plugin, message: &str) {
     developer_log(&format!(
         "{identifier} was compiled for another Lua runtime; reinstalling it: {message}"
     ));
-    std::thread::spawn(move || crate::settings::pages::reinstall_plugin(&identifier));
+    crate::support::executor::spawn(move || crate::settings::pages::reinstall_plugin(&identifier));
 }
 
 fn run_prelude(plugin: *mut Plugin) -> bool {

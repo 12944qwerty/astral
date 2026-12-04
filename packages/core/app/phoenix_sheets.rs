@@ -762,7 +762,7 @@ fn dispatch(events: EventHandler, action: String, value: String) {
     if action.is_empty() {
         return;
     }
-    std::thread::spawn(move || events(&action, &value, false));
+    crate::support::executor::spawn(move || events(&action, &value, false));
 }
 
 pub fn input_changed(identifier: &str, text: &str) -> bool {

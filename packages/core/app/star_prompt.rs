@@ -83,7 +83,7 @@ pub fn note_accounts(accounts: &[Value]) {
     let Some(login) = github_login(accounts) else {
         return;
     };
-    std::thread::spawn(move || {
+    crate::support::executor::spawn(move || {
         if has_starred(&login) == Some(false) {
             if let Some(count) = star_count() {
                 let _ = STARS.set(count);
