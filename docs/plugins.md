@@ -221,9 +221,21 @@ astral's settings page offers a Sync folder under Backup. On iOS you pick any fo
 
 Anyone can publish addons from their own repository with their own Ed25519 key. A repository is a folder with `index.toml` (the same format as `packages/catalog/index.toml`, with `base` paths relative to it), `index.toml.sig`, and one folder per addon under `plugins/`, `icon-packs/`, `emoji-packs/` or `font-packs/`.
 
-- `cargo astral repo keygen <dir>` writes `repo-signing.pem` (keep it secret) and `repo-signing.pub`.
-- `cargo astral repo sign --key <pem> <dir>` signs every addon in the folder and `index.toml`.
-- `cargo astral repo link --url <https URL of index.toml> --public <pub> --name <name>` prints an `astral://repo/add?...` link.
+Authors outside this repository use `astral-dev`, which needs no checkout:
+
+```sh
+cargo install --locked --git https://github.com/astral-app/astral astral-tools --bin astral-dev
+```
+
+- `astral-dev create <id>` scaffolds a plugin with a test and a `.luarc.json` for LuaLS; `astral-dev sdk` reinstalls the editor library.
+- `astral-dev test [<folder> ...]` runs each plugin's `tests/*.lua` against astral's own Pluto, with the same harness the repository's plugins use.
+- `astral-dev lint [<folder> ...]` compiles every module and checks permissions and `res://` images.
+- `astral-dev keygen <dir>` writes `repo-signing.pem` (keep it secret) and `repo-signing.pub`.
+- `astral-dev sign --key <pem> <dir>` compiles and signs every addon in the folder, then `index.toml`.
+- `astral-dev link --url <https URL of index.toml> --public <pub> --name <name>` prints an `astral://repo/add?...` link.
+- `astral-dev push <folder>`, `eval`, `logs`, `status` and `network` reach a device with Developer mode on (`DEVICE=<ip>` or `DEVICE=android`).
+
+Inside this repository the same commands are `cargo astral repo keygen|sign|link` and `cargo astral dev ...`.
 
 Opening the link asks the user to trust the repository and shows its key fingerprint. Its addons then appear in the marketplace, are verified with that repository's key when installed, and run as signed. Settings → Marketplace → Repositories lists them; tapping one removes it.
 

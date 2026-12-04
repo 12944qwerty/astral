@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 
 use regex::Regex;
 
-use crate::files;
 use crate::flags::{Flags, environment};
 use crate::repo;
 
@@ -92,16 +91,13 @@ pub fn install_sdk() -> Result<PathBuf, String> {
     if target.exists() {
         std::fs::remove_dir_all(&target).map_err(|error| error.to_string())?;
     }
-    let source = repo::path(&["packages", "sdk"]);
-    let mut result = Ok(());
-    files::walk(&source, &|_| false, &mut |file| {
-        if result.is_ok()
-            && let Ok(relative) = file.strip_prefix(&source)
-        {
-            result = files::copy(file, &target.join(relative));
-        }
-    });
-    result.map(|_| target)
+    for (relative, contents) in crate::sdk_files::FILES {
+        let path = target.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap_or(Path::new("/")))
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        std::fs::write(&path, contents).map_err(|error| format!("{}: {error}", path.display()))?;
+    }
+    Ok(target)
 }
 
 pub fn sdk(arguments: &[String]) -> Result<(), String> {

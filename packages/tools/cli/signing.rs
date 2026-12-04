@@ -19,6 +19,8 @@ pub struct Manifest {
     pub id: String,
     #[serde(default)]
     pub main: String,
+    #[serde(default)]
+    pub permissions: Vec<String>,
 }
 
 #[derive(Deserialize, Default)]
