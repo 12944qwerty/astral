@@ -1,7 +1,8 @@
 id = "astral.custom-commands"
 name = "Custom Commands"
 description = "Create slash commands that send saved text, images, and videos."
-version = "0.0.3"
+version = "0.0.4"
+min_api_version = "0.1.26"
 icon = "KeyboardIcon"
 main = "main.lua"
 permissions = ["commands", "storage", "ui.dialogs", "ui.toasts", "files.read"]
