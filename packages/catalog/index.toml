@@ -806,6 +806,16 @@ base = "plugins/astral.no-typing-animation/"
 authors = [{ name = "AutumnVN", id = "393694671383166998" }, { name = "adrian", id = "224617799434108928" }]
 
 [[plugins]]
+id = "astral.slowmode-queue"
+name = "Slowmode Queue"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Lets you send while slowmode is cooling down: the message waits with a countdown you can cancel, then sends."
+icon = "HourglassIcon"
+base = "plugins/astral.slowmode-queue/"
+authors = [{ name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
 id = "astral.new-guild-settings"
 name = "New Guild Settings"
 version = "0.1.0"
