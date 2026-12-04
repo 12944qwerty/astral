@@ -965,7 +965,21 @@ pub unsafe fn press_node(state: *mut LuaState) -> Outcome {
     if wanted.bytes().any(|byte| byte.is_ascii_control()) {
         return Err("astral.ui.press: identifier has control characters".into());
     }
-    unsafe { push_flag(state, host::platform_flag("pressNode", &json!([wanted, prefix]))) }
+    let after = unsafe { press_offset(state) }?;
+    unsafe { push_flag(state, host::platform_flag("pressNode", &json!([wanted, prefix, after]))) }
+}
+
+const MAX_PRESS_OFFSET: f64 = 32.0;
+
+unsafe fn press_offset(state: *mut LuaState) -> Result<f64, String> {
+    if unsafe { lua::lua_type(state, 2) } != lua::TTABLE {
+        return Ok(0.0);
+    }
+    let after = unsafe { field_number(state, 2, "after", 0.0) };
+    if after.fract() != 0.0 || !(0.0..=MAX_PRESS_OFFSET).contains(&after) {
+        return Err("astral.ui.press: after is a whole number from 0 to 32".into());
+    }
+    Ok(after)
 }
 
 pub unsafe fn last_press(state: *mut LuaState) -> Outcome {

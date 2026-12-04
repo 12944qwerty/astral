@@ -1,11 +1,12 @@
 # Plugins
 
-65 first-party plugins for astral, each in its own folder here.
+67 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
 - <img src="../../assets/readme-icons/file-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Add Attachments](add-attachments/): Adds a file to a message you already sent, from its long-press menu.
 - <img src="../../assets/readme-icons/reaction-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Always Animate](always-animate/): Animates anything that can be animated: avatars, decorations, nameplates, profile effects, server icons, emojis, stickers and GIFs.
+- <img src="../../assets/readme-icons/link-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Always Trust](always-trust/): Opens links without asking whether you trust the site first.
 - <img src="../../assets/readme-icons/file-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Anonymise File Names](anonymise-filenames/): Replaces the names of files you upload with random characters, a fixed name or a timestamp, keeping the extension.
 - <img src="../../assets/readme-icons/eye-slash-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Blur NSFW](blur-nsfw/): Blurs attachments and embedded media in age-restricted channels until you tap them.
 - <img src="../../assets/readme-icons/chat-dots-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Channel Typing Indicators](channel-typing-indicators/): Shows animated typing dots and avatars beside channels where people are typing.
@@ -43,6 +44,7 @@
 - <img src="../../assets/readme-icons/bell-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Guild Settings](new-guild-settings/): Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu.
 - <img src="../../assets/readme-icons/user-plus-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Member Sprout](new-member-sprout/): Shows desktop's new member sprout beside people who joined the server in the last week, with its tooltip.
 - <img src="../../assets/readme-icons/arrow-angle-left-up-icon.svg" width="20" height="20" align="absmiddle" alt=""> [No Reply Mention](no-reply-mention/): Disable reply mentions by default.
+- <img src="../../assets/readme-icons/chat-dots-icon.svg" width="20" height="20" align="absmiddle" alt=""> [No Typing Animation](no-typing-animation/): Stops the typing dots from animating, so they sit still while someone is typing.
 - <img src="../../assets/readme-icons/video-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Picker Video Previews](picker-video-previews/): Plays videos when you long-press them in the media picker, instead of showing a still frame.
 - <img src="../../assets/readme-icons/video-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Picture In Picture](picture-in-picture/): Adds a picture in picture button to videos and video embeds such as YouTube in the media viewer, so they keep playing in a floating window.
 - <img src="../../assets/readme-icons/platform-indicators.svg" width="20" height="20" align="absmiddle" alt=""> [Platform Indicators](platform-indicators/): Shows which platforms users are online on, such as desktop, mobile, web, console or VR, in the member list, profiles and messages.

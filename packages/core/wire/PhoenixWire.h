@@ -205,6 +205,7 @@ typedef struct {
     int hide_at;
     int after;
     uint32_t color;
+    int still;
 } AstralMentionDecoration;
 
 typedef int (*AstralMentionDecorator)(const AstralMentionContext *context, AstralMentionDecoration *decoration);

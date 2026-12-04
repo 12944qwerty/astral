@@ -927,16 +927,31 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun pressNode(identifier: String, prefix: Boolean): Boolean {
+    fun pressNode(identifier: String, prefix: Boolean, after: Long): Boolean {
         val pressed = java.util.concurrent.CompletableFuture<Boolean>()
         mainHandler.post {
             pressed.complete(runCatching {
                 val root = activeActivity()?.window?.decorView ?: return@runCatching false
                 val view = identifiedView(root, identifier, prefix) ?: return@runCatching false
-                view.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null) || view.performClick()
+                val target = if (after > 0) clickableAfter(root, view, after.toInt()) ?: return@runCatching false else view
+                target.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null) || target.performClick()
             }.getOrDefault(false))
         }
         return runCatching { pressed.get(2, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false)
+    }
+
+    private fun clickableAfter(root: android.view.View, anchor: android.view.View, after: Int): android.view.View? {
+        val clickable = mutableListOf<android.view.View>()
+        collectClickable(root, anchor, clickable)
+        val index = clickable.indexOf(anchor)
+        return if (index < 0) null else clickable.getOrNull(index + after)
+    }
+
+    private fun collectClickable(view: android.view.View, anchor: android.view.View, out: MutableList<android.view.View>) {
+        if (!view.isShown) return
+        if (view.isClickable || view === anchor) out.add(view)
+        val group = view as? android.view.ViewGroup ?: return
+        for (index in 0 until group.childCount) collectClickable(group.getChildAt(index), anchor, out)
     }
 
     private fun identifiedView(view: android.view.View, identifier: String, prefix: Boolean): android.view.View? {

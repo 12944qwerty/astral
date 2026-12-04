@@ -237,7 +237,8 @@ impl Method {
             Method::WriteSecret => "(Ljava/lang/String;Ljava/lang/String;)Z",
             Method::InvokeHost => "([B)Z",
             Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
-            Method::PressNode | Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
+            Method::PressNode => "(Ljava/lang/String;ZJ)Z",
+            Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
 
@@ -569,9 +570,17 @@ impl Bridge for JniBridge {
             Request::FetchPickedMedia { limit } => {
                 into_reply(self.locked(Method::FetchPickedMedia, &[Argument::Long(signed(limit))]))
             }
-            Request::PressNode { identifier, prefix } => into_reply(self.call(
+            Request::PressNode {
+                identifier,
+                prefix,
+                after,
+            } => into_reply(self.call(
                 Method::PressNode,
-                &[Argument::Text(identifier), Argument::Flag(prefix)],
+                &[
+                    Argument::Text(identifier),
+                    Argument::Flag(prefix),
+                    Argument::Long(after),
+                ],
             )),
             Request::InsertComposerText { text, replace } => into_reply(self.call(
                 Method::InsertComposerText,

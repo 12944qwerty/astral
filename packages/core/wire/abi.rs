@@ -43,6 +43,7 @@ pub struct AstralMentionDecoration {
     pub hide_at: c_int,
     pub after: c_int,
     pub color: u32,
+    pub still: c_int,
 }
 
 impl Default for AstralMentionDecoration {
@@ -53,6 +54,7 @@ impl Default for AstralMentionDecoration {
             hide_at: 0,
             after: 0,
             color: 0,
+            still: 0,
         }
     }
 }

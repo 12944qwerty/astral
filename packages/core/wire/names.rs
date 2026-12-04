@@ -2,6 +2,7 @@ use super::tag::{Op, Tag};
 use core::ffi::c_int;
 use std::ffi::CString;
 use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use super::abi::{
     AstralMentionDecoration, AstralNameContext, Callback, NAME_AVATAR, NAME_HEADER, NAME_TYPING, NAME_VOTER, avatar_user, current_channel,
@@ -15,6 +16,7 @@ use super::out::Out;
 use super::properties;
 
 const TYPING_DOT_SIZE: f64 = 6.0;
+const TYPING_DOTS: usize = 3;
 const ROUND_RADIUS: f64 = 999.0;
 
 pub type NameColorizer = unsafe extern "C" fn(*const AstralNameContext, *mut u32) -> c_int;
@@ -28,6 +30,29 @@ const COUNT_SEPARATOR: &[u8] = " \u{2014} ".as_bytes();
 static COLORIZER: Callback = Callback::new();
 static TYPING: Callback = Callback::new();
 static TYPING_NODE: AtomicI32 = AtomicI32::new(0);
+static TYPING_DOT_NODES: Mutex<TypingDots> = Mutex::new(TypingDots { nodes: Vec::new(), still: false });
+
+struct TypingDots {
+    nodes: Vec<i32>,
+    still: bool,
+}
+
+fn typing_dot_nodes() -> MutexGuard<'static, TypingDots> {
+    TYPING_DOT_NODES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn remember_typing_dots(nodes: Vec<i32>) {
+    *typing_dot_nodes() = TypingDots { nodes, still: false };
+}
+
+fn dots_to_still() -> Vec<i32> {
+    let mut dots = typing_dot_nodes();
+    if dots.still {
+        return Vec::new();
+    }
+    dots.still = true;
+    dots.nodes.clone()
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_name_colorizer(colorizer: Option<NameColorizer>) {
@@ -142,16 +167,16 @@ fn number_property(bytes: &[u8], span: &Span, wanted: u16) -> f64 {
     0.0
 }
 
-fn is_typing_line(batch: &Batch, id: i32) -> bool {
+fn typing_dots(batch: &Batch, id: i32) -> Vec<i32> {
     let properties = properties::current();
     let Some((list, data)) = batch.children(batch.parent(id)) else {
-        return false;
+        return Vec::new();
     };
-    let mut dots = 0;
+    let mut dots = Vec::new();
     for position in 0..list.child_count {
         let sibling = child(data, list, position);
         if sibling == id {
-            return dots >= 3;
+            return dots;
         }
         if let Some((creation, bytes)) = batch.creation(sibling)
             && type_is(bytes, creation, b"view")
@@ -159,10 +184,29 @@ fn is_typing_line(batch: &Batch, id: i32) -> bool {
             && number_property(bytes, creation, properties.height) == TYPING_DOT_SIZE
             && number_property(bytes, creation, properties.radius) >= ROUND_RADIUS
         {
-            dots += 1;
+            dots.push(sibling);
         }
     }
-    false
+    Vec::new()
+}
+
+pub fn still_typing_dots() {
+    let dots = dots_to_still();
+    if dots.is_empty() {
+        return;
+    }
+    let mut out = Out::batch();
+    put_still_dots(&mut out, &dots);
+    crate::app::phoenix_nodes::deliver(out);
+}
+
+fn put_still_dots(out: &mut Out, dots: &[i32]) {
+    let worklet = properties::current().worklet;
+    for dot in dots {
+        out.update(*dot, 1);
+        out.put16(worklet);
+        out.put_tag(Tag::Null);
+    }
 }
 
 struct NameSpan {
@@ -297,13 +341,19 @@ fn name_context(kind: c_int, name: &CString, user: u64) -> AstralNameContext {
     }
 }
 
-fn color_typing(bytes: &[u8], span: &Span, out: &mut Out) -> bool {
+struct TypingStyle {
+    written: bool,
+    still: bool,
+}
+
+fn color_typing(bytes: &[u8], span: &Span, out: &mut Out) -> TypingStyle {
     let items = read_name_spans(bytes, span);
     let colorizer = COLORIZER.get::<NameColorizer>();
     let typing = TYPING.get::<TypingDecorator>();
     let mut colors = vec![0u32; items.len()];
     let mut avatars = vec![AstralMentionDecoration::default(); items.len()];
     let mut any = false;
+    let mut still = false;
     let mut added = 0;
     for (index, item) in items.iter().enumerate() {
         let Some((at, length)) = item.text else { continue };
@@ -322,14 +372,16 @@ fn color_typing(bytes: &[u8], span: &Span, out: &mut Out) -> bool {
         }
         if let Some(typing) = typing
             && unsafe { typing(&context, &mut avatars[index]) } != 0
-            && !avatars[index].image().is_empty()
         {
-            any = true;
-            added += 2;
+            still |= avatars[index].still != 0;
+            if !avatars[index].image().is_empty() {
+                any = true;
+                added += 2;
+            }
         }
     }
     if !any {
-        return false;
+        return TypingStyle { written: false, still };
     }
     out.update(span.id, 1);
     out.put16(properties::current().spans);
@@ -342,7 +394,7 @@ fn color_typing(bytes: &[u8], span: &Span, out: &mut Out) -> bool {
         }
         put_colored_span(out, bytes, item, colors[index]);
     }
-    true
+    TypingStyle { written: true, still }
 }
 
 fn name_color(batch: &Batch, bytes: &[u8], span: &Span) -> Option<u32> {
@@ -402,13 +454,21 @@ pub unsafe extern "C" fn wire_color_names(
         let data = batch_of(bytes, span);
         let typing_node = TYPING_NODE.load(Ordering::Relaxed);
         let mut typing = span.op == Op::Update && typing_node != 0 && span.id == typing_node;
-        if !typing && span.op == Op::Create && type_is(data, span, b"text") && is_typing_line(&batch, span.id) {
-            TYPING_NODE.store(span.id, Ordering::Relaxed);
-            typing = true;
+        if !typing && span.op == Op::Create && type_is(data, span, b"text") {
+            let dots = typing_dots(&batch, span.id);
+            if dots.len() >= TYPING_DOTS {
+                TYPING_NODE.store(span.id, Ordering::Relaxed);
+                remember_typing_dots(dots);
+                typing = true;
+            }
         }
         if typing {
             let mut update = Out::default();
-            if color_typing(data, span, &mut update) && update.failed == 0 {
+            let style = color_typing(data, span, &mut update);
+            if style.still {
+                put_still_dots(&mut update, &dots_to_still());
+            }
+            if (style.written || style.still) && update.failed == 0 && update.length > 0 {
                 if *changed == 0 {
                     out.put(original());
                 }

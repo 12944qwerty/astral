@@ -78,13 +78,41 @@ static BOOL FireTapRecognizer(UIView *view, BOOL ancestors)
     return NO;
 }
 
-static BOOL PressIdentifiedView(NSString *identifier, BOOL prefix)
+static BOOL Pressable(UIView *view)
+{
+    if ([view isKindOfClass:UIControl.class]) return YES;
+    if (view.isAccessibilityElement && (view.accessibilityTraits & UIAccessibilityTraitButton)) return YES;
+    for (UIGestureRecognizer *recognizer in view.gestureRecognizers) {
+        if ([recognizer isKindOfClass:UITapGestureRecognizer.class] && recognizer.enabled) return YES;
+    }
+    return NO;
+}
+
+static void CollectPressable(UIView *view, UIView *anchor, NSMutableArray<UIView *> *out)
+{
+    if (view.hidden || view.alpha < 0.01) return;
+    if (view == anchor || Pressable(view)) [out addObject:view];
+    for (UIView *child in view.subviews) CollectPressable(child, anchor, out);
+}
+
+static UIView *PressableAfter(UIWindow *window, UIView *anchor, NSInteger after)
+{
+    NSMutableArray<UIView *> *pressable = [NSMutableArray array];
+    CollectPressable(window, anchor, pressable);
+    NSUInteger index = [pressable indexOfObjectIdenticalTo:anchor];
+    if (index == NSNotFound || index + after >= pressable.count) return nil;
+    return pressable[index + after];
+}
+
+static BOOL PressIdentifiedView(NSString *identifier, BOOL prefix, NSInteger after)
 {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class]) continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows.reverseObjectEnumerator) {
             UIView *view = IdentifiedView(window, identifier, prefix);
             if (!view) continue;
+            if (after > 0) view = PressableAfter(window, view, after);
+            if (!view) return NO;
             if (FireTapRecognizer(view, NO) || [view accessibilityActivate] || FireTapRecognizer(view, YES)) return YES;
             if ([view isKindOfClass:UIControl.class]) {
                 [(UIControl *)view sendActionsForControlEvents:UIControlEventTouchUpInside];
@@ -471,8 +499,9 @@ static AstralReply PressNode(const AstralRequest *request)
 {
     NSString *identifier = AstralStringOfText(request->first);
     BOOL prefix = request->flag;
+    NSInteger after = (NSInteger)request->number;
     NSNumber *pressed = OnMain(^id {
-        return @(PressIdentifiedView(identifier, prefix));
+        return @(PressIdentifiedView(identifier, prefix, after));
     });
     return Flag(pressed.boolValue);
 }

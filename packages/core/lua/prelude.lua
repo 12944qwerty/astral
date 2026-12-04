@@ -922,6 +922,7 @@ function astral.ui.style_text(styler)
 			round = style.round,
 			hide_at = style.hide_at,
 			after = style.after,
+			still = style.still,
 		}
 	end)
 end

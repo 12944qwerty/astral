@@ -240,8 +240,13 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         Request::FetchPickedMedia { limit } => {
             Outgoing::new(Kind::FetchPickedMedia).identifier(limit)
         }
-        Request::PressNode { identifier, prefix } => Outgoing::new(Kind::PressNode)
+        Request::PressNode {
+            identifier,
+            prefix,
+            after,
+        } => Outgoing::new(Kind::PressNode)
             .flag(prefix)
+            .number(after)
             .texts(&[identifier]),
         Request::InsertComposerText { text, replace } => Outgoing::new(Kind::InsertComposerText)
             .flag(replace)

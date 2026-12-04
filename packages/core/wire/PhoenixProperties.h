@@ -110,6 +110,7 @@ extern "C" {
     X(value, 543)                                                                                                                          \
     X(weight, 551)                                                                                                                         \
     X(width, 553)                                                                                                                          \
+    X(worklet, 733)                                                                                                                        \
     X(baseline, 572)                                                                                                                       \
     X(colors, 577)                                                                                                                         \
     X(link, 598)                                                                                                                           \

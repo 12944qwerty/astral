@@ -71,6 +71,7 @@ pub enum Request<'a> {
     PressNode {
         identifier: &'a str,
         prefix: bool,
+        after: i64,
     },
     InsertComposerText {
         text: &'a str,

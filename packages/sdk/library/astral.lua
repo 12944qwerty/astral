@@ -670,6 +670,8 @@ function astral.audio.stop() end
 function astral.audio.stream(url, options) end
 
 astral.time = {}
+---Milliseconds since the Unix epoch.
+---@return integer
 function astral.time.now_ms() end
 ---@param delay_ms integer
 ---@param callback fun()
@@ -969,10 +971,11 @@ function astral.ui.text_transform(transform) end
 ---@param prefix string
 ---@param rewrite fun(url: string): string?
 function astral.ui.image_rewrite(prefix, rewrite) end
----Presses Discord's own control with this accessibility id, or the first starting with it when it ends in "*".
+---Presses Discord's own control with this accessibility id, or the first starting with it when it ends in "*". With `after`, presses the control that many places later in screen order (API 0.1.34).
 ---@param identifier string
+---@param options? { after?: integer }
 ---@return boolean pressed
-function astral.ui.press(identifier) end
+function astral.ui.press(identifier, options) end
 ---The identifier of the last Discord node astral names that the user pressed, such as "message.sticker:<id>".
 ---@return string?
 function astral.ui.last_press() end
@@ -1062,6 +1065,7 @@ function astral.ui.relabel(target, relabeler) end
 ---@field round? boolean round the image; true by default
 ---@field hide_at? boolean drop the @ of a mention
 ---@field after? boolean put a mention's image after its text
+---@field still? boolean stop the typing dots beside typing names from animating (API 0.1.34)
 ---Styles runs of Discord's text: message author names, member-list headers, poll voters, typing names, mentions and whole message text. `node.kind` says which; return a style, a colour, or nil.
 ---@param styler fun(node: astral.Node): astral.TextRunStyle|astral.Color|integer|string|nil
 function astral.ui.style_text(styler) end

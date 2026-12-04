@@ -691,41 +691,57 @@ pub unsafe extern "C" fn astral_lua_message_background(
     0
 }
 
+fn typing_style(channel: &str, text: &str) -> Option<text_style::TextStyle> {
+    if !text_style::wanted() {
+        return None;
+    }
+    let guild = guild_of(channel).unwrap_or_default();
+    let named = if guild.is_empty() {
+        crate::discord::cache::dm_recipient_named(channel, text)
+    } else {
+        crate::discord::cache::member_named(&guild, text)
+    };
+    let user = named.unwrap_or_default();
+    let fields = [
+        ("text", Field::Text(text)),
+        ("user_id", Field::Text(&user)),
+        ("channel_id", Field::Text(channel)),
+        ("guild_id", Field::Text(&guild)),
+    ];
+    text_style::style(TextKind::Typing, &fields)
+}
+
+fn still_typing_dots_later(channel: String, text: String) {
+    crate::support::executor::spawn(move || {
+        let _held = host::lock();
+        if typing_style(&channel, &text).is_some_and(|style| style.still) {
+            crate::wire::names::still_typing_dots();
+        }
+    });
+}
+
 #[unsafe(export_name = "AstralLuaTyping")]
 pub unsafe extern "C" fn astral_lua_typing(context: *const AstralNameContext, decoration: *mut AstralMentionDecoration) -> c_int {
     let (Some(context), Some(decoration)) = (unsafe { context.as_ref() }, unsafe { decoration.as_mut() }) else {
         return 0;
     };
-    let Some(_held) = host::try_lock() else { return busy(0) };
-    if !text_style::wanted() {
-        return 0;
-    }
     let channel = snowflake(context.channel_id);
     let text = unsafe { c_text(context.text) };
-    let guild = guild_of(&channel).unwrap_or_default();
-    let named = if guild.is_empty() {
-        crate::discord::cache::dm_recipient_named(&channel, &text)
-    } else {
-        crate::discord::cache::member_named(&guild, &text)
+    let Some(_held) = host::try_lock() else {
+        still_typing_dots_later(channel, text);
+        return busy(0);
     };
-    let Some(user) = named else {
+    let Some(style) = typing_style(&channel, &text) else {
         return 0;
     };
-    let fields = [
-        ("text", Field::Text(&text)),
-        ("user_id", Field::Text(&user)),
-        ("channel_id", Field::Text(&channel)),
-        ("guild_id", Field::Text(&guild)),
-    ];
-    let Some((image, round)) = text_style::style(TextKind::Typing, &fields).and_then(|style| style.image.zip(style.round)) else {
-        return 0;
-    };
-    if !image.starts_with("https://") {
-        return 0;
+    decoration.still = c_int::from(style.still);
+    if let Some((image, round)) = style.image.zip(style.round)
+        && image.starts_with("https://")
+    {
+        write_text(&mut decoration.image, &image);
+        decoration.round = c_int::from(round);
     }
-    write_text(&mut decoration.image, &image);
-    decoration.round = c_int::from(round);
-    1
+    c_int::from(style.still || !decoration.image().is_empty())
 }
 
 #[unsafe(export_name = "AstralLuaNameColor")]

@@ -433,6 +433,7 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         Method::PressNode => flag(&host::request(Request::PressNode {
             identifier: arguments.text(0),
             prefix: arguments.flag(1),
+            after: arguments.number(2) as i64,
         })),
         Method::RenderImage => render_image(arguments.at(0)),
         Method::PickFile => {
