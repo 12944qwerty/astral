@@ -763,3 +763,17 @@ description = "Leaves emojis and stickers you can't send out of the pickers, ins
 icon = "ReactionIcon"
 base = "plugins/astral.hide-unusable-expressions/"
 authors = [{ name = "V", id = "343383572805058560" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.i-love-spam"
+name = "I Love Spam"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Stops Discord from hiding messages sent by people it marks as likely spammers."
+icon = "ChatDotsIcon"
+base = "plugins/astral.i-love-spam/"
+authors = [
+	{ name = "botato", id = "440990343899643943" },
+	{ name = "nyako", id = "118437263754395652" },
+	{ name = "adrian", id = "224617799434108928" },
+]
