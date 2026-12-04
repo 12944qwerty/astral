@@ -30,6 +30,7 @@ struct Tween {
     pulse: Option<(f64, f64)>,
     slide: Option<Slide>,
     sweep: Option<(f64, f64)>,
+    toast: Option<(f64, bool)>,
 }
 
 static TWEENS: Mutex<Vec<Tween>> = Mutex::new(Vec::new());
@@ -69,7 +70,26 @@ fn mixed_color(from: u32, to: u32, amount: f64) -> u32 {
         .fold(0, |color, shift| color | mixed_channel(from, to, *shift, amount))
 }
 
+fn put_toast_frame(out: &mut Out, node: i32, offset: f64, shown: f64) {
+    let properties = properties::current();
+    match properties::property_named("translateY") {
+        Some(translate_y) => {
+            out.update(node, 2);
+            out.prop_number(properties.opacity, shown);
+            out.prop_number(translate_y, offset * (1.0 - shown));
+        }
+        None => {
+            out.update(node, 1);
+            out.prop_number(properties.opacity, shown);
+        }
+    }
+}
+
 fn put_frame(out: &mut Out, tween: &Tween, amount: f64) {
+    if let Some((offset, entering)) = tween.toast {
+        put_toast_frame(out, tween.node, offset, if entering { amount } else { 1.0 - amount });
+        return;
+    }
     let properties = properties::current();
     if let Some(slide) = tween.slide {
         out.update(tween.node, 1);
@@ -103,6 +123,7 @@ pub extern "C" fn wire_tween_in(node: i32, width: f64, inset: f64) {
         pulse: None,
         slide: None,
         sweep: None,
+        toast: None,
     });
 }
 
@@ -118,6 +139,7 @@ pub extern "C" fn wire_tween_fade(node: i32) {
         pulse: None,
         slide: None,
         sweep: None,
+        toast: None,
     });
 }
 
@@ -138,6 +160,7 @@ pub fn wire_tween_slide(thumb: i32, track: i32, from: (f64, u32), to: (f64, u32)
             to_color: to.1,
         }),
         sweep: None,
+        toast: None,
     });
 }
 
@@ -152,6 +175,7 @@ pub fn wire_tween_pulse(node: i32, period: f64, delay: f64) {
         pulse: Some((period.clamp(MIN_PULSE_MS, MAX_PULSE_MS), delay.clamp(0.0, MAX_PULSE_MS))),
         slide: None,
         sweep: None,
+        toast: None,
     });
 }
 
@@ -166,6 +190,24 @@ pub fn wire_tween_sweep(node: i32, distance: f64, band: f64) {
         pulse: None,
         slide: None,
         sweep: Some((distance, band)),
+        toast: None,
+    });
+}
+
+pub const TOAST_TWEEN_MS: f64 = TWEEN_MS;
+
+pub fn wire_tween_toast(node: i32, offset: f64, entering: bool) {
+    forget(node);
+    start(Tween {
+        node,
+        width: 0.0,
+        inset: 0.0,
+        started: None,
+        fade_only: false,
+        pulse: None,
+        slide: None,
+        sweep: None,
+        toast: Some((offset, entering)),
     });
 }
 

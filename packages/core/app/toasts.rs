@@ -18,6 +18,7 @@ const TRACK_COLOR: u32 = 0x33FF_FFFF;
 const PRIMARY_COLOR: u32 = 0xFF58_65F2;
 const SECONDARY_COLOR: u32 = 0x33FF_FFFF;
 const ICON_SIZE: f64 = 22.0;
+const ENTER_OFFSET: f64 = -24.0;
 
 static ROOT: AtomicI32 = AtomicI32::new(0);
 static TOASTS: Mutex<BTreeMap<u64, Shown>> = Mutex::new(BTreeMap::new());
@@ -165,13 +166,18 @@ fn card(toast: u64, spec: &Value) -> Node {
     card
 }
 
-fn banner(properties: &AstralWireProperties) -> Node {
+fn banner(properties: &AstralWireProperties, entering: bool) -> Node {
     let open = properties::property_named("open").unwrap_or_default();
     let dismissible = properties::property_named("dismissible").unwrap_or_default();
-    Node::new(b"banner")
+    let node = Node::new(b"banner")
         .with(open, Prop::Flag(true))
         .with(dismissible, Prop::Flag(true))
-        .with(properties.width, Prop::Text(b"fill".to_vec()))
+        .with(properties.width, Prop::Text(b"fill".to_vec()));
+    if entering {
+        node.with(properties.opacity, Prop::Number(0.0))
+    } else {
+        node
+    }
 }
 
 fn attached() -> std::sync::MutexGuard<'static, Vec<i32>> {
@@ -245,12 +251,14 @@ pub fn show(toast: u64, spec: &Value) -> bool {
     }
     let mut out = Out::batch();
     let generation = toasts.get(&toast).map_or(0, |shown| shown.generation + 1);
-    if let Some(previous) = toasts.remove(&toast) {
+    let previous = toasts.remove(&toast);
+    let entering = previous.is_none();
+    if let Some(previous) = previous {
         detach(&mut out, root, previous.banner, &previous.nodes);
     }
     let properties = properties::current();
     let mut nodes = Vec::new();
-    let banner = emit(&mut out, &banner(&properties).child(card(toast, spec)), &mut nodes);
+    let banner = emit(&mut out, &banner(&properties, entering).child(card(toast, spec)), &mut nodes);
     attach(&mut out, root, banner);
     toasts.insert(toast, Shown { banner, nodes, generation });
     drop(toasts);
@@ -258,6 +266,9 @@ pub fn show(toast: u64, spec: &Value) -> bool {
         specs.insert(toast, spec.clone());
     }
     deliver(out);
+    if entering {
+        crate::wire::tween::wire_tween_toast(banner, ENTER_OFFSET, true);
+    }
     schedule_close(toast, generation, spec);
     true
 }
@@ -270,9 +281,14 @@ pub fn close(toast: u64) {
     if let Ok(mut specs) = SPECS.lock() {
         specs.remove(&toast);
     }
-    let mut out = Out::batch();
-    detach(&mut out, root, shown.banner, &shown.nodes);
-    deliver(out);
+    crate::wire::tween::wire_tween_toast(shown.banner, ENTER_OFFSET, false);
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(crate::wire::tween::TOAST_TWEEN_MS as u64));
+        crate::wire::tween::wire_tween_forget(shown.banner);
+        let mut out = Out::batch();
+        detach(&mut out, root, shown.banner, &shown.nodes);
+        deliver(out);
+    });
     if toast != 0 {
         std::thread::spawn(move || crate::lua::host::sheet_event(toast, "closed", "", true));
     }
