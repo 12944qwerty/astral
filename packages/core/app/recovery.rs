@@ -34,3 +34,17 @@ pub fn answered(resume: bool) {
         super::refresh_settings();
     }
 }
+
+pub fn announce_roll_back(failures: core::ffi::c_int, plugins: &[String]) {
+    let message = tr_with("ASTRAL_LAUNCH_ROLLED_BACK", &[("count", failures.to_string())]);
+    crate::support::log::log(
+        crate::support::log::WARNING,
+        "default",
+        &format!("Rolled back plugin updates after failed launches: {}", plugins.join(", ")),
+    );
+    let names = plugins.join(", ");
+    std::thread::spawn(move || {
+        std::thread::sleep(SETTLE);
+        super::host::toast(&message, &names);
+    });
+}

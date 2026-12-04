@@ -201,6 +201,11 @@ pub fn prepare(launch: Launch) -> &'static App {
     let previous_exit = unsafe { crate::diagnostics::exit_record::astral_exit_record_take(directory, length, 0) };
     let previous_session = reports::open_trace(&state, now_seconds());
     let verdict = crate::diagnostics::launch_guard::begin(std::path::Path::new(&state), previous_exit);
+    let rolled_back = if verdict.roll_back != 0 {
+        crate::plugins::rollback::roll_back(&std::path::Path::new(&state).join("plugins"))
+    } else {
+        Vec::new()
+    };
     if !launch.discord_directory.is_empty() {
         crate::discord::cache::set_data_directory(&launch.discord_directory);
     }
@@ -219,6 +224,9 @@ pub fn prepare(launch: Launch) -> &'static App {
     });
     if current.platform == Platform::Ios && previous_exit == crate::diagnostics::exit_record::EXIT_UNKNOWN {
         reports::record_unexpected_exit(previous_session);
+    }
+    if !rolled_back.is_empty() {
+        recovery::announce_roll_back(verdict.failures, &rolled_back);
     }
     theme::configure_marketplace(current);
     theme::apply(current, &theme::active(current));
@@ -315,6 +323,9 @@ pub fn mark_ready() {
         pages::show_fps_overlay(true);
     }
     guard_file(crate::diagnostics::launch_guard::astral_launch_guard_succeed);
+    if let Some(current) = app() {
+        crate::plugins::rollback::settle(&std::path::Path::new(&current.state).join("plugins"));
+    }
     guard_file(crate::diagnostics::exit_record::astral_exit_record_clear);
 }
 

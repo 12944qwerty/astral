@@ -892,7 +892,7 @@ pub fn scan() {
         load_internal(&mut added);
     }
     for root in directories {
-        for entry in sorted_entries(&root) {
+        for entry in sorted_entries(&root).into_iter().filter(|entry| !entry.starts_with('.')) {
             let Some(plugin) = load(&format!("{root}/{entry}")) else {
                 continue;
             };

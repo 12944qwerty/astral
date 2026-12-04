@@ -1591,7 +1591,11 @@ fn plugin_action(identifier: &str, key: &str, changed: &Changed) -> Option<Strin
     } else if key == "reset" {
         host("resetSettings", &json!([identifier]));
     } else if key == "uninstall" && !flag(&plugin, "internal") {
-        let _ = std::fs::remove_dir_all(string(&plugin, "directory"));
+        let directory = std::path::PathBuf::from(string(&plugin, "directory"));
+        let _ = std::fs::remove_dir_all(&directory);
+        if let Some(root) = directory.parent() {
+            crate::plugins::rollback::forget(root, identifier);
+        }
         host("removeStorage", &json!([identifier]));
         host("remove", &json!([identifier]));
         host("rescan", &json!([]));

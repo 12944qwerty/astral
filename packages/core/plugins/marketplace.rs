@@ -543,7 +543,7 @@ impl Config {
             let _ = std::fs::remove_dir_all(&staging);
             return Err("downloaded plugin files do not match their signature".to_owned());
         }
-        Self::replace_installed(&root, identifier, &staging)?;
+        super::rollback::replace_keeping_previous(&root, identifier, &staging)?;
         Ok(identifier.to_owned())
     }
 }
