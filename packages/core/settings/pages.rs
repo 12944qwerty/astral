@@ -1653,6 +1653,17 @@ pub fn version_is_newer(candidate: &str, installed: &str) -> bool {
     if installed.is_empty() {
         return true;
     }
+    match (semantic_version(candidate), semantic_version(installed)) {
+        (Some(candidate), Some(installed)) => candidate.cmp_precedence(&installed).is_gt(),
+        _ => naturally_newer(candidate, installed),
+    }
+}
+
+fn semantic_version(text: &str) -> Option<semver::Version> {
+    semver::Version::parse(text.trim().trim_start_matches('v')).ok()
+}
+
+fn naturally_newer(candidate: &str, installed: &str) -> bool {
     let (left, right) = (candidate.as_bytes(), installed.as_bytes());
     let (mut left_index, mut right_index) = (0, 0);
     while left_index < left.len() || right_index < right.len() {

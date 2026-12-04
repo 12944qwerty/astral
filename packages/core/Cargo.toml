@@ -12,6 +12,7 @@ crate-type = ["staticlib", "rlib"]
 [dependencies]
 libc = "0.2"
 regex-lite = "0.1"
+semver = "1"
 serde_json = { version = "1", features = ["raw_value"] }
 toml = "0.8"
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }

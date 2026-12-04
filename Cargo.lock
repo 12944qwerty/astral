@@ -54,6 +54,7 @@ dependencies = [
  "postcard",
  "regex-lite",
  "resvg",
+ "semver",
  "serde",
  "serde_json",
  "syntect",
