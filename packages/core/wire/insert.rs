@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::abi::{AstralPatchTarget, Callback, current_channel, wire_message_author};
 use super::children::{wire_discord_children, wire_discord_parent};
-use super::decorate::{TRACK_AVATAR_IMAGE, tracked_value, wire_allocate_node, wire_write_host_layout};
+use super::decorate::{TRACK_AVATAR_IMAGE, tracked_value, wire_allocate_node, wire_row_message, wire_write_host_layout};
 use super::format::{Span, batch_of, child, find_flag, find_string, spans_of, type_is, wire_child_list, wire_creation, wire_parent_of};
 use super::out::{AstralWireBuffer, Out};
 use super::patch::{c_strings, message_of_identifier, read_identifier, wire_mark_refresh_busy};
@@ -903,7 +903,10 @@ fn evaluate(out: &mut Out, prefixes: &[Vec<u8>], id: i32, target: &mut Target, k
     let (Ok(parent), Ok(label)) = (CString::new(target.parent.clone()), CString::new(target.label.clone())) else {
         return false;
     };
-    let message = message_of_identifier(&target.identifier);
+    let mut message = message_of_identifier(&target.identifier);
+    if message == 0 && target.identifier == b"message-row" {
+        message = wire_row_message(id);
+    }
     let context = AstralPatchTarget {
         identifier: identifier.as_ptr(),
         kind: kind.as_ptr(),

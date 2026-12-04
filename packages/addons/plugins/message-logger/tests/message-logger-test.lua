@@ -135,7 +135,7 @@ assert(
 )
 assert(row_patch({ message_id = "1" }) == nil)
 values.deletedHighlight = true
-assert(row_patch({ message_id = "1" }).background == "#F23F4326")
+assert(row_patch({ message_id = "1" }).background == "#26F23F43")
 assert(row_insert({ message_id = "1" }).background == "#F23F43" and row_insert({ message_id = "1" }).absolute)
 values.deletedHighlight = nil
 dismiss.fn({ message_id = "1", channel_id = "c" })
