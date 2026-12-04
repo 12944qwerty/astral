@@ -1,0 +1,54 @@
+{
+	"scopeName": "source.lua.pluto",
+	"injectionSelector": "L:source.lua -string -comment, L:meta.embedded.expression.pluto -comment",
+	"patterns": [
+		{ "include": "#interpolated-string" },
+		{ "include": "#lambda" },
+		{ "include": "#keywords" },
+		{ "include": "#operators" }
+	],
+	"repository": {
+		"interpolated-string": {
+			"name": "string.quoted.double.interpolated.pluto",
+			"begin": "\\$\"",
+			"end": "\"",
+			"patterns": [
+				{ "name": "constant.character.escape.pluto", "match": "\\\\." },
+				{
+					"name": "meta.embedded.expression.pluto",
+					"begin": "\\{",
+					"end": "\\}",
+					"beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.pluto" } },
+					"endCaptures": { "0": { "name": "punctuation.section.embedded.end.pluto" } },
+					"patterns": [{ "include": "source.lua" }]
+				}
+			]
+		},
+		"lambda": {
+			"match": "(\\|)([A-Za-z_][\\w\\s,]*|\\s*)(\\|)\\s*(->)",
+			"captures": {
+				"1": { "name": "punctuation.definition.parameters.begin.pluto" },
+				"2": { "name": "variable.parameter.pluto" },
+				"3": { "name": "punctuation.definition.parameters.end.pluto" },
+				"4": { "name": "keyword.operator.arrow.pluto" }
+			}
+		},
+		"keywords": {
+			"patterns": [
+				{
+					"name": "keyword.control.pluto",
+					"match": "\\b(switch|case|default|continue|as|begin|pluto_use)\\b"
+				},
+				{
+					"name": "storage.type.pluto",
+					"match": "\\b(class|extends|enum|export|new)\\b"
+				},
+				{ "name": "keyword.operator.word.pluto", "match": "\\binstanceof\\b" }
+			]
+		},
+		"operators": {
+			"name": "keyword.operator.pluto",
+			"match": "\\?\\?=?|\\?\\.|!=|\\.\\.=|//=|\\+=|-=|\\*=|/=|%=|\\^=|:="
+		}
+	}
+}

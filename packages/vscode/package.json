@@ -1,0 +1,54 @@
+{
+	"name": "astral",
+	"displayName": "astral",
+	"description": "Pluto syntax, astral API completion and push-on-save for astral plugins",
+	"version": "0.1.0",
+	"publisher": "astral-app",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/astral-app/astral"
+	},
+	"engines": {
+		"vscode": "^1.90.0"
+	},
+	"categories": ["Programming Languages", "Other"],
+	"main": "./extension.js",
+	"activationEvents": ["workspaceContains:**/manifest.toml"],
+	"extensionDependencies": ["sumneko.lua"],
+	"contributes": {
+		"grammars": [
+			{
+				"scopeName": "source.lua.pluto",
+				"path": "./syntaxes/pluto.injection.json",
+				"injectTo": ["source.lua"]
+			}
+		],
+		"commands": [
+			{ "command": "astral.push", "title": "astral: Push plugin to the device" },
+			{ "command": "astral.test", "title": "astral: Run plugin tests" },
+			{ "command": "astral.lint", "title": "astral: Lint plugin" },
+			{ "command": "astral.setupLanguageServer", "title": "astral: Set up completion" }
+		],
+		"configuration": {
+			"title": "astral",
+			"properties": {
+				"astral.pushOnSave": {
+					"type": "boolean",
+					"default": true,
+					"description": "Push a plugin to the device when one of its files is saved."
+				},
+				"astral.cli": {
+					"type": "string",
+					"default": "",
+					"description": "Command that runs astral-dev. Empty uses astral-dev, or cargo inside the astral repository."
+				},
+				"astral.device": {
+					"type": "string",
+					"default": "",
+					"description": "DEVICE for push: an IP address, android, or empty for the vphone."
+				}
+			}
+		}
+	}
+}
