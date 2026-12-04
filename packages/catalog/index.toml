@@ -794,3 +794,13 @@ authors = [
 	{ name = "GabiRP", id = "507955112027750401" },
 	{ name = "adrian", id = "224617799434108928" },
 ]
+
+[[plugins]]
+id = "astral.message-burst"
+name = "Message Burst"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Merges a quick follow-up into your previous message as an edit, when nobody else wrote in between."
+icon = "ChatDotsIcon"
+base = "plugins/astral.message-burst/"
+authors = [{ name = "port", id = "1318383159645311009" }, { name = "adrian", id = "224617799434108928" }]

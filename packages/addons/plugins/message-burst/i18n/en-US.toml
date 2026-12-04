@@ -1,0 +1,6 @@
+ATTACHMENTS = "Merge into messages with attachments"
+BURST = "Burst"
+SPACE = "Join with a space"
+SPACE_SUBTITLE = "Instead of a new line"
+WINDOW = "Burst length"
+WINDOW_SUBTITLE = "Seconds after your last message that still merge into it"
