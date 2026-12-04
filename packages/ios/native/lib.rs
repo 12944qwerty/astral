@@ -15,7 +15,7 @@ use astral_core::lua::enums::Event;
 pub use crate::bridge::{
     AstralBridge, AstralReply, AstralReplyKind, AstralRequest, AstralRequestKind,
 };
-pub use crate::network::{AstralMediaKind, AstralRequestPlan, AstralRequestProbe};
+pub use crate::network::{AstralRequestPlan, AstralRequestProbe};
 pub use crate::shapes::{
     AstralCutout, AstralCutoutKind, AstralRect, astral_ios_cutout_overlay_allowed,
 };

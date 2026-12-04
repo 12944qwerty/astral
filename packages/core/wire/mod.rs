@@ -24,6 +24,7 @@ pub mod index;
 pub mod insert;
 pub mod labels;
 pub mod media;
+pub mod media_save;
 pub mod mentions;
 pub mod message_menu;
 pub mod message_text;

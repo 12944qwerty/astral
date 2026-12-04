@@ -107,32 +107,3 @@ pub extern "C" fn astral_ios_process_gateway(message: AstralText) -> AstralOwned
 pub extern "C" fn astral_ios_wants_uncompressed_gateway() -> bool {
     network::wants_uncompressed_gateway()
 }
-
-#[repr(u32)]
-#[derive(Clone, Copy)]
-pub enum AstralMediaKind {
-    Image,
-    Video,
-}
-
-impl AstralMediaKind {
-    const fn kind(self) -> astral_core::lua::enums::MediaKind {
-        match self {
-            AstralMediaKind::Image => astral_core::lua::enums::MediaKind::Image,
-            AstralMediaKind::Video => astral_core::lua::enums::MediaKind::Video,
-        }
-    }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_has_media_save_handlers() -> bool {
-    network::has_media_save_handlers()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_replace_saved_media(
-    url: AstralText,
-    kind: AstralMediaKind,
-) -> AstralOwned {
-    AstralOwned::optional(network::replace_saved_media(&url.text(), kind.kind()))
-}

@@ -101,6 +101,9 @@ fn first_link(arguments: &[u8]) -> Option<&[u8]> {
 
 pub fn claimed(frame: &[u8]) -> bool {
     super::host_log::record(frame, "discord");
+    if super::media_save::claimed(frame) {
+        return true;
+    }
     let Some(handler) = link_handler() else { return false };
     if frame.len() < CALL_HEADER || frame[0] != CALL_KIND || !opens_link(frame) {
         return false;

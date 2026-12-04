@@ -115,7 +115,7 @@ pub fn frame(method: &str, fields: Vec<(String, HostValue)>) -> Result<Vec<u8>, 
     method_frame(method, &named_fields(fields)?, &[])
 }
 
-fn send(method: &str, frame: &[u8]) -> Result<(), String> {
+pub fn send_frame(method: &str, frame: &[u8]) -> Result<(), String> {
     super::host_log::record(frame, "astral");
     let invoke = invoker().ok_or_else(|| "Phoenix's host bridge is not up yet".to_owned())?;
     if unsafe { invoke(frame.as_ptr(), frame.len()) } == 0 {
@@ -125,11 +125,11 @@ fn send(method: &str, frame: &[u8]) -> Result<(), String> {
 }
 
 pub fn call(method: &str, fields: Vec<(String, HostValue)>) -> Result<(), String> {
-    send(method, &frame(method, fields)?)
+    send_frame(method, &frame(method, fields)?)
 }
 
 pub fn call_value(method: &str, arguments: &HostValue, body: &[u8]) -> Result<(), String> {
-    send(method, &method_frame(method, arguments, body)?)
+    send_frame(method, &method_frame(method, arguments, body)?)
 }
 
 pub fn from_json(value: &serde_json::Value) -> Result<HostValue, String> {

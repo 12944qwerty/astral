@@ -1,5 +1,4 @@
 #import "NetworkFilter.h"
-#import "MediaSave.h"
 #import "PickedMedia.h"
 
 #import <objc/runtime.h>
@@ -212,7 +211,6 @@ static NSDictionary *DiscordResult(NSData *data, NSURLResponse *response, NSErro
 + (BOOL)canInitWithRequest:(NSURLRequest *)request
 {
     if ([NSURLProtocol propertyForKey:kHandledKey inRequest:request]) return NO;
-    AstralRememberMediaRequest(request.URL);
     RememberDiscordTemplate(request);
     if (!request.URL) return NO;
     return AstralIsPickedVideoURL(request.URL) || WithProbe(request, YES).handles;
