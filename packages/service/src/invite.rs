@@ -1,3 +1,4 @@
+use crate::invite_embed::{self, InviteDetails};
 use crate::linked_roles::{DISCORD_API, USER_AGENT, send_json};
 use serde::Deserialize;
 use serde_json::json;
@@ -50,8 +51,36 @@ async fn current_code(context: &RouteContext<()>) -> Result<String> {
     Ok(code)
 }
 
-async fn redirect(_request: Request, context: RouteContext<()>) -> Result<Response> {
+async fn details(code: &str) -> Result<InviteDetails> {
+    let headers = Headers::new();
+    headers.set("User-Agent", USER_AGENT)?;
+    send_json(
+        &format!("{DISCORD_API}/invites/{code}?with_counts=true"),
+        Method::Get,
+        headers,
+        None,
+    )
+    .await
+}
+
+async fn embed(code: &str) -> Result<Response> {
+    let details = details(code).await.unwrap_or_else(|error| {
+        worker::console_error!("Failed to read the astral invite {code}: {error}");
+        InviteDetails::default()
+    });
+    let headers = Headers::new();
+    headers.set("Content-Type", "text/html; charset=utf-8")?;
+    headers.set("Cache-Control", "public, max-age=300")?;
+    Ok(Response::ok(invite_embed::page(&details, &invite_url(code)))?.with_headers(headers))
+}
+
+async fn redirect(request: Request, context: RouteContext<()>) -> Result<Response> {
+    let crawler = request
+        .headers()
+        .get("User-Agent")?
+        .is_some_and(|agent| invite_embed::is_crawler(&agent));
     match current_code(&context).await {
+        Ok(code) if crawler => embed(&code).await,
         Ok(code) => Response::redirect_with_status(Url::parse(&invite_url(&code))?, 302),
         Err(error) => {
             worker::console_error!("Failed to create the astral invite: {error}");
@@ -69,5 +98,9 @@ async fn root(request: Request, context: RouteContext<()>) -> Result<Response> {
 }
 
 pub fn routes(router: Router<'_, ()>) -> Router<'_, ()> {
-    router.get_async("/", root).get_async("/discord", redirect)
+    router
+        .get_async("/", root)
+        .head_async("/", root)
+        .get_async("/discord", redirect)
+        .head_async("/discord", redirect)
 }
