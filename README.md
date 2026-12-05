@@ -24,7 +24,7 @@ Lua plugins, themes, icon packs and emoji packs, drawn by Discord's own componen
 
 - **For Users:** [What Is astral?](#what-is-astral) · [Features](#features) · [Installation](#installation)
 - **For Developers:** [Writing Plugins](#writing-plugins) · [Developing astral](#developing-astral) · [Architecture](#architecture)
-- **Project:** [Contributing](#contributing) · [Acknowledgements](#acknowledgements) · [Star History](#star-history)
+- **Project:** [Contributing](#contributing) · [License](#license) · [Acknowledgements](#acknowledgements) · [Star History](#star-history)
 
 ## For Users
 
@@ -117,6 +117,10 @@ Click the diagram to open it on Excalidraw.
 2. Commit as `type(scope): subject`.
 3. Write astral in lowercase.
 4. Keep account data, IPAs and decrypted binaries out of the repository.
+
+### License
+
+astral is licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 ### Acknowledgements
 

@@ -4,7 +4,7 @@
 	"description": "Pluto syntax, astral API completion and push-on-save for astral plugins",
 	"version": "0.1.0",
 	"publisher": "astral-app",
-	"license": "MIT",
+	"license": "AGPL-3.0-only",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/astral-app/astral"
