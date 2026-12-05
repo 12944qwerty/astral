@@ -2,7 +2,7 @@
 	"$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
 	"runtime.version": "Lua 5.4",
 	"runtime.plugin": "packages/sdk/pluto.lua",
-	"runtime.nonstandardSymbol": ["!=", "+=", "-=", "*=", "/=", "%=", "//=", "continue"],
+	"runtime.nonstandardSymbol": ["!=", "+=", "-=", "*=", "/=", "%=", "//=", "^=", "|=", "&=", "<<=", ">>=", "continue"],
 	"workspace.library": ["packages/sdk/library"],
 	"workspace.ignoreDir": ["vendor", "packages/core/lua", "packages/core/tests", "packages/addons/plugins/*/tests", "packages/addons/internal/*/tests", ".theos"],
 	"workspace.checkThirdParty": false,

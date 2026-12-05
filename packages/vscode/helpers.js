@@ -34,7 +34,7 @@ function languageServerSettings(sdk) {
 	return {
 		'runtime.version': 'Lua 5.4',
 		'runtime.plugin': path.join(sdk, 'pluto.lua'),
-		'runtime.nonstandardSymbol': ['!=', '+=', '-=', '*=', '/=', '%=', '//=', 'continue'],
+		'runtime.nonstandardSymbol': ['!=', '+=', '-=', '*=', '/=', '%=', '//=', '^=', '|=', '&=', '<<=', '>>=', 'continue'],
 		'workspace.library': [path.join(sdk, 'library')],
 		'diagnostics.globals': ['astral', 'arg'],
 	}

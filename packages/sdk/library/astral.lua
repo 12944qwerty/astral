@@ -768,6 +768,7 @@ function astral.ui.confirm(spec, callback) end
 ---@param callback fun(milliseconds: integer?)
 ---@return integer request
 function astral.ui.pick_date(spec, callback) end
+---@class (partial) astral.SheetItemFields : astral.SheetItem
 ---@class astral.SheetItem
 ---@field type astral.SheetItemType
 ---@field text? string
@@ -819,15 +820,15 @@ function astral.ui.pick_date(spec, callback) end
 ---Element helpers for sheets: `heading`, `text`, `code` (text, fields), `row` and `column` (children or fields, children), `image` (url, fields), `icon` (name, fields), `button` (label, action, fields), `buttons` (entries, fields), `input` (action, fields), `divider()` and `spacer(size)`. API 0.1.21.
 astral.ui.build = {}
 ---@param text string
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.heading(text, fields) end
 ---@param text string
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.text(text, fields) end
 ---@param text string
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.code(text, fields) end
 ---@param fields astral.SheetItem|astral.SheetItem[]
@@ -839,11 +840,11 @@ function astral.ui.build.row(fields, children) end
 ---@return astral.SheetItem
 function astral.ui.build.column(fields, children) end
 ---@param url string
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.image(url, fields) end
 ---@param name string
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.icon(name, fields) end
 ---@param label string
@@ -852,11 +853,11 @@ function astral.ui.build.icon(name, fields) end
 ---@return astral.SheetItem
 function astral.ui.build.button(label, action, fields) end
 ---@param entries { label: string, action: string, style: astral.ButtonStyle?, disabled: boolean? }[]
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.buttons(entries, fields) end
 ---@param action string
----@param fields? astral.SheetItem
+---@param fields? astral.SheetItemFields
 ---@return astral.SheetItem
 function astral.ui.build.input(action, fields) end
 ---@return astral.SheetItem

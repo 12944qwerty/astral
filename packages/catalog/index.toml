@@ -870,7 +870,7 @@ authors = [{ name = "Lumap", id = "585278686291427338" }, { name = "adrian", id 
 [[plugins]]
 id = "astral.relationship-notifier"
 name = "Relationship Notifier"
-version = "0.2.0"
+version = "0.2.1"
 description = "Tells you when a friend removes you, a friend request is cancelled, or you're removed from a server or group DM. Friends and servers are also checked for changes while you were away."
 icon = "UserCircleIcon"
 base = "plugins/astral.relationship-notifier/"

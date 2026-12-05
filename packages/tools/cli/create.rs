@@ -178,7 +178,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         created.push((
             ".luarc.json".to_owned(),
             format!(
-                "{{\n\t\"$schema\": \"https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json\",\n\t\"runtime.version\": \"Lua 5.4\",\n\t\"runtime.plugin\": {:?},\n\t\"runtime.nonstandardSymbol\": [\"!=\", \"+=\", \"-=\", \"*=\", \"/=\", \"%=\", \"//=\", \"continue\"],\n\t\"workspace.library\": [{:?}],\n\t\"workspace.ignoreDir\": [\"tests\"],\n\t\"diagnostics.globals\": [\"astral\", \"arg\"]\n}}\n",
+                "{{\n\t\"$schema\": \"https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json\",\n\t\"runtime.version\": \"Lua 5.4\",\n\t\"runtime.plugin\": {:?},\n\t\"runtime.nonstandardSymbol\": [\"!=\", \"+=\", \"-=\", \"*=\", \"/=\", \"%=\", \"//=\", \"^=\", \"|=\", \"&=\", \"<<=\", \">>=\", \"continue\"],\n\t\"workspace.library\": [{:?}],\n\t\"workspace.ignoreDir\": [\"tests\"],\n\t\"diagnostics.globals\": [\"astral\", \"arg\"]\n}}\n",
                 repo::text(&sdk.join("pluto.lua")),
                 repo::text(&sdk.join("library"))
             ),

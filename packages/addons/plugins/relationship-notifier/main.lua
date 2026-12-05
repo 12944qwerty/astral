@@ -281,7 +281,7 @@ local function parse_relationships(body)
 			and (relationship.id or (type(relationship.user) == "table" and relationship.user.id))
 		local kind = id and relationship_type(relationship.type)
 		-- Blocked users are never tracked: skip them before the name lookups.
-		if kind and kind != "blocked" then
+		if id and kind and kind != "blocked" then
 			friends[id] = {
 				type = kind,
 				name = user_name(relationship.user) or named(relationship.nickname) or cached_user_name(id),
