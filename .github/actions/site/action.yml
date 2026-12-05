@@ -25,12 +25,13 @@ runs:
         IPA: ${{ inputs.ipa }}
         IPA_URL: ${{ inputs.ipa-url }}
         DESCRIPTION: ${{ inputs.description }}
-        SITE_URL: https://astral-app.github.io/astral
+        SITE_URL: https://astral.llc
       run: |
         set -euo pipefail
         rm -rf site && mkdir -p site/repo/debs
         touch site/.nojekyll
         cp packages/release/icon.png site/icon.png
+        cp packages/release/index.html site/index.html
         cp packages/release/icon.png site/repo/CydiaIcon.png
         curl --fail --silent --show-error --location -H "Cache-Control: no-cache" "$SITE_URL/app-repo.json?t=$(date +%s)" -o site/app-repo.json || rm -f site/app-repo.json
         latest="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --json tagName,isDraft \

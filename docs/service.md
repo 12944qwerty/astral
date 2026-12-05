@@ -1,6 +1,6 @@
 # astral service
 
-The `astral-api` worker (`packages/service`) at `https://astral-api.dylib.dev` backs the astral Discord application and the astral GitHub App.
+The `astral-api` worker (`packages/service`) at `https://api.astral.llc` backs the astral Discord application and the astral GitHub App.
 
 ## Linked roles
 
@@ -15,9 +15,9 @@ A cron run every 15 minutes registers the metadata and refreshes 8 linked member
 ### Setup
 
 1. Discord developer portal, the astral application (1578682798208852009):
-   - OAuth2 redirect: `https://astral-api.dylib.dev/discord/callback`
-   - General Information, Linked Roles Verification URL: `https://astral-api.dylib.dev/linked-roles`
-2. The astral GitHub App in the astral-app organization, with user tokens that do not expire and the callback URL `https://astral-api.dylib.dev/github/callback`.
+   - OAuth2 redirect: `https://api.astral.llc/discord/callback`
+   - General Information, Linked Roles Verification URL: `https://api.astral.llc/linked-roles`
+2. The astral GitHub App in the astral-app organization, with user tokens that do not expire and the callback URL `https://api.astral.llc/github/callback`.
 3. Secrets, from `packages/service`:
 
    ```bash

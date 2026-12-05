@@ -75,7 +75,7 @@ pub fn plan(probe: &Probe) -> Plan {
     }
 }
 
-pub const ASTRAL_ICON_URL: &str = "https://astral-app.github.io/astral/icon.png";
+pub const ASTRAL_ICON_URL: &str = "https://astral.llc/icon.png";
 
 pub fn command_icon(url: &str) -> Option<String> {
     let path = crate::lua::host::http::url_path(url);

@@ -16,7 +16,7 @@ use crate::support::log::{ERROR, log};
 use crate::support::toml_json;
 
 const CATALOG_LIMIT: usize = 512 << 10;
-const PUBLISHED_CATALOG: &str = "https://astral-app.github.io/astral/catalog/index.toml";
+const PUBLISHED_CATALOG: &str = "https://astral.llc/catalog/index.toml";
 const SIGNATURE_LIMIT: usize = 512;
 const PLUGIN_SIGNATURE_LIMIT: usize = 128 << 10;
 const FILE_LIMIT: usize = 1 << 20;

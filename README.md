@@ -14,7 +14,7 @@ Lua plugins, themes, icon packs and emoji packs, drawn by Discord's own componen
 [![Plugins](https://img.shields.io/badge/plugins-Lua%205.4-7c6cf2?style=for-the-badge&labelColor=0c0c0c)](packages/addons/plugins/README.md)
 [![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20Android-7c6cf2?style=for-the-badge&labelColor=0c0c0c)](#installation)
 
-**[Plugins](packages/addons/plugins/README.md)** · [Plugin API](docs/plugins.md) · [Roadmap](docs/roadmap.md)
+**[astral.llc](https://astral.llc)** · [Plugins](packages/addons/plugins/README.md) · [Plugin API](docs/plugins.md) · [Roadmap](docs/roadmap.md)
 
 </div>
 
@@ -46,7 +46,7 @@ Jailed and jailbroken installs run the same path. The one piece of code it patch
 
 ### Installation
 
-astral is in beta: every release is versioned `0.MINOR.PATCH` until 1.0. Get the newest one from [Releases](https://github.com/astral-app/astral/releases), the AltStore source `https://astral-app.github.io/astral/app-repo.json` or the APT repo `https://astral-app.github.io/astral/repo/`.
+astral is in beta: every release is versioned `0.MINOR.PATCH` until 1.0. Get the newest one from [Releases](https://github.com/astral-app/astral/releases), the AltStore source `https://astral.llc/app-repo.json` or the APT repo `https://astral.llc/repo/`.
 
 | Platform              | Package                                                    |
 | --------------------- | ---------------------------------------------------------- |

@@ -1675,7 +1675,7 @@ fn commands(work: &Path) {
             "cdn.discordapp.com",
             "https://cdn.discordapp.com/app-icons/1000000000000000001/astral.png?size=64",
         ),
-        Some("https://astral-app.github.io/astral/icon.png".to_owned())
+        Some("https://astral.llc/icon.png".to_owned())
     );
     assert_eq!(
         astral_core::app::network::rewrite_image(
@@ -1687,7 +1687,7 @@ fn commands(work: &Path) {
     );
     assert_eq!(
         astral_core::app::network::command_icon("https://cdn.discordapp.com/app-icons/1000000000000000001/astral.webp?size=96"),
-        Some("https://astral-app.github.io/astral/icon.png".to_owned())
+        Some("https://astral.llc/icon.png".to_owned())
     );
     assert_eq!(listed["application_commands"].as_array().map(Vec::len), Some(3));
     let echo = json!({"type": 2, "application_id": "1000000000000000001", "channel_id": "100000000000000002", "data": {"name": "echo", "options": [{"name": "text", "type": 3, "value": "hi"}]}});

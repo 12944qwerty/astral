@@ -146,7 +146,7 @@ jobs:
 
           ${changes}
 
-          - iOS: sideload the IPA, add the AltStore source https://astral-app.github.io/astral/app-repo.json, or add the APT repo https://astral-app.github.io/astral/repo/ on a jailbroken device (the -roothide deb is for roothide jailbreaks).
+          - iOS: sideload the IPA, add the AltStore source https://astral.llc/app-repo.json, or add the APT repo https://astral.llc/repo/ on a jailbroken device (the -roothide deb is for roothide jailbreaks).
           - Android: install astral.apks with SAI or another split installer, or the module APK with LSPosed."
           gh release create "$TAG" --draft --prerelease --verify-tag --title "astral ${VERSION}" --notes "$notes"
           gh release upload "$TAG" assets/*
