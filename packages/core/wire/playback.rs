@@ -56,7 +56,9 @@ fn is(method: u16, name: &str) -> bool {
 fn started(frame: &[u8]) -> Playback {
     let fields = super::media_save::text_fields(frame).unwrap_or_default();
     let field = |name: &str| {
-        let Some(key) = host_names::number(name) else { return String::new() };
+        let Some(key) = host_names::number(name) else {
+            return String::new();
+        };
         fields
             .iter()
             .find(|(field, _)| *field == key)

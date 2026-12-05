@@ -187,8 +187,9 @@ static UIView *TooltipView(NSString *text, UIWindow *window)
     AstralTooltipStyle style = astral_ios_tooltip_style();
     CGSize fitted = [label sizeThatFits:CGSizeMake(style.max_text_width, CGFLOAT_MAX)];
     CGRect anchor = AnchorFrame(window);
-    AstralTooltipFrame placed = astral_ios_tooltip_place((AstralRect){anchor.origin.x, anchor.origin.y, anchor.size.width, anchor.size.height},
-                                                         fitted.width, fitted.height, window.bounds.size.width, window.safeAreaInsets.top);
+    AstralTooltipFrame placed =
+        astral_ios_tooltip_place((AstralRect){anchor.origin.x, anchor.origin.y, anchor.size.width, anchor.size.height}, fitted.width,
+                                 fitted.height, window.bounds.size.width, window.safeAreaInsets.top);
     CGSize body = CGSizeMake(placed.frame.width, placed.frame.height - style.arrow_height);
     BOOL below = placed.below;
     UIView *bubble = [[UIView alloc] initWithFrame:CGRectMake(placed.frame.x, placed.frame.y, placed.frame.width, placed.frame.height)];
@@ -222,8 +223,9 @@ void AstralShowTooltip(NSString *text)
                          animations:^{
                              bubble.alpha = 1;
                          }];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(astral_ios_tooltip_style().visible_seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            if (gTooltipView == bubble) DismissTooltip();
-        });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(astral_ios_tooltip_style().visible_seconds * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+                           if (gTooltipView == bubble) DismissTooltip();
+                       });
     });
 }

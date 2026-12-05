@@ -5,6 +5,8 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use crate::support::crypto::{hex, sha256};
 use crate::support::files::{read_text, write_atomically};
 
+const SHA256_HEX_LENGTH: usize = 64;
+
 pub const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_CACHE_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_PINS_PER_OWNER: usize = 512;
@@ -119,7 +121,7 @@ fn trim(directory: &Path) {
     let Ok(entries) = std::fs::read_dir(directory) else { return };
     let mut files: Vec<(std::time::SystemTime, u64, PathBuf)> = entries
         .flatten()
-        .filter(|entry| entry.file_name().len() == 64)
+        .filter(|entry| entry.file_name().len() == SHA256_HEX_LENGTH)
         .filter_map(|entry| {
             let metadata = entry.metadata().ok()?;
             Some((metadata.modified().ok()?, metadata.len(), entry.path()))

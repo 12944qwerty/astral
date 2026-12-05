@@ -39,12 +39,7 @@ pub fn install(entries: impl IntoIterator<Item = (String, u16)>) -> usize {
 }
 
 pub fn number(name: &str) -> Option<u16> {
-    TABLE
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()?
-        .get(name)
-        .copied()
+    TABLE.read().unwrap_or_else(PoisonError::into_inner).as_ref()?.get(name).copied()
 }
 
 pub fn loaded() -> bool {

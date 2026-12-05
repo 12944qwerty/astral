@@ -15,19 +15,35 @@ pub struct AstralRegisteredIcon {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_asset_image(name: AstralText, pixels: u32, dark: bool) -> AstralAssetImage {
+pub extern "C" fn astral_ios_asset_image(
+    name: AstralText,
+    pixels: u32,
+    dark: bool,
+) -> AstralAssetImage {
     let image = image_assets::assets_directory()
         .and_then(|assets| image_assets::image(&name.text(), &assets, pixels, dark));
     match image {
-        Some(image) => AstralAssetImage { png: AstralOwned::new(image.png), keeps_colors: image.keeps_colors },
-        None => AstralAssetImage { png: AstralOwned::NONE, keeps_colors: false },
+        Some(image) => AstralAssetImage {
+            png: AstralOwned::new(image.png),
+            keeps_colors: image.keeps_colors,
+        },
+        None => AstralAssetImage {
+            png: AstralOwned::NONE,
+            keeps_colors: false,
+        },
     }
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_register_icon_svg(name: AstralText, svg: AstralText) -> AstralRegisteredIcon {
+pub extern "C" fn astral_ios_register_icon_svg(
+    name: AstralText,
+    svg: AstralText,
+) -> AstralRegisteredIcon {
     let (uri, changed) = image_assets::register_svg(&name.text(), &svg.text());
-    AstralRegisteredIcon { uri: AstralOwned::text(uri), changed }
+    AstralRegisteredIcon {
+        uri: AstralOwned::text(uri),
+        changed,
+    }
 }
 
 #[unsafe(no_mangle)]

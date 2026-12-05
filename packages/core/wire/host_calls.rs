@@ -47,9 +47,11 @@ fn opens_link(frame: &[u8]) -> bool {
         ("Browser", BROWSER_MODULE, "Browser.open", BROWSER_OPEN),
         ("Linking", LINKING_MODULE, "Linking.openURL", LINKING_OPEN_URL),
     ];
-    targets.into_iter().any(|(module_name, module_fallback, method_name, method_fallback)| {
-        module == resolved(module_name, u32::from(module_fallback)) && method == resolved(method_name, method_fallback)
-    })
+    targets
+        .into_iter()
+        .any(|(module_name, module_fallback, method_name, method_fallback)| {
+            module == resolved(module_name, u32::from(module_fallback)) && method == resolved(method_name, method_fallback)
+        })
 }
 
 fn link_in<'a>(cursor: &mut Cursor<'a>, depth: u32) -> Option<&'a [u8]> {

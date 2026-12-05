@@ -1,6 +1,11 @@
 use astral_core::render::tooltip::{self, AstralTooltipRect};
 
-const ANCHOR: AstralTooltipRect = AstralTooltipRect { x: 180.0, y: 400.0, width: 40.0, height: 20.0 };
+const ANCHOR: AstralTooltipRect = AstralTooltipRect {
+    x: 180.0,
+    y: 400.0,
+    width: 40.0,
+    height: 20.0,
+};
 
 #[test]
 fn sits_centered_above_the_anchor() {

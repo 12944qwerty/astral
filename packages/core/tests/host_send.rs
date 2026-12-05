@@ -34,8 +34,16 @@ fn resolves_names_and_drops_conflicts() {
     assert_eq!(host_names::number("same"), Some(3));
     let frame = host_send::frame("Clipboard.setString", vec![("text".into(), HostValue::Text("x".into()))]).unwrap();
     assert_eq!(&frame[..6], &[1, 0, 12, 0, 70, 0]);
-    assert!(host_send::frame("Clipboard.nothing", Vec::new()).unwrap_err().contains("Clipboard.nothing"));
-    assert!(host_send::call_json("Clipboard.setString", &serde_json::Value::Null, b"x").unwrap_err().contains("bridge"));
+    assert!(
+        host_send::frame("Clipboard.nothing", Vec::new())
+            .unwrap_err()
+            .contains("Clipboard.nothing")
+    );
+    assert!(
+        host_send::call_json("Clipboard.setString", &serde_json::Value::Null, b"x")
+            .unwrap_err()
+            .contains("bridge")
+    );
 }
 
 #[test]
@@ -53,7 +61,19 @@ fn reads_host_names_from_a_phoenix_binary() {
     let names = astral_core::diagnostics::locate::host_names(&view);
     let find = |wanted: &str| names.iter().find(|(name, _)| name == wanted).map(|(_, number)| *number);
     println!("{} entries", names.len());
-    for wanted in ["Media", "Media.save", "Images.crop", "Diagnostics", "Diagnostics.setFpsMonitor", "Linking", "Linking.openURL", "Clipboard", "Clipboard.setString", "text", "url"] {
+    for wanted in [
+        "Media",
+        "Media.save",
+        "Images.crop",
+        "Diagnostics",
+        "Diagnostics.setFpsMonitor",
+        "Linking",
+        "Linking.openURL",
+        "Clipboard",
+        "Clipboard.setString",
+        "text",
+        "url",
+    ] {
         println!("{wanted} {:?}", find(wanted));
     }
     assert_eq!(find("Media.save"), Some(154));

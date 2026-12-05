@@ -426,21 +426,32 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
             println!("{}", dev.json("POST", "/icon-pack", &json!({"id": id}))?)
         }
         ("network", [action, ..]) => network(&dev, action, rest.get(1).map(String::as_str))?,
-        ("host", [action]) if ["start", "stop", "clear", "list", "follow"].contains(&action.as_str()) => {
+        ("host", [action])
+            if ["start", "stop", "clear", "list", "follow"].contains(&action.as_str()) =>
+        {
             host_log(&dev, action)?
         }
         ("host", [names, rest @ ..]) if names == "names" => println!(
             "{}",
-            dev.json("POST", "/host-call", &json!({"names": rest.first().map_or("", String::as_str)}))?
+            dev.json(
+                "POST",
+                "/host-call",
+                &json!({"names": rest.first().map_or("", String::as_str)})
+            )?
         ),
         ("host", [call, method, rest @ ..]) if call == "call" => {
             let arguments: Value = match rest.first() {
-                Some(text) => serde_json::from_str(text).map_err(|error| format!("Failed to read the host call arguments: {error}"))?,
+                Some(text) => serde_json::from_str(text)
+                    .map_err(|error| format!("Failed to read the host call arguments: {error}"))?,
                 None => Value::Null,
             };
             println!(
                 "{}",
-                dev.json("POST", "/host-call", &json!({"method": method, "arguments": arguments, "body": rest.get(1)}))?
+                dev.json(
+                    "POST",
+                    "/host-call",
+                    &json!({"method": method, "arguments": arguments, "body": rest.get(1)})
+                )?
             );
         }
         ("fonts", [use_, id]) if use_ == "use" => {
@@ -599,14 +610,21 @@ fn host_page(dev: &Dev, body: &Value) -> Result<Value, String> {
 fn host_log(dev: &Dev, action: &str) -> Result<(), String> {
     match action {
         "start" | "stop" => {
-            let page = host_page(dev, &json!({ "recording": action == "start", "after": u64::MAX }))?;
+            let page = host_page(
+                dev,
+                &json!({ "recording": action == "start", "after": u64::MAX }),
+            )?;
             println!("recording: {}", page["recording"]);
         }
         "clear" => {
             host_page(dev, &json!({ "clear": true, "after": u64::MAX }))?;
         }
         "list" => {
-            for call in host_page(dev, &json!({ "after": 0 }))?["calls"].as_array().into_iter().flatten() {
+            for call in host_page(dev, &json!({ "after": 0 }))?["calls"]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
                 println!("{call}");
             }
         }
@@ -614,7 +632,11 @@ fn host_log(dev: &Dev, action: &str) -> Result<(), String> {
             host_page(dev, &json!({ "recording": true, "after": u64::MAX }))?;
             let mut from = 0;
             loop {
-                for call in host_page(dev, &json!({ "after": from }))?["calls"].as_array().into_iter().flatten() {
+                for call in host_page(dev, &json!({ "after": from }))?["calls"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                {
                     from = from.max(call["id"].as_u64().unwrap_or(from));
                     println!("{call}");
                 }

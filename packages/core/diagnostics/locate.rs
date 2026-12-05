@@ -702,7 +702,9 @@ const HOST_CALLBACKS_BOX: [(u32, u32); 7] = [
 
 fn boxes_host_callbacks(words: &[[u8; 4]], index: usize) -> bool {
     HOST_CALLBACKS_BOX.iter().enumerate().all(|(offset, (mask, value))| {
-        words.get(index + offset).is_some_and(|word| u32::from_le_bytes(*word) & mask == *value)
+        words
+            .get(index + offset)
+            .is_some_and(|word| u32::from_le_bytes(*word) & mask == *value)
     })
 }
 

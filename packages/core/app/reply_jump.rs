@@ -20,8 +20,14 @@ fn referenced(channel: &str, message: &str) -> Option<(String, String)> {
 }
 
 pub fn press(identifier: &str) -> bool {
-    let Some((channel, message)) = parse(identifier) else { return false };
-    let channel = if channel == 0 { crate::wire::ids::current_channel() } else { channel };
+    let Some((channel, message)) = parse(identifier) else {
+        return false;
+    };
+    let channel = if channel == 0 {
+        crate::wire::ids::current_channel()
+    } else {
+        channel
+    };
     if channel == 0 {
         return false;
     }

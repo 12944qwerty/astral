@@ -8,7 +8,6 @@ publish = false
 
 ### BEGIN HAKARI SECTION
 [dependencies]
-crc32fast = { version = "1" }
 curve25519-dalek = { version = "4", default-features = false, features = ["alloc", "digest", "precomputed-tables", "zeroize"] }
 ed25519 = { version = "2", default-features = false, features = ["pem", "std"] }
 ed25519-dalek = { version = "2", features = ["pem"] }
@@ -21,12 +20,14 @@ percent-encoding = { version = "2" }
 plist = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
+resvg = { version = "0.45", default-features = false, features = ["raster-images"] }
 serde = { version = "1", features = ["alloc", "derive"] }
 serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
 sha2 = { version = "0.10" }
 simd-adler32 = { version = "0.3" }
 smallvec = { version = "1", default-features = false, features = ["const_generics"] }
 thiserror = { version = "2" }
+ttf-parser = { version = "0.25", features = ["gvar-alloc"] }
 zeroize = { version = "1", features = ["derive"] }
 zlib-rs = { version = "0.6", default-features = false, features = ["std"] }
 

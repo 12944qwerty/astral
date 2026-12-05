@@ -1953,7 +1953,6 @@ dependencies = [
 name = "workspace-hack"
 version = "0.1.0"
 dependencies = [
- "crc32fast",
  "curve25519-dalek",
  "ed25519",
  "ed25519-dalek",
@@ -1969,6 +1968,7 @@ dependencies = [
  "quote",
  "regex-automata",
  "regex-syntax",
+ "resvg",
  "serde",
  "serde_core",
  "sha2",
@@ -1977,6 +1977,7 @@ dependencies = [
  "syn 2.0.119",
  "syn 3.0.10",
  "thiserror 2.0.21",
+ "ttf-parser",
  "zeroize",
  "zlib-rs",
 ]

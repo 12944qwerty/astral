@@ -105,9 +105,7 @@ fn method_frame(method: &str, arguments: &HostValue, body: &[u8]) -> Result<Vec<
     if !host_names::loaded() {
         return Err("Phoenix's host names are not resolved yet".into());
     }
-    let (module, _) = method
-        .split_once('.')
-        .ok_or_else(|| format!("{method} is not Module.method"))?;
+    let (module, _) = method.split_once('.').ok_or_else(|| format!("{method} is not Module.method"))?;
     Ok(encode_call(number_of(module)?, number_of(method)?, arguments, body))
 }
 
@@ -141,9 +139,7 @@ pub fn from_json(value: &serde_json::Value) -> Result<HostValue, String> {
             None => HostValue::Double(number.as_f64().unwrap_or_default()),
         },
         serde_json::Value::String(text) => HostValue::Text(text.clone()),
-        serde_json::Value::Array(items) => {
-            HostValue::List(items.iter().map(from_json).collect::<Result<_, _>>()?)
-        }
+        serde_json::Value::Array(items) => HostValue::List(items.iter().map(from_json).collect::<Result<_, _>>()?),
         serde_json::Value::Object(fields) => named_fields(
             fields
                 .iter()

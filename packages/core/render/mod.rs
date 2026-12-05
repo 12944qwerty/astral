@@ -1,5 +1,4 @@
 pub mod cutout;
-pub mod image_assets;
 #[cfg(feature = "highlight")]
 pub mod highlight;
 #[cfg(not(feature = "highlight"))]
@@ -10,6 +9,7 @@ pub mod image;
 #[cfg(not(feature = "graphics"))]
 #[path = "image_off.rs"]
 pub mod image;
+pub mod image_assets;
 #[cfg(feature = "graphics")]
 pub mod svg;
 #[cfg(not(feature = "graphics"))]

@@ -282,7 +282,8 @@ static bool IsBatch(const uint8_t *frame, size_t length)
     return frame && length >= 4 && !frame[0] && !frame[1] && !frame[2] && !frame[3];
 }
 
-template <typename Forward> static auto RewriteBatch(const uint8_t *frame, size_t length, Forward forward) -> decltype(forward(frame, length))
+template <typename Forward>
+static auto RewriteBatch(const uint8_t *frame, size_t length, Forward forward) -> decltype(forward(frame, length))
 {
     pthread_mutex_lock(&gLock);
     RecordFirstFrame(frame + 4, length - 4);
@@ -371,7 +372,8 @@ static void InstallHostVtable(const struct mach_header *image)
         size_t swapped = astral_host_vtable_swap(vtable, copy, &callbacks, attempt % 5 == 4);
         if (swapped) {
             gHostCallbacks.store(callbacks);
-            return Log([NSString stringWithFormat:@"phoenix: host callbacks rerouted (%zu reference(s), attempt %d)", swapped, attempt + 1]);
+            return Log(
+                [NSString stringWithFormat:@"phoenix: host callbacks rerouted (%zu reference(s), attempt %d)", swapped, attempt + 1]);
         }
         usleep(100000);
     }

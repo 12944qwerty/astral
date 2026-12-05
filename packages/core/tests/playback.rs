@@ -41,13 +41,19 @@ fn voice_calls_become_playback_changes() {
     assert_eq!(playback.id, "2");
     assert!(playback.url.ends_with("/2/a.ogg"));
     assert!(transition(&start("2")).is_none());
-    assert_eq!(transition(&call(258, &HostValue::Null)).map(|(change, _)| change), Some(Change::Pause));
+    assert_eq!(
+        transition(&call(258, &HostValue::Null)).map(|(change, _)| change),
+        Some(Change::Pause)
+    );
     let (change, finished) = transition(&call(247, &HostValue::Null)).expect("finish");
     assert_eq!(change, Change::Finish);
     assert_eq!(finished.id, "2");
     assert!(transition(&call(247, &HostValue::Null)).is_none());
     transition(&start("3"));
-    assert_eq!(transition(&call(261, &HostValue::Null)).map(|(change, _)| change), Some(Change::Stop));
+    assert_eq!(
+        transition(&call(261, &HostValue::Null)).map(|(change, _)| change),
+        Some(Change::Stop)
+    );
     assert!(transition(&call(247, &HostValue::Null)).is_none());
     assert!(transition(&encode_call(13, 96, &HostValue::Null, &[])).is_none());
 }

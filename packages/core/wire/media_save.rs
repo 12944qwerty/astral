@@ -124,12 +124,20 @@ fn content_type_of(url: &str) -> Option<&'static str> {
 
 fn replaced(frame: &[u8], url_key: u16, replacement: &str) -> Option<Vec<u8>> {
     let mut rebuilt = with_text_field(frame, url_key, replacement)?;
-    let Some(content_type) = content_type_of(replacement) else { return Some(rebuilt) };
+    let Some(content_type) = content_type_of(replacement) else {
+        return Some(rebuilt);
+    };
     if let Some(key) = host_names::number("contentType") {
         rebuilt = with_text_field(&rebuilt, key, content_type).unwrap_or(rebuilt);
     }
     if let (Some(key), Some(extension)) = (host_names::number("name"), content_type.split('/').nth(1)) {
-        let extension = if extension == "quicktime" { "mov" } else if extension == "jpeg" { "jpg" } else { extension };
+        let extension = if extension == "quicktime" {
+            "mov"
+        } else if extension == "jpeg" {
+            "jpg"
+        } else {
+            extension
+        };
         rebuilt = with_text_field(&rebuilt, key, &format!("discord-media.{extension}")).unwrap_or(rebuilt);
     }
     Some(rebuilt)
@@ -149,7 +157,11 @@ fn resend(frame: &[u8], url_key: u16, url: &str) {
         .and_then(|replacement| replaced(frame, url_key, &replacement))
         .unwrap_or_else(|| frame.to_vec());
     if let Err(error) = host_send::send_frame("Media.save", &outgoing) {
-        crate::support::log::log(crate::support::log::WARNING, "default", &format!("Failed to save media {url}: {error}"));
+        crate::support::log::log(
+            crate::support::log::WARNING,
+            "default",
+            &format!("Failed to save media {url}: {error}"),
+        );
     }
 }
 
@@ -158,8 +170,7 @@ pub fn claimed(frame: &[u8]) -> bool {
         return false;
     }
     let Some(url_key) = host_names::number("url") else { return false };
-    let Some(url) = text_fields(frame).and_then(|fields| fields.into_iter().find(|(key, _)| *key == url_key).map(|(_, url)| url))
-    else {
+    let Some(url) = text_fields(frame).and_then(|fields| fields.into_iter().find(|(key, _)| *key == url_key).map(|(_, url)| url)) else {
         return false;
     };
     let frame = frame.to_vec();

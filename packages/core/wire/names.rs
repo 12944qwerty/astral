@@ -30,7 +30,10 @@ const COUNT_SEPARATOR: &[u8] = " \u{2014} ".as_bytes();
 static COLORIZER: Callback = Callback::new();
 static TYPING: Callback = Callback::new();
 static TYPING_NODE: AtomicI32 = AtomicI32::new(0);
-static TYPING_DOT_NODES: Mutex<TypingDots> = Mutex::new(TypingDots { nodes: Vec::new(), still: false });
+static TYPING_DOT_NODES: Mutex<TypingDots> = Mutex::new(TypingDots {
+    nodes: Vec::new(),
+    still: false,
+});
 
 struct TypingDots {
     nodes: Vec<i32>,

@@ -439,7 +439,10 @@ fn into_reply(returned: Returned) -> Reply {
 
 impl JniBridge {
     pub fn invoke_host(&self, frame: &[u8]) -> bool {
-        matches!(self.call(Method::InvokeHost, &[Argument::Bytes(frame)]), Returned::Flag(true))
+        matches!(
+            self.call(Method::InvokeHost, &[Argument::Bytes(frame)]),
+            Returned::Flag(true)
+        )
     }
 }
 

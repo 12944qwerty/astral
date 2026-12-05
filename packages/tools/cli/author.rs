@@ -17,8 +17,8 @@ pub const USAGE: &str = "usage: astral-dev <command>
                                    talk to a device with Developer mode on (set DEVICE)";
 
 const DEVICE_COMMANDS: [&str; 13] = [
-    "status", "push", "watch", "eval", "logs", "restart", "network", "host", "enable", "disable", "theme",
-    "pair", "backup",
+    "status", "push", "watch", "eval", "logs", "restart", "network", "host", "enable", "disable",
+    "theme", "pair", "backup",
 ];
 
 fn folders(arguments: &[String]) -> Vec<PathBuf> {

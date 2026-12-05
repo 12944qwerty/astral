@@ -79,7 +79,11 @@ fn decode(cursor: &mut Cursor, names: &[(String, u16)], depth: u32) -> Value {
         }
         Some(Tag::Array) => {
             let count = cursor.read32();
-            Value::Array((0..count).map_while(|_| (!cursor.failed()).then(|| decode(cursor, names, depth + 1))).collect())
+            Value::Array(
+                (0..count)
+                    .map_while(|_| (!cursor.failed()).then(|| decode(cursor, names, depth + 1)))
+                    .collect(),
+            )
         }
         Some(Tag::Map) => {
             let count = cursor.read32();
@@ -124,7 +128,11 @@ pub fn describe(frame: &[u8]) -> Option<Value> {
     let arguments_length = u32::from_le_bytes(frame[12..16].try_into().ok()?) as usize;
     let end = HEADER.checked_add(arguments_length)?.min(frame.len());
     let mut cursor = Cursor::new(&frame[..end], HEADER);
-    let arguments = if arguments_length == 0 { Value::Null } else { decode(&mut cursor, &names, 0) };
+    let arguments = if arguments_length == 0 {
+        Value::Null
+    } else {
+        decode(&mut cursor, &names, 0)
+    };
     Some(json!({
         "module": label(module, &names),
         "method": label(method, &names),

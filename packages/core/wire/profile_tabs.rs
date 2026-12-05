@@ -199,6 +199,8 @@ fn number_at(bytes: &[u8], span: &Span, wanted: u16) -> Option<f64> {
     None
 }
 
+const QUAD_LENGTH: u32 = 4;
+
 fn quad_at(bytes: &[u8], span: &Span, wanted: u16) -> Option<[f32; 4]> {
     let (mut cursor, count) = property_cursor(bytes, span);
     for _ in 0..count {
@@ -207,7 +209,7 @@ fn quad_at(bytes: &[u8], span: &Span, wanted: u16) -> Option<[f32; 4]> {
         }
         let property = cursor.read16();
         let tag = cursor.read8();
-        if property != wanted || Tag::parse(tag) != Some(Tag::Array) || cursor.read32() != 4 {
+        if property != wanted || Tag::parse(tag) != Some(Tag::Array) || cursor.read32() != QUAD_LENGTH {
             cursor.skip_value(tag, 0);
             continue;
         }

@@ -1081,7 +1081,10 @@ fn run_queued_decorations() {
             crate::wire::decorate::mark_authors_learned();
         }
         DECORATION_WORKER.store(false, Ordering::Release);
-        let more = !QUEUED_DECORATIONS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).is_empty();
+        let more = !QUEUED_DECORATIONS
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .is_empty();
         if !more || DECORATION_WORKER.swap(true, Ordering::AcqRel) {
             return;
         }

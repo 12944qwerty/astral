@@ -74,7 +74,11 @@ unsafe fn merge(state: *mut LuaState, style: &mut TextStyle) -> bool {
             lua::pop(state, 1);
             style.image = Some(image);
         }
-        for (name, slot) in [("hide_at", &mut style.hide_at), ("after", &mut style.after), ("still", &mut style.still)] {
+        for (name, slot) in [
+            ("hide_at", &mut style.hide_at),
+            ("after", &mut style.after),
+            ("still", &mut style.still),
+        ] {
             lua::get_field(state, -1, name);
             *slot |= lua::lua_toboolean(state, -1) != 0;
             lua::pop(state, 1);

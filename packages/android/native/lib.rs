@@ -146,7 +146,9 @@ pub extern "system" fn Java_app_astral_android_Native_attachBridge<'local>(
 static HOST_BRIDGE: OnceLock<Arc<JniBridge>> = OnceLock::new();
 
 unsafe extern "C" fn invoke_host(frame: *const u8, length: usize) -> core::ffi::c_int {
-    let Some(bridge) = HOST_BRIDGE.get() else { return 0 };
+    let Some(bridge) = HOST_BRIDGE.get() else {
+        return 0;
+    };
     if frame.is_null() || length == 0 {
         return 0;
     }
@@ -163,7 +165,12 @@ pub extern "system" fn Java_app_astral_android_Native_installHostNames<'local>(
     let lines = texts_up_to(&mut env, &tables, MAX_HOST_NAMES);
     let entries = lines
         .split(|line| line == HOST_TABLE_BREAK)
-        .flat_map(|table| table.iter().zip(0..=u16::MAX).map(|(name, number)| (name.clone(), number)))
+        .flat_map(|table| {
+            table
+                .iter()
+                .zip(0..=u16::MAX)
+                .map(|(name, number)| (name.clone(), number))
+        })
         .collect::<Vec<_>>();
     jint::try_from(astral_core::wire::host_names::install(entries)).unwrap_or(jint::MAX)
 }

@@ -136,12 +136,22 @@ pub extern "C" fn astral_ios_tooltip_place(
     let anchor = if anchor.width <= 0.0 && anchor.height <= 0.0 {
         tooltip::touch_anchor(anchor.x, anchor.y)
     } else {
-        AstralTooltipRect { x: anchor.x, y: anchor.y, width: anchor.width, height: anchor.height }
+        AstralTooltipRect {
+            x: anchor.x,
+            y: anchor.y,
+            width: anchor.width,
+            height: anchor.height,
+        }
     };
     let (width, height) = tooltip::body_size(text_width, text_height);
     let placed = tooltip::place(anchor, width, height, bounds_width, safe_top);
     AstralTooltipFrame {
-        frame: AstralRect { x: placed.x, y: placed.y, width: placed.width, height: placed.height },
+        frame: AstralRect {
+            x: placed.x,
+            y: placed.y,
+            width: placed.width,
+            height: placed.height,
+        },
         arrow_x: placed.arrow_x,
         below: placed.below,
     }

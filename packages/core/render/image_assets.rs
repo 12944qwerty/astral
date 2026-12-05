@@ -37,11 +37,13 @@ fn safe_file(file: &str) -> Option<&str> {
     (!file.is_empty() && !file.contains('/') && !file.contains("..")).then_some(file)
 }
 
+const HEX_RGB_DIGITS: usize = 6;
+
 fn tint_of(code: &str) -> Option<Tint> {
     if code == "label" {
         return Some(Tint::Label);
     }
-    if code.len() != 6 {
+    if code.len() != HEX_RGB_DIGITS {
         return None;
     }
     let value = u32::from_str_radix(code, 16).ok()?;
@@ -51,7 +53,9 @@ fn tint_of(code: &str) -> Option<Tint> {
 
 pub fn classify(name: &str) -> AssetName<'_> {
     if let Some(rest) = name.strip_prefix(TINTED_PREFIX) {
-        let Some((code, file)) = rest.split_once('_') else { return AssetName::Foreign };
+        let Some((code, file)) = rest.split_once('_') else {
+            return AssetName::Foreign;
+        };
         return match (tint_of(code), safe_file(file)) {
             (Some(tint), Some(file)) => AssetName::Tinted { tint, file },
             _ => AssetName::Foreign,
@@ -74,7 +78,12 @@ pub fn register_svg(name: &str, svg: &str) -> (String, bool) {
 }
 
 fn registered_svg(asset: &str) -> Option<String> {
-    REGISTERED.lock().unwrap_or_else(PoisonError::into_inner).as_ref()?.get(asset).cloned()
+    REGISTERED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()?
+        .get(asset)
+        .cloned()
 }
 
 fn bundled(assets: &std::path::Path, file: &str, extension: &str) -> Option<Vec<u8>> {
@@ -102,13 +111,24 @@ pub fn image(name: &str, assets: &std::path::Path, pixels: u32, dark: bool) -> O
                 Tint::Rgb(color) => color,
             };
             let svg = bundled(assets, file, "svg")?;
-            Some(AssetImage { png: super::svg::tinted_png(&svg, pixels, pixels, Some(color))?, keeps_colors: true })
+            Some(AssetImage {
+                png: super::svg::tinted_png(&svg, pixels, pixels, Some(color))?,
+                keeps_colors: true,
+            })
         }
         AssetName::Own { file } => {
-            let svg = registered_svg(name).map(String::into_bytes).or_else(|| bundled(assets, file, "svg"));
+            let svg = registered_svg(name)
+                .map(String::into_bytes)
+                .or_else(|| bundled(assets, file, "svg"));
             match svg {
-                Some(svg) => Some(AssetImage { png: super::svg::png(&svg, pixels, pixels)?, keeps_colors: file == LOGO }),
-                None => Some(AssetImage { png: bundled(assets, file, "png")?, keeps_colors: true }),
+                Some(svg) => Some(AssetImage {
+                    png: super::svg::png(&svg, pixels, pixels)?,
+                    keeps_colors: file == LOGO,
+                }),
+                None => Some(AssetImage {
+                    png: bundled(assets, file, "png")?,
+                    keeps_colors: true,
+                }),
             }
         }
     }
