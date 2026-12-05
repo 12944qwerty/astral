@@ -69,11 +69,7 @@ fn sysroot_tool(name: &str) -> Result<PathBuf, String> {
     }
 }
 
-fn train(raw: &Path, target: &Path) -> Result<(), String> {
-    if raw.exists() {
-        std::fs::remove_dir_all(raw).map_err(|error| error.to_string())?;
-    }
-    std::fs::create_dir_all(raw).map_err(|error| error.to_string())?;
+fn train_module(raw: &Path, target: &Path, module: &str) -> Result<(), String> {
     let status = Command::new("cargo")
         .current_dir(repo::path(&[]))
         .env("RUSTFLAGS", format!("-Cprofile-generate={}", raw.display()))
@@ -90,15 +86,25 @@ fn train(raw: &Path, target: &Path) -> Result<(), String> {
             "core",
             "--",
         ])
-        .args(TRAINING_TESTS.iter().map(|test| format!("{test}::")))
+        .arg(format!("{module}::"))
         .arg("--test-threads=1")
         .status()
         .map_err(|error| format!("cargo: {error}"))?;
     if status.success() {
         Ok(())
     } else {
-        Err("the instrumented astral-core tests failed".into())
+        Err(format!("the instrumented astral-core {module} tests failed"))
     }
+}
+
+fn train(raw: &Path, target: &Path) -> Result<(), String> {
+    if raw.exists() {
+        std::fs::remove_dir_all(raw).map_err(|error| error.to_string())?;
+    }
+    std::fs::create_dir_all(raw).map_err(|error| error.to_string())?;
+    TRAINING_TESTS
+        .iter()
+        .try_for_each(|module| train_module(raw, target, module))
 }
 
 fn merge(raw: &Path, output: &Path) -> Result<(), String> {
