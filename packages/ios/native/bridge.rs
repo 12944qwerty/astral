@@ -62,6 +62,7 @@ pub enum AstralRequestKind {
     ReadSecret,
     WriteSecret,
     SendGateway,
+    FileSavedMedia,
 }
 
 #[repr(C)]
@@ -293,6 +294,9 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
             .identifier(request)
             .texts(&[url]),
         Request::ShareText { text } => Outgoing::new(Kind::ShareText).texts(&[text]),
+        Request::FileSavedMedia { album, since_ms } => Outgoing::new(Kind::FileSavedMedia)
+            .number(since_ms)
+            .texts(&[album]),
         Request::MeasureText {
             text,
             size_permille,

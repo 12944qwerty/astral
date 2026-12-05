@@ -78,6 +78,7 @@ pub enum Method {
     ReadSecret,
     WriteSecret,
     InvokeHost,
+    FileSavedMedia,
 }
 
 #[derive(Clone, Copy)]
@@ -88,7 +89,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 49] = [
+    const ALL: [Method; 50] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -138,6 +139,7 @@ impl Method {
         Method::ReadSecret,
         Method::WriteSecret,
         Method::InvokeHost,
+        Method::FileSavedMedia,
     ];
 
     const fn name(self) -> &'static str {
@@ -155,6 +157,7 @@ impl Method {
             Method::ReadSecret => "readSecret",
             Method::WriteSecret => "writeSecret",
             Method::InvokeHost => "invokeHost",
+            Method::FileSavedMedia => "fileSavedMedia",
             Method::CopyText => "copyText",
             Method::PickFile => "pickFile",
             Method::CancelFilePick => "cancelFilePick",
@@ -239,6 +242,7 @@ impl Method {
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
             Method::WriteSecret => "(Ljava/lang/String;Ljava/lang/String;)Z",
+            Method::FileSavedMedia => "(Ljava/lang/String;J)Z",
             Method::InvokeHost => "([B)Z",
             Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
             Method::PressNode => "(Ljava/lang/String;ZJ)Z",
@@ -275,6 +279,7 @@ impl Method {
                 | Method::ReadSecret
                 | Method::WriteSecret
                 | Method::InvokeHost
+                | Method::FileSavedMedia
         )
     }
 
@@ -288,7 +293,8 @@ impl Method {
             | Method::ShareText
             | Method::PictureInPicture
             | Method::WriteSecret
-            | Method::InvokeHost => Returns::Flag,
+            | Method::InvokeHost
+            | Method::FileSavedMedia => Returns::Flag,
             Method::PasteText
             | Method::MeasureText
             | Method::EnvironmentFacts
@@ -680,6 +686,10 @@ impl Bridge for JniBridge {
             Request::ShareText { text } => {
                 into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))
             }
+            Request::FileSavedMedia { album, since_ms } => into_reply(self.locked(
+                Method::FileSavedMedia,
+                &[Argument::Text(album), Argument::Long(since_ms)],
+            )),
             Request::MeasureText {
                 text,
                 size_permille,

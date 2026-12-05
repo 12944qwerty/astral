@@ -787,6 +787,14 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun fileSavedMedia(album: String, sinceMs: Long): Boolean {
+        val context = activeActivity()?.applicationContext ?: return false
+        if (album.isEmpty()) return false
+        requests.execute { SavedMediaAlbum.file(context, album, sinceMs) }
+        return true
+    }
+
+    @JvmStatic
     fun measureText(text: String, sizePermille: Long, weight: Long): String {
         val activity = activeActivity()
         val density = activity?.resources?.displayMetrics?.scaledDensity ?: 1f

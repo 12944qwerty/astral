@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use crate::lua::api::{self as lua, LuaState};
 use crate::lua::host::{self as host, Plugin};
 use crate::lua::json::{push_json_protected, to_json};
-use crate::support::host_callback::Reply;
 
 const UTF8_CONTINUATION_MASK: u8 = 0xc0;
 const UTF8_CONTINUATION: u8 = 0x80;
@@ -518,11 +517,38 @@ pub struct MediaSave {
     pub message_id: String,
 }
 
+#[derive(Default)]
+pub struct MediaSaveChoice {
+    pub url: Option<String>,
+    pub album: Option<String>,
+}
+
+pub type MediaSaveDone = Box<dyn FnOnce(MediaSaveChoice) + Send>;
+
 struct PendingMediaSave {
     save: MediaSave,
     handlers: Vec<(String, usize)>,
     next: usize,
-    done: Reply,
+    url: Option<String>,
+    album: Option<String>,
+    done: MediaSaveDone,
+}
+
+const MAX_ALBUM_CHARACTERS: usize = 64;
+
+pub fn album_name(name: &str) -> Option<String> {
+    let cleaned: String = name
+        .chars()
+        .map(|character| {
+            if matches!(character, '/' | '\\' | ':') || character.is_control() {
+                '_'
+            } else {
+                character
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim().trim_start_matches('.');
+    (!cleaned.is_empty()).then(|| cleaned.chars().take(MAX_ALBUM_CHARACTERS).collect())
 }
 
 static MEDIA_SAVES: Mutex<(BTreeMap<u64, PendingMediaSave>, u64)> = Mutex::new((BTreeMap::new(), 1));
@@ -531,11 +557,28 @@ fn media_saves() -> std::sync::MutexGuard<'static, (BTreeMap<u64, PendingMediaSa
     MEDIA_SAVES.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn finish_media_save(id: u64, url: Option<String>) {
+fn finish_media_save(id: u64) {
     let pending = media_saves().0.remove(&id);
     if let Some(pending) = pending {
-        (pending.done)(url);
+        (pending.done)(MediaSaveChoice {
+            url: pending.url,
+            album: pending.album,
+        });
     }
+}
+
+unsafe fn reply_album(state: *mut LuaState) -> Option<String> {
+    if unsafe { lua::lua_type(state, 2) } != lua::TTABLE {
+        return None;
+    }
+    unsafe { lua::get_field(state, 2, "album") };
+    let album = if unsafe { lua::lua_type(state, -1) } == lua::TSTRING {
+        unsafe { lua::to_bytes(state, -1) }.and_then(|bytes| album_name(&String::from_utf8_lossy(bytes)))
+    } else {
+        None
+    };
+    unsafe { lua::lua_settop(state, -2) };
+    album
 }
 
 unsafe extern "C" fn reply_media_save(state: *mut LuaState) -> c_int {
@@ -546,14 +589,20 @@ unsafe extern "C" fn reply_media_save(state: *mut LuaState) -> c_int {
     } else {
         None
     };
+    let album = unsafe { reply_album(state) };
     let _held = host::lock();
-    if media_saves().0.get(&id).is_none_or(|pending| pending.next != step) {
+    let mut saves = media_saves();
+    let Some(pending) = saves.0.get_mut(&id).filter(|pending| pending.next == step) else {
         return 0;
+    };
+    if album.is_some() {
+        pending.album = album;
     }
-    match url.filter(|url| url.len() <= 4096 && url.starts_with("https://")) {
-        Some(url) => finish_media_save(id, Some(url)),
-        None => advance_media_save(id),
+    if pending.url.is_none() {
+        pending.url = url.filter(|url| url.len() <= 4096 && url.starts_with("https://"));
     }
+    drop(saves);
+    advance_media_save(id);
     0
 }
 
@@ -578,7 +627,7 @@ fn advance_media_save(id: u64) {
             let Some(pending) = saves.0.get_mut(&id) else { return };
             if pending.next >= pending.handlers.len() {
                 drop(saves);
-                finish_media_save(id, None);
+                finish_media_save(id);
                 return;
             }
             let (plugin_id, index) = pending.handlers[pending.next].clone();
@@ -629,7 +678,7 @@ pub fn has_media_save_handlers() -> bool {
         .any(|plugin| unsafe { (*plugin).running() && !(*plugin).media_save_handlers.is_empty() })
 }
 
-pub fn resolve_media_save(save: MediaSave, done: Reply) -> u64 {
+pub fn resolve_media_save(save: MediaSave, done: MediaSaveDone) -> u64 {
     let _held = host::lock();
     let mut handlers = Vec::new();
     for plugin in host::plugins() {
@@ -648,6 +697,8 @@ pub fn resolve_media_save(save: MediaSave, done: Reply) -> u64 {
                 save,
                 handlers,
                 next: 0,
+                url: None,
+                album: None,
                 done,
             },
         );

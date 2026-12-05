@@ -28,6 +28,7 @@
 #import "PickOffer.h"
 #import "PickedMedia.h"
 #import "PluginSheet.h"
+#import "SavedMediaAlbum.h"
 #import "Tooltips.h"
 
 static const double kPermille = 1000;
@@ -939,6 +940,14 @@ static AstralReply HandleShareText(const AstralRequest *request)
         sheet.popoverPresentationController.sourceView = top.view;
         [top presentViewController:sheet animated:YES completion:nil];
     });
+    return Flag(YES);
+}
+
+static AstralReply HandleFileSavedMedia(const AstralRequest *request)
+{
+    NSString *album = AstralStringOfText(request->first);
+    if (!album.length) return Flag(NO);
+    AstralFileSavedMedia(album, [NSDate dateWithTimeIntervalSince1970:(double)request->number / kPermille]);
     return Flag(YES);
 }
 

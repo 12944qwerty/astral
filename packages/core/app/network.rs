@@ -226,10 +226,9 @@ pub fn has_media_save_handlers() -> bool {
     crate::lua::host::events::has_media_save_handlers()
 }
 
-pub fn replace_saved_media(url: &str, kind: crate::lua::enums::MediaKind) -> Option<String> {
+pub fn choose_saved_media(url: &str, kind: crate::lua::enums::MediaKind) -> crate::lua::host::events::MediaSaveChoice {
     let (channel_id, message_id) = crate::discord::cache::message_containing(without_query(url)).unwrap_or_default();
     let (sender, receiver) = std::sync::mpsc::channel();
-    let sender = std::sync::Mutex::new(sender);
     let request = crate::lua::host::events::resolve_media_save(
         crate::lua::host::events::MediaSave {
             url: url.to_owned(),
@@ -237,12 +236,12 @@ pub fn replace_saved_media(url: &str, kind: crate::lua::enums::MediaKind) -> Opt
             channel_id,
             message_id,
         },
-        std::sync::Arc::new(move |replacement| {
-            let _ = sender.lock().map(|sender| sender.send(replacement));
+        Box::new(move |choice| {
+            let _ = sender.send(choice);
         }),
     );
     receiver.recv_timeout(MEDIA_SAVE_WAIT).unwrap_or_else(|_| {
         crate::lua::host::events::cancel_media_save(request);
-        None
+        crate::lua::host::events::MediaSaveChoice::default()
     })
 }

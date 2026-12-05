@@ -152,15 +152,32 @@ fn resend(frame: &[u8], url_key: u16, url: &str) {
             })
             .as_deref(),
     );
-    let replacement = crate::app::network::replace_saved_media(url, kind);
-    let outgoing = replacement
+    let choice = crate::app::network::choose_saved_media(url, kind);
+    let outgoing = choice
+        .url
         .and_then(|replacement| replaced(frame, url_key, &replacement))
         .unwrap_or_else(|| frame.to_vec());
+    let since_ms = crate::support::bridge::epoch_ms();
     if let Err(error) = host_send::send_frame("Media.save", &outgoing) {
         crate::support::log::log(
             crate::support::log::WARNING,
             "default",
             &format!("Failed to save media {url}: {error}"),
+        );
+        return;
+    }
+    if let Some(album) = choice.album {
+        file_into_album(url, &album, since_ms);
+    }
+}
+
+fn file_into_album(url: &str, album: &str, since_ms: i64) {
+    let reply = crate::app::host::request(crate::app::host::Request::FileSavedMedia { album, since_ms });
+    if !reply.flag() {
+        crate::support::log::log(
+            crate::support::log::WARNING,
+            "default",
+            &format!("Failed to file saved media {url} into album {album}"),
         );
     }
 }

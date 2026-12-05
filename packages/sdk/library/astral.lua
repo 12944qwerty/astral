@@ -1382,8 +1382,10 @@ astral.media = {}
 ---@field kind astral.MediaKind
 ---@field channel_id? astral.Snowflake the cached message that holds the media
 ---@field message_id? astral.Snowflake
----Runs when Discord saves media to Photos. Call `reply(url)` with an https URL to save that file instead, or `reply(nil)` to keep Discord's; needs `media.save`.
----@param callback fun(save: astral.MediaSave, reply: fun(url: string?))
+---@class astral.MediaSaveOptions
+---@field album? string files the saved item into this Photos album on iOS, or Pictures/<album> on Android (API 0.1.38)
+---Runs when Discord saves media to Photos. Call `reply(url)` with an https URL to save that file instead, or `reply(nil)` to keep Discord's; `reply(url, {album = name})` also files the saved item into an album. Needs `media.save`.
+---@param callback fun(save: astral.MediaSave, reply: fun(url: string?, options: astral.MediaSaveOptions?))
 function astral.media.on_save(callback) end
 ---@class astral.PickedMedia
 ---@field size? integer bytes, when the photo library knows them

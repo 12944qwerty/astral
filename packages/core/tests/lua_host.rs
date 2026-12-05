@@ -230,6 +230,46 @@ fn outgoing_message_transforms(work: &Path) {
     assert!(!events::has_outgoing_message_transforms());
 }
 
+fn resolved_media_save(url: &str) -> events::MediaSaveChoice {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    events::resolve_media_save(
+        events::MediaSave {
+            url: url.to_owned(),
+            kind: astral_core::lua::enums::MediaKind::default(),
+            channel_id: String::new(),
+            message_id: String::new(),
+        },
+        Box::new(move |choice| {
+            let _ = sender.send(choice);
+        }),
+    );
+    receiver.recv_timeout(std::time::Duration::from_secs(5)).unwrap_or_default()
+}
+
+fn media_save_albums(work: &Path) {
+    let root = work.join("media-save-host");
+    plugin(
+        &root,
+        "a-replace",
+        &manifest("astral.save-replace", &["media.save"]),
+        "astral.media.on_save(function(save, reply) if save.url:find('swap') then reply('https://cdn.discordapp.com/b.png') else reply(nil) end end)\n",
+    );
+    plugin(
+        &root,
+        "b-album",
+        &manifest("astral.save-album", &["media.save"]),
+        "astral.media.on_save(function(save, reply) reply(nil, {album = ' Discord/Saves '}) end)\n",
+    );
+    start_host(&root, developer_settings(&root), None);
+    let kept = resolved_media_save("https://cdn.discordapp.com/a.png");
+    assert_eq!(kept.url, None);
+    assert_eq!(kept.album.as_deref(), Some("Discord_Saves"));
+    let swapped = resolved_media_save("https://cdn.discordapp.com/swap.png");
+    assert_eq!(swapped.url.as_deref(), Some("https://cdn.discordapp.com/b.png"));
+    assert_eq!(swapped.album.as_deref(), Some("Discord_Saves"));
+    stop_host();
+}
+
 fn composer_styles(work: &Path) {
     let root = work.join("composer-format-host");
     plugin(
@@ -413,7 +453,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.37' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.38' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -447,7 +487,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.37");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.38");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -1977,6 +2017,7 @@ fn lua_host_scenarios() {
     plugin_images(&work);
     network_requests(&work);
     outgoing_message_transforms(&work);
+    media_save_albums(&work);
     composer_styles(&work);
     live_markdown_instruction_budget(&work);
     declutter_server_themes_instruction_budget(&work);

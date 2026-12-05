@@ -10,7 +10,6 @@ use crate::lua::host::ui;
 use crate::lua::host::{self as host, Config, PlatformCall};
 use crate::settings::store::AstralSettingsHandle;
 use crate::support::bridge::{AstralRustString, bytes, optional, text};
-use crate::support::host_callback::{AstralCallback, adopt_reply};
 
 fn json_text(value: &Value) -> AstralRustString {
     AstralRustString::new(value.to_string().into_bytes())
@@ -348,25 +347,6 @@ pub extern "C" fn astral_lua_host_set_menu_message(channel: u64, message: u64) {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_lua_host_has_media_save_handlers() -> c_int {
     c_int::from(events::has_media_save_handlers())
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn astral_lua_host_resolve_media_save(save: *const c_char, length: usize, done: AstralCallback) -> u64 {
-    let save = parsed(save, length);
-    let field = |name: &str| save.get(name).and_then(Value::as_str).unwrap_or_default().to_owned();
-    let media = events::MediaSave {
-        url: field("url"),
-        kind: crate::lua::enums::MediaKind::parse(&field("kind")).unwrap_or_default(),
-        channel_id: field("channelID"),
-        message_id: field("messageID"),
-    };
-    let done = adopt_reply(done).unwrap_or_else(|| std::sync::Arc::new(|_| {}));
-    events::resolve_media_save(media, done)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_lua_host_cancel_media_save(id: u64) {
-    events::cancel_media_save(id);
 }
 
 #[unsafe(no_mangle)]

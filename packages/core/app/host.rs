@@ -167,6 +167,10 @@ pub enum Request<'a> {
     InjectGateway {
         message: &'a str,
     },
+    FileSavedMedia {
+        album: &'a str,
+        since_ms: i64,
+    },
 }
 
 pub enum Reply {
