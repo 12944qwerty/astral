@@ -61,7 +61,7 @@ object PhoenixClasses {
         runCatching { JSONObject(cache.readText()) }.getOrNull()
             ?.takeIf { it.optString("key") == key }
             ?.let { return it.getJSONObject("classes") }
-        val classes = JSONObject(Native.anchoredClasses(apk.absolutePath, JSONArray(ANCHORS).toString()))
+        val classes = JSONObject(Native.anchoredClasses(apk.absolutePath, JSONArray(ANCHORS).toString()).orEmpty())
         runCatching { cache.writeText(JSONObject().put("key", key).put("classes", classes).toString()) }
             .onFailure { Log.warning("Failed to cache Discord's classes: ${it.message}") }
         return classes

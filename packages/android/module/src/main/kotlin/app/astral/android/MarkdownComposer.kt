@@ -57,7 +57,7 @@ object MarkdownComposer {
         val text = view.text ?: return
         val content = text as? Spannable ?: return
         applied.remove(view)?.forEach(content::removeSpan)
-        val runs = runCatching { JSONArray(Native.composerStyles(text.toString())) }.getOrNull() ?: return
+        val runs = runCatching { JSONArray(Native.composerStyles(text.toString()).orEmpty()) }.getOrNull() ?: return
         val created = ArrayList<Any>()
         for (index in 0 until minOf(runs.length(), 128)) {
             val run = runs.optJSONObject(index) ?: continue

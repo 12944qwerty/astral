@@ -38,14 +38,14 @@ object ResourceImages {
             val raw = chain.getArg(0) as? String
             val kind = chain.getArg(1) as? String
             val name = raw?.substringBefore('#') ?: ""
-            val pluginIcon = if (name.startsWith("astral_plugin_")) Native.iconPath(name) else ""
+            val pluginIcon = if (name.startsWith("astral_plugin_")) Native.iconPath(name).orEmpty() else ""
             if (kind != "drawable" || chain.getArg(2) != app.packageName ||
                 !(name.startsWith("ic_") || Native.isOwnAsset(name) || pluginIcon.isNotEmpty())) return@intercept chain.proceed()
             val resource = chain.thisObject as Resources
             val arguments = chain.args.toTypedArray().apply { this[0] = name }
             var original = chain.proceed(arguments) as Int
             if (original == 0) aliases[name]?.let { original = resource.getIdentifier(it, kind, chain.getArg(2) as? String) }
-            if (original == 0 && !Native.isOwnAsset(name) && pluginIcon.isEmpty() && Native.iconPath(name).isEmpty()) return@intercept 0
+            if (original == 0 && !Native.isOwnAsset(name) && pluginIcon.isEmpty() && Native.iconPath(name).isNullOrEmpty()) return@intercept 0
             val fallback = original
             identifiers.computeIfAbsent(name) {
                 val identifier = nextID.incrementAndGet()
@@ -65,7 +65,7 @@ object ResourceImages {
     }
 
     private fun drawable(resources: Resources, name: String): Drawable? = runCatching {
-        val path = Native.iconPath(name)
+        val path = Native.iconPath(name).orEmpty()
         if (path.isEmpty()) return@runCatching assetDrawable(resources, name)
         if (path.endsWith(".svg")) return@runCatching svgDrawable(resources, File(path))
         val bitmap = BitmapFactory.decodeFile(path) ?: return@runCatching null

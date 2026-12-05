@@ -43,7 +43,8 @@ object Tooltips {
             if (activity.isFinishing) return@post
             shown?.dismiss()
             val density = activity.resources.displayMetrics.density
-            val (maxTextWidth, paddingX, paddingY, arrowHeight, radius) = Native.tooltipStyle()
+            val style = Native.tooltipStyle() ?: return@post
+            val (maxTextWidth, paddingX, paddingY, arrowHeight, radius) = style
             val label = TextView(activity).apply {
                 this.text = text
                 setTextColor(Color.WHITE)
@@ -67,7 +68,7 @@ object Tooltips {
                 (label.measuredHeight / density).toDouble(),
                 (screen / density).toDouble(),
                 (safeTop / density).toDouble(),
-            )
+            ) ?: return@post
             val (x, y, width, height) = placed
             val below = placed[5] != 0.0
             label.setPadding((paddingX * density).toInt(), (paddingY * density).toInt(), (paddingX * density).toInt(), (paddingY * density).toInt())
@@ -83,7 +84,7 @@ object Tooltips {
                     popup.dismiss()
                     shown = null
                 }
-            }, Native.tooltipStyle()[5].toLong())
+            }, style[5].toLong())
         }
     }
 }

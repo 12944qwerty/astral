@@ -36,7 +36,7 @@ object WebScripts {
         module.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
             val result = chain.proceed()
             val view = chain.getArg(0) as? WebView
-            val script = runCatching { Native.webScript() }.getOrDefault("")
+            val script = runCatching { Native.webScript().orEmpty() }.getOrDefault("")
             if (view != null && script.isNotEmpty()) view.evaluateJavascript(script, null)
             result
         }

@@ -29,6 +29,7 @@ pub mod ios_toolchain;
 pub mod ipa;
 pub mod ipa_archive;
 pub mod ipa_groups;
+pub mod jni_bindings;
 pub mod lint;
 pub mod lua_casing;
 pub mod lua_enums;

@@ -10,6 +10,7 @@ mod discord_types;
 mod feed;
 mod headers;
 mod ipa;
+mod jni_bindings;
 mod lua_casing;
 mod lua_enums;
 mod lua_icons;

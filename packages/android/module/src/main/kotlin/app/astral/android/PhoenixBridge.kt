@@ -472,7 +472,7 @@ object PhoenixBridge {
                 override fun shouldOverrideUrlLoading(view: WebView, navigation: WebResourceRequest): Boolean {
                     val address = navigation.url.toString()
                     if (navigation.isForMainFrame && Native.webAuthIsCallback(request, address)) {
-                        val cookies = Native.webAuthNewCookies(request, android.webkit.CookieManager.getInstance().getCookie(address).orEmpty())
+                        val cookies = Native.webAuthNewCookies(request, android.webkit.CookieManager.getInstance().getCookie(address).orEmpty()).orEmpty()
                         finish(address, cookies, null)
                         return true
                     }

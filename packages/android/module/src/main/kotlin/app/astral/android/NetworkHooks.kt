@@ -76,7 +76,7 @@ object NetworkHooks {
 
     private fun blockedReplacement(url: String): String? {
         if (NetworkExchange.plan("POST", url) and NetworkExchange.BLOCK == 0) return null
-        return Native.sinkUrl().takeIf(String::isNotEmpty)
+        return Native.sinkUrl()?.takeIf(String::isNotEmpty)
     }
 
     private fun answeredReplacement(url: String): String? {

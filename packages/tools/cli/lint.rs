@@ -258,6 +258,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     if parts.contains(&"rust") {
         lint_rust()?;
         crate::rust_magic::check_all()?;
+        crate::jni_bindings::check()?;
     }
     Ok(())
 }

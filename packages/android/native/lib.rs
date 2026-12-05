@@ -127,15 +127,15 @@ pub extern "system" fn Java_app_astral_android_Native_initialize<'local>(
 pub extern "system" fn Java_app_astral_android_Native_attachBridge<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
-    class: JClass<'local>,
+    bridge_class: JClass<'local>,
 ) {
     let Some(vm) = env.get_java_vm().ok() else {
         return;
     };
-    let Some(methods) = JniBridge::resolve(&mut env, &class) else {
+    let Some(methods) = JniBridge::resolve(&mut env, &bridge_class) else {
         return;
     };
-    let Ok(reference) = env.new_global_ref(&class) else {
+    let Ok(reference) = env.new_global_ref(&bridge_class) else {
         return;
     };
     let bridge = Arc::new(JniBridge::new(vm, reference, methods));

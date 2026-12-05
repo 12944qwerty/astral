@@ -2,7 +2,7 @@ use std::process::ExitCode;
 
 use astral_tools::{
     android, android_compat, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
-    doctor, feed, fuzz, headers, i18n, ipa, lint, mcp, palette, pgo, readme, release,
+    doctor, feed, fuzz, headers, i18n, ipa, jni_bindings, lint, mcp, palette, pgo, readme, release,
     release_notes, render, sideload, signing, stage, test, theos, theos_prune, third_party,
     toml_get, vphone,
 };
@@ -138,6 +138,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         sideload::run,
     ),
     ("headers", "headers", headers::run),
+    ("jni", "jni [--check]", jni_bindings::run),
     ("sign", "sign [--key <pem>]", signing::run),
     (
         "repo",
