@@ -301,7 +301,7 @@ fn composer_styles(work: &Path) {
         &root,
         "formatter",
         &manifest("astral.composer-test", &["ui.composer"]),
-        "astral.ui.composer(function(text)\n  return {{start = 1, length = 2, style = 'bold'}, {start = 2, length = 1, style = 'italic'}, {start = 1, length = #text, style = 'spoiler'}, {start = 3, length = 1, style = 'underline'}, {start = 1, length = 1, style = 'unknown'}, {start = 3, length = 1, style = 'image', image = 'https://cdn.discordapp.com/emojis/1.png'}, {start = 3, length = 1, style = 'image', image = 'https://example.com/1.png'}}\nend)\nastral.events.on(astral.Event.StickerPick, function(pick) if astral.state.fail_sticker then error('picker fixture') end; astral.state.last_sticker = pick.channel_id .. ':' .. pick.sticker_id; return true end)\n",
+        "astral.ui.composer(function(text)\n  return {{start = 1, length = 2, style = 'bold'}, {start = 2, length = 1, style = 'italic'}, {start = 1, length = #text, style = 'spoiler'}, {start = 3, length = 1, style = 'underline'}, {start = 1, length = 1, style = 'unknown'}, {start = 3, length = 1, style = 'image', image = 'https://cdn.discordapp.com/emojis/1.png'}, {start = 3, length = 1, style = 'image', image = 'https://example.com/1.png'}}\nend)\nastral.events.on(astral.Event.StickerPick, function(pick) if astral.state.fail_sticker then error('picker fixture') end; astral.state.last_sticker = pick.channel_id .. ':' .. pick.sticker_id; return true end)\nastral.events.on(astral.Event.EmojiPick, function(pick) astral.state.last_emoji = pick.emoji_id or pick.emoji; return pick.emoji_id ~= nil end)\n",
     );
     plugin(
         &root,
@@ -330,6 +330,11 @@ fn composer_styles(work: &Path) {
         eval("astral.composer-test", "return astral.state.last_sticker"),
         "200000000000000007:200000000000000011"
     );
+    assert!(events::pick_expression("expression.emoji:custom:200000000000000012"));
+    assert_eq!(eval("astral.composer-test", "return astral.state.last_emoji"), "200000000000000012");
+    assert!(!events::pick_expression("expression.emoji:unicode:1f44d-1f3fd"));
+    assert_eq!(eval("astral.composer-test", "return astral.state.last_emoji"), "👍🏽");
+    assert!(!events::pick_expression("expression.emoji:unicode:zz"));
     eval("astral.composer-test", "astral.state.fail_sticker = true");
     assert!(events::pick_expression(sticker));
     assert!(!events::pick_expression(sticker));

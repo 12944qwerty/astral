@@ -50,7 +50,27 @@ pub fn pick_expression(identifier: &str) -> bool {
     {
         return pick_expression_value(Event::StickerPick, "sticker_id", sticker);
     }
+    if let Some(emoji) = identifier.strip_prefix("expression.emoji:") {
+        return pick_emoji(emoji);
+    }
     crate::wire::insert::gif_pick_url(identifier).is_some_and(|url| pick_expression_value(Event::GifPick, "url", &url))
+}
+
+fn unicode_emoji(codepoints: &str) -> Option<String> {
+    codepoints
+        .split(['-', '_'])
+        .map(|codepoint| u32::from_str_radix(codepoint, 16).ok().and_then(char::from_u32))
+        .collect()
+}
+
+fn pick_emoji(emoji: &str) -> bool {
+    if let Some(id) = emoji.strip_prefix("custom:").filter(|id| is_snowflake(id)) {
+        return pick_expression_value(Event::EmojiPick, "emoji_id", id);
+    }
+    emoji
+        .strip_prefix("unicode:")
+        .and_then(unicode_emoji)
+        .is_some_and(|text| pick_expression_value(Event::EmojiPick, "emoji", &text))
 }
 
 pub fn open_link(url: &str) -> bool {

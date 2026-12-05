@@ -9,7 +9,14 @@ use super::properties;
 
 const MAX_IDENTIFIERS: usize = 2048;
 const MAX_IDENTIFIER: usize = 112;
-const ROUTABLE: [&[u8]; 4] = [b"astral.", b"settings.row.astral", b"expression.sticker:", b"expression.gif:"];
+const ROUTABLE: [&[u8]; 5] = [
+    b"astral.",
+    b"settings.row.astral",
+    b"expression.sticker:",
+    b"expression.gif:",
+    b"expression.emoji:",
+];
+const EVICTABLE: &[u8] = b"expression.";
 
 pub const STICKER_BUTTON_PREFIX: &str = "message.sticker:";
 const STICKER_PATH: &[u8] = b"/stickers/";
@@ -154,7 +161,7 @@ pub fn note(bytes: &[u8]) {
         if routable(text) && text.len() < MAX_IDENTIFIER {
             if named.len() >= MAX_IDENTIFIERS
                 && !named.contains_key(&span.id)
-                && let Some(evicted) = named.keys().next().copied()
+                && let Some(evicted) = evictable(named)
             {
                 named.remove(&evicted);
             }
@@ -163,6 +170,14 @@ pub fn note(bytes: &[u8]) {
             named.remove(&span.id);
         }
     }
+}
+
+fn evictable(named: &HashMap<i32, Vec<u8>>) -> Option<i32> {
+    named
+        .iter()
+        .find(|(_, name)| name.starts_with(EVICTABLE))
+        .or_else(|| named.iter().next())
+        .map(|(id, _)| *id)
 }
 
 pub fn identifier(id: i32) -> Option<Vec<u8>> {

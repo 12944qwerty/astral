@@ -34,6 +34,20 @@ Plugin settings take an optional `icon` (a Discord icon name such as `PaintPalet
 
 The selector `"code:"` targets every code block in a message: `node.code` is its text, `node.index` its position in the message (from 0), and `node.key` is `<message_id>.<index>`. What `build` returns replaces the block, drawn with no node limit beyond 4096. In these trees a `text` node also takes `runs` (`{ text, color, bold, italic, underline }`), `font = "monospace"`, `line_height` and `max_lines`; any node takes `grow` and a four-value `radius` (`{ top_left, top_right, bottom_right, bottom_left }`). Shiki Codeblocks draws its cards this way.
 
+## Entry points
+
+Plugins add their own buttons to Discord's screens with `astral.ui.insert` and these selectors; give each node an explicit `type`, and set `position = astral.InsertPosition.Start` to go before Discord's own buttons.
+
+| Where | Selector |
+| ----- | -------- |
+| Channel header, beside Search | `{ id = "search.entry", path = "^" }` |
+| You bar on the home screen, beside Notifications | `{ id = "you_bar_notifications_button", path = "^" }` |
+| You page dock, after Settings | `{ id = "you_tab_settings_button", path = "^" }` |
+| Account sheet, under the Switch Accounts list | `{ id = "switch-account-", path = "^" }` |
+| Chat input, beside the emoji button | `{ id = "composer.expressions", path = "^" }` |
+
+`astral.Event.EmojiPick` and `astral.Event.StickerPick` run before Discord handles a tap in the emoji or sticker picker.
+
 ## Package
 
 ```
@@ -113,6 +127,7 @@ Each plugin gets its own `lua_State` with `base`, `table`, `string`, `math`, `ut
 | `astral.ui.press(identifier, {after?})` | Presses the Discord control whose `accessibilityId` is `identifier` (or starts with it, when it ends in `*`), the way an accessibility tool would; with `after = n` (up to 32) it presses the control `n` places later in screen order, for an unnamed button beside a named one (API 0.1.34); needs `ui.press` |
 | `astral.background.keep_alive(on)` | Keeps Discord connected while it is in the background (a silent audio session on iOS); returns `false` where it isn't needed or available; needs `background` |
 | `astral.events.on(astral.Event.StickerPick, fn)` | Calls `fn({channel_id, sticker_id})` before Discord handles a sticker picker tap. Return true to handle the tap in the plugin. Requires `ui.composer` and API 0.1.5. |
+| `astral.events.on(astral.Event.EmojiPick, fn)` | Calls `fn({channel_id, emoji_id})` for a custom emoji or `fn({channel_id, emoji})` with the emoji itself for a standard one, before Discord handles an emoji picker tap, in the composer and when reacting. Return true to handle the tap in the plugin. Requires `ui.composer` and API 0.1.42. |
 | `astral.events.on(astral.Event.LinkOpen, fn)` | Calls `fn({url})` before Discord opens a tapped http or https link in its browser or another app; return true to handle it in the plugin instead. Requires `ui.navigate` and API 0.1.17 |
 | `astral.events.on(astral.Event.GifPick, fn)` | Calls `fn({channel_id, url})` before Discord handles a GIF picker result with a known link. Return true to handle the tap in the plugin. Requires `ui.composer` and API 0.1.8. |
 | `astral.ui.insert("picker-image:picked://", build)` | Matches an image in the media picker’s long-press preview sheet. It skips the picker grid, staged attachments, and chat. Requires API 0.1.7. |

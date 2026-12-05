@@ -125,6 +125,7 @@ lua_enums! {
         GatewaySend = "gateway.send",
         NotificationReply = "notification.reply",
         StickerPick = "picker.sticker",
+        EmojiPick = "picker.emoji",
         GifPick = "picker.gif",
         LinkOpen = "link.open",
         PictureInPictureStart = "picture_in_picture.start",
