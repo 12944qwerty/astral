@@ -187,7 +187,22 @@ fn registers(context: *mut c_void) -> (u64, u64) {
     (machine.pc, machine.regs[29])
 }
 
-#[cfg(not(target_arch = "aarch64"))]
+#[cfg(all(any(target_os = "android", target_os = "linux"), target_arch = "x86_64"))]
+fn registers(context: *mut c_void) -> (u64, u64) {
+    let context = context.cast::<libc::ucontext_t>();
+    if context.is_null() {
+        return (0, 0);
+    }
+    let general = unsafe { &(*context).uc_mcontext.gregs };
+    let program = general[libc::REG_RIP as usize].cast_unsigned();
+    let frame = general[libc::REG_RBP as usize].cast_unsigned();
+    (program, frame)
+}
+
+#[cfg(not(any(
+    target_arch = "aarch64",
+    all(any(target_os = "android", target_os = "linux"), target_arch = "x86_64")
+)))]
 fn registers(_: *mut c_void) -> (u64, u64) {
     (0, 0)
 }

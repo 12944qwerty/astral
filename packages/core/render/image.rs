@@ -27,6 +27,8 @@ const SANS_FONTS: &[&str] = &[
     "/System/Library/Fonts/SFNS.ttf",
     "/system/fonts/Roboto-Regular.ttf",
     "/system/fonts/RobotoStatic-Regular.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
 ];
 const MONO_FONTS: &[&str] = &[
     "/System/Library/Fonts/CoreUI/SFUIMono.ttf",
@@ -35,6 +37,8 @@ const MONO_FONTS: &[&str] = &[
     "/System/Library/Fonts/SFNSMono.ttf",
     "/System/Library/Fonts/Core/Menlo.ttc",
     "/system/fonts/DroidSansMono.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
 ];
 const FALLBACK_FONTS: &[&str] = &[
     "/System/Library/Fonts/Core/PingFang.ttc",
