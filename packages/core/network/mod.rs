@@ -1,3 +1,4 @@
+pub mod gateway_url;
 pub mod gateway_zstd;
 pub mod host_requests;
 #[cfg(feature = "http")]

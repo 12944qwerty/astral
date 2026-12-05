@@ -32,6 +32,7 @@ object Native {
     @JvmStatic external fun initialize(names: Array<String>?, dataDirectory: String?, resourceDirectory: String?, languages: Array<String>?, discordVersion: String?, environment: String?): Int
     @JvmStatic external fun installHostNames(tables: Array<String>?): Int
     @JvmStatic external fun interceptHostRequest(frame: ByteArray?): ByteArray?
+    @JvmStatic external fun isCompressionParameter(name: String?): Boolean
     @JvmStatic external fun isOwnAsset(name: String?): Boolean
     @JvmStatic external fun markHidden()
     @JvmStatic external fun markReady()
@@ -74,4 +75,5 @@ object Native {
     @JvmStatic external fun webAuthNewCookies(request: Long, header: String?): String?
     @JvmStatic external fun webScript(): String?
     @JvmStatic external fun withStaffReady(message: String?): String?
+    @JvmStatic external fun withoutGatewayCompression(address: String?): String?
 }

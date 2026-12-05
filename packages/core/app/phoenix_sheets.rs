@@ -67,13 +67,12 @@ fn run_style(run: &Value) -> RunStyle {
 }
 
 fn spans(text: &str, runs: &[Value], base: u32) -> Vec<SpanRun> {
-    let mut styles = vec![RunStyle::default(); text.len()];
+    let mut styles = vec![RunStyle::default(); text.encode_utf16().count()];
     for run in runs {
-        let start = run["start"].as_u64().unwrap_or(1).saturating_sub(1) as usize;
-        let length = run["length"].as_u64().unwrap_or(0) as usize;
-        let end = start.saturating_add(length).min(text.len());
+        let from = run["from"].as_u64().unwrap_or(0) as usize;
+        let to = (run["to"].as_u64().unwrap_or(0) as usize).min(styles.len());
         let style = run_style(run);
-        for slot in styles.iter_mut().take(end).skip(start) {
+        for slot in styles.iter_mut().take(to).skip(from) {
             slot.bold |= style.bold;
             slot.code |= style.code;
             slot.color = style.color.or(slot.color);
@@ -84,8 +83,10 @@ fn spans(text: &str, runs: &[Value], base: u32) -> Vec<SpanRun> {
     }
     let mut out: Vec<SpanRun> = Vec::new();
     let mut current: Option<RunStyle> = None;
-    for (index, character) in text.char_indices() {
-        let style = styles[index].clone();
+    let mut position = 0;
+    for character in text.chars() {
+        let style = styles[position].clone();
+        position += character.len_utf16();
         if current.as_ref() != Some(&style) {
             out.push(SpanRun {
                 text: String::new(),
@@ -709,7 +710,9 @@ fn render(sheet: u64, spec: &Value, values: &HashMap<String, String>) -> (Node, 
         layout: &mut layout,
         values,
     };
-    let content = renderer.content(spec);
+    let mut resolved = spec.clone();
+    super::sheet_text::resolve_rich_text(&mut resolved);
+    let content = renderer.content(&resolved);
     (content, layout)
 }
 

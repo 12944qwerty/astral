@@ -729,6 +729,27 @@ pub extern "system" fn Java_app_astral_android_Native_withStaffReady<'local>(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_withoutGatewayCompression<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    address: JString<'local>,
+) -> jstring {
+    let changed = astral_core::network::gateway_url::without_compression(&text(&mut env, &address));
+    optional_java_text(&mut env, changed)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_isCompressionParameter<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    name: JString<'local>,
+) -> jboolean {
+    jboolean::from(astral_core::network::gateway_url::is_compression_parameter(
+        &text(&mut env, &name),
+    ))
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_noteBlockedRequest<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,

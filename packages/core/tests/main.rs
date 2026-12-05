@@ -16,6 +16,7 @@ mod file_pick;
 mod fonts;
 mod format;
 mod gate_locate;
+mod gateway_url;
 mod gateway_zstd;
 #[cfg(feature = "highlight")]
 mod highlight;
@@ -57,6 +58,7 @@ mod rich;
 mod secret_mask;
 mod settings_layout;
 mod settings_store;
+mod sheet_text;
 mod star_prompt;
 mod sticker_identifiers;
 #[cfg(feature = "graphics")]

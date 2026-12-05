@@ -3,6 +3,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Mutex, Once, OnceLock};
 
 use astral_core::app::{self, exchange, network};
+use astral_core::network::gateway_url;
 use astral_core::network::gateway_zstd::GatewayTranscoder;
 use block2::{DynBlock, RcBlock};
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
@@ -25,7 +26,6 @@ const PARTIAL_CONTENT: i64 = 206;
 const API_PREFIX: &str = "/api/v";
 const DISCORD_HOST: &str = "discord.com";
 const GATEWAY_HOST: &str = "gateway";
-const COMPRESS_QUERY: &str = "compress";
 const DROPPED_TEMPLATE_HEADERS: [&str; 9] = [
     "content-length",
     "content-type",
@@ -1073,26 +1073,10 @@ fn without_gateway_compression(url: &NSURL) -> Option<Retained<NSURL>> {
     {
         return None;
     }
-    let components: Option<Retained<AnyObject>> = unsafe {
-        msg_send![class!(NSURLComponents), componentsWithURL: url, resolvingAgainstBaseURL: false]
-    };
-    let components = components?;
-    let items: Option<Retained<objc2_foundation::NSArray<AnyObject>>> =
-        unsafe { msg_send![&*components, queryItems] };
-    let kept: Vec<Retained<AnyObject>> = items
-        .iter()
-        .flat_map(|items| items.iter())
-        .filter(|item| string_of(item, sel!(name)).is_none_or(|name| name != COMPRESS_QUERY))
-        .collect();
-    let kept = objc2_foundation::NSArray::from_retained_slice(&kept);
-    let _: () = unsafe { msg_send![&*components, setQueryItems: &*kept] };
-    app::developer_log(&format!(
-        "network filter: gateway {} -> {}",
-        query_of(url),
-        query_of(&components)
-    ));
-    let changed: Option<Retained<NSURL>> = unsafe { msg_send![&*components, URL] };
-    changed
+    let address = absolute_string(Some(url));
+    let changed = gateway_url::without_compression(&address)?;
+    app::developer_log(&format!("network filter: gateway {address} -> {changed}"));
+    NSURL::URLWithString(&ns_string(&changed))
 }
 
 fn remember_gateway(task: *mut AnyObject, requested: &NSURL, opened: &NSURL) -> *mut AnyObject {

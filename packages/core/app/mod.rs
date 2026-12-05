@@ -24,6 +24,7 @@ pub mod pressable;
 pub mod recovery;
 pub mod reply_jump;
 mod reports;
+pub mod sheet_text;
 pub mod star_prompt;
 pub mod state;
 pub mod sync;

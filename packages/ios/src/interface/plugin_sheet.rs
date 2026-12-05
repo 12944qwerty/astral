@@ -299,19 +299,10 @@ fn utf16_length(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-fn utf8_range(text: &str, start: CGFloat, length: CGFloat) -> Option<NSRange> {
-    let bytes = text.as_bytes();
-    if start <= 0.0 || length <= 0.0 {
-        return None;
-    }
-    let offset = start as usize - 1;
-    let length = length as usize;
-    if offset >= bytes.len() || length > bytes.len() - offset {
-        return None;
-    }
-    let prefix = core::str::from_utf8(&bytes[..offset]).ok()?;
-    let segment = core::str::from_utf8(&bytes[offset..offset + length]).ok()?;
-    Some(NSRange::new(utf16_length(prefix), utf16_length(segment)))
+fn run_range(run: &Value) -> Option<NSRange> {
+    let from = usize::try_from(run["from"].as_u64()?).ok()?;
+    let to = usize::try_from(run["to"].as_u64()?).ok()?;
+    (to > from).then(|| NSRange::new(from, to - from))
 }
 
 fn mono_font(size: CGFloat) -> Retained<AnyObject> {
@@ -1404,9 +1395,7 @@ impl PluginSheet {
         };
         let total = utf16_length(&text);
         let mut runs: Vec<Value> = item["runs"].as_array().cloned().unwrap_or_default();
-        runs.sort_by(|first, second| {
-            number(second, "start", 0.0).total_cmp(&number(first, "start", 0.0))
-        });
+        runs.sort_by_key(|run| core::cmp::Reverse(run["from"].as_u64().unwrap_or_default()));
         let add = |name: &NSString, value: &AnyObject, range: NSRange| {
             let _: () =
                 unsafe { msg_send![&*result, addAttribute: name, value: value, range: range] };
@@ -1415,9 +1404,7 @@ impl PluginSheet {
         let descriptor: Retained<AnyObject> = unsafe { msg_send![&*base, fontDescriptor] };
         let mut replacements = Vec::new();
         for run in &runs {
-            let Some(range) =
-                utf8_range(&text, number(run, "start", 0.0), number(run, "length", 0.0))
-            else {
+            let Some(range) = run_range(run) else {
                 continue;
             };
             if range.location + range.length > total {
@@ -1506,24 +1493,16 @@ impl PluginSheet {
                         range,
                     );
                 }
-                "marker" | "image" => replacements.push(run.clone()),
+                "image" => replacements.push(run.clone()),
                 _ => {}
             }
         }
         let current_length = || -> usize { unsafe { msg_send![&*result, length] } };
         for run in replacements {
-            let Some(range) = utf8_range(
-                &text,
-                number(&run, "start", 0.0),
-                number(&run, "length", 0.0),
-            ) else {
+            let Some(range) = run_range(&run) else {
                 continue;
             };
             if range.location + range.length > current_length() {
-                continue;
-            }
-            if text_value(&run, "style") == "marker" {
-                let _: () = unsafe { msg_send![&*result, deleteCharactersInRange: range] };
                 continue;
             }
             let address = text_value(&run, "image");

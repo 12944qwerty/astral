@@ -428,10 +428,7 @@ object PhoenixOkHttp {
 
     private fun removeGatewayCompression(request: Any, requestUrl: Any): Any {
         val address = requestUrl.toString()
-        val uri = runCatching { URI(address) }.getOrNull() ?: return request
-        val query = uri.rawQuery ?: return request
-        val remaining = query.split('&').filterNot { parameter -> isCompression(parameter.substringBefore('=')) }
-        if (remaining.size == query.split('&').size) return request
+        val changed = Native.withoutGatewayCompression(address) ?: return request
         val fields = instanceFields(requestUrl.javaClass)
         val addressField = fields.filter { it.type == String::class.java && it.get(requestUrl) == address }.singleOrNull()
             ?: throw NoSuchFieldException("${requestUrl.javaClass.name} has no single field holding its address")
@@ -440,24 +437,13 @@ object PhoenixOkHttp {
         }.singleOrNull() ?: throw NoSuchFieldException("${requestUrl.javaClass.name} has no single query list")
         val pairs = (queryField.get(requestUrl) as List<*>).chunked(2).filterNot { pair -> isCompression(pair[0] as? String ?: "") }
         queryField.set(requestUrl, ArrayList(pairs.flatten()))
-        addressField.set(requestUrl, changedAddress(address, remaining))
+        addressField.set(requestUrl, changed)
         return request
     }
 
     private fun hasCompression(values: List<*>): Boolean = values.chunked(2).any { pair -> isCompression(pair[0] as? String ?: "") }
 
-    private fun isCompression(name: String): Boolean =
-        runCatching { URLDecoder.decode(name, StandardCharsets.UTF_8.name()) }.getOrDefault(name).equals("compress", ignoreCase = true)
-
-    private fun changedAddress(address: String, remaining: List<String>): String {
-        val withoutFragment = address.substringBefore('#')
-        val fragment = address.substringAfter('#', "").takeIf { address.contains('#') }
-        return buildString {
-            append(withoutFragment.substringBefore('?'))
-            if (remaining.isNotEmpty()) append('?').append(remaining.joinToString("&"))
-            if (fragment != null) append('#').append(fragment)
-        }
-    }
+    private fun isCompression(name: String): Boolean = Native.isCompressionParameter(name)
 
     private fun instanceFields(type: Class<*>): List<Field> =
         generateSequence(type) { it.superclass }

@@ -820,9 +820,10 @@ pub unsafe fn convert_image(state: *mut LuaState) -> Outcome {
 
 unsafe fn sheet_spec(state: *mut LuaState, index: c_int, function: &str) -> Result<Value, String> {
     unsafe { check_type(state, index, lua::TTABLE) }?;
-    let Some(spec) = (unsafe { to_json(state, index, 0) }).filter(Value::is_object) else {
+    let Some(mut spec) = (unsafe { to_json(state, index, 0) }).filter(Value::is_object) else {
         return Err(format!("{function}: give a sheet table"));
     };
+    crate::app::sheet_text::resolve_rich_text(&mut spec);
     if spec.to_string().len() > 256 * 1024 {
         return Err(format!("{function}: the sheet exceeds 256 KiB"));
     }
