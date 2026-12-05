@@ -25,7 +25,7 @@ const FIRST_PAGE_ID: i32 = 0x7a00_0100;
 const PAGE_ID_STRIDE: i32 = 0x40000;
 const MAX_NAVIGATOR_CHILDREN: usize = 64;
 const MAX_PAGE_NODES: usize = 8192;
-const MAX_NAVIGATORS: usize = 8;
+const MAX_NAVIGATORS: usize = 32;
 const MAX_PAGES: usize = 4;
 const MAX_CHILDREN: usize = 4096;
 static ANIMATED_SWITCH: std::sync::Mutex<Option<Vec<u8>>> = std::sync::Mutex::new(None);
@@ -845,9 +845,32 @@ fn remove_all_pages(out: &mut Out, state: &mut State) {
     }
 }
 
+fn removed_in(batch: &Batch) -> std::collections::HashSet<i32> {
+    let mut removed: std::collections::HashSet<i32> = super::children::removed_descendants().into_iter().collect();
+    for span in batch.spans.iter().filter(|span| span.op == Op::Remove) {
+        let data = batch_of(batch.bytes, span);
+        removed.extend((0..span.child_count).map(|position| child(data, span, position)));
+    }
+    removed
+}
+
+fn forget_removed_navigators(state: &mut State, batch: &Batch) {
+    let removed = removed_in(batch);
+    if removed.is_empty() {
+        return;
+    }
+    state.navigators.retain(|navigator| !removed.contains(&navigator.id));
+    if removed.contains(&state.settings_navigator) {
+        state.settings_navigator = 0;
+        state.templates_ready = false;
+        state.pages.clear();
+    }
+}
+
 fn track_navigators(state: &mut State, batch: &Batch, out: &mut Out, changed: &mut c_int, original: &[u8]) {
     let index_key = properties::current().index;
     let mut restored_settings_stack = false;
+    forget_removed_navigators(state, batch);
     for span in batch.spans {
         let data = batch_of(batch.bytes, span);
         if span.op == Op::Create

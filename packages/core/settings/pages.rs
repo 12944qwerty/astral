@@ -119,9 +119,15 @@ fn host_list(method: &str) -> Vec<Value> {
     }
 }
 
+fn settings_handle() -> *const AstralSettingsHandle {
+    match platform(|platform| platform.settings) {
+        0 => crate::app::state::app().map_or(core::ptr::null(), |app| app.settings_handle()),
+        handle => handle as *const AstralSettingsHandle,
+    }
+}
+
 fn with_settings<T>(fallback: T, work: impl FnOnce(&mut crate::settings::store::Store) -> T) -> T {
-    let handle = platform(|platform| platform.settings) as *const AstralSettingsHandle;
-    match unsafe { store(handle) } {
+    match unsafe { store(settings_handle()) } {
         Some(mut guard) => work(&mut guard),
         None => fallback,
     }

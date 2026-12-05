@@ -408,8 +408,12 @@ pub fn touch_message(node: i32, row: i64) {
         (message, crate::wire::ids::astral_wire_current_channel())
     };
     if message != 0 {
-        crate::lua::host::nodes::set_menu_message(channel, message);
+        crate::lua::host::nodes::set_menu_message(channel_of_message(message).unwrap_or(channel), message);
     }
+}
+
+fn channel_of_message(message: u64) -> Option<u64> {
+    crate::discord::cache::message_channel(&message.to_string())?.parse().ok()
 }
 
 pub fn pending_updates() -> Vec<u8> {
@@ -927,6 +931,11 @@ pub fn complete_network_request(request: u64, response: &str) {
 
 pub fn set_menu_message(channel: u64, message: u64) {
     if message != 0 {
+        let channel = if channel == 0 {
+            channel_of_message(message).unwrap_or(0)
+        } else {
+            channel
+        };
         crate::lua::host::nodes::set_menu_message(channel, message);
     }
 }

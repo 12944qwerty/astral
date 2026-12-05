@@ -3609,11 +3609,6 @@ pub unsafe extern "C" fn wire_observe_removals(
     for span in batch.spans.iter().filter(|span| span.op == Op::Remove) {
         for position in 0..span.child_count {
             let id = batch.child(span, position);
-            if let Some(channel) = tracked_value(id, TRACK_CHANNEL)
-                && current_channel() == channel
-            {
-                wire_set_current_channel(0);
-            }
             with_tracked(|tracked| tracked.remove(&id));
             with_backgrounds(|backgrounds| {
                 if let Some(state) = backgrounds.rows.get_mut(&id) {
