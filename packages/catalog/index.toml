@@ -102,6 +102,16 @@ base = "plugins/astral.music-previews/"
 authors = [{ name = "fres", id = "843448897737064448" }, { name = "adrian", id = "224617799434108928" }]
 
 [[plugins]]
+id = "astral.left-handed-mode"
+name = "Left Handed Mode"
+version = "0.0.1"
+min_api_version = "0.1.40"
+description = "Mirrors the chat input, so the send and emoji buttons sit on the left within reach of your thumb."
+icon = "ArrowsLeftRightIcon"
+base = "plugins/astral.left-handed-mode/"
+authors = [{ name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
 id = "astral.local-notifications"
 name = "Local Notifications"
 version = "0.0.5"

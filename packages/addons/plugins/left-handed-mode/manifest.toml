@@ -1,0 +1,12 @@
+id = "astral.left-handed-mode"
+name = "Left Handed Mode"
+description = "Mirrors the chat input, so the send and emoji buttons sit on the left within reach of your thumb."
+version = "0.0.1"
+min_api_version = "0.1.40"
+icon = "ArrowsLeftRightIcon"
+main = "main.lua"
+permissions = ["ui.patch"]
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"
