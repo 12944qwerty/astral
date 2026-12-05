@@ -82,7 +82,7 @@ pub fn component_embed(details: &InviteDetails, invite_url: &str) -> Value {
         &guild.name
     };
     let mut texts = vec![
-        text("-# You've been invited to join a server".to_owned()),
+        text("You've been invited to join a server".to_owned()),
         text(format!("### {name}")),
     ];
     texts.extend(counts(details).map(text));
