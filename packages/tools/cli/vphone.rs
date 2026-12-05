@@ -720,14 +720,7 @@ fn dwarf_uuid_output(dsym: &Path) -> Option<String> {
 }
 
 fn symbolicate(image: &Value, offset: u64, dwarf_uuids: Option<&str>) -> Option<String> {
-    let dsym = repo::path(&[
-        "packages",
-        "ios",
-        ".theos",
-        "obj",
-        "arm64",
-        "astral.dylib.dSYM",
-    ]);
+    let dsym = crate::ios_package::symbols_path();
     if !dsym.exists() {
         return None;
     }
@@ -805,14 +798,7 @@ fn crashes(client: &Client, arguments: &[String]) -> Result<(), String> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let dwarf_uuids = dwarf_uuid_output(&repo::path(&[
-        "packages",
-        "ios",
-        ".theos",
-        "obj",
-        "arm64",
-        "astral.dylib.dSYM",
-    ]));
+    let dwarf_uuids = dwarf_uuid_output(&crate::ios_package::symbols_path());
     if let Some(image) = images
         .iter()
         .find(|image| image.get("name").and_then(Value::as_str) == Some("astral.dylib"))

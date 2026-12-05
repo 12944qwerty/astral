@@ -80,7 +80,7 @@ jobs:
         env:
           PACKAGE_SUFFIX: ${{ inputs.package_suffix }}
         run: |
-          mbx exec make -C packages/ios package FINALPACKAGE=1 PACKAGE_VERSION="$(cat version.txt)${PACKAGE_SUFFIX}"
+          astral build-deb --suffix "${PACKAGE_SUFFIX}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: astral-ios-symbols
-          path: packages/ios/.theos/obj/arm64/astral.dylib.dSYM
+          path: target/aarch64-apple-ios/release/astral.dylib.dSYM
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90

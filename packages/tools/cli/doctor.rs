@@ -6,8 +6,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::android;
-use crate::files;
-use crate::flags::{Flags, environment};
+use crate::flags::Flags;
 use crate::repo;
 use crate::vphone;
 use crate::vphone_client::{Client, DISCORD_BUNDLE_ID};
@@ -141,21 +140,16 @@ fn check_vendor() -> Result<String, String> {
     Ok("pluto".into())
 }
 
-fn check_theos() -> Result<String, String> {
-    let theos = Some(environment("THEOS"))
-        .filter(|theos| !theos.is_empty())
-        .map_or_else(
-            || PathBuf::from(environment("HOME")).join("theos"),
-            PathBuf::from,
-        );
-    let sdks = files::glob(&theos.join("sdks/iPhoneOS*.sdk"));
-    if !theos.join("makefiles/common.mk").exists() || sdks.is_empty() {
-        return Err(format!(
-            "no Theos with an iPhoneOS SDK at {}",
-            theos.display()
-        ));
+fn check_ios_sdk() -> Result<String, String> {
+    if cfg!(target_os = "macos") {
+        return repo::output(
+            &repo::path(&[]),
+            "xcrun",
+            &repo::strings(&["--sdk", "iphoneos", "--show-sdk-path"]),
+        )
+        .map(|path| path.trim().to_owned());
     }
-    Ok(format!("{} ({} SDKs)", theos.display(), sdks.len()))
+    crate::ios_toolchain::sdk().map(|path| path.display().to_string())
 }
 
 fn check_ndk() -> Result<String, String> {
@@ -368,16 +362,10 @@ fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis
     }
     items.extend([
         diagnosis(
-            "theos",
+            "ios sdk",
             false,
-            Box::new(check_theos),
-            "run: astral prepare-theos --theos ~/theos",
-        ),
-        diagnosis(
-            "gnu make",
-            false,
-            check_file(PathBuf::from("/opt/homebrew/opt/make/libexec/gnubin/make")),
-            "run: brew install make",
+            Box::new(check_ios_sdk),
+            "install Xcode, or on Linux run: astral prepare-theos --theos ~/theos",
         ),
         diagnosis(
             "ldid",

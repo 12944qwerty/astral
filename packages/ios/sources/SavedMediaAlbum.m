@@ -9,8 +9,9 @@ static const NSInteger kLooks = 12;
 
 static PHAssetCollection *ExistingAlbum(NSString *title)
 {
-    PHFetchResult<PHAssetCollection *> *albums =
-        [PHAssetCollection fetchAssetCollectionsWithType:PHAssetCollectionTypeAlbum subtype:PHAssetCollectionSubtypeAlbumRegular options:nil];
+    PHFetchResult<PHAssetCollection *> *albums = [PHAssetCollection fetchAssetCollectionsWithType:PHAssetCollectionTypeAlbum
+                                                                                          subtype:PHAssetCollectionSubtypeAlbumRegular
+                                                                                          options:nil];
     for (PHAssetCollection *album in albums) {
         if ([album.localizedTitle isEqualToString:title]) return album;
     }
@@ -66,9 +67,10 @@ static void Look(NSString *title, NSDate *since, NSInteger remaining)
         NSLog(@"astral Failed to file saved media into album %@: found no newly saved item", title);
         return;
     }
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kLookInterval * NSEC_PER_SEC)), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        Look(title, since, remaining - 1);
-    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kLookInterval * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                       Look(title, since, remaining - 1);
+                   });
 }
 
 static BOOL CanRead(PHAuthorizationStatus status)
@@ -78,15 +80,16 @@ static BOOL CanRead(PHAuthorizationStatus status)
 
 void AstralFileSavedMedia(NSString *album, NSDate *since)
 {
-    [PHPhotoLibrary requestAuthorizationForAccessLevel:PHAccessLevelReadWrite
-                                               handler:^(PHAuthorizationStatus status) {
-                                                   if (!CanRead(status)) {
-                                                       NSLog(@"astral Failed to file saved media into album %@: Photos access was not granted", album);
-                                                       return;
-                                                   }
-                                                   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kFirstLook * NSEC_PER_SEC)),
-                                                                  dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-                                                                      Look(album, since, kLooks);
-                                                                  });
-                                               }];
+    [PHPhotoLibrary
+        requestAuthorizationForAccessLevel:PHAccessLevelReadWrite
+                                   handler:^(PHAuthorizationStatus status) {
+                                       if (!CanRead(status)) {
+                                           NSLog(@"astral Failed to file saved media into album %@: Photos access was not granted", album);
+                                           return;
+                                       }
+                                       dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kFirstLook * NSEC_PER_SEC)),
+                                                      dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+                                                          Look(album, since, kLooks);
+                                                      });
+                                   }];
 }

@@ -55,7 +55,7 @@ pub fn ndk_toolchain(explicit: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| "no Android NDK; pass --ndk or set ANDROID_NDK_HOME".into())
 }
 
-fn commit() -> String {
+pub fn commit() -> String {
     repo::output(
         &repo::path(&[]),
         "git",

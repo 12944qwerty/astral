@@ -2,7 +2,6 @@ use std::path::Path;
 
 use crate::files;
 use crate::flags::{Flags, environment};
-use crate::headers::CBINDGEN_VERSION;
 use crate::repo::{self, strings};
 
 fn remote_head(repository: &str) -> Result<String, String> {
@@ -235,44 +234,6 @@ fn install_ios_sdk(theos: &Path) -> Result<(), String> {
     std::fs::write(revision, format!("{pinned}\n")).map_err(|error| error.to_string())
 }
 
-fn install_cbindgen(theos: &Path) -> Result<(), String> {
-    let root = theos.join("cbindgen");
-    let binary = root.join("bin/cbindgen");
-    let installed = repo::output(
-        &repo::path(&[]),
-        &binary.to_string_lossy(),
-        &strings(&["--version"]),
-    )
-    .unwrap_or_default();
-    if !installed
-        .split_whitespace()
-        .any(|word| word == CBINDGEN_VERSION)
-    {
-        repo::run(
-            &repo::path(&[]),
-            "cargo",
-            &strings(&[
-                "install",
-                "cbindgen",
-                "--version",
-                CBINDGEN_VERSION,
-                "--locked",
-                "--root",
-                &root.to_string_lossy(),
-            ]),
-        )?;
-    }
-    let Ok(github_path) = std::env::var("GITHUB_PATH") else {
-        return Ok(());
-    };
-    let line = format!("{}\n", root.join("bin").display());
-    let mut file = std::fs::OpenOptions::new()
-        .append(true)
-        .open(&github_path)
-        .map_err(|error| format!("Failed to open GITHUB_PATH {github_path}: {error}"))?;
-    std::io::Write::write_all(&mut file, line.as_bytes()).map_err(|error| error.to_string())
-}
-
 pub fn run(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("prepare-theos")
         .string("theos", &environment("THEOS"))
@@ -294,6 +255,5 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         install_linux_toolchain(Path::new(&theos))?;
         install_linux_ldid(Path::new(&theos))?;
     }
-    install_ios_sdk(Path::new(&theos))?;
-    install_cbindgen(Path::new(&theos))
+    install_ios_sdk(Path::new(&theos))
 }

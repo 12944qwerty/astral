@@ -93,7 +93,9 @@ fn train_module(raw: &Path, target: &Path, module: &str) -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err(format!("the instrumented astral-core {module} tests failed"))
+        Err(format!(
+            "the instrumented astral-core {module} tests failed"
+        ))
     }
 }
 

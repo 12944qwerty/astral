@@ -131,29 +131,12 @@ impl Pilot {
 }
 
 pub fn build_package() -> Result<(), String> {
-    let theos = Some(environment("THEOS"))
-        .filter(|theos| !theos.is_empty())
-        .unwrap_or_else(|| format!("{}/theos", environment("HOME")));
-    let path = format!(
-        "/opt/homebrew/opt/make/libexec/gnubin:/opt/homebrew/bin:{}",
-        environment("PATH")
-    );
-    repo::run_with_env(
-        &repo::path(&["packages", "ios"]),
-        &[("THEOS", &theos), ("PATH", &path)],
-        "make",
-        &strings(&["package", "FINALPACKAGE=1"]),
-    )
+    crate::ios_package::build("").map(|_| ())
 }
 
 pub fn newest_deb() -> Result<PathBuf, String> {
-    files::newest(&repo::path(&[
-        "packages",
-        "ios",
-        "packages",
-        "*_iphoneos-arm64.deb",
-    ]))
-    .ok_or_else(|| "no astral .deb; build packages/ios first".into())
+    files::newest(&crate::ios_package::output_directory().join("*_iphoneos-arm64.deb"))
+        .ok_or_else(|| "no astral .deb; run astral build-deb first".into())
 }
 
 pub fn deploy(arguments: &[String]) -> Result<(), String> {

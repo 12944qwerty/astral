@@ -2,9 +2,9 @@ use std::process::ExitCode;
 
 use astral_tools::{
     android, android_compat, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
-    doctor, feed, fuzz, headers, i18n, ipa, jni_bindings, lint, mcp, palette, pgo, readme, release,
-    release_notes, render, sideload, signing, stage, test, theos, theos_prune, third_party,
-    toml_get, vphone,
+    doctor, feed, fuzz, i18n, ios_package, ipa, jni_bindings, lint, mcp, palette, pgo, readme,
+    release, release_notes, render, sideload, signing, stage, test, theos, third_party, toml_get,
+    vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -104,6 +104,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         toml_get::run,
     ),
     ("pgo", "pgo [--output <profdata>]", pgo::run),
+    ("build-deb", "build-deb [--suffix <text>]", ios_package::run),
     (
         "open-settings",
         "open-settings [--device <udid>] [row]",
@@ -119,7 +120,6 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         "prepare-theos [--theos <directory>]",
         theos::run,
     ),
-    ("prune-theos", "prune-theos", theos_prune::run),
     ("readme", "readme [--check]", readme::run),
     (
         "render",
@@ -137,7 +137,6 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         "sideload --ipa <IPA> --bundle-id <id> [--device <udid>] [--profile <mobileprovision>]",
         sideload::run,
     ),
-    ("headers", "headers", headers::run),
     ("jni", "jni [--check]", jni_bindings::run),
     ("sign", "sign [--key <pem>]", signing::run),
     (
