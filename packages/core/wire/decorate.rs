@@ -2020,10 +2020,36 @@ fn write_header_layout(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>, te
     }
     if can_move_time(state) {
         write_time_parent_layout(out, state);
+        if time == TimePlacement::Header {
+            write_header_fit(out, state);
+        }
     }
     track_inside(inside, state, shows_inside(state));
     if state.message != 0 {
         unsafe { wire_apply_message_text(out, state.message) };
+    }
+}
+
+fn author_node(node: i32, depth: u32) -> Option<i32> {
+    if tracked_value(node, TRACK_AUTHOR).is_some() {
+        return Some(node);
+    }
+    if depth >= 3 {
+        return None;
+    }
+    discord_children(node).into_iter().find_map(|child| author_node(child, depth + 1))
+}
+
+fn write_header_fit(out: &mut Out, state: &Row) {
+    let properties = properties::current();
+    for group in state.time_parent_children.iter().copied().filter(|node| *node != state.timestamp) {
+        let Some(author) = author_node(group, 0).filter(|author| *author != group) else {
+            continue;
+        };
+        out.update(group, 1);
+        out.prop_bool(properties.clip, true);
+        out.update(author, 1);
+        out.prop_number(properties.shrink, 0.0);
     }
 }
 
