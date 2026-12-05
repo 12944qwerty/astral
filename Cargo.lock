@@ -2242,7 +2242,6 @@ dependencies = [
 name = "workspace-hack"
 version = "0.1.0"
 dependencies = [
- "bitflags 2.13.2",
  "bytemuck",
  "curve25519-dalek",
  "ed25519",
@@ -2253,8 +2252,6 @@ dependencies = [
  "httparse",
  "libc",
  "log",
- "memchr",
- "once_cell",
  "percent-encoding",
  "plist",
  "proc-macro2",
@@ -2263,7 +2260,7 @@ dependencies = [
  "regex-syntax",
  "resvg",
  "serde",
- "serde_json",
+ "serde_core",
  "sha2",
  "simd-adler32",
  "smallvec",
@@ -2272,7 +2269,6 @@ dependencies = [
  "thiserror 2.0.21",
  "ttf-parser",
  "usvg",
- "winnow",
  "zerocopy",
  "zeroize",
  "zlib-rs",

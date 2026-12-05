@@ -17,52 +17,33 @@ getrandom = { version = "0.2", default-features = false, features = ["std"] }
 http = { version = "1" }
 httparse = { version = "1" }
 log = { version = "0.4", default-features = false, features = ["std"] }
-memchr = { version = "2" }
-once_cell = { version = "1" }
 percent-encoding = { version = "2" }
 plist = { version = "1" }
 regex-automata = { version = "0.4", default-features = false, features = ["dfa", "hybrid", "meta", "nfa", "perf", "std", "unicode"] }
 regex-syntax = { version = "0.8" }
 resvg = { version = "0.45", default-features = false, features = ["raster-images", "text"] }
 serde = { version = "1", features = ["alloc", "derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
 sha2 = { version = "0.10" }
 simd-adler32 = { version = "0.3" }
 smallvec = { version = "1", default-features = false, features = ["const_generics"] }
 thiserror = { version = "2" }
 ttf-parser = { version = "0.25", features = ["gvar-alloc", "no-std-float"] }
 usvg = { version = "0.45", default-features = false, features = ["text"] }
-winnow = { version = "0.7" }
 zerocopy = { version = "0.8", default-features = false, features = ["derive", "simd"] }
 zeroize = { version = "1", features = ["derive"] }
 zlib-rs = { version = "0.6", default-features = false, features = ["std"] }
 
 [build-dependencies]
-log = { version = "0.4", default-features = false, features = ["std"] }
-memchr = { version = "2" }
-once_cell = { version = "1" }
 proc-macro2 = { version = "1" }
 quote = { version = "1" }
-serde = { version = "1", features = ["alloc", "derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
 syn-7b89eefb6aaa9bf3 = { package = "syn", version = "3", features = ["extra-traits", "fold", "visit"] }
-syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "fold", "full", "visit"] }
-winnow = { version = "0.7" }
+syn-f595c2ba2a3f28df = { package = "syn", version = "2", features = ["extra-traits", "full", "visit"] }
 
 [target.x86_64-unknown-linux-gnu.dependencies]
-bitflags = { version = "2", default-features = false, features = ["std"] }
-libc = { version = "0.2" }
-
-[target.x86_64-unknown-linux-gnu.build-dependencies]
-bitflags = { version = "2", default-features = false, features = ["std"] }
 libc = { version = "0.2" }
 
 [target.aarch64-apple-darwin.dependencies]
-bitflags = { version = "2", default-features = false, features = ["std"] }
-libc = { version = "0.2", features = ["extra_traits"] }
-
-[target.aarch64-apple-darwin.build-dependencies]
-bitflags = { version = "2", default-features = false, features = ["std"] }
 libc = { version = "0.2", features = ["extra_traits"] }
 
 ### END HAKARI SECTION
