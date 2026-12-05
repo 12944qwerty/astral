@@ -32,17 +32,31 @@ runs:
         touch site/.nojekyll
         cp packages/release/icon.png site/icon.png
         cp packages/release/icon.png site/repo/CydiaIcon.png
-        curl --fail --silent --show-error --location "$SITE_URL/app-repo.json" -o site/app-repo.json || rm -f site/app-repo.json
+        curl --fail --silent --show-error --location -H "Cache-Control: no-cache" "$SITE_URL/app-repo.json?t=$(date +%s)" -o site/app-repo.json || rm -f site/app-repo.json
+        latest="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --json tagName,isDraft \
+          --jq '[.[] | select((.isDraft | not) and (.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))][0].tagName // ""')"
+        if [ -z "$IPA" ] && [ -n "$latest" ]; then
+          listed="$(jq -r '.apps[0].versions[0].downloadURL // ""' site/app-repo.json 2>/dev/null || true)"
+          case "$listed" in
+            */releases/download/"$latest"/*) ;;
+            *)
+              mkdir -p "$RUNNER_TEMP/latest-ipa"
+              if gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern '*.ipa' --dir "$RUNNER_TEMP/latest-ipa" --clobber; then
+                IPA="$(ls "$RUNNER_TEMP"/latest-ipa/*.ipa | head -1)"
+                IPA_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$latest/$(basename "$IPA")"
+                DESCRIPTION="astral ${latest#v}"
+              fi
+              ;;
+          esac
+        fi
         if [ -n "$IPA" ]; then
           astral feed app-source --source site/app-repo.json --template packages/release/app-repo.toml --ipa "$IPA" --url "$IPA_URL" --date "$(date -u +%Y-%m-%d)" --description "$DESCRIPTION"
         else
           astral feed app-source --source site/app-repo.json --template packages/release/app-repo.toml
         fi
-        gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --json tagName \
-          --jq '.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | .tagName' | head -1 |
-          while read -r tag; do
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir site/repo/debs --clobber || true
-          done
+        if [ -n "$latest" ]; then
+          gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir site/repo/debs --clobber || true
+        fi
         astral apt-repo site/repo
         astral stage --catalog site/catalog
 

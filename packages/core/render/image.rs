@@ -270,6 +270,9 @@ fn faces(mono: bool, weight: f32, size: f32) -> Vec<Styled<'static>> {
         .collect()
 }
 
+const ADVANCE_ESTIMATE: f32 = 0.55;
+const MONO_ADVANCE_ESTIMATE: f32 = 0.6;
+
 pub fn measure(content: &str, size: f32, weight: FontWeight, mono: bool) -> f32 {
     let weight = match weight {
         FontWeight::Bold => BOLD_WEIGHT,
@@ -277,10 +280,11 @@ pub fn measure(content: &str, size: f32, weight: FontWeight, mono: bool) -> f32 
         FontWeight::Regular => REGULAR_WEIGHT,
     };
     let faces = faces(mono, weight, size);
+    let estimate = size * if mono { MONO_ADVANCE_ESTIMATE } else { ADVANCE_ESTIMATE };
     content
         .chars()
-        .filter_map(|character| place(&faces, character, size))
-        .map(|glyph| glyph.advance)
+        .filter(|character| !character.is_control())
+        .map(|character| place(&faces, character, size).map_or(estimate, |glyph| glyph.advance))
         .sum()
 }
 
