@@ -1510,6 +1510,13 @@ function astral.discord.permissions(guild, user, channel) end
 ---@param callback fun(response: { ok: boolean, status: integer, body: string, error?: string })
 ---@return integer request
 function astral.discord.request(options, callback) end
+---Authorizes an OAuth2 app as the signed-in account without a browser, as Discord's own authorize screen does, and passes the code the app's server exchanges for a token. Needs `discord.api`; API 0.1.42.
+---@param client_id string the app's id
+---@param scopes string[] such as { "identify" }
+---@param callback fun(code: string?, location: string?, error: string?)
+---@param options? { redirect_uri?: string, state?: string, prompt?: string }
+---@return integer request
+function astral.discord.authorize(client_id, scopes, callback, options) end
 
 ---Makes one of Discord's own user settings read as `value` on this device, by rewriting the settings protobuf at `path` (field numbers, wrapper field included). Overrides from every plugin apply together and end when the plugin stops. Needs `discord.settings`.
 ---@param path integer[] such as `{ 6, 11, 1 }` for text and images → GIF autoplay

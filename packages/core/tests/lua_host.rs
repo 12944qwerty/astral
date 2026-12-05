@@ -167,6 +167,24 @@ fn network_requests(work: &Path) {
     );
     lua_host::complete_network_request(edit, &json!({"status": 200, "ok": true, "body": "{}"}));
     assert_eq!(eval("astral.network-test", "return astral.storage.get('edited')"), "200");
+    let authorizing: u64 = eval(
+        "astral.network-test",
+        "return astral.discord.authorize('123', { 'identify', 'guilds' }, function(code, location, failure) astral.storage.set('code', code or failure) end, { state = 'a b' })",
+    )
+    .parse()
+    .expect("authorize request");
+    let (sent, options) = last(&discord).expect("authorize request");
+    assert_eq!(sent, authorizing);
+    assert_eq!(options["method"], "POST");
+    assert_eq!(
+        options["path"],
+        "/oauth2/authorize?client_id=123&response_type=code&scope=identify%20guilds&state=a%20b"
+    );
+    lua_host::complete_network_request(
+        authorizing,
+        &json!({"status": 200, "ok": true, "body": r#"{"location":"https://app.example/callback?code=abc123&state=a%20b"}"#}),
+    );
+    assert_eq!(eval("astral.network-test", "return astral.storage.get('code')"), "abc123");
     assert_eq!(
         eval(
             "astral.network-test",

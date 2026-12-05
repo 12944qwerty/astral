@@ -916,6 +916,41 @@ function astral.ui.cancel_web_auth(request)
 	return native.cancel_web_auth(request)
 end
 
+local function oauth_encode(text)
+	return (tostring(text):gsub("[^%w%-%._~]", |character| -> string.format("%%%02X", character:byte())))
+end
+
+local function authorize_query(client_id, scopes, options)
+	local query = { $"client_id={client_id}", "response_type=code", "scope=" .. oauth_encode(table.concat(scopes, " ")) }
+	for _, key in ipairs({ "redirect_uri", "state", "prompt" }) do
+		if type(options[key]) == "string" then
+			query[#query + 1] = $"{key}={oauth_encode(options[key])}"
+		end
+	end
+	return table.concat(query, "&")
+end
+
+function astral.discord.authorize(client_id, scopes, callback, options)
+	options = options or {}
+	assert(type(client_id) == "string" and client_id:match("^%d+$"), "astral.discord.authorize: client_id must be a snowflake")
+	assert(type(scopes) == "table" and #scopes > 0, "astral.discord.authorize: scopes must list at least one scope")
+	assert(type(callback) == "function", "astral.discord.authorize: callback must be a function")
+	return astral.discord.request({
+		method = "POST",
+		path = "/oauth2/authorize?" .. authorize_query(client_id, scopes, options),
+		body = { authorize = true, permissions = "0", integration_type = 0 },
+	}, function(response)
+		local ok, decoded = pcall(astral.json.decode, response.body or "")
+		local location = ok and type(decoded) == "table" and decoded.location or nil
+		local code = type(location) == "string" and location:match("[?&]code=([^&#]+)") or nil
+		if code then
+			callback(code, location)
+		else
+			callback(nil, nil, response.error or $"HTTP {response.status}")
+		end
+	end)
+end
+
 function astral.ui.style_text(styler)
 	return native.style_text(function(node)
 		local style = styler(wrap_node(node))
