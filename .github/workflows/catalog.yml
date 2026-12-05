@@ -6,6 +6,7 @@ on:
     paths:
       - "packages/addons/**"
       - "packages/catalog/**"
+      - "packages/sdk/**"
       - ".github/workflows/catalog.yml"
       - ".github/actions/site/**"
   workflow_dispatch:

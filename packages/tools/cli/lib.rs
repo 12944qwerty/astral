@@ -18,6 +18,7 @@ pub mod deb_writer;
 pub mod dev;
 pub mod device;
 pub mod discord_types;
+pub mod docs_site;
 pub mod doctor;
 pub mod feed;
 pub mod files;

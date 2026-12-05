@@ -8,6 +8,7 @@ mod changes;
 mod check;
 mod deb_writer;
 mod discord_types;
+mod docs_site;
 mod feed;
 mod ipa;
 mod jni_bindings;
