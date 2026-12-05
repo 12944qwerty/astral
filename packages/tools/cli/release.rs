@@ -6,7 +6,7 @@ use crate::version_bump::{Level, next, replace_first_value};
 const CRATES: [&[&str]; 5] = [
     &["packages", "core", "Cargo.toml"],
     &["packages", "tools", "Cargo.toml"],
-    &["packages", "ios", "native", "Cargo.toml"],
+    &["packages", "ios", "Cargo.toml"],
     &["packages", "android", "native", "Cargo.toml"],
     &["packages", "crash-intake", "Cargo.toml"],
 ];

@@ -1,0 +1,77 @@
+[package]
+name = "astral-ios"
+version = "0.4.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "astral_ios"
+crate-type = ["cdylib"]
+
+[dependencies]
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+astral-core = { path = "../core" }
+libc = "0.2"
+serde_json = "1"
+block2 = "0.6"
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "alloc", "block2", "objc2"] }
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+	"std",
+	"NSCache",
+	"NSData",
+	"NSDictionary",
+	"NSBundle",
+	"NSEnumerator",
+	"NSError",
+	"NSHashTable",
+	"NSJSONSerialization",
+	"NSValue",
+	"NSObject",
+	"NSPointerFunctions",
+	"NSRange",
+	"NSPathUtilities",
+	"NSString",
+	"NSURL",
+	"NSURLProtocol",
+	"NSUserDefaults",
+] }
+objc2-metric-kit = { version = "0.3", default-features = false, features = [
+	"std",
+	"MXDiagnosticPayload",
+	"MXMetricManager",
+] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = [
+	"std",
+	"objc2-core-foundation",
+	"UIImage",
+	"UIResponder",
+	"UIGeometry",
+	"UIView",
+	"UIViewController",
+] }
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+	"std",
+	"WKUserContentController",
+	"WKUserScript",
+	"WKWebViewConfiguration",
+] }
+
+[lints.rust]
+nonstandard_style = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+cast_lossless = "deny"
+enum_glob_use = "deny"
+many_single_char_names = "deny"
+match_same_arms = "deny"
+min_ident_chars = "deny"
+needless_pass_by_value = "deny"
+redundant_else = "deny"
+struct_field_names = "deny"
+unreadable_literal = "deny"
+wildcard_imports = "deny"

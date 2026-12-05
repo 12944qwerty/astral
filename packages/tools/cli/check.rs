@@ -31,7 +31,7 @@ fn rust(path: &str) -> bool {
                 "packages/core/",
                 "packages/tools/",
                 "packages/android/native/",
-                "packages/ios/native/",
+                "packages/ios/",
             ],
         ) && (repo::extension(path) == "rs"
             || path.ends_with("/Cargo.toml")

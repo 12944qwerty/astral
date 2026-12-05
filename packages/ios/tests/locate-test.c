@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-#include "../sources/PhoenixLocate.h"
+#include "support/PhoenixLocate.h"
 #include "PhoenixProperties.h"
 
 int main(int count, char **arguments)
