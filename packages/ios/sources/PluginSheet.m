@@ -828,6 +828,8 @@ static NSArray<NSDictionary *> *ItemList(id value)
             @"thumbs_up" : @"hand.thumbsup.fill",
             @"thumbs_down" : @"hand.thumbsdown.fill",
             @"star" : @"star.fill",
+            @"star_outline" : @"star",
+            @"voice_normal" : @"speaker.wave.2.fill",
             @"chevron_right" : @"chevron.right",
             @"flag" : @"flag.fill",
             @"deny" : @"nosign",
