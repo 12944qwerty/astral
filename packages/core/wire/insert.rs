@@ -106,6 +106,7 @@ const SEEN_CAPACITY: usize = 8192;
 const TARGET_CHILDREN: usize = 48;
 const PATH_BASES: usize = 256;
 const PATH_SEPARATOR: u8 = 0x1f;
+const ENTER_FADE_MS: f64 = 180.0;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -883,6 +884,24 @@ fn build_nodes(out: &mut Out, target: &mut Target, nodes: &[AstralInsertNode]) {
     }
 }
 
+fn enter_with_springs(out: &mut Out, host: i32, entering: &[i32]) {
+    let names = (
+        properties::property_named("fade"),
+        properties::property_named("fadeMs"),
+        properties::property_named("animateLayout"),
+    );
+    let (Some(fade), Some(fade_ms), Some(animate_layout)) = names else {
+        return;
+    };
+    out.update(host, 1);
+    out.prop_bool(animate_layout, true);
+    for node in entering {
+        out.update(*node, 2);
+        out.prop_bool(fade, true);
+        out.prop_number(fade_ms, ENTER_FADE_MS);
+    }
+}
+
 fn built_signature(nodes: &[AstralInsertNode], at_start: c_int) -> u64 {
     let bytes = unsafe { core::slice::from_raw_parts(nodes.as_ptr().cast::<u8>(), core::mem::size_of_val(nodes)) };
     bytes
@@ -942,11 +961,15 @@ fn evaluate(out: &mut Out, prefixes: &[Vec<u8>], id: i32, target: &mut Target, k
     if keep_unchanged && count > 0 && !target.inserted.is_empty() && signature == target.built {
         return false;
     }
+    let appearing = target.built != 0 && target.inserted.is_empty();
     target.built = signature;
     remove_inserted(out, target);
     target.at_start = at_start != 0;
     if count > 0 {
         build_nodes(out, target, built);
+        if appearing {
+            enter_with_springs(out, id, &target.inserted[..target.top_level]);
+        }
     }
     put_target_children(out, id, target);
     true
