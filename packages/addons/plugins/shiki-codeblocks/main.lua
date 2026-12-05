@@ -1,5 +1,6 @@
 local themes = require("lib.themes")
 local devicons = require("lib.devicons")
+local highlight_js = require("lib.highlight_js")
 local t = astral.i18n.t
 
 local THEME_REPO =
@@ -69,6 +70,12 @@ appearance:choice("lineOverflow", t("LONG_LINES"), {
 	astral.settings.option("wrap", t("LONG_LINES_WRAP")),
 	astral.settings.option("scroll", t("LONG_LINES_SCROLL")),
 }, "wrap", t("LONG_LINES_SUBTITLE"))
+appearance:choice("tryHljs", t("HIGHLIGHTING_PREFERENCE"), {
+	astral.settings.option("never", t("HLJS_NEVER")),
+	astral.settings.option("secondary", t("HLJS_SECONDARY")),
+	astral.settings.option("primary", t("HLJS_PRIMARY")),
+	astral.settings.option("always", t("HLJS_ALWAYS")),
+}, "secondary", t("HIGHLIGHTING_PREFERENCE_SUBTITLE"))
 
 local card = astral.settings.section(t("CARD"))
 card:number("bgOpacity", t("BACKGROUND_OPACITY"), { min = 0, max = 100, step = 5, default = 100 })
@@ -288,7 +295,11 @@ local function render(block)
 	local source = active_theme()
 	local language = language_of(block)
 	local theme = load_theme(source)
-	local result = astral.code.highlight(block.code, ALIASES[language] or language, theme or FALLBACK.dark)
+	local grammar = ALIASES[language] or language
+	local result = astral.code.highlight(block.code, grammar, theme or FALLBACK.dark)
+	if highlight_js.preferred(astral.settings.values.tryHljs or "secondary", language, result.found) then
+		result = astral.code.highlight(block.code, grammar, highlight_js.theme(result.light, result.background))
+	end
 	local appearance_kind = result.light and "light" or "dark"
 	local opacity = astral.settings.values.bgOpacity or 100
 	local background = with_alpha(result.background, opacity)
@@ -325,7 +336,7 @@ end
 
 astral.ui.insert("code:", render, on_press)
 
-for _, key in ipairs({ "theme", "customTheme", "bgOpacity", "useDevIcon", "lineOverflow" }) do
+for _, key in ipairs({ "theme", "customTheme", "bgOpacity", "useDevIcon", "lineOverflow", "tryHljs" }) do
 	astral.settings.on_change(key, function()
 		astral.ui.refresh()
 	end)

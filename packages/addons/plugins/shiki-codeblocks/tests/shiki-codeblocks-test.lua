@@ -2,6 +2,7 @@ local previous_path = package.path
 package.path = arg[1]:gsub("main.lua$", "?.lua;") .. previous_path
 
 local build, press, copied, toast = nil, nil, nil, nil
+local themes_used = {}
 local section = {
 	choice = function() end,
 	text = function() end,
@@ -26,12 +27,18 @@ astral = {
 		set = function() end,
 	},
 	time = { after = function() end },
+	json = {
+		encode = function(value)
+			return $"hljs:{value.type}:{value.colors["editor.background"]}:{#value.tokenColors}"
+		end,
+	},
 	discord = {
 		raw_message = || -> { content = "```lua\nlocal x = 1\nprint(x)\n```" },
 	},
 	code = {
-		highlight = function(_, language)
+		highlight = function(_, language, theme)
 			assert(language == "lua")
+			themes_used[#themes_used + 1] = theme
 			return {
 				found = true,
 				language = "Lua",
@@ -81,6 +88,19 @@ assert(#scrolled.children == 1 and scrolled.children[1].type == astral.InsertNod
 local scrolled_cells = scrolled.children[1].children[1].children[1].children
 assert(scrolled_cells[2].runs[1].text == "local" and not scrolled_cells[2].grow)
 astral.settings.values.lineOverflow = nil
+
+themes_used = {}
+build(block)
+assert(#themes_used == 1)
+astral.settings.values.tryHljs = "always"
+themes_used = {}
+build(block)
+assert(#themes_used == 2 and themes_used[2]:match("^hljs:dark:#1e1e1e:%d+$"))
+astral.settings.values.tryHljs = "never"
+themes_used = {}
+build(block)
+assert(#themes_used == 1)
+astral.settings.values.tryHljs = nil
 
 press(block, "copy")
 assert(copied == "local x = 1\n" and toast == "CODE_COPIED")

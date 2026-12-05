@@ -565,7 +565,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.shiki-codeblocks"
 name = "Shiki Codeblocks"
-version = "0.0.4"
+version = "0.0.5"
 description = "Highlights code blocks with VS Code-style syntax colors."
 icon = "TextIcon"
 base = "plugins/astral.shiki-codeblocks/"
