@@ -10,6 +10,7 @@ pub mod axml;
 pub mod bench_lua;
 pub mod bump;
 pub mod catalog;
+pub mod changes;
 pub mod check;
 pub mod compat;
 pub mod create;

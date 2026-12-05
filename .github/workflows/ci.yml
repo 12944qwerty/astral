@@ -115,9 +115,17 @@ jobs:
         with:
           tool: cargo-hakari,cargo-nextest
 
+      - if: matrix.part == 'rust' && github.event_name == 'pull_request'
+        name: Fetch the base commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE"
+
       - run: astral lint --only "$PART"
         env:
           PART: ${{ matrix.part }}
+          ASTRAL_BASE: ${{ github.event.pull_request.base.sha }}
+          ASTRAL_FULL: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
       - run: astral test --only "$PART"
         env:

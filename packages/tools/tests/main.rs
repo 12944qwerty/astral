@@ -4,6 +4,7 @@ mod android;
 mod android_compat;
 mod apt_repo;
 mod axml;
+mod changes;
 mod check;
 mod discord_types;
 mod feed;

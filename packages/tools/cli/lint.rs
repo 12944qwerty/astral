@@ -1,3 +1,4 @@
+use crate::changes;
 use crate::flags::Flags;
 use crate::repo::{self, strings};
 use crate::workflows;
@@ -94,22 +95,35 @@ pub fn lint_rust() -> Result<(), String> {
     if blaze_ready() {
         blaze_check(&root)?;
     }
-    if repo::has_command("cargo-hakari") {
+    let changed = changes::changed_files();
+    let manifests_changed = changed.as_deref().is_none_or(changes::touches_manifests);
+    if manifests_changed && repo::has_command("cargo-hakari") {
         repo::run(&root, "cargo", &strings(&["hakari", "generate", "--diff"]))?;
     }
-    repo::run(
-        &root,
-        "cargo",
-        &strings(&[
-            "clippy",
-            "--quiet",
-            "--workspace",
-            "--all-targets",
-            "--",
-            "-D",
-            "warnings",
-        ]),
-    )
+    let scope = match changed.as_deref() {
+        Some(files) => changes::affected_packages(files)?,
+        None => None,
+    };
+    clippy(&root, scope.as_deref())
+}
+
+fn clippy(root: &std::path::Path, packages: Option<&[String]>) -> Result<(), String> {
+    let mut arguments = strings(&["clippy", "--quiet", "--all-targets"]);
+    match packages {
+        Some([]) => {
+            println!("clippy: no Rust crate changed");
+            return Ok(());
+        }
+        Some(names) => {
+            println!("clippy: {}", names.join(", "));
+            for name in names {
+                arguments.extend(strings(&["--package", name]));
+            }
+        }
+        None => arguments.push("--workspace".to_owned()),
+    }
+    arguments.extend(strings(&["--", "-D", "warnings"]));
+    repo::run(root, "cargo", &arguments)
 }
 
 pub const CRANELIFT_TOOLCHAIN: &str = "nightly-2026-10-27";
