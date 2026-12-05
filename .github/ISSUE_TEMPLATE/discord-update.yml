@@ -1,0 +1,57 @@
+name: Broke after a Discord update
+description: Something stopped working after Discord updated.
+title: 'discord update: '
+labels: [bug, discord-update, needs-triage]
+body:
+    - type: markdown
+      attributes:
+          value: Check the [open Discord update issues](https://github.com/astral-app/astral/issues?q=is%3Aissue+is%3Aopen+label%3Adiscord-update) first. Only stable and beta Discord builds are supported; alpha breakages are a warning, not a bug.
+    - type: dropdown
+      id: platform
+      attributes:
+          label: Platform
+          options:
+              - iOS
+              - Android
+      validations:
+          required: true
+    - type: input
+      id: discord-version
+      attributes:
+          label: Discord version
+          description: Shown at the bottom of Discord's settings, for example 357.0.
+      validations:
+          required: true
+    - type: dropdown
+      id: channel
+      attributes:
+          label: Discord release channel
+          options:
+              - Stable
+              - Beta
+              - Alpha
+      validations:
+          required: true
+    - type: dropdown
+      id: install
+      attributes:
+          label: How astral is installed
+          options:
+              - Sideloaded IPA
+              - Jailbreak package (.deb)
+              - Xposed module (Vector, rooted)
+              - LSPatch-patched Discord APK
+              - Not sure
+      validations:
+          required: true
+    - type: textarea
+      id: broken
+      attributes:
+          label: What stopped working?
+      validations:
+          required: true
+    - type: textarea
+      id: environment
+      attributes:
+          label: Environment
+          description: Optional. The `/debug` card.

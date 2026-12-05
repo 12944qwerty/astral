@@ -1,0 +1,172 @@
+name: Bug report
+description: Something in astral or a bundled plugin doesn't work as it should.
+title: 'bug: '
+labels: [bug, needs-triage]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for reporting! Send `/debug` in any Discord channel to get astral's debug card, and paste its link or text below. For a crash or an app that won't start, use the crash form instead.
+    - type: dropdown
+      id: platform
+      attributes:
+          label: Platform
+          options:
+              - iOS
+              - Android
+      validations:
+          required: true
+    - type: dropdown
+      id: install
+      attributes:
+          label: How astral is installed
+          options:
+              - Sideloaded IPA
+              - Jailbreak package (.deb)
+              - Xposed module (Vector, rooted)
+              - LSPatch-patched Discord APK
+              - Not sure
+      validations:
+          required: true
+    - type: dropdown
+      id: area
+      attributes:
+          label: Where is the problem?
+          options:
+              - astral settings, marketplace, themes or packs
+              - A plugin
+              - Installing or updating astral
+              - Developer tools (astral CLI, SDK, MCP)
+              - Not sure
+      validations:
+          required: true
+    - type: dropdown
+      id: plugin
+      attributes:
+          label: Plugin
+          description: Only if the problem is in a plugin.
+          options:
+                - Not a plugin
+                - Add Attachments
+                - Always Animate
+                - Always Trust
+                - Anonymise File Names
+                - Blur NSFW
+                - Channel Typing Indicators
+                - Character Counter
+                - Chat Bubbles
+                - Clear URLs
+                - Cross Mod Badges
+                - Custom Commands
+                - Custom RPC
+                - Dearrow
+                - Declutter
+                - Dictionary
+                - Discord Status
+                - Enhanced Blocking
+                - Expression Tools
+                - File Size On Picker
+                - Fix GIF Downloads
+                - Force Owner Crown
+                - GIF Collections
+                - GIF Paste
+                - GIF Provider Switcher
+                - Hide Unusable Expressions
+                - Highlight Replies
+                - I Love Spam
+                - Image Embeds
+                - IRC Colors
+                - Left Handed Mode
+                - Live Markdown
+                - Local Notifications
+                - Media Favorites
+                - Mention Avatars
+                - Mention Haptics
+                - Message Burst
+                - Message Latency
+                - Message Link Embeds
+                - Message Logger
+                - Message Text Size
+                - More User Tags
+                - Music Previews
+                - Music Rich Presence
+                - New Guild Settings
+                - New Member Sprout
+                - No Reply Mention
+                - No Typing Animation
+                - Picker Video Previews
+                - Picture In Picture
+                - Platform Indicators
+                - Preview Message
+                - PronounDB
+                - Quote Card
+                - Reaction Avatars
+                - Relationship Notifier
+                - ReviewDB
+                - Role Color Everywhere
+                - Save To Album
+                - Selectable Bios
+                - Settings Theme
+                - Shiki Codeblocks
+                - Show Me Your Name
+                - Show Timeout Duration
+                - Slowmode Queue
+                - Song Link Converter
+                - Split Large Messages
+                - Sticker Preview
+                - Sticker Sizes
+                - Text Replace
+                - Tone Indicators
+                - Translate
+                - Typing Avatars
+                - Unsuppress Embeds
+                - View Raw
+                - Voice Message Tools
+                - YouTube Adblock
+                - Zip Preview
+    - type: textarea
+      id: environment
+      attributes:
+          label: Environment
+          description: The `/debug` card, or the Discord and astral versions and your device.
+      validations:
+          required: true
+    - type: textarea
+      id: description
+      attributes:
+          label: What happened?
+          description: What did you expect, and what happened instead?
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to reproduce
+          placeholder: |
+              1. Open …
+              2. Tap …
+              3. See …
+      validations:
+          required: true
+    - type: textarea
+      id: logs
+      attributes:
+          label: Logs
+          description: Optional. Any relevant logs.
+          render: text
+    - type: textarea
+      id: screenshots
+      attributes:
+          label: Screenshots or recordings
+          description: Optional. Drag images or videos in here.
+    - type: checkboxes
+      id: checks
+      attributes:
+          label: Before you submit
+          options:
+              - label: I'm on the latest astral release.
+                required: true
+              - label: I searched the existing issues and this hasn't been reported.
+                required: true
+              - label: This is about astral or a plugin in this repository, not an addon from a third-party repository.
+                required: true
