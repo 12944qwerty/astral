@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 object NetworkHooks {
     private val hookedListeners = Collections.newSetFromMap(ConcurrentHashMap<Class<*>, Boolean>())
+    private val hookedSenders = Collections.newSetFromMap(ConcurrentHashMap<java.lang.reflect.Method, Boolean>())
     private const val ENGINE_BUILDER = "org.chromium.net.CronetEngine\$Builder"
     private const val INTERCEPTOR = "okhttp3.Interceptor"
     private const val CLIENT_BUILDER = "okhttp3.OkHttpClient\$Builder"
@@ -144,10 +145,42 @@ object NetworkHooks {
                 listener?.let { hookWebSocketListener(module, it.javaClass, socketType) }
                 val socket = chain.proceed()
                 if (socket != null && listener != null && chain.getArg(0).toString().contains("://gateway"))
-                    GatewaySession.opened(socket, listener, runCatching { Native.staffDevToolsEnabled() || Native.needsGatewayEvents() }.getOrDefault(false))
+                    GatewaySession.opened(
+                        socket,
+                        listener,
+                        runCatching { Native.staffDevToolsEnabled() || Native.needsGatewayEvents() }.getOrDefault(false),
+                        hookWebSocketSend(module, socket.javaClass),
+                    )
                 socket
             }
         Log.info("Hooked Phoenix WebSocket creation through ${clientType.name}.${opener.name}")
+    }
+
+    private fun textSender(socketClass: Class<*>): java.lang.reflect.Method? =
+        generateSequence(socketClass) { it.superclass }
+            .flatMap { it.declaredMethods.asSequence() }
+            .filter { !Modifier.isStatic(it.modifiers) && !Modifier.isAbstract(it.modifiers) }
+            .filter { it.parameterTypes.contentEquals(arrayOf(String::class.java)) && it.returnType == Boolean::class.javaPrimitiveType }
+            .toList()
+            .singleOrNull()
+            ?.apply { isAccessible = true }
+
+    private fun hookWebSocketSend(module: XposedModule, socketClass: Class<*>): java.lang.reflect.Method? {
+        val sender = textSender(socketClass)
+            ?: return null.also { Log.warning("${socketClass.name} has no single text send method; outgoing gateway frames are not processed") }
+        if (hookedSenders.add(sender)) {
+            module.hook(sender)
+                .setExceptionMode(ExceptionMode.PROTECTIVE)
+                .intercept { chain ->
+                    val message = chain.getArg(0) as? String
+                    if (message == null || !GatewaySession.isGateway(chain.thisObject)) return@intercept chain.proceed()
+                    val outgoing = runCatching { Native.processOutgoingGateway(message) }.getOrNull() ?: return@intercept chain.proceed()
+                    if (outgoing.isEmpty()) return@intercept true
+                    chain.proceed(arrayOf(outgoing))
+                }
+            Log.info("Hooked outgoing gateway frames through ${sender.declaringClass.name}.${sender.name}")
+        }
+        return sender
     }
 
     private fun hookWebSocketListener(module: XposedModule, listener: Class<*>, socketType: Class<*>) {

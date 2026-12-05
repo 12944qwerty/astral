@@ -1363,6 +1363,7 @@ const fn event_permission(event: Event) -> Capability {
         Event::MessageCreate => Capability::EventsMessages,
         Event::MessageFilter => Capability::EventsMessagesFilter,
         Event::Gateway => Capability::EventsGateway,
+        Event::GatewaySend => Capability::GatewaySend,
         Event::NotificationReply => Capability::UiNotifications,
         Event::StickerPick | Event::GifPick => Capability::UiComposer,
         Event::LinkOpen | Event::PictureInPictureStart | Event::PictureInPictureStop => Capability::UiNavigate,
@@ -1382,7 +1383,7 @@ pub unsafe fn subscribe_event(state: *mut LuaState) -> Outcome {
         return Err("astral.events.on: at most 32 subscriptions per plugin".into());
     }
     let mut types = BTreeSet::new();
-    if event == Event::Gateway && unsafe { lua::is_table(state, 3) } {
+    if matches!(event, Event::Gateway | Event::GatewaySend) && unsafe { lua::is_table(state, 3) } {
         let count = unsafe { lua::luaL_len(state, 3) };
         if count > 64 {
             return Err("astral.events.on: at most 64 gateway event types".into());
@@ -1422,6 +1423,11 @@ pub unsafe fn unsubscribe_event(state: *mut LuaState) -> Outcome {
         unsafe { lua::release(state, callback.reference) };
     }
     unsafe { push_flag(state, true) }
+}
+
+pub unsafe fn resend_gateway_presence(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::GatewaySend) }?;
+    unsafe { push_flag(state, crate::lua::host::outgoing::resend_presence()) }
 }
 
 pub unsafe fn dispatch_gateway_event(state: *mut LuaState) -> Outcome {

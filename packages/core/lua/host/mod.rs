@@ -7,6 +7,7 @@ pub mod http;
 pub mod images;
 pub mod install;
 pub mod nodes;
+pub mod outgoing;
 pub mod regex;
 pub mod spans;
 pub mod text_style;

@@ -55,6 +55,7 @@ capabilities! {
     UiClipboard = "ui.clipboard", "ASTRAL_PERMISSION_UI_CLIPBOARD", "res://ic_mana_copy";
     NetDiscord = "net.discord", "ASTRAL_PERMISSION_NET_DISCORD", "res://ic_mana_shield";
     EventsGateway = "events.gateway", "ASTRAL_PERMISSION_EVENTS_GATEWAY", "res://ic_mana_bell";
+    GatewaySend = "gateway.send", "ASTRAL_PERMISSION_GATEWAY_SEND", "res://ic_mana_bell";
     MessagesLocal = "messages.local", "ASTRAL_PERMISSION_MESSAGES_LOCAL", "res://ic_mana_chat";
     Background = "background", "ASTRAL_PERMISSION_BACKGROUND", "res://ic_mana_moon";
     Diagnostics = "diagnostics", "ASTRAL_PERMISSION_DIAGNOSTICS", "res://ic_mana_bug";

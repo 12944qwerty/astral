@@ -753,6 +753,10 @@ pub fn needs_gateway_events() -> bool {
     crate::lua::host::events::needs_gateway_events()
 }
 
+pub fn process_outgoing_gateway(message: &str) -> Option<String> {
+    crate::lua::host::outgoing::process_outgoing_gateway(message.as_bytes())
+}
+
 pub fn process_gateway_message(message: &str) -> Option<String> {
     crate::lua::host::events::process_gateway_message(message.as_bytes())
 }

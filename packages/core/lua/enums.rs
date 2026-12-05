@@ -122,6 +122,7 @@ lua_enums! {
         MessageCreate = "message.create",
         MessageFilter = "message.filter",
         Gateway = "gateway",
+        GatewaySend = "gateway.send",
         NotificationReply = "notification.reply",
         StickerPick = "picker.sticker",
         GifPick = "picker.gif",

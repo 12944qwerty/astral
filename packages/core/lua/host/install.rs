@@ -150,6 +150,7 @@ entries! {
     subscribe => ui::subscribe_event,
     unsubscribe => ui::unsubscribe_event,
     gateway_dispatch => ui::dispatch_gateway_event,
+    gateway_resend => ui::resend_gateway_presence,
     register_command => ui::register_command,
     unregister_command => ui::unregister_command,
     pick_date => ui::pick_date,
@@ -349,7 +350,12 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
         );
         group(state, plugin, "files", &[("pick", pick_file), ("cancel", cancel_file_pick)]);
         group(state, plugin, "events", &[("on", subscribe), ("off", unsubscribe)]);
-        group(state, plugin, "gateway", &[("dispatch", gateway_dispatch)]);
+        group(
+            state,
+            plugin,
+            "gateway",
+            &[("dispatch", gateway_dispatch), ("resend_presence", gateway_resend)],
+        );
         group(
             state,
             plugin,

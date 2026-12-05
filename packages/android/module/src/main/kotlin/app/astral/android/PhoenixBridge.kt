@@ -969,6 +969,11 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun sendGateway(message: String) {
+        handler.post { GatewaySession.send(message) }
+    }
+
+    @JvmStatic
     fun restartGatewaySession() = NetworkHooks.restartGatewaySession()
 
     @JvmStatic

@@ -1,6 +1,6 @@
 # Plugins
 
-70 first-party plugins for astral, each in its own folder here.
+72 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -15,6 +15,7 @@
 - <img src="../../assets/readme-icons/link-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Clear URLs](clear-urls/): Removes tracking garbage from URLs before you send them.
 - <img src="../../assets/readme-icons/user-circle-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Cross Mod Badges](cross-mod-badges/): Shows the badges people have from other client mods, such as Vencord, Aliucord and BetterDiscord, on their profile.
 - <img src="../../assets/readme-icons/keyboard-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Custom Commands](custom-commands/): Create slash commands that send saved text, images, and videos.
+- <img src="../../assets/readme-icons/globe-earth-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Custom RPC](custom-rpc/): Shows a Rich Presence of your own on your profile: any name, text, images, timer and buttons.
 - <img src="../../assets/readme-icons/image-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Dearrow](dearrow/): Makes YouTube embed titles and thumbnails less sensationalist, powered by DeArrow.
 - <img src="../../assets/readme-icons/eye-slash-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Declutter](declutter/): Hides buttons, upsells and profile decorations you never use: gift and call buttons, Quests, Nitro, avatar decorations, server tags and more.
 - <img src="../../assets/readme-icons/discord-status.svg" width="20" height="20" align="absmiddle" alt=""> [Discord Status](discord-status/): Tells you when Discord itself is having an outage, from discordstatus.com, so you know it isn't your connection or astral.
@@ -41,6 +42,7 @@
 - <img src="../../assets/readme-icons/eye-slash-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Message Logger](message-logger/): Keeps deleted and edited messages in the chat, and lists deleted server channels.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Message Text Size](message-text-size/): Makes the text of chat messages bigger or smaller, leaving the rest of Discord as it is.
 - <img src="../../assets/readme-icons/more-user-tags.svg" width="20" height="20" align="absmiddle" alt=""> [More User Tags](more-user-tags/): Adds tags for webhooks and moderative roles.
+- <img src="../../assets/readme-icons/music-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Music Rich Presence](music-rich-presence/): Shows what you are scrobbling on Last.fm or ListenBrainz as your Discord activity.
 - <img src="../../assets/readme-icons/bell-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Guild Settings](new-guild-settings/): Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu.
 - <img src="../../assets/readme-icons/user-plus-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Member Sprout](new-member-sprout/): Shows desktop's new member sprout beside people who joined the server in the last week, with its tooltip.
 - <img src="../../assets/readme-icons/arrow-angle-left-up-icon.svg" width="20" height="20" align="absmiddle" alt=""> [No Reply Mention](no-reply-mention/): Disable reply mentions by default.

@@ -8,13 +8,15 @@ object GatewaySession {
 
     private val lock = Any()
     private var socket: Any? = null
+    private var sender: Method? = null
     private var listener: Any? = null
     private var onMessage: Method? = null
     private var uncompressed = false
     private var invalidateAfterHello = false
 
-    fun opened(socket: Any, listener: Any, uncompressed: Boolean) = synchronized(lock) {
+    fun opened(socket: Any, listener: Any, uncompressed: Boolean, sender: Method?) = synchronized(lock) {
         this.socket = socket
+        this.sender = sender
         this.listener = listener
         this.onMessage = null
         this.uncompressed = uncompressed
@@ -38,6 +40,16 @@ object GatewaySession {
         return runCatching { method.invoke(target, current, message) }
             .onFailure { Log.warning("Failed to deliver a local gateway event: ${it.javaClass.simpleName}: ${it.message}") }
             .isSuccess
+    }
+
+    fun isGateway(candidate: Any?): Boolean = synchronized(lock) { candidate != null && candidate === socket }
+
+    fun send(message: String): Boolean {
+        val (current, method) = synchronized(lock) { socket to sender }
+        if (current == null || method == null) return false
+        return runCatching { method.invoke(current, message) as? Boolean ?: false }
+            .onFailure { Log.warning("Failed to send a gateway frame: ${it.javaClass.simpleName}: ${it.message}") }
+            .getOrDefault(false)
     }
 
     fun restart() {

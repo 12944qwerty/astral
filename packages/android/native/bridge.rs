@@ -60,6 +60,7 @@ pub enum Method {
     StopAudio,
     FetchPickedMedia,
     DispatchGateway,
+    SendGateway,
     PressNode,
     InsertComposerText,
     ShowConfirm,
@@ -87,7 +88,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 48] = [
+    const ALL: [Method; 49] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -119,6 +120,7 @@ impl Method {
         Method::StopAudio,
         Method::FetchPickedMedia,
         Method::DispatchGateway,
+        Method::SendGateway,
         Method::PressNode,
         Method::InsertComposerText,
         Method::ShowConfirm,
@@ -176,6 +178,7 @@ impl Method {
             Method::StopAudio => "stopAudio",
             Method::FetchPickedMedia => "fetchPickedMedia",
             Method::DispatchGateway => "dispatchGateway",
+            Method::SendGateway => "sendGateway",
             Method::PressNode => "pressNode",
             Method::InsertComposerText => "insertComposerText",
             Method::ShowConfirm => "showConfirm",
@@ -218,7 +221,8 @@ impl Method {
             | Method::CopyText
             | Method::OpenUrl
             | Method::ShowTooltip
-            | Method::DispatchGateway => "(Ljava/lang/String;)V",
+            | Method::DispatchGateway
+            | Method::SendGateway => "(Ljava/lang/String;)V",
             Method::ShowAlert => "(Ljava/lang/String;Ljava/lang/String;)V",
             Method::OpenWebAuth | Method::Notify | Method::Speak | Method::PlaySound => {
                 "(JLjava/lang/String;Ljava/lang/String;)V"
@@ -246,6 +250,7 @@ impl Method {
         !matches!(
             self,
             Method::DispatchGateway
+                | Method::SendGateway
                 | Method::SetAudioRate
                 | Method::KeepAwake
                 | Method::FpsOverlay
@@ -591,6 +596,9 @@ impl Bridge for JniBridge {
             )),
             Request::DispatchGateway { message } | Request::InjectGateway { message } => {
                 succeeded(&self.locked(Method::DispatchGateway, &[Argument::Text(message)]))
+            }
+            Request::SendGateway { message } => {
+                succeeded(&self.locked(Method::SendGateway, &[Argument::Text(message)]))
             }
             Request::RefreshEmoji | Request::RefreshDecorations => {
                 into_reply(self.locked(Method::RefreshEmoji, &[]))

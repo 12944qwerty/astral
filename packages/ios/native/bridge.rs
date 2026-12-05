@@ -61,6 +61,7 @@ pub enum AstralRequestKind {
     Announce,
     ReadSecret,
     WriteSecret,
+    SendGateway,
 }
 
 #[repr(C)]
@@ -254,6 +255,7 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         Request::DispatchGateway { message } => {
             Outgoing::new(Kind::DispatchGateway).texts(&[message])
         }
+        Request::SendGateway { message } => Outgoing::new(Kind::SendGateway).texts(&[message]),
         Request::RefreshEmoji => Outgoing::new(Kind::RefreshEmoji),
         Request::OpenReport { text, url } => Outgoing::new(Kind::OpenReport).texts(&[text, url]),
         Request::ExportBackup => Outgoing::new(Kind::ExportBackup),

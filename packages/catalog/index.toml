@@ -885,3 +885,37 @@ description = "Turns a message into a shareable quote image from its long-press 
 icon = "ImageIcon"
 base = "plugins/astral.quote-card/"
 authors = [{ name = "spin", id = "308440976723148800" }]
+
+[[plugins]]
+id = "astral.custom-rpc"
+name = "Custom RPC"
+version = "0.0.1"
+min_api_version = "0.1.37"
+description = "Shows a Rich Presence of your own on your profile: any name, text, images, timer and buttons."
+icon = "GlobeEarthIcon"
+base = "plugins/astral.custom-rpc/"
+authors = [
+	{ name = "Captain", id = "347366054806159360" },
+	{ name = "AutumnVN", id = "393694671383166998" },
+	{ name = "nin0dev", id = "1395533040914141235" },
+	{ name = "c0nnorgg", id = "1088882977985003620" },
+	{ name = "adrian", id = "224617799434108928" },
+]
+
+[[plugins]]
+id = "astral.music-rich-presence"
+name = "Music Rich Presence"
+version = "0.0.1"
+min_api_version = "0.1.37"
+description = "Shows what you are scrobbling on Last.fm or ListenBrainz as your Discord activity."
+icon = "MusicIcon"
+base = "plugins/astral.music-rich-presence/"
+authors = [
+	{ name = "rini", id = "0" },
+	{ name = "V", id = "343383572805058560" },
+	{ name = "angelcube", id = "958505257288208446" },
+	{ name = "RuiNtD", id = "157917665162297344" },
+	{ name = "blahaj.zip", id = "683954422241427471" },
+	{ name = "archer_uwu", id = "160068695383736320" },
+	{ name = "adrian", id = "224617799434108928" },
+]

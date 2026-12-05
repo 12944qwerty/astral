@@ -31,6 +31,7 @@
 "astral.files.cancel" = "files.read"
 "astral.files.pick" = "files.read"
 "astral.gateway.dispatch" = "messages.local"
+"astral.gateway.resend_presence" = "gateway.send"
 "astral.media.edit" = "media.save"
 "astral.media.offer_pick" = "media.offer"
 "astral.media.on_save" = "media.save"

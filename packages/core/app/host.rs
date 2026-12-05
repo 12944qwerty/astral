@@ -80,6 +80,9 @@ pub enum Request<'a> {
     DispatchGateway {
         message: &'a str,
     },
+    SendGateway {
+        message: &'a str,
+    },
     RefreshEmoji,
     SyncFolderName,
     SyncChooseFolder,

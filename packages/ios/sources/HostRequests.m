@@ -783,6 +783,11 @@ static AstralReply HandleDispatchGateway(const AstralRequest *request)
     return Flag(AstralDispatchLocalGatewayEvent(AstralStringOfText(request->first)));
 }
 
+static AstralReply HandleSendGateway(const AstralRequest *request)
+{
+    return Flag(AstralSendGatewayFrame(AstralStringOfText(request->first)));
+}
+
 static AstralReply HandleRefreshEmoji(__unused const AstralRequest *request)
 {
     dispatch_async(dispatch_get_main_queue(), ^{

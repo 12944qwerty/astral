@@ -503,6 +503,25 @@ static void Receive(id self, SEL selector, MessageHandler handler)
     });
 }
 
+typedef void (^SendHandler)(NSError *);
+
+static void (*gOriginalSend)(id, SEL, NSURLSessionWebSocketMessage *, SendHandler);
+
+static void Send(id self, SEL selector, NSURLSessionWebSocketMessage *message, SendHandler handler)
+{
+    if (!IsGatewayTask(self) || message.type != NSURLSessionWebSocketMessageTypeString) {
+        gOriginalSend(self, selector, message, handler);
+        return;
+    }
+    NSString *outgoing = AstralTakeString(astral_ios_process_outgoing_gateway(AstralTextOf(message.string)));
+    if (outgoing && !outgoing.length) {
+        if (handler) handler(nil);
+        return;
+    }
+    NSURLSessionWebSocketMessage *forwarded = outgoing ? [[NSURLSessionWebSocketMessage alloc] initWithString:outgoing] : message;
+    gOriginalSend(self, selector, forwarded, handler);
+}
+
 static NSURL *WithoutGatewayCompression(NSURL *url)
 {
     if (!url || !astral_ios_wants_uncompressed_gateway() || ![url.host hasPrefix:@"gateway"]) return url;
@@ -582,6 +601,7 @@ void AstralInstallNetworkFilter(BOOL (^staffDevTools)(void))
         Swizzle(session, @selector(webSocketTaskWithRequest:), (IMP)WebSocketWithRequest, (IMP *)&gOriginalWebSocketWithRequest);
         Class webSocket = NSClassFromString(@"__NSURLSessionWebSocketTask") ?: NSClassFromString(@"NSURLSessionWebSocketTask");
         Swizzle(webSocket, @selector(receiveMessageWithCompletionHandler:), (IMP)Receive, (IMP *)&gOriginalReceive);
+        Swizzle(webSocket, @selector(sendMessage:completionHandler:), (IMP)Send, (IMP *)&gOriginalSend);
     });
 }
 
@@ -593,6 +613,23 @@ BOOL AstralDispatchLocalGatewayEvent(NSString *message)
     }
     if (!uncompressed || !message.length) return NO;
     QueueInjected(message);
+    return YES;
+}
+
+BOOL AstralSendGatewayFrame(NSString *message)
+{
+    id task;
+    @synchronized(NSMutableArray.class) {
+        task = gGatewayTask;
+    }
+    if (!task || !message.length) return NO;
+    NSURLSessionWebSocketMessage *frame = [[NSURLSessionWebSocketMessage alloc] initWithString:message];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [task sendMessage:frame
+            completionHandler:^(NSError *error) {
+                if (error) AstralDevAppendLog([NSString stringWithFormat:@"network filter: failed to send a gateway frame: %@", error]);
+            }];
+    });
     return YES;
 }
 

@@ -692,6 +692,16 @@ pub extern "system" fn Java_app_astral_android_Native_processGatewayMessage<'loc
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_processOutgoingGateway<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    message: JString<'local>,
+) -> jstring {
+    let processed = app::process_outgoing_gateway(&text(&mut env, &message));
+    optional_java_text(&mut env, processed)
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_staffDevToolsEnabled<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,

@@ -104,6 +104,11 @@ pub extern "C" fn astral_ios_process_gateway(message: AstralText) -> AstralOwned
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn astral_ios_process_outgoing_gateway(message: AstralText) -> AstralOwned {
+    AstralOwned::optional(app::process_outgoing_gateway(&message.text()))
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_wants_uncompressed_gateway() -> bool {
     network::wants_uncompressed_gateway()
 }

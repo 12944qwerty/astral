@@ -118,6 +118,7 @@ local Event = {
 	MessageCreate = "message.create",
 	MessageFilter = "message.filter",
 	Gateway = "gateway",
+	GatewaySend = "gateway.send",
 	NotificationReply = "notification.reply",
 	StickerPick = "picker.sticker",
 	GifPick = "picker.gif",
@@ -533,6 +534,8 @@ function Section:choice(key, title, choices, default, options) end
 ---@alias astral.Decoration astral.Pill|astral.PillOptions|(astral.Pill|astral.PillOptions)[]|nil
 
 ---@class astral
+---@field on_reload? fun(previous: table<string, any>) runs after a hot reload with the previous `astral.state`
+---@field on_stop? fun() runs once when the plugin stops, before its hooks are removed
 ---@field id string
 ---@field api string
 astral = {}
@@ -589,10 +592,6 @@ function astral.on_setting(key, value) end
 
 ---@type table<string, any>
 astral.state = {}
-
----@param previous table<string, any>
-function astral.on_reload(previous) end
-function astral.on_stop() end
 
 astral.settings = {}
 ---@type table<string, astral.SettingValue>
@@ -1219,8 +1218,13 @@ astral.events = {}
 ---@field type string the dispatch type, such as "MESSAGE_CREATE"
 ---@field seq? integer
 ---@field data any the event's payload
+---@class astral.GatewayFrame
+---@field op integer the gateway opcode; identify's presence arrives as op 3
+---@field data any the frame's payload
 ---Subscribes to an event. `astral.Event.Gateway` sees every Discord gateway dispatch, or only the types listed in `types`;
 ---return `false` to drop the event or a table to replace its data.
+---`astral.Event.GatewaySend` (needs `gateway.send`, API 0.1.37) gets each frame Discord sends as an `astral.GatewayFrame`, or only the opcodes in `types` ("3");
+---identify reaches it only as its presence (op 3), never with the token. Return `false` to drop the frame or a table to replace its data.
 ---`astral.Event.AudioPlayback` (needs `audio`, API 0.1.33) gets `{ state = "start"|"pause"|"stop"|"finish", id, url, title }` for Discord's voice message player.
 ---@param event astral.Event
 ---@param callback fun(event: any): any
@@ -1234,6 +1238,9 @@ astral.gateway = {}
 ---@param data table
 ---@return boolean delivered
 function astral.gateway.dispatch(type, data) end
+---Sends Discord's last presence (op 3) again, so `astral.Event.GatewaySend` subscribers can change it. Needs `gateway.send`, API 0.1.37.
+---@return boolean sent false before Discord has sent a presence
+function astral.gateway.resend_presence() end
 
 astral.image = {}
 ---@class astral.ImageItem

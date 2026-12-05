@@ -1,0 +1,28 @@
+id = "astral.custom-rpc"
+name = "Custom RPC"
+description = "Shows a Rich Presence of your own on your profile: any name, text, images, timer and buttons."
+version = "0.0.1"
+min_api_version = "0.1.37"
+icon = "GlobeEarthIcon"
+main = "main.lua"
+permissions = ["gateway.send", "discord.api"]
+
+[[authors]]
+name = "Captain"
+id = "347366054806159360"
+
+[[authors]]
+name = "AutumnVN"
+id = "393694671383166998"
+
+[[authors]]
+name = "nin0dev"
+id = "1395533040914141235"
+
+[[authors]]
+name = "c0nnorgg"
+id = "1088882977985003620"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

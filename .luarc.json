@@ -6,5 +6,6 @@
 	"workspace.library": ["packages/sdk/library"],
 	"workspace.ignoreDir": ["vendor", "packages/core/lua", "packages/core/tests", "packages/addons/plugins/*/tests", "packages/addons/internal/*/tests", ".theos"],
 	"workspace.checkThirdParty": false,
-	"diagnostics.globals": ["astral", "arg"]
+	"diagnostics.globals": ["astral", "arg"],
+	"diagnostics.disable": ["duplicate-set-field"]
 }
