@@ -4,11 +4,11 @@ The `astral-api` worker (`packages/service`) at `https://astral-api.dylib.dev` b
 
 ## Linked roles
 
-Linked roles get their GitHub data from it. A member links Discord and GitHub once; the worker reads their merged pull requests in `astral-app/astral` and their GitHub Sponsors sponsorship of `castdrian`, and reports three values:
+Linked roles get their GitHub data from it. A member links Discord and GitHub once; the worker reads their merged pull requests in `astral-app/astral` and their GitHub Sponsors sponsorship of the `astral-app` organization, and reports three values:
 
 - `addon_developer`: every merged change is under `packages/addons/` or `packages/catalog/`.
 - `contributor`: at least one merged change is outside those folders.
-- `sponsor`: they sponsor `castdrian` on GitHub Sponsors, publicly or privately.
+- `sponsor`: they sponsor the `astral-app` organization on GitHub Sponsors (the organization's Open Collective listing), publicly or privately.
 
 A cron run every 15 minutes registers the metadata and refreshes 8 linked members, so roles follow new merges by themselves.
 

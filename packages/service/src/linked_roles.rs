@@ -9,7 +9,7 @@ use worker::{
 const DISCORD_API: &str = "https://discord.com/api/v10";
 const GITHUB_API: &str = "https://api.github.com";
 const REPOSITORY: &str = "astral-app/astral";
-const SPONSORED_ACCOUNT: &str = "castdrian";
+const SPONSORED_ORGANIZATION: &str = "astral-app";
 const USER_AGENT: &str = "astral-api";
 const STATE_COOKIE: &str = "astral_oauth_state";
 const STATE_TTL_SECONDS: u64 = 600;
@@ -265,8 +265,8 @@ async fn contribution(github_token: &str, login: &str) -> Result<Contribution> {
 
 async fn sponsoring(github_token: &str) -> Result<bool> {
     let body = json!({
-        "query": "query($login:String!){user(login:$login){viewerIsSponsoring}}",
-        "variables": { "login": SPONSORED_ACCOUNT },
+        "query": "query($login:String!){organization(login:$login){viewerIsSponsoring}}",
+        "variables": { "login": SPONSORED_ORGANIZATION },
     });
     let answer: Value = send_json(
         &format!("{GITHUB_API}/graphql"),
@@ -276,7 +276,7 @@ async fn sponsoring(github_token: &str) -> Result<bool> {
     )
     .await?;
     Ok(answer
-        .pointer("/data/user/viewerIsSponsoring")
+        .pointer("/data/organization/viewerIsSponsoring")
         .and_then(Value::as_bool)
         .unwrap_or(false))
 }
