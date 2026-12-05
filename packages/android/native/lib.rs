@@ -381,6 +381,14 @@ pub extern "system" fn Java_app_astral_android_Native_refreshDecorations<'local>
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_safeStart<'local>(
+    _: JNIEnv<'local>,
+    _: JClass<'local>,
+) {
+    app::recovery::request_safe_start();
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_pageOpen<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,

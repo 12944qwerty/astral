@@ -59,6 +59,7 @@ class Astral : XposedModule() {
         Thread({ runCatching { HostNames.install(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to read Phoenix's host names", it) } }, "astral-host-names").start()
         runCatching { GuestSource.install(this, param.classLoader) }.onFailure { Log.error("Failed to watch where Phoenix loads its app code", it) }
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
+        runCatching { SafeStart.install(this) }.onFailure { Log.error("Failed to watch for safe start", it) }
         runCatching { NavigationBack.install(this, param.classLoader) }.onFailure { Log.error("Failed to route system back", it) }
         runCatching { IncomingLinks.install(this) }.onFailure { Log.error("Failed to route incoming astral links", it) }
         runCatching { CutoutOverlay.install(this, resources) }.onFailure { Log.error("Failed to install the display cutout overlay", it) }

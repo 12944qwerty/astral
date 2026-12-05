@@ -968,6 +968,21 @@ pub fn resume() -> usize {
     started
 }
 
+pub fn pause() -> usize {
+    let _held = lock();
+    host().start_enabled = false;
+    let mut stopped = 0;
+    for plugin in plugins() {
+        if unsafe { (*plugin).running() } {
+            stop_plugin(plugin);
+            stopped += 1;
+        }
+    }
+    drop(_held);
+    refresh_decorations();
+    stopped
+}
+
 pub fn rescan() {
     let _held = lock();
     if host().started {

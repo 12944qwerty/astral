@@ -161,6 +161,7 @@ ASTRAL_RESTORE_A_BACKUP_AND_REINSTALL_ITS = "Restore a backup and reinstall its 
 ASTRAL_RETURN_EVERY_OPTION_TO_ITS_DEFAULT = "Return every option to its default"
 ASTRAL_RUN_PLUGINS_THAT_ASTRAL_HAS_NOT = "Run plugins that astral has not signed"
 ASTRAL_SAFE_MODE = "Safe mode"
+ASTRAL_SAFE_START = "You pressed volume down while Discord started, so astral turned its plugins off for this launch."
 ASTRAL_SAVE_ASTRAL_AND_ADDON_SETTINGS_TO = "Save astral and addon settings to a TOML file"
 ASTRAL_SEE_SETTINGS_ASTRAL_UPDATES = "See Settings, astral, Updates"
 ASTRAL_SEARCH = "Search"

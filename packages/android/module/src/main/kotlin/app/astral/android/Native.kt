@@ -37,6 +37,7 @@ object Native {
     @JvmStatic external fun composerEvent(event: ByteArray): ByteArray?
     @JvmStatic external fun back(): Boolean
     @JvmStatic external fun refreshDecorations()
+    @JvmStatic external fun safeStart()
     @JvmStatic external fun pageOpen(): Boolean
 
     @JvmStatic external fun attachBridge(bridge: Class<*>)

@@ -21,7 +21,7 @@ pub mod phoenix_sheets;
 pub mod picked_media;
 mod platform;
 pub mod pressable;
-mod recovery;
+pub mod recovery;
 pub mod reply_jump;
 mod reports;
 pub mod star_prompt;
@@ -246,11 +246,12 @@ pub fn start() -> usize {
     let Some(current) = app() else { return 0 };
     if !STARTED.swap(true, Ordering::AcqRel) {
         let safe_mode = current.flag("astral", "safe-mode", false);
+        let safe_start = recovery::safe_starting();
         lua_host::set_platform(Some(platform::platform_call));
         lua_host::start(
             vec![format!("{}/plugins", current.state)],
             current.settings_handle(),
-            !safe_mode && !current.recovering(),
+            !safe_mode && !current.recovering() && !safe_start,
             Config {
                 preferred_languages: current.languages.clone(),
                 storage_path: format!("{}/plugin-storage.sqlite", current.state),
@@ -262,7 +263,9 @@ pub fn start() -> usize {
         pages::configure(current);
         dev::start(current);
         if current.recovering() && !safe_mode {
-            recovery::prompt();
+            recovery::prompt_recovery();
+        } else if safe_start && !safe_mode {
+            recovery::prompt_safe_start();
         }
         links::open_early();
     }
