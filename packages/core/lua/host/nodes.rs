@@ -18,7 +18,10 @@ use crate::lua::json::to_json;
 use crate::support::bridge::AstralRustString;
 use crate::wire::abi::{AstralMentionDecoration, AstralNameContext, AstralNodePatch, AstralPatchTarget, NAME_TYPING};
 use crate::wire::code_blocks::AstralCodeBlockContext;
-use crate::wire::decorate::{AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag};
+use crate::wire::decorate::{
+    AstralDecorationContext, AstralMessageBackgroundContext, AstralMessageBackgroundStyle, AstralTag, BubbleSurface,
+    MEDIA_CORNERS_CONCENTRIC, MEDIA_CORNERS_FLUSH, MEDIA_CORNERS_REROUND, MEDIA_CORNERS_UNCHANGED,
+};
 use crate::wire::insert::{
     AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_NATIVE, INSERT_PLAYER, INSERT_SLIDER, INSERT_TEXT, INSERT_VIEW,
 };
@@ -676,6 +679,7 @@ pub unsafe extern "C" fn astral_lua_message_background(
                     style.grouping = grouping;
                     style.padding_x = unsafe { patch_number(state, "padding_x", 0.0, 32.0) }.unwrap_or(0.0);
                     style.padding_y = unsafe { patch_number(state, "padding_y", 0.0, 32.0) }.unwrap_or(0.0);
+                    style.surface = unsafe { bubble_surface(state) };
                     found = true;
                 }
             }
@@ -689,6 +693,27 @@ pub unsafe extern "C" fn astral_lua_message_background(
         }
     }
     0
+}
+
+unsafe fn bubble_surface(state: *mut LuaState) -> BubbleSurface {
+    let media_corners = match unsafe { field_text(state, "media_corners") }.as_deref() {
+        Some("concentric") => MEDIA_CORNERS_CONCENTRIC,
+        Some("flush") => MEDIA_CORNERS_FLUSH,
+        Some("reround") => MEDIA_CORNERS_REROUND,
+        _ => MEDIA_CORNERS_UNCHANGED,
+    };
+    let border_width = unsafe { patch_number(state, "border_width", 0.0, 8.0) }.unwrap_or(0.0);
+    BubbleSurface {
+        blur: unsafe { patch_number(state, "blur", 0.0, 64.0) }.unwrap_or(0.0),
+        circular: c_int::from(unsafe { field_text(state, "corner_curve") }.as_deref() == Some("circular")),
+        media_corners,
+        round_outer: c_int::from(unsafe { field_flag(state, "round_outer") }),
+        group_spacing: unsafe { patch_number(state, "group_spacing", 0.0, 32.0) }.unwrap_or(-1.0),
+        group_gap: unsafe { patch_number(state, "group_gap", 0.0, 64.0) }.unwrap_or(-1.0),
+        roomy: c_int::from(unsafe { field_flag(state, "roomy") }),
+        border_color: unsafe { patch_color(state, "border_color") }.unwrap_or(0),
+        border_width,
+    }
 }
 
 fn typing_style(channel: &str, text: &str) -> Option<text_style::TextStyle> {

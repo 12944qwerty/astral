@@ -171,6 +171,43 @@ pub struct AstralMessageBackgroundStyle {
     pub padding_x: f64,
     pub padding_y: f64,
     pub grouping: BubbleGrouping,
+    pub surface: BubbleSurface,
+}
+
+pub const MEDIA_CORNERS_UNCHANGED: c_int = 0;
+pub const MEDIA_CORNERS_CONCENTRIC: c_int = 1;
+pub const MEDIA_CORNERS_FLUSH: c_int = 2;
+pub const MEDIA_CORNERS_REROUND: c_int = 3;
+const DISCORD_MEDIA_RADIUS: f64 = 8.0;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BubbleSurface {
+    pub blur: f64,
+    pub circular: c_int,
+    pub media_corners: c_int,
+    pub round_outer: c_int,
+    pub group_spacing: f64,
+    pub group_gap: f64,
+    pub roomy: c_int,
+    pub border_color: u32,
+    pub border_width: f64,
+}
+
+impl Default for BubbleSurface {
+    fn default() -> Self {
+        Self {
+            blur: 0.0,
+            circular: 0,
+            media_corners: MEDIA_CORNERS_UNCHANGED,
+            round_outer: 0,
+            group_spacing: -1.0,
+            group_gap: -1.0,
+            roomy: 0,
+            border_color: 0,
+            border_width: 0.0,
+        }
+    }
 }
 
 pub type AstralDecorator = unsafe extern "C" fn(*const AstralDecorationContext, *mut AstralTag, usize) -> usize;
@@ -223,6 +260,7 @@ struct SizedNode {
     id: i32,
     width: f64,
     height: f64,
+    radius: Option<f64>,
 }
 
 #[derive(Default)]
@@ -273,6 +311,7 @@ struct Row {
     time_shown: TimePlacement,
     blocks: Vec<Block>,
     shown_blocks: usize,
+    surface: BubbleSurface,
 }
 
 #[derive(Default)]
@@ -764,7 +803,28 @@ fn bubble_padding(style: &AstralMessageBackgroundStyle) -> [f32; 4] {
     [x, y, x, y]
 }
 
-fn write_block_update(out: &mut Out, block: &Block, shown: bool, merged: bool, color: u32, radius: f64, bubble_padding: [f32; 4]) {
+fn media_radius(block: &Block) -> f64 {
+    block.sized.iter().find_map(|node| node.radius).unwrap_or(DISCORD_MEDIA_RADIUS)
+}
+
+fn media_block_radius(block: &Block, radius: f64, surface: &BubbleSurface) -> f64 {
+    match surface.media_corners {
+        MEDIA_CORNERS_CONCENTRIC => media_radius(block) + f64::from(MEDIA_INSET),
+        MEDIA_CORNERS_FLUSH => media_radius(block),
+        _ => radius,
+    }
+}
+
+fn write_block_update(
+    out: &mut Out,
+    block: &Block,
+    shown: bool,
+    merged: bool,
+    color: u32,
+    radius: f64,
+    bubble_padding: [f32; 4],
+    surface: &BubbleSurface,
+) {
     if block.card != 0 {
         write_card_update(out, block, shown, color);
         if block.media {
@@ -784,11 +844,17 @@ fn write_block_update(out: &mut Out, block: &Block, shown: bool, merged: bool, c
     let padding = if block.media { block.padding } else { NO_PADDING };
     let width_count = u16::from(!block.media_node);
     out.update(block.id, if block.media { 4 } else { 3 } + width_count);
+    let flush = surface.media_corners == MEDIA_CORNERS_FLUSH;
+    let block_radius = if block.media {
+        media_block_radius(block, radius, surface)
+    } else {
+        radius
+    };
     out.prop_long(properties.background, if shown { i64::from(color) } else { 0 });
-    out.prop_number(properties.radius, if shown { radius } else { 0.0 });
+    out.prop_number(properties.radius, if shown { block_radius } else { 0.0 });
     let inner = match (shown, block.media) {
         (false, _) => padding,
-        (true, true) if merged => NO_PADDING,
+        (true, true) if merged || flush => NO_PADDING,
         (true, true) => [MEDIA_INSET; 4],
         (true, false) => bubble_padding,
     };
@@ -822,7 +888,21 @@ fn write_block_update(out: &mut Out, block: &Block, shown: bool, merged: bool, c
         put_unset_width(out, *node, fill);
     }
     if block.media {
-        write_media_sizes(out, block, shown);
+        write_media_sizes(out, block, shown && !flush);
+        write_media_corners(out, block, shown, radius, surface);
+    }
+}
+
+fn write_media_corners(out: &mut Out, block: &Block, shown: bool, radius: f64, surface: &BubbleSurface) {
+    let properties = properties::current();
+    for node in &block.sized {
+        let rerounded = shown && surface.media_corners == MEDIA_CORNERS_REROUND;
+        out.update(node.id, 1);
+        match (rerounded, node.radius) {
+            (true, _) => out.prop_number(properties.radius, (radius - f64::from(MEDIA_INSET)).max(0.0)),
+            (false, Some(original)) => out.prop_number(properties.radius, original),
+            (false, None) => out.prop_unset(properties.radius),
+        }
     }
 }
 
@@ -834,9 +914,62 @@ fn put_corner(out: &mut Out, property: u16, shown: bool, rounded: bool, radius: 
     out.prop_number(property, if rounded { radius } else { radius * SQUARED_CORNER_RATIO });
 }
 
+fn bubble_targets(state: &Row) -> Vec<i32> {
+    if state.merged {
+        return vec![state.column];
+    }
+    state
+        .blocks
+        .iter()
+        .filter(|block| block.card == 0 && !block.media_node)
+        .map(|block| block.id)
+        .collect()
+}
+
+fn write_surface(out: &mut Out, state: &Row, shown: bool) {
+    let properties = properties::current();
+    let surface = state.surface;
+    let curve = properties::property_named("borderCurve");
+    let blur = properties::property_named("backdropBlur");
+    let count = 2 + u16::from(curve.is_some()) + u16::from(blur.is_some());
+    for target in bubble_targets(state) {
+        out.update(target, count);
+        if let Some(curve) = curve {
+            if shown {
+                out.prop_string(curve, if surface.circular != 0 { b"circular" } else { b"continuous" });
+            } else {
+                out.prop_unset(curve);
+            }
+        }
+        if let Some(blur) = blur {
+            if shown && surface.blur > 0.0 {
+                out.prop_number(blur, surface.blur);
+            } else {
+                out.prop_unset(blur);
+            }
+        }
+        if shown && surface.border_width > 0.0 {
+            out.prop_long(properties.border_color, i64::from(surface.border_color));
+            out.prop_number(properties.border_width, surface.border_width);
+        } else {
+            out.prop_unset(properties.border_color);
+            out.prop_unset(properties.border_width);
+        }
+    }
+}
+
+fn shown_corners(state: &Row) -> i32 {
+    let corners = if state.corners >= 0 { state.corners } else { CORNERS_ALL };
+    if state.surface.round_outer != 0 {
+        corners | CORNER_TOP_RIGHT | CORNER_BOTTOM_RIGHT
+    } else {
+        corners
+    }
+}
+
 fn write_corners(out: &mut Out, state: &Row, shown: bool, radius: f64) {
     let properties = properties::current();
-    let corners = if state.corners >= 0 { state.corners } else { CORNERS_ALL };
+    let corners = shown_corners(state);
     let targets: Vec<i32> = if state.merged {
         vec![state.column]
     } else {
@@ -911,13 +1044,24 @@ fn write_bubble_update(out: &mut Out, state: &mut Row, shown: bool, merged: bool
     state.merged = merged;
     let block_color = if merged { 0 } else { color };
     let block_radius = if merged { 0.0 } else { radius };
+    let surface = state.surface;
     for block in &state.blocks {
-        write_block_update(out, block, shown, merged, block_color, block_radius, state.applied_padding);
+        write_block_update(
+            out,
+            block,
+            shown,
+            merged,
+            block_color,
+            block_radius,
+            state.applied_padding,
+            &surface,
+        );
     }
     if merged || was_merged {
         write_column_bubble(out, state, merged, color, radius);
     }
     write_corners(out, state, shown, radius);
+    write_surface(out, state, shown);
 }
 
 fn write_preview_style(out: &mut Out, state: &Row, mode: ReplyPlacement, color: u32) {
@@ -1017,21 +1161,43 @@ fn grouped_corners(state: &Row) -> i32 {
 }
 
 fn wanted_group_gap(state: &Row) -> Option<f32> {
-    if !state.bubble || state.group_end {
+    if !state.bubble {
         return None;
     }
-    Some(if state.grouping == BubbleGrouping::Joined { 0.0 } else { GROUP_GAP })
+    let surface = state.surface;
+    if state.group_end {
+        return (surface.group_gap >= 0.0).then_some(surface.group_gap as f32);
+    }
+    if state.grouping == BubbleGrouping::Joined {
+        return Some(0.0);
+    }
+    Some(if surface.group_spacing >= 0.0 {
+        surface.group_spacing as f32
+    } else {
+        GROUP_GAP
+    })
+}
+
+fn roomy_padding(state: &Row) -> f32 {
+    if state.bubble && state.surface.roomy != 0 {
+        state.applied_padding[1] / 2.0
+    } else {
+        0.0
+    }
 }
 
 fn wanted_inner_padding(state: &Row) -> Option<[f32; 4]> {
     let gap = wanted_group_gap(state);
-    if gap.is_none() && !state.merged {
+    let roomy = roomy_padding(state);
+    if gap.is_none() && !state.merged && roomy == 0.0 {
         return None;
     }
     let mut padding = state.inner_padding;
     if let Some(gap) = gap {
         padding[3] = gap;
     }
+    padding[1] += roomy;
+    padding[3] += roomy;
     Some(padding)
 }
 
@@ -1358,7 +1524,13 @@ fn full_width_media(batch: &Batch, block: i32) -> Vec<SizedNode> {
             && let Some(width) = number_property(batch.bytes, creation, properties.width)
             && let Some(height) = number_property(batch.bytes, creation, properties.height)
         {
-            sized.push(SizedNode { id: node, width, height });
+            let radius = number_property(batch.bytes, creation, properties.radius);
+            sized.push(SizedNode {
+                id: node,
+                width,
+                height,
+                radius,
+            });
         }
         if depth >= MEDIA_SIZE_DEPTH {
             continue;
@@ -2386,10 +2558,12 @@ fn apply_background_style(out: &mut Out, state: &mut Row, inside: &mut Vec<i32>,
         && mergeable(state, bubble, state.header == 0 || name) == state.merged
         && (!bubble || state.shown_blocks == state.blocks.len())
         && (!active || (color == state.applied_color && radius == state.applied_radius && bubble_padding(&style) == state.applied_padding))
+        && (!active || style.surface == state.surface)
     {
         return;
     }
     state.applied_padding = if active { bubble_padding(&style) } else { BUBBLE_PADDING };
+    state.surface = if active { style.surface } else { BubbleSurface::default() };
     if style.grouping != state.grouping || (bubble && !state.bubble) {
         state.grouping = style.grouping;
         state.corners = grouped_corners(state);
@@ -3837,6 +4011,58 @@ mod tests {
         let (width, height) = inset_size(&sized[0]);
         assert_eq!(width, 309.0 - f64::from(MEDIA_INSET) * 2.0);
         assert!((height - 206.0 * width / 309.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn round_outer_keeps_the_side_away_from_the_avatar_round() {
+        let mut row = Row {
+            corners: super::CORNER_TOP_LEFT,
+            ..Row::default()
+        };
+        assert_eq!(super::shown_corners(&row), super::CORNER_TOP_LEFT);
+        row.surface.round_outer = 1;
+        assert_eq!(
+            super::shown_corners(&row),
+            super::CORNER_TOP_LEFT | super::CORNER_TOP_RIGHT | super::CORNER_BOTTOM_RIGHT
+        );
+    }
+
+    #[test]
+    fn media_corner_modes_pick_the_bubble_radius() {
+        let block = Block {
+            media: true,
+            sized: vec![super::SizedNode {
+                id: 1,
+                width: 100.0,
+                height: 100.0,
+                radius: Some(6.0),
+            }],
+            ..Block::default()
+        };
+        let mut surface = super::BubbleSurface::default();
+        assert_eq!(super::media_block_radius(&block, 16.0, &surface), 16.0);
+        surface.media_corners = super::MEDIA_CORNERS_CONCENTRIC;
+        assert_eq!(super::media_block_radius(&block, 16.0, &surface), 6.0 + f64::from(MEDIA_INSET));
+        surface.media_corners = super::MEDIA_CORNERS_FLUSH;
+        assert_eq!(super::media_block_radius(&block, 16.0, &surface), 6.0);
+    }
+
+    #[test]
+    fn spacing_settings_set_the_gaps_inside_and_after_a_group() {
+        let mut row = Row {
+            bubble: true,
+            applied_padding: [14.0, 10.0, 14.0, 10.0],
+            ..Row::default()
+        };
+        assert_eq!(super::wanted_group_gap(&row), Some(super::GROUP_GAP));
+        row.surface.group_spacing = 2.0;
+        assert_eq!(super::wanted_group_gap(&row), Some(2.0));
+        row.group_end = true;
+        assert_eq!(super::wanted_group_gap(&row), None);
+        row.surface.group_gap = 12.0;
+        assert_eq!(super::wanted_group_gap(&row), Some(12.0));
+        row.surface.roomy = 1;
+        assert_eq!(super::wanted_inner_padding(&row), Some([0.0, 5.0, 0.0, 17.0]));
     }
 
     #[test]

@@ -288,8 +288,8 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.chat-bubbles"
 name = "Chat Bubbles"
-version = "0.0.8"
-min_api_version = "0.1.0"
+version = "0.0.9"
+min_api_version = "0.1.35"
 description = "Draws a rounded bubble behind each message."
 icon = "ChatDotsIcon"
 base = "plugins/astral.chat-bubbles/"

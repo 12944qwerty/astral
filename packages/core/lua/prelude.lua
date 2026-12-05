@@ -708,6 +708,15 @@ function astral.ui.message_background(decorator)
 			grouping = style.grouping,
 			padding_x = style.padding_x,
 			padding_y = style.padding_y,
+			blur = style.blur,
+			corner_curve = style.corner_curve,
+			media_corners = style.media_corners,
+			round_outer = style.round_outer == true,
+			group_spacing = style.group_spacing,
+			group_gap = style.group_gap,
+			roomy = style.roomy == true,
+			border_color = style.border_color != nil and astral.Color.from(style.border_color).value or nil,
+			border_width = style.border_width,
 		}
 	end)
 end

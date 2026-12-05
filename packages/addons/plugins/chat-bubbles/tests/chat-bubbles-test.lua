@@ -62,6 +62,9 @@ astral = {
 				number = function(_, key, _, options)
 					values[key] = options.default
 				end,
+				switch = function(_, key, _, fallback)
+					values[key] = fallback
+				end,
 			}
 		end,
 	},
@@ -104,8 +107,23 @@ values.ownColor = "#00FF00"
 assert(callback({ message_id = "m6", author_id = "me" }).color.value == 0x6600FF00)
 assert(callback({ message_id = "m7", author_id = "other" }).color.value == 0x665865F2)
 messages.m8 = { mentions = { { id = "me" } } }
-local mentioned = callback({ message_id = "m8", channel_id = "c", author_id = "other" }).color
+local mentioned_style = callback({ message_id = "m8", channel_id = "c", author_id = "other" })
+local mentioned = mentioned_style.color
 assert(mentioned.value != 0x665865F2)
+assert(mentioned_style.border_width == 0.5 and mentioned_style.border_color.value >> 24 == 0x66)
+assert(callback({ message_id = "m5" }).border_width == 0)
+
+local surface = callback({ message_id = "m5" })
+assert(surface.bubble and surface.blur == 0 and surface.corner_curve == "continuous" and surface.media_corners == "unchanged")
+assert(surface.round_outer and surface.roomy and surface.group_spacing == 4 and surface.group_gap == 6)
+values.blur = "medium"
+values.mediaCorners = "flush"
+values.layout = "card"
+surface = callback({ message_id = "m5" })
+assert(surface.blur == 14 and surface.media_corners == "flush" and not surface.bubble)
+values.blur = "off"
+values.mediaCorners = "none"
+values.layout = "dynamic"
 
 assert(callback({ message_id = "m9" }).grouping == astral.BubbleGrouping.Grouped)
 astral.settings.set("preset", "joined")

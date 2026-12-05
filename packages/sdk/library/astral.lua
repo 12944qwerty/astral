@@ -1168,6 +1168,17 @@ function astral.ui.profile_tab(label, build, on_press) end
 ---@field name? astral.NamePlacement where the author line sits on the first message of a group
 ---@field time? astral.TimePlacement where the time sits: in the author line, beside the text, or nowhere
 ---@field grouping? astral.BubbleGrouping how one author's consecutive bubbles meet: corners squared by the avatar, all round, or touching
+---@field padding_x? number horizontal padding inside a bubble
+---@field padding_y? number vertical padding inside a bubble
+---@field blur? number backdrop blur radius behind the bubble, API 0.1.35
+---@field corner_curve? "continuous" | "circular" corner shape, API 0.1.35
+---@field media_corners? "unchanged" | "concentric" | "flush" | "reround" how bubble and media corners meet, API 0.1.35
+---@field round_outer? boolean keep the corners away from the avatar round, API 0.1.35
+---@field group_spacing? number gap between bubbles of one group, API 0.1.35
+---@field group_gap? number gap after the last bubble of a group, API 0.1.35
+---@field roomy? boolean extra vertical room around each bubble, API 0.1.35
+---@field border_color? astral.Color|integer|string outline colour, API 0.1.35
+---@field border_width? number outline width, API 0.1.35
 ---@param decorator fun(node: astral.Node): astral.MessageBackgroundStyle?
 function astral.ui.message_background(decorator) end
 ---@class astral.CodeBlock : astral.PatchTarget
