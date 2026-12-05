@@ -10,17 +10,4 @@ prefix_with_name = true
 
 [export]
 prefix = ""
-exclude = [
-	"_dyld_register_func_for_add_image",
-	"vm_protect",
-	"sys_icache_invalidate",
-	"mach_task_self_",
-	"AstralEmojiURL",
-	"AstralSettingsPageModel",
-	"AstralSettingsPageAction",
-	"AstralRenderSVG",
-	"AstralRenderSVGOriginal",
-	"AstralForcePhoenix",
-	"AstralIconPackImage",
-	"AstralInstallWebScripts",
-]
+exclude = ["_dyld_register_func_for_add_image", "vm_protect", "sys_icache_invalidate", "mach_task_self_"]

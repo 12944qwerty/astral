@@ -6,15 +6,11 @@ use objc2_foundation::{NSCache, NSData, NSString};
 use objc2_ui_kit::{UIImage, UIImageRenderingMode};
 
 use super::bridging::{returned, text};
-
-struct IconCache(Retained<NSCache<NSString, UIImage>>);
-
-unsafe impl Send for IconCache {}
-unsafe impl Sync for IconCache {}
+use super::shared::Shared;
 
 fn icons() -> &'static NSCache<NSString, UIImage> {
-    static ICONS: OnceLock<IconCache> = OnceLock::new();
-    &ICONS.get_or_init(|| IconCache(unsafe { NSCache::new() })).0
+    static ICONS: OnceLock<Shared<NSCache<NSString, UIImage>>> = OnceLock::new();
+    &ICONS.get_or_init(|| Shared(unsafe { NSCache::new() })).0
 }
 
 fn scale(path: &str) -> CGFloat {

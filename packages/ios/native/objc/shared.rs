@@ -1,0 +1,6 @@
+use objc2::rc::Retained;
+
+pub struct Shared<T: ?Sized>(pub Retained<T>);
+
+unsafe impl<T: ?Sized> Send for Shared<T> {}
+unsafe impl<T: ?Sized> Sync for Shared<T> {}

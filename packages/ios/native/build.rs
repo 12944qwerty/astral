@@ -5,6 +5,7 @@ use std::process::{Child, Command};
 
 const MINIMUM_IOS: &str = "18.0";
 const KINDS_ENUM: &str = "pub enum AstralRequestKind {";
+const OBJC_MODULE: &str = "objc";
 const SOURCE_EXTENSIONS: [&str; 5] = ["m", "mm", "c", "cpp", "S"];
 const CXX_EXTENSIONS: [&str; 2] = ["mm", "cpp"];
 const OBJC_EXTENSIONS: [&str; 2] = ["m", "mm"];
@@ -120,6 +121,29 @@ fn rust_sources() -> Vec<PathBuf> {
     sources
 }
 
+fn objective_exports() -> Vec<String> {
+    println!("cargo:rerun-if-changed={OBJC_MODULE}");
+    let Ok(entries) = fs::read_dir(OBJC_MODULE) else {
+        return Vec::new();
+    };
+    entries
+        .flatten()
+        .filter_map(|entry| fs::read_to_string(entry.path()).ok())
+        .flat_map(|source| {
+            source
+                .split("fn ")
+                .skip(1)
+                .map(|rest| {
+                    rest.chars()
+                        .take_while(|character| character.is_alphanumeric() || *character == '_')
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+        })
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
 fn write_headers(generated: &Path) {
     println!("cargo:rerun-if-changed=cbindgen.toml");
     let bridge = fs::read_to_string("bridge.rs").expect("bridge.rs");
@@ -128,7 +152,8 @@ fn write_headers(generated: &Path) {
         request_kinds_header(&bridge),
     )
     .expect("AstralRequestKinds.h");
-    let config = cbindgen::Config::from_file("cbindgen.toml").expect("cbindgen.toml");
+    let mut config = cbindgen::Config::from_file("cbindgen.toml").expect("cbindgen.toml");
+    config.export.exclude.extend(objective_exports());
     let mut builder = cbindgen::Builder::new().with_config(config);
     for source in rust_sources() {
         builder = builder.with_src(source);

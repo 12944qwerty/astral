@@ -1,7 +1,12 @@
+mod audio_rate;
 mod bridging;
+mod build_number;
 mod emoji_packs;
 mod engine_selection;
+mod font_packs;
 mod icon_packs;
 mod settings_pages;
+mod shared;
 mod svg_raster;
+mod swizzle;
 mod web_scripts;

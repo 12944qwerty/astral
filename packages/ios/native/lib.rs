@@ -370,13 +370,6 @@ pub extern "C" fn astral_ios_is_message_boundary(identifier: AstralText) -> bool
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_font_replacement(requested: AstralText) -> AstralOwned {
-    AstralOwned::text(app::fonts::replacement_line(&String::from_utf8_lossy(
-        requested.bytes(),
-    )))
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_emoji_animated() -> bool {
     app::emoji_animated()
 }
