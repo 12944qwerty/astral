@@ -30,7 +30,7 @@ pub fn release_rustflags() -> Option<String> {
     }
     profile_path().map(|profile| {
         format!(
-            "-Cprofile-use={} -Cllvm-args=-pgo-warn-mismatch=false",
+            "-Cprofile-use={} -Cllvm-args=-no-pgo-warn-mismatch",
             profile.display()
         )
     })
