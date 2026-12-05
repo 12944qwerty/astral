@@ -12,6 +12,7 @@ section:choice("mode", t("MODE"), {
 	astral.settings.option("characters", t("MODE_CHARACTERS")),
 }, "newlines")
 astral.settings.number("delay", t("DELAY"), { min = 1, max = 10, step = 1, default = 1, subtitle = t("DELAY_SUBTITLE"), section = t("SPLITTING") })
+astral.settings.number("maxParts", t("MAX_PARTS"), { min = 2, max = 20, step = 1, default = 5, subtitle = t("MAX_PARTS_SUBTITLE"), section = t("SPLITTING") })
 
 local premium = tonumber(astral.storage.get("premium_type")) or 0
 
@@ -135,7 +136,7 @@ local function intercept(request)
 		return nil
 	end
 	local chunks = split(body.content, limit(), settings.mode or "newlines")
-	if not chunks or #chunks < 2 then
+	if not chunks or #chunks < 2 or #chunks > (tonumber(settings.maxParts) or 5) then
 		return nil
 	end
 	body.content = chunks[1]

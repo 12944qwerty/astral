@@ -74,4 +74,7 @@ local exact = send(string.rep("c", 4500))
 assert(#exact.body.content == 4000 and #requests[1].body.content == 500, "strict mode cuts at the limit")
 local emoji = send(string.rep("😀", 2100))
 assert(utf8.len(emoji.body.content) == 2000, "emoji count as two units")
+values.maxParts = 2
+requests = {}
+assert(send(string.rep("d", 12001)) == nil and #requests == 0, "more parts than the cap are left to Discord")
 print("split-large-messages ok")

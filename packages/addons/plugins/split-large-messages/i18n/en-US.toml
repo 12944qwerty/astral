@@ -1,5 +1,7 @@
 DELAY = "Delay between parts"
 DELAY_SUBTITLE = "Seconds to wait before sending the next part; slowmode waits longer"
+MAX_PARTS = "Most parts"
+MAX_PARTS_SUBTITLE = "Longer messages are refused, as without the plugin"
 MODE = "Split at"
 MODE_CHARACTERS = "Exactly the limit"
 MODE_NEWLINES = "New lines"
