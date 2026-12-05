@@ -1252,7 +1252,7 @@ pub unsafe fn execute_command(state: *mut LuaState) -> Outcome {
         return Err("astral.commands.execute: commands nest more than 4 deep".into());
     }
     COMMAND_DEPTH.set(depth + 1);
-    let reply = crate::lua::host::http::execute_for(plugin, &name, options, &context);
+    let reply = crate::lua::host::http::execute_for(plugin, &name, &options, &context);
     COMMAND_DEPTH.set(depth);
     match reply? {
         Some(reply) => unsafe { crate::lua::json::push_json(state, &reply, 0) },

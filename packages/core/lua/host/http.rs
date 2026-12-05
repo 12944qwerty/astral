@@ -654,7 +654,7 @@ fn call_plugin_command(name: &str, data: &Value, context: &CommandContext, calle
     Called::Returned(reply)
 }
 
-pub fn execute_for(caller: *mut Plugin, name: &str, options: Value, context: &CommandContext) -> Result<Option<Value>, String> {
+pub fn execute_for(caller: *mut Plugin, name: &str, options: &Value, context: &CommandContext) -> Result<Option<Value>, String> {
     match call_plugin_command(name, &json!({ "options": options }), context, caller) {
         Called::Returned(reply) => Ok(reply),
         Called::Failed => Err(format!("astral.commands.execute: /{name} failed")),
