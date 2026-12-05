@@ -31,7 +31,7 @@ object Tooltips {
                 lastX = event.rawX
                 lastY = event.rawY
                 lastActivity = WeakReference(chain.thisObject as Activity)
-                (chain.thisObject as Activity).window?.decorView?.let { PressedChannel.note(it, event.rawX, event.rawY) }
+                (chain.thisObject as Activity).window?.decorView?.let { PressedNode.note(it, event.rawX, event.rawY) }
             }
             chain.proceed()
         }

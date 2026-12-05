@@ -1,5 +1,6 @@
 local inserts, patches, presses = {}, {}, {}
 local copied, toasts, opened, offered, sheet_spec, sheet_handler = nil, {}, nil, nil, nil, nil
+local offers_supported = true
 local timers = {}
 local requests, last_press, refreshes = {}, nil, 0
 local stored_settings
@@ -30,18 +31,18 @@ astral = {
 	},
 	net = {
 		request = function(options, callback)
-			assert(options.url:find("cdn.discordapp.com/emojis/42.png", 1, true))
+			assert(options.url:find("cdn.discordapp.com/emojis/42.png", 1, true) or options.url == "https://media.discordapp.net/stickers/333.png?size=320")
 			callback({ status = 200, body = "", body_base64 = "UE5H" })
 		end,
 	},
 	media = {
 		offer_pick = function(bytes, name)
 			offered = { bytes = bytes, name = name }
-			return true
+			return offers_supported
 		end,
 	},
 	json = {
-		decode = |text| -> { settings = text, name = text },
+		decode = |text| -> { settings = text, name = text, format_type = 1 },
 	},
 	log = function() end,
 	discord = {
@@ -73,7 +74,12 @@ astral = {
 		end,
 		sheet = function(spec, handler)
 			sheet_spec, sheet_handler = spec, handler
-			return { close = function() end }
+			return {
+				close = function() end,
+				update = function(_, updated)
+					sheet_spec = updated
+				end,
+			}
 		end,
 		dismiss = || -> true,
 		open = function(url)
@@ -95,21 +101,35 @@ image.build({ key = "42.webp?size=48&animated=true" })
 assert(menu.build({}) == nil)
 image.build({ key = "42.webp?size=160&animated=true" })
 local rows = menu.build({})
-assert(#rows == 4 and rows[2].action == "markup" and rows[4].action == "clone")
+assert(#rows == 6 and rows[2].action == "url" and rows[4].action == "markup" and rows[6].action == "clone")
 assert(patches["Copy Emoji Image Link"]().radius == 0)
+
+menu.press({}, "url")
+assert(copied == "https://cdn.discordapp.com/emojis/42.png?size=128&quality=lossless" and toasts[#toasts] == "URL_COPIED")
 
 menu.press({}, "markup")
 assert(copied == "<:wave:42>" and toasts[#toasts] == "MARKUP_COPIED")
 
 menu.press({}, "clone")
-local names = {}
-for _, item in ipairs(sheet_spec.items) do
-	if item.type == astral.SheetItemType.Row then
-		names[#names + 1] = item.items[1].text
+local function names()
+	local found = {}
+	for _, item in ipairs(sheet_spec.items) do
+		if item.type == astral.SheetItemType.Row then
+			found[#found + 1] = item.items[1].text
+		end
 	end
+	return found
 end
-assert(#names == 2 and names[1] == "Alpha" and names[2] == "Zed")
-sheet_handler("guild:1")
+local listed = names()
+assert(#listed == 2 and listed[1] == "Alpha" and listed[2] == "Zed")
+assert(sheet_spec.items[1].action == "search")
+sheet_handler("search", "ze")
+listed = names()
+assert(#listed == 1 and listed[1] == "Zed", "the search filters servers")
+sheet_handler("search", "nothing")
+assert(#names() == 0 and sheet_spec.items[3].text == "NO_SERVERS_MATCH")
+sheet_handler("search", "")
+sheet_handler("guild:8")
 assert(offered.bytes == "PNG" and offered.name == "wave.png")
 run()
 assert(opened == "discord://-/guilds/8/settings/emoji")
@@ -135,15 +155,34 @@ end
 local favorite = inserts["sticker-view-more^"]
 assert(favorite.build({}) == nil)
 last_press = "message.sticker:333"
-assert(favorite.build({}).children[1].text == "FAVORITE")
+assert(favorite.build({})[1].children[1].text == "FAVORITE")
 local count = #requests
 assert(
 	requests[count - 1].options.path == "/stickers/333"
 		and requests[count].options.path == "/users/@me/settings-proto/2"
 )
-answer(count - 1, "Wave")
+answer(count - 1, "Big Wave!")
 answer(count, $"B:{stored_settings}")
-assert(refreshes == 1)
+assert(refreshes == 2)
+local buttons = favorite.build({})
+assert(#buttons == 3 and buttons[2].action == "url" and buttons[3].action == "clone", "stickers get Copy URL and Clone")
+local beside_discord = inserts["sticker-favorite^"]
+local tools = beside_discord.build({})
+assert(#tools == 2 and tools[1].action == "url" and tools[2].position == astral.InsertPosition.End, "the tools follow Discord's own Favorite button")
+favorite.press({}, "url")
+assert(copied == "https://media.discordapp.net/stickers/333.png?size=320")
+favorite.press({}, "clone")
+sheet_handler("guild:7")
+assert(offered.name == "Big_Wave.png", "sticker names become safe file names")
+run()
+assert(opened == "discord://-/guilds/7/settings/stickers")
+run()
+assert(presses[#presses] == "Create Sticker")
+offers_supported = false
+favorite.press({}, "clone")
+sheet_handler("guild:7")
+assert(toasts[#toasts] == "STICKER_UPLOADS_UNAVAILABLE", "a device without picker offers says cloning is unavailable")
+offers_supported = true
 favorite.press({}, "favorite")
 answer(#requests, $"B:{stored_settings}")
 local patch = requests[#requests]
@@ -155,10 +194,12 @@ assert(
 		== field(3, field(1, string.pack("<i8", 333) .. string.pack("<i8", 111) .. string.pack("<i8", 222)))
 )
 patch.callback({ ok = true, status = 204, body = "" })
-assert(toasts[#toasts] == "ADDED_TO_FAVORITES" and favorite.build({}).children[1].text == "UNFAVORITE")
+assert(toasts[#toasts] == "ADDED_TO_FAVORITES" and favorite.build({})[1].children[1].text == "UNFAVORITE")
 stored_settings = written
 favorite.press({}, "favorite")
 answer(#requests, $"B:{stored_settings}")
 local removed = requests[#requests].options.body.settings:sub(3)
 assert(removed:sub(#gifs + 1) == field(3, field(1, string.pack("<i8", 111) .. string.pack("<i8", 222))))
+last_press = nil
+assert(beside_discord.build({}) == nil, "no pressed sticker, no tools")
 print("expression-tools ok")

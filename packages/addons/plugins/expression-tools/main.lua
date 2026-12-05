@@ -7,6 +7,9 @@ local function t(key, values)
 end
 
 local EMOJI_CDN = "https://cdn.discordapp.com/emojis/"
+local STICKER_CDN = "https://media.discordapp.net/stickers/"
+local LOTTIE = 3
+local GIF = 4
 local MENU = "Copy Emoji Image Link^"
 local ROW_BACKGROUND = 0x1497979F
 local DIVIDER = 0x1F97979F
@@ -88,44 +91,103 @@ local function managed_guilds()
 	return list
 end
 
-local function upload(emoji, guild)
-	local extension = emoji.animated and "gif" or "png"
-	local url = string.format("%s%s.%s?size=128&quality=lossless", EMOJI_CDN, emoji.id, extension)
-	astral.net.request({ url = url, timeout_ms = 15000 }, function(response)
+local function emoji_extension(emoji)
+	return emoji.animated and "gif" or "png"
+end
+
+local function emoji_url(emoji)
+	return string.format("%s%s.%s?size=128&quality=lossless", EMOJI_CDN, emoji.id, emoji_extension(emoji))
+end
+
+local function emoji_expression(emoji)
+	return {
+		name = emoji.name,
+		url = emoji_url(emoji),
+		filename = emoji.name .. "." .. emoji_extension(emoji),
+		settings = "emoji",
+		upload = "Upload Emoji",
+		unavailable = "EMOJI_UPLOADS_UNAVAILABLE",
+	}
+end
+
+local function file_stem(name)
+	local stem = name:gsub("[^%w_-]+", "_"):gsub("^_+", ""):gsub("_+$", "")
+	return stem != "" and stem or "sticker"
+end
+
+local function sticker_extension(sticker)
+	return sticker.format_type == GIF and "gif" or "png"
+end
+
+local function sticker_url(sticker)
+	return STICKER_CDN .. sticker.id .. "." .. sticker_extension(sticker) .. "?size=320"
+end
+
+local function sticker_expression(sticker)
+	return {
+		name = sticker.name,
+		url = sticker_url(sticker),
+		filename = file_stem(sticker.name) .. "." .. sticker_extension(sticker),
+		settings = "stickers",
+		upload = "Create Sticker",
+		unavailable = "STICKER_UPLOADS_UNAVAILABLE",
+	}
+end
+
+local function copy_url(url)
+	local copied = astral.ui.copy(url)
+	astral.ui.toast(t("EXPRESSION_TOOLS"), copied == false and t("COULD_NOT_COPY") or t("URL_COPIED"))
+end
+
+local function upload(expression, guild)
+	astral.net.request({ url = expression.url, timeout_ms = 15000 }, function(response)
 		local bytes = response
 			and response.status == 200
 			and response.body_base64
 			and astral.base64.decode(response.body_base64)
 		if not bytes or bytes == "" then
-			astral.ui.toast(t("EXPRESSION_TOOLS"), t("COULD_NOT_FETCH", { name = emoji.name }))
+			astral.ui.toast(t("EXPRESSION_TOOLS"), t("COULD_NOT_FETCH", { name = expression.name }))
 			return
 		end
-		if not astral.media.offer_pick(bytes, $"{emoji.name}.{extension}") then
-			astral.ui.toast(t("EXPRESSION_TOOLS"), t("COULD_NOT_FETCH", { name = emoji.name }))
+		if not astral.media.offer_pick(bytes, expression.filename) then
+			astral.ui.toast(t("EXPRESSION_TOOLS"), t(expression.unavailable))
 			return
 		end
 		astral.ui.dismiss()
 		astral.time.after(DISMISS_DELAY_MS, function()
-			astral.ui.open($"discord://-/guilds/{guild.id}/settings/emoji")
+			astral.ui.open($"discord://-/guilds/{guild.id}/settings/{expression.settings}")
 		end)
-		astral.ui.toast(t("EXPRESSION_TOOLS"), t("CLONING", { name = emoji.name, guild = guild.name }))
+		astral.ui.toast(t("EXPRESSION_TOOLS"), t("CLONING", { name = expression.name, guild = guild.name }))
 		astral.time.after(UPLOAD_DELAY_MS, function()
-			astral.ui.press("Upload Emoji")
+			astral.ui.press(expression.upload)
 		end)
 	end)
 end
 
-local function clone_sheet(emoji)
-	local guilds = managed_guilds()
+local function matching(guilds, query)
+	local wanted = query:lower()
+	local found = {}
+	for _, guild in ipairs(guilds) do
+		if wanted == "" or guild.name:lower():find(wanted, 1, true) then
+			found[#found + 1] = guild
+		end
+	end
+	return found
+end
+
+local function clone_items(guilds, query, by_action)
 	local items = {
+		{ type = astral.SheetItemType.Input, key = "search", value = query, placeholder = t("SEARCH_SERVERS"), submit_label = t("SEARCH"), action = "search" },
 		{ type = astral.SheetItemType.Heading, text = t("YOUR_SERVERS") },
 	}
+	local shown = matching(guilds, query)
 	if #guilds == 0 then
 		items[#items + 1] = { type = astral.SheetItemType.Text, text = t("NO_OWNED_SERVERS") }
+	elseif #shown == 0 then
+		items[#items + 1] = { type = astral.SheetItemType.Text, text = t("NO_SERVERS_MATCH") }
 	end
-	local by_action = {}
-	for index, guild in ipairs(guilds) do
-		local action = $"guild:{index}"
+	for _, guild in ipairs(shown) do
+		local action = $"guild:{guild.id}"
 		by_action[action] = guild
 		items[#items + 1] = {
 			type = astral.SheetItemType.Row,
@@ -133,12 +195,25 @@ local function clone_sheet(emoji)
 			items = { { type = astral.SheetItemType.Text, text = guild.name } },
 		}
 	end
+	return items
+end
+
+local function clone_sheet(expression)
+	local guilds = managed_guilds()
+	local by_action = {}
+	local function spec(query)
+		return { title = t("CLONE_TO_SERVER"), items = clone_items(guilds, query, by_action), expanded = true }
+	end
 	local sheet
-	sheet = astral.ui.sheet({ title = t("CLONE_TO_SERVER"), items = items, expanded = true }, function(action)
+	sheet = astral.ui.sheet(spec(""), function(action, value)
+		if action == "search" then
+			sheet:update(spec(type(value) == "string" and value or ""))
+			return
+		end
 		local guild = by_action[action]
 		if guild then
 			sheet:close()
-			upload(emoji, guild)
+			upload(expression, guild)
 		end
 	end)
 end
@@ -159,6 +234,8 @@ astral.ui.insert(MENU, function()
 	end
 	return {
 		divider(),
+		menu_row(t("COPY_URL"), "res://ic_mana_link", "url"),
+		divider(),
 		menu_row(t("COPY_MARKUP"), "res://ic_mana_copy", "markup"),
 		divider(),
 		menu_row(t("CLONE"), "res://ic_mana_circle_plus", "clone"),
@@ -169,11 +246,13 @@ end, function(_, action)
 		astral.ui.toast(t("EXPRESSION_TOOLS"), t("UNKNOWN_EMOJI"))
 		return
 	end
-	if action == "markup" then
+	if action == "url" then
+		copy_url(emoji_url(emoji))
+	elseif action == "markup" then
 		local copied = astral.ui.copy(markup(emoji))
 		astral.ui.toast(t("EXPRESSION_TOOLS"), copied == false and t("COULD_NOT_COPY") or t("MARKUP_COPIED"))
 	elseif action == "clone" then
-		clone_sheet(emoji)
+		clone_sheet(emoji_expression(emoji))
 	end
 end)
 
@@ -182,11 +261,12 @@ local FAVORITE_STICKERS = 3
 local STICKER_IDS = 1
 local LENGTH_DELIMITED, FIXED64 = 2, 1
 local STICKER_ANCHOR = "sticker-view-more^"
+local DISCORD_FAVORITE_ANCHOR = "sticker-favorite^"
 local BUTTON_BACKGROUND = 0x1F97979F
 
 local favorites
 local loading = false
-local sticker_names = {}
+local stickers = {}
 
 local function read_varint(bytes, at)
 	local value, shift = 0, 0
@@ -337,17 +417,23 @@ local function is_favorite(sticker)
 	return contains(favorites or {}, sticker)
 end
 
-local function sticker_name(sticker)
-	if sticker_names[sticker] == nil then
-		sticker_names[sticker] = false
+local function sticker_info(sticker)
+	if stickers[sticker] == nil then
+		stickers[sticker] = false
 		astral.discord.request({ method = "GET", path = $"/stickers/{sticker}" }, function(response)
 			local ok, body = pcall(astral.json.decode, response.body or "")
 			if response.ok and ok and type(body) == "table" and type(body.name) == "string" then
-				sticker_names[sticker] = body.name
+				stickers[sticker] = { id = sticker, name = body.name, format_type = tonumber(body.format_type) }
+				astral.ui.refresh()
 			end
 		end)
 	end
-	return sticker_names[sticker] or sticker
+	return stickers[sticker] or nil
+end
+
+local function sticker_name(sticker)
+	local info = sticker_info(sticker)
+	return info and info.name or sticker
 end
 
 local function pressed_sticker()
@@ -390,15 +476,7 @@ local function toggle_favorite(sticker)
 	end)
 end
 
-astral.ui.insert(STICKER_ANCHOR, function()
-	local sticker = pressed_sticker()
-	if not sticker then
-		return nil
-	end
-	sticker_name(sticker)
-	if favorites == nil then
-		refresh_favorites()
-	end
+local function sticker_button(label, action, position)
 	return {
 		type = astral.InsertNodeType.View,
 		row = true,
@@ -406,24 +484,63 @@ astral.ui.insert(STICKER_ANCHOR, function()
 		background = BUTTON_BACKGROUND,
 		radius = 8,
 		padding = { 21, 10, 21, 10 },
-		margin = { 0, 0, 0, 8 },
+		margin = position == astral.InsertPosition.End and { 0, 8, 0, 0 } or { 0, 0, 0, 8 },
 		fill = true,
 		justify = astral.Justify.Center,
-		action = "favorite",
+		action = action,
 		children = {
-			{
-				type = astral.InsertNodeType.Text,
-				text = is_favorite(sticker) and t("UNFAVORITE") or t("FAVORITE"),
-				size = 14,
-				weight = 600,
-				color = FOREGROUND,
-			},
+			{ type = astral.InsertNodeType.Text, text = label, size = 14, weight = 600, color = FOREGROUND },
 		},
-		position = astral.InsertPosition.Start,
+		position = position,
 	}
-end, function(_, action)
-	local sticker = action == "favorite" and pressed_sticker()
-	if sticker then
-		toggle_favorite(sticker)
+end
+
+local function sticker_tools(sticker, position)
+	local info = sticker_info(sticker)
+	if not info or info.format_type == LOTTIE then
+		return {}
 	end
-end)
+	return {
+		sticker_button(t("COPY_URL"), "url", position),
+		sticker_button(t("CLONE_STICKER"), "clone", position),
+	}
+end
+
+local function press_sticker_tool(_, action)
+	local sticker = pressed_sticker()
+	local info = sticker and sticker_info(sticker)
+	if action == "favorite" and sticker then
+		toggle_favorite(sticker)
+	elseif action == "url" and info then
+		copy_url(sticker_url(info))
+	elseif action == "clone" and info then
+		clone_sheet(sticker_expression(info))
+	end
+end
+
+astral.ui.insert(STICKER_ANCHOR, function()
+	local sticker = pressed_sticker()
+	if not sticker then
+		return nil
+	end
+	sticker_info(sticker)
+	if favorites == nil then
+		refresh_favorites()
+	end
+	local buttons = {
+		sticker_button(is_favorite(sticker) and t("UNFAVORITE") or t("FAVORITE"), "favorite", astral.InsertPosition.Start),
+	}
+	for _, button in ipairs(sticker_tools(sticker, astral.InsertPosition.Start)) do
+		buttons[#buttons + 1] = button
+	end
+	return buttons
+end, press_sticker_tool)
+
+astral.ui.insert(DISCORD_FAVORITE_ANCHOR, function()
+	local sticker = pressed_sticker()
+	if not sticker then
+		return nil
+	end
+	local tools = sticker_tools(sticker, astral.InsertPosition.End)
+	return #tools > 0 and tools or nil
+end, press_sticker_tool)
