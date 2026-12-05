@@ -593,6 +593,27 @@ function astral.on_setting(key, value) end
 ---@type table<string, any>
 astral.state = {}
 
+---@class astral.Signal
+---@field value any
+local Signal = {}
+---Reads the value; a mounted view that reads it while drawing redraws when it changes.
+---@return any
+function Signal:get() end
+---Changes the value and tells its subscribers and the mounted views that read it; an unchanged non-table value does nothing.
+---@param value any
+function Signal:set(value) end
+---Sets the value to `change(value)`.
+---@param change fun(value: any): any
+function Signal:update(change) end
+---Calls `watcher(value)` on each change; returns a function that stops it.
+---@param watcher fun(value: any)
+---@return fun()
+function Signal:subscribe(watcher) end
+---A value that redraws every `astral.ui.mount` view that read it with `get` when `set` changes it. API 0.1.42.
+---@param initial? any
+---@return astral.Signal
+function astral.signal(initial) end
+
 astral.settings = {}
 ---@type table<string, astral.SettingValue>
 astral.settings.values = {}

@@ -176,6 +176,22 @@ assert(counter.state.name == "Hi")
 counter.close()
 assert(opened.closed)
 
+local unread = astral.signal(2)
+local heard = {}
+local stop_hearing = unread:subscribe(|value| -> table.insert(heard, value))
+astral.ui.mount(|| -> { title = $"Unread {unread:get()}", items = {} })
+assert(opened.spec.title == "Unread 2")
+unread:set(5)
+assert(opened.updates[1].title == "Unread 5" and heard[1] == 5)
+unread:set(5)
+assert(#opened.updates == 1)
+unread:update(|value| -> value + 1)
+assert(opened.updates[2].title == "Unread 6")
+stop_hearing()
+opened.handler("closed", "")
+unread:set(7)
+assert(#opened.updates == 2 and #heard == 2)
+
 local felt, timers = {}, {}
 astral.ui.haptic = function(strength)
 	felt[#felt + 1] = strength

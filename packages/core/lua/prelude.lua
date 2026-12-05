@@ -865,11 +865,79 @@ local function flattened(items)
 	return result
 end
 
+local reading = nil
+local Signal = {}
+Signal.__index = Signal
+
+function astral.signal(initial)
+	return setmetatable({ value = initial, watchers = {} }, Signal)
+end
+
+function Signal:get()
+	if reading then
+		reading[self] = true
+	end
+	return self.value
+end
+
+function Signal:set(value)
+	if type(value) != "table" and rawequal(self.value, value) then
+		return
+	end
+	self.value = value
+	local watchers = {}
+	for watcher in pairs(self.watchers) do
+		watchers[#watchers + 1] = watcher
+	end
+	for _, watcher in ipairs(watchers) do
+		watcher(value)
+	end
+end
+
+function Signal:update(change)
+	self:set(change(self.value))
+end
+
+function Signal:subscribe(watcher)
+	self.watchers[watcher] = true
+	return function()
+		self.watchers[watcher] = nil
+	end
+end
+
+local function tracked(work)
+	local previous = reading
+	reading = {}
+	local ok, result = pcall(work)
+	local read = reading
+	reading = previous
+	if not ok then
+		error(result, 0)
+	end
+	return result, read
+end
+
 function astral.ui.mount(render, state, actions)
 	local view = { state = state or {} }
 	local sheet
+	local watched = {}
+	local closed = false
+	local function unwatch()
+		for signal, watcher in pairs(watched) do
+			signal.watchers[watcher] = nil
+		end
+		watched = {}
+	end
 	local function spec()
-		local described = render(view.state, view)
+		local described, read = tracked(|| -> render(view.state, view))
+		unwatch()
+		for signal in pairs(read) do
+			local watcher = function()
+				view.update()
+			end
+			signal.watchers[watcher] = true
+			watched[signal] = watcher
+		end
 		described.items = flattened(described.items)
 		described.header = described.header and flattened(described.header)
 		described.footer = described.footer and flattened(described.footer)
@@ -879,7 +947,7 @@ function astral.ui.mount(render, state, actions)
 		for key, value in changes or {} do
 			view.state[key] = value
 		end
-		if sheet then
+		if sheet and not closed then
 			sheet:update(spec())
 		end
 	end
@@ -889,6 +957,10 @@ function astral.ui.mount(render, state, actions)
 		end
 	end
 	sheet = astral.ui.sheet(spec(), function(action, value)
+		if action == "closed" then
+			closed = true
+			unwatch()
+		end
 		local name, argument = tostring(action):match("^([^:]+):?(.*)$")
 		local handler = actions and (actions[action] or actions[name])
 		if handler then

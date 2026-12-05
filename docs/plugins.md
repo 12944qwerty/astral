@@ -286,6 +286,16 @@ end, { count = 0 }, {
 })
 ```
 
+`astral.signal(value)` holds a value outside any one sheet. A mounted view that calls `signal:get()` while drawing redraws whenever `signal:set(value)` or `signal:update(change)` changes it, and stops listening once the sheet closes; `signal:subscribe(watcher)` runs code on each change and returns a function that stops it (API 0.1.42).
+
+```lua
+local unread = astral.signal(0)
+astral.events.on(astral.Event.Gateway, function()
+	unread:update(|count| -> count + 1)
+end, { "MESSAGE_CREATE" })
+astral.ui.mount(|| -> { title = $"Unread {unread:get()}", items = {} })
+```
+
 ## Device helpers
 
 `astral.ui.haptic_pattern({ "light", 80, "heavy" })` plays haptics in a rhythm (`ui.haptics`), `astral.ui.keep_awake(on)` keeps the screen on (`background`), `astral.ui.share(text)` opens the system share sheet (`media.offer`), and `astral.ui.text_width(text, size, weight)` measures text in the system font in points (API 0.1.21).
