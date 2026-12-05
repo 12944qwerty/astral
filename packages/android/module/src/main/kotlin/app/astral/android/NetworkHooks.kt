@@ -277,12 +277,12 @@ object NetworkHooks {
     }
 
     private fun markCurrentUser(response: Any, loader: ClassLoader, method: String, url: String): Any {
-        val exchange = NetworkExchange.begin(method, url, emptyList(), ByteArray(0), NetworkExchange.MARK_STAFF).exchange
+        val exchange = NetworkExchange.begin(method, url, emptyArray(), ByteArray(0), NetworkExchange.MARK_STAFF).exchange
         val responseType = loader.loadClass("okhttp3.Response")
         val body = responseType.getMethod("body").invoke(response) ?: return response.also { NetworkExchange.abandon(exchange) }
         val source = body.javaClass.getMethod("string").invoke(body) as? String ?: ""
         val status = responseType.getMethod("code").invoke(response) as? Int ?: 0
-        val changed = NetworkExchange.finish(exchange, status, emptyList(), source.toByteArray(Charsets.UTF_8))
+        val changed = NetworkExchange.finish(exchange, status, emptyArray(), source.toByteArray(Charsets.UTF_8))
         val contentType = body.javaClass.getMethod("contentType").invoke(body)
         val replacement = responseBody(loader, contentType, changed?.body?.toString(Charsets.UTF_8) ?: source)
         val builder = responseType.getMethod("newBuilder").invoke(response)

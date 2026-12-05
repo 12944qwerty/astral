@@ -90,8 +90,8 @@ object Native {
     @JvmStatic external fun webAuthIsCallback(request: Long, url: String): Boolean
     @JvmStatic external fun webAuthNewCookies(request: Long, header: String): String
     @JvmStatic external fun networkPlan(method: String, url: String): Int
-    @JvmStatic external fun networkBegin(request: String, stages: Int): String
-    @JvmStatic external fun networkFinish(exchange: Long, response: String): String?
+    @JvmStatic external fun networkBegin(method: String, url: String, headers: Array<String>, body: ByteArray, stages: Int): NetworkExchange.Decision?
+    @JvmStatic external fun networkFinish(exchange: Long, status: Int, headers: Array<String>, body: ByteArray): NetworkExchange.Plain?
     @JvmStatic external fun networkAbandon(exchange: Long)
 
     @JvmStatic external fun noteBlockedRequest()

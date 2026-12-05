@@ -39,21 +39,17 @@ object NotificationReplies {
     }
 
     fun attach(context: Context, builder: Notification.Builder, id: Int, reply: JSONObject) {
-        val plugin = reply.optString("plugin")
-        val channel = reply.optString("channel_id")
-        if (plugin.isEmpty() || channel.isEmpty()) return
         register(context)
         val intent = Intent(ACTION)
             .setPackage(context.packageName)
             .putExtra(EXTRA_ID, id)
-            .putExtra(EXTRA_PLUGIN, plugin)
-            .putExtra(EXTRA_CHANNEL, channel)
+            .putExtra(EXTRA_PLUGIN, reply.optString("plugin"))
+            .putExtra(EXTRA_CHANNEL, reply.optString("channel_id"))
             .putExtra(EXTRA_MESSAGE, reply.optString("message_id"))
         val flags = PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val pending = PendingIntent.getBroadcast(context, id, intent, flags)
         val input = RemoteInput.Builder(TEXT_KEY).setLabel(reply.optString("placeholder").ifEmpty { null }).build()
-        val title = reply.optString("title").ifEmpty { reply.optString("send") }
-        val action = Notification.Action.Builder(Icon.createWithResource(context, context.applicationInfo.icon), title, pending)
+        val action = Notification.Action.Builder(Icon.createWithResource(context, context.applicationInfo.icon), reply.optString("title"), pending)
             .addRemoteInput(input)
             .setAllowGeneratedReplies(true)
             .build()

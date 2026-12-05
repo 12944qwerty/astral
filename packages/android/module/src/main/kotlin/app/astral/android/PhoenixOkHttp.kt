@@ -121,7 +121,7 @@ object PhoenixOkHttp {
         val urlType = loader.loadClass(PhoenixClasses.OKHTTP_URL)
         val decision = runCatching {
             val url = typedField(requestType, urlType).get(request)?.toString() ?: throw NoSuchFieldException("Phoenix request has no URL")
-            val headers = NetworkExchange.pairs(headerArray(requestHeaders(request, requestType)))
+            val headers = headerArray(requestHeaders(request, requestType))
             val body = requestBody(request, requestType)?.let { bodyBytes(it, loader) } ?: ByteArray(0)
             NetworkExchange.begin(method, url, headers, body)
         }.onFailure { Log.error("Failed to read a Discord request for plugins", it) }
@@ -158,7 +158,7 @@ object PhoenixOkHttp {
     private fun rebuiltRequest(request: Any, requestType: Class<*>, urlType: Class<*>, changed: NetworkExchange.Plain, loader: ClassLoader): Any {
         val template = typedField(requestType, urlType).get(request) ?: throw NoSuchFieldException("Phoenix request has no URL")
         val body = String(changed.body, StandardCharsets.UTF_8).takeIf(String::isNotEmpty)
-        return newRequest(template, requestType, urlType, changed.url, changed.method, changed.headerArray(), body, loader)
+        return newRequest(template, requestType, urlType, changed.url, changed.method, changed.headers, body, loader)
     }
 
     private fun finishedResponse(response: Any, exchange: Long, loader: ClassLoader): Any {
@@ -169,7 +169,7 @@ object PhoenixOkHttp {
         val status = typedField(response.javaClass, Int::class.javaPrimitiveType!!).getInt(response)
         val headers = instanceFields(response.javaClass).firstOrNull { field -> field.type.declaredConstructors.any { it.parameterTypes.contentEquals(arrayOf(Array<String>::class.java)) } }
             ?.get(response)?.let(::headerArray) ?: emptyArray()
-        val changed = NetworkExchange.finish(exchange, status, NetworkExchange.pairs(headers), content)
+        val changed = NetworkExchange.finish(exchange, status, headers, content)
             ?: return rebuiltResponse(response, loader, status, contentType, content)
         return rebuiltResponse(response, loader, changed.status, changed.header("content-type") ?: contentType, changed.body)
     }

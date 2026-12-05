@@ -2,6 +2,7 @@ use workspace_hack as _;
 
 mod apk_signer;
 mod bridge;
+mod exchange;
 mod facts;
 mod phoenix_access;
 mod shapes;
@@ -817,31 +818,6 @@ pub extern "system" fn Java_app_astral_android_Native_networkPlan<'local>(
 ) -> jni::sys::jint {
     let flags = app::exchange::plan_flags(&text(&mut env, &method), &text(&mut env, &url), false);
     jni::sys::jint::try_from(flags).unwrap_or_default()
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_networkBegin<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: JString<'local>,
-    stages: jni::sys::jint,
-) -> jstring {
-    let stages = u32::try_from(stages).unwrap_or_default();
-    let decision = app::exchange::begin(&text(&mut env, &request), stages);
-    java_text(&mut env, &decision.to_string())
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_networkFinish<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    exchange: jni::sys::jlong,
-    response: JString<'local>,
-) -> jstring {
-    let exchange = u64::try_from(exchange).unwrap_or_default();
-    let changed =
-        app::exchange::finish(exchange, &text(&mut env, &response)).map(|value| value.to_string());
-    optional_java_text(&mut env, changed)
 }
 
 #[unsafe(no_mangle)]

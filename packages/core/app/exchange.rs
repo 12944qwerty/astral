@@ -87,9 +87,16 @@ fn take(exchange: u64) -> Option<Pending> {
     PENDING.lock().ok()?.remove(&exchange)
 }
 
-pub fn begin(request: &str, stages: u32) -> Value {
-    let parsed: Value = serde_json::from_str(request).unwrap_or(Value::Null);
-    let mut request = network::request_of(&parsed);
+pub enum Decision {
+    Block,
+    Respond(HttpResponse),
+    Forward {
+        request: Option<HttpRequest>,
+        exchange: Option<u64>,
+    },
+}
+
+pub fn begin_request(mut request: HttpRequest, stages: u32) -> Decision {
     if request.path.is_empty() {
         request.path = path_of(&request.url);
     }
@@ -101,7 +108,7 @@ pub fn begin(request: &str, stages: u32) -> Value {
             super::inspector::begin(&request, "blocked");
         }
         super::note_blocked_request();
-        return json!({ "block": true });
+        return Decision::Block;
     }
     let mut changed = false;
     if flags & REWRITE_IMAGE != 0
@@ -125,11 +132,11 @@ pub fn begin(request: &str, stages: u32) -> Value {
                 let answered = super::inspector::begin(&request, "answered by a plugin");
                 super::inspector::finish(answered, &response);
             }
-            return json!({ "respond": network::response_json(&response) });
+            return Decision::Respond(response);
         }
         changed |= decision.changed;
     }
-    let forwarded = changed.then(|| network::request_json(&request));
+    let forwarded = changed.then(|| request.clone());
     let mark_staff = flags & MARK_STAFF != 0;
     let inspected = if inspect {
         super::inspector::begin(&request, if changed { "changed" } else { "sent" })
@@ -144,12 +151,26 @@ pub fn begin(request: &str, stages: u32) -> Value {
             inspected,
         })
     });
-    json!({ "request": forwarded, "exchange": exchange })
+    Decision::Forward {
+        request: forwarded,
+        exchange,
+    }
 }
 
-pub fn finish(exchange: u64, response: &str) -> Option<Value> {
+pub fn begin(request: &str, stages: u32) -> Value {
+    let parsed: Value = serde_json::from_str(request).unwrap_or(Value::Null);
+    match begin_request(network::request_of(&parsed), stages) {
+        Decision::Block => json!({ "block": true }),
+        Decision::Respond(response) => json!({ "respond": network::response_json(&response) }),
+        Decision::Forward { request, exchange } => json!({
+            "request": request.as_ref().map(network::request_json),
+            "exchange": exchange,
+        }),
+    }
+}
+
+pub fn finish_response(exchange: u64, mut response: HttpResponse) -> Option<HttpResponse> {
     let pending = take(exchange)?;
-    let mut response: HttpResponse = network::response_of(&serde_json::from_str(response).unwrap_or(Value::Null));
     let mut changed = false;
     if pending.mark_staff
         && response.status == OK
@@ -164,7 +185,12 @@ pub fn finish(exchange: u64, response: &str) -> Option<Value> {
         changed = true;
     }
     super::inspector::finish(pending.inspected, &response);
-    changed.then(|| network::response_json(&response))
+    changed.then_some(response)
+}
+
+pub fn finish(exchange: u64, response: &str) -> Option<Value> {
+    let response = network::response_of(&serde_json::from_str(response).unwrap_or(Value::Null));
+    finish_response(exchange, response).map(|response| network::response_json(&response))
 }
 
 pub fn abandon(exchange: u64) {
