@@ -24,7 +24,7 @@ const ENVIRONMENT_KEYS: [&str; 12] = [
     "engine",
 ];
 const ENVIRONMENT_SCHEMA: i64 = 2;
-const CRASH_INTAKE_URL: &str = "https://astral-crash-intake.castdrian.workers.dev";
+const CRASH_INTAKE_URL: &str = "https://astral-crash.dylib.dev";
 const INTAKE_TIMEOUT_MS: u64 = 15_000;
 
 struct PreviousSession {

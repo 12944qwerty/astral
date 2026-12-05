@@ -10,9 +10,9 @@ A cron run every 15 minutes registers the metadata and refreshes 8 linked member
 ## Setup
 
 1. Discord developer portal, the astral application:
-   - OAuth2 redirect: `https://astral-linked-roles.castdrian.workers.dev/discord/callback`
-   - General Information, Linked Roles Verification URL: `https://astral-linked-roles.castdrian.workers.dev/linked-roles`
-2. GitHub, a new OAuth app with the callback URL `https://astral-linked-roles.castdrian.workers.dev/github/callback`.
+   - OAuth2 redirect: `https://astral-roles.dylib.dev/discord/callback`
+   - General Information, Linked Roles Verification URL: `https://astral-roles.dylib.dev/linked-roles`
+2. GitHub, a new OAuth app with the callback URL `https://astral-roles.dylib.dev/github/callback`.
 3. Secrets, from `packages/linked-roles`:
 
    ```bash
