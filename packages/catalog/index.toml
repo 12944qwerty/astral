@@ -84,6 +84,19 @@ authors = [
 ]
 
 [[plugins]]
+id = "astral.svg-embeds"
+name = "Image Embeds"
+version = "0.0.1"
+min_api_version = "0.1.39"
+description = "Shows SVG, HEIC, TIFF, BMP and ICO attachments in chat as pictures, like any other image, instead of as files."
+icon = "ImageIcon"
+base = "plugins/astral.svg-embeds/"
+authors = [
+	{ name = "Cynosphere", id = "150745989836308480" },
+	{ name = "adrian", id = "224617799434108928" },
+]
+
+[[plugins]]
 id = "astral.local-notifications"
 name = "Local Notifications"
 version = "0.0.5"

@@ -1,0 +1,16 @@
+id = "astral.svg-embeds"
+name = "Image Embeds"
+description = "Shows SVG, HEIC, TIFF, BMP and ICO attachments in chat as pictures, like any other image, instead of as files."
+version = "0.0.1"
+min_api_version = "0.1.39"
+icon = "ImageIcon"
+main = "main.lua"
+permissions = ["events.gateway", "net.discord", "messages.local"]
+
+[[authors]]
+name = "Cynosphere"
+id = "150745989836308480"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"
