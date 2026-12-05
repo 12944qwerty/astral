@@ -1,10 +1,13 @@
 mod audio_rate;
 mod bridging;
 mod build_number;
+mod crash_reports;
 mod emoji_packs;
 mod engine_selection;
 mod font_packs;
+mod fps_overlay;
 mod icon_packs;
+mod phoenix_image;
 mod settings_pages;
 mod shared;
 mod svg_raster;

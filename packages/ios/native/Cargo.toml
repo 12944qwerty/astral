@@ -38,6 +38,11 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
 	"NSURL",
 	"NSUserDefaults",
 ] }
+objc2-metric-kit = { version = "0.3", default-features = false, features = [
+	"std",
+	"MXDiagnosticPayload",
+	"MXMetricManager",
+] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = [
 	"std",
 	"objc2-core-foundation",

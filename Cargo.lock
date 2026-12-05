@@ -80,6 +80,7 @@ dependencies = [
  "objc2",
  "objc2-core-foundation",
  "objc2-foundation",
+ "objc2-metric-kit",
  "objc2-ui-kit",
  "objc2-web-kit",
  "serde_json",
@@ -1026,6 +1027,16 @@ checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
 dependencies = [
  "bitflags 2.13.2",
  "objc2",
+]
+
+[[package]]
+name = "objc2-metric-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6525965079cca1d0a7193f8159d34c043c853c7e9712fe9b30b396209c633be8"
+dependencies = [
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]

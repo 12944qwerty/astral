@@ -64,7 +64,7 @@ fn image_path() -> String {
         .unwrap_or_default()
 }
 
-fn loaded_images() -> Vec<String> {
+pub(crate) fn loaded_images() -> Vec<String> {
     (0..unsafe { _dyld_image_count() })
         .map(|index| text_of(unsafe { _dyld_get_image_name(index) }))
         .filter(|name| !name.is_empty())
