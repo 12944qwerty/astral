@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::lua::api::{self as lua, LuaState};
 use crate::lua::host::{self as host, Plugin};
-use crate::lua::json::{push_json, to_json};
+use crate::lua::json::{push_json_protected, to_json};
 use crate::support::host_callback::Reply;
 
 const UTF8_CONTINUATION_MASK: u8 = 0xc0;
@@ -261,7 +261,8 @@ fn run_gateway_subscribers(envelope: &mut Value) -> Verdict {
                 continue;
             };
             let state = unsafe { (*plugin).state() };
-            unsafe {
+            let top = unsafe { lua::lua_gettop(state) };
+            let pushed = unsafe {
                 lua::push_reference(state, reference);
                 lua::lua_createtable(state, 0, 4);
                 set_text(state, "type", &kind);
@@ -269,9 +270,14 @@ fn run_gateway_subscribers(envelope: &mut Value) -> Verdict {
                     lua::lua_pushinteger(state, sequence);
                     lua::set_field(state, -2, "seq");
                 }
-                push_json(state, envelope.get("d").unwrap_or(&Value::Null), 0);
-                lua::set_field(state, -2, "data");
+                push_json_protected(state, envelope.get("d").unwrap_or(&Value::Null), 0)
+            };
+            if !pushed {
+                unsafe { lua::lua_settop(state, top) };
+                skip_oversized_event(plugin, &kind);
+                continue;
             }
+            unsafe { lua::set_field(state, -2, "data") };
             if !host::call_or_stop(plugin, 1, 1, Event::Gateway.value()) {
                 break;
             }
@@ -290,6 +296,15 @@ fn run_gateway_subscribers(envelope: &mut Value) -> Verdict {
         }
     }
     verdict
+}
+
+fn skip_oversized_event(plugin: *mut Plugin, kind: &str) {
+    let identifier = unsafe { (*plugin).identifier() };
+    crate::support::log::log(
+        crate::support::log::WARNING,
+        "plugin",
+        &format!("Failed to pass gateway event {kind} to plugin {identifier}: it does not fit in the plugin's memory"),
+    );
 }
 
 pub fn needs_gateway_events() -> bool {

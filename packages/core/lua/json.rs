@@ -1,4 +1,4 @@
-use core::ffi::{c_char, c_int};
+use core::ffi::{c_char, c_int, c_void};
 
 use serde_json::{Map, Number, Value};
 
@@ -131,6 +131,32 @@ pub unsafe fn push_json(state: *mut LuaState, value: &Value, depth: i32) {
             }
         }
     }
+}
+
+struct PendingPush<'a> {
+    value: &'a Value,
+    depth: i32,
+}
+
+unsafe extern "C" fn push_pending(state: *mut LuaState) -> c_int {
+    unsafe {
+        let pending = &*lua::lua_touserdata(state, 1).cast::<PendingPush>();
+        push_json(state, pending.value, pending.depth);
+    }
+    1
+}
+
+pub unsafe fn push_json_protected(state: *mut LuaState, value: &Value, depth: i32) -> bool {
+    let mut pending = PendingPush { value, depth };
+    unsafe {
+        lua::lua_pushcclosure(state, push_pending, 0);
+        lua::lua_pushlightuserdata(state, (&raw mut pending).cast::<c_void>());
+        if lua::pcall(state, 1, 1) == 0 {
+            return true;
+        }
+        lua::pop(state, 1);
+    }
+    false
 }
 
 #[unsafe(no_mangle)]

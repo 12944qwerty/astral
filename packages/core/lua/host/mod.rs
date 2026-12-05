@@ -1257,7 +1257,10 @@ pub fn complete_network_request(request: u64, result: &Value) {
         response["error"] = json!("response body exceeds 1 MiB");
     }
     let state = unsafe { push_callback(plugin, reference, true) };
-    unsafe { push_json(state, &response, 0) };
+    if !unsafe { crate::lua::json::push_json_protected(state, &response, 0) } {
+        let refused = json!({ "ok": false, "status": 0, "error": "response does not fit in the plugin's memory" });
+        unsafe { push_json(state, &refused, 0) };
+    }
     call_or_stop(plugin, 1, 0, "network callback");
 }
 

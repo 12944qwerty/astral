@@ -1,12 +1,12 @@
 use std::ffi::CString;
 
 use astral_core::lua::api as lua;
-use astral_core::lua::json::{push_json, to_json};
+use astral_core::lua::json::{push_json, push_json_protected, to_json};
 use astral_core::lua::sandbox::{
     astral_lua_sandbox_call, astral_lua_sandbox_free, astral_lua_sandbox_load, astral_lua_sandbox_memory, astral_lua_sandbox_new,
     astral_lua_sandbox_state,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 
 fn taken(string: astral_core::support::bridge::AstralRustString) -> Option<String> {
     if string.bytes.is_null() {
@@ -77,5 +77,20 @@ fn json_round_trips_through_lua() {
     let deep = CString::new("local t = {} local c = t for i = 1, 40 do c.x = {} c = c.x end return t").unwrap();
     assert!(run(sandbox, deep.to_str().unwrap()).is_none());
     assert!(unsafe { to_json(state, -1, 0) }.is_none());
+    unsafe { astral_lua_sandbox_free(sandbox) };
+}
+
+#[test]
+fn oversized_json_is_refused_instead_of_aborting() {
+    let sandbox = astral_lua_sandbox_new(256 << 10, 40, 5000);
+    let state = unsafe { astral_lua_sandbox_state(sandbox) };
+    let rows: Vec<Value> = (0..20_000)
+        .map(|index| json!({ "id": index.to_string(), "name": "x".repeat(32) }))
+        .collect();
+    let top = unsafe { lua::lua_gettop(state) };
+    assert!(!unsafe { push_json_protected(state, &Value::Array(rows), 0) });
+    assert_eq!(unsafe { lua::lua_gettop(state) }, top);
+    assert!(unsafe { push_json_protected(state, &json!({ "small": true }), 0) });
+    assert_eq!(unsafe { to_json(state, -1, 0) }, Some(json!({ "small": true })));
     unsafe { astral_lua_sandbox_free(sandbox) };
 }
