@@ -1609,6 +1609,46 @@ pub unsafe fn send_local_message(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+unsafe fn local_target(state: *mut LuaState, function: &str) -> Result<(String, String), String> {
+    unsafe { require_permission(state, Capability::MessagesLocal) }?;
+    let channel = unsafe { check_text(state, 1) }?;
+    let message = unsafe { check_text(state, 2) }?;
+    if !snowflake_text(&channel) || !snowflake_text(&message) {
+        return Err(format!("astral.messages.{function}: channel and message ids must be snowflakes"));
+    }
+    Ok((channel, message))
+}
+
+fn dispatch_local(kind: &str, channel: &str, mut data: Value) -> bool {
+    data["channel_id"] = json!(channel);
+    if let Some(guild) = crate::discord::cache::channel_guild(channel).filter(|guild| snowflake_text(guild)) {
+        data["guild_id"] = json!(guild);
+    }
+    let text = json!({"op": 0, "t": kind, "s": null, "d": data}).to_string();
+    text.len() <= 1 << 20 && host::platform_flag("dispatchGateway", &json!([text]))
+}
+
+pub unsafe fn edit_local_message(state: *mut LuaState) -> Outcome {
+    let (channel, message) = unsafe { local_target(state, "edit_local") }?;
+    let fields = if unsafe { lua::lua_isstring(state, 3) } != 0 {
+        Some(json!({"content": String::from_utf8_lossy(unsafe { lua::to_bytes(state, 3) }.unwrap_or_default())}))
+    } else if unsafe { lua::is_table(state, 3) } {
+        unsafe { to_json(state, 3, 0) }.filter(Value::is_object)
+    } else {
+        None
+    };
+    let Some(mut fields) = fields else {
+        return Err("astral.messages.edit_local: give text or a message table".into());
+    };
+    fields["id"] = json!(message);
+    unsafe { push_flag(state, dispatch_local("MESSAGE_UPDATE", &channel, fields)) }
+}
+
+pub unsafe fn delete_local_message(state: *mut LuaState) -> Outcome {
+    let (channel, message) = unsafe { local_target(state, "delete_local") }?;
+    unsafe { push_flag(state, dispatch_local("MESSAGE_DELETE", &channel, json!({"id": message}))) }
+}
+
 unsafe fn register_function(
     state: *mut LuaState,
     permission: Option<Capability>,

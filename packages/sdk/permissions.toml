@@ -39,6 +39,8 @@
 "astral.media.on_save" = "media.save"
 "astral.media.picked" = "media.picker"
 "astral.media.set_audio_rate" = "audio"
+"astral.messages.delete_local" = "messages.local"
+"astral.messages.edit_local" = "messages.local"
 "astral.messages.get_text" = "messages.display"
 "astral.messages.send_local" = "messages.local"
 "astral.messages.set_text" = "messages.display"

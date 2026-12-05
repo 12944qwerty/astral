@@ -169,6 +169,8 @@ entries! {
     set_message_text => ui::set_message_text,
     get_message_text => ui::get_message_text,
     send_local => ui::send_local_message,
+    edit_local => ui::edit_local_message,
+    delete_local => ui::delete_local_message,
     media_save => ui::register_media_save_handler,
     picked_media => ui::picked_media,
     picked_video_url => ui::picked_video_url,
@@ -438,6 +440,8 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("set_text", set_message_text),
                 ("get_text", get_message_text),
                 ("send_local", send_local),
+                ("edit_local", edit_local),
+                ("delete_local", delete_local),
             ],
         );
         group(

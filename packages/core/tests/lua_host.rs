@@ -1496,6 +1496,18 @@ fn gateway_and_http_intercepts(work: &Path) {
         local["d"]["id"].as_str().unwrap_or_default()
     );
     assert_eq!(
+        eval(
+            "astral.intercept",
+            "return tostring(astral.messages.edit_local('100000000000000002', localID, 'edited')) .. tostring(astral.messages.delete_local('100000000000000002', localID)) .. tostring(pcall(astral.messages.edit_local, 'x', localID, 'y'))"
+        ),
+        "truetruefalse"
+    );
+    let changed = recorded(&dispatched);
+    let edited: Value = serde_json::from_str(&changed[changed.len() - 2]).expect("edited");
+    let deleted: Value = serde_json::from_str(&changed[changed.len() - 1]).expect("deleted");
+    assert!(edited["t"] == "MESSAGE_UPDATE" && edited["d"]["content"] == "edited" && edited["d"]["id"] == local["d"]["id"]);
+    assert!(deleted["t"] == "MESSAGE_DELETE" && deleted["d"]["channel_id"] == "100000000000000002");
+    assert_eq!(
         process(r#"{"op":0,"t":"MESSAGE_DELETE","d":{"id":"5"}}"#).expect("dropped")["t"],
         "ASTRAL_FILTERED"
     );

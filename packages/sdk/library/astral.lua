@@ -1473,6 +1473,17 @@ function astral.messages.get_text(message) end
 ---@param message string|table text, or message fields such as content and embeds
 ---@return string? message_id
 function astral.messages.send_local(channel_id, message) end
+---Changes a message on this device only, such as one from `send_local`: Discord shows the new fields until it reloads the message. Needs `messages.local`; API 0.1.42.
+---@param channel_id string
+---@param message_id string
+---@param message string|table text, or message fields such as content and embeds
+---@return boolean dispatched
+function astral.messages.edit_local(channel_id, message_id, message) end
+---Removes a message from this device's view only; Discord shows it again when it reloads the channel. Needs `messages.local`; API 0.1.42.
+---@param channel_id string
+---@param message_id string
+---@return boolean dispatched
+function astral.messages.delete_local(channel_id, message_id) end
 
 astral.discord = {}
 ---@param id astral.Snowflake
