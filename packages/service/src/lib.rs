@@ -1,3 +1,4 @@
+mod invite;
 mod linked_roles;
 pub mod roles;
 
@@ -12,5 +13,7 @@ async fn scheduled(_event: ScheduledEvent, env: Env, _context: ScheduleContext) 
 
 #[event(fetch)]
 async fn fetch(request: Request, env: Env, _context: Context) -> Result<Response> {
-    linked_roles::routes(Router::new()).run(request, env).await
+    invite::routes(linked_roles::routes(Router::new()))
+        .run(request, env)
+        .await
 }

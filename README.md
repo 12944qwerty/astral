@@ -14,7 +14,7 @@ Lua plugins, themes, icon packs and emoji packs, drawn by Discord's own componen
 [![Plugins](https://img.shields.io/badge/plugins-Lua%205.4-7c6cf2?style=for-the-badge&labelColor=0c0c0c)](packages/addons/plugins/README.md)
 [![Platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20Android-7c6cf2?style=for-the-badge&labelColor=0c0c0c)](#installation)
 
-**[astral.llc](https://astral.llc)** · [Plugins](packages/addons/plugins/README.md) · [Plugin API](docs/plugins.md) · [Roadmap](docs/roadmap.md)
+**[astral.llc](https://astral.llc)** · [Discord](https://discord.astral.llc) · [Plugins](packages/addons/plugins/README.md) · [Plugin API](docs/plugins.md) · [Roadmap](docs/roadmap.md)
 
 </div>
 

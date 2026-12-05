@@ -6,11 +6,11 @@ use worker::{
     kv::KvStore,
 };
 
-const DISCORD_API: &str = "https://discord.com/api/v10";
+pub(crate) const DISCORD_API: &str = "https://discord.com/api/v10";
 const GITHUB_API: &str = "https://api.github.com";
 const REPOSITORY: &str = "astral-app/astral";
 const SPONSORED_ORGANIZATION: &str = "astral-app";
-const USER_AGENT: &str = "astral-api";
+pub(crate) const USER_AGENT: &str = "astral-api";
 const STATE_COOKIE: &str = "astral_oauth_state";
 const STATE_TTL_SECONDS: u64 = 600;
 const TOKEN_REFRESH_MARGIN_MS: f64 = 3_600_000.0;
@@ -116,7 +116,7 @@ fn failure(body: &str) -> Result<Response> {
     page("Linking failed", body, 400)
 }
 
-async fn send_json<T: DeserializeOwned>(
+pub(crate) async fn send_json<T: DeserializeOwned>(
     url: &str,
     method: Method,
     headers: Headers,
@@ -284,7 +284,9 @@ async fn sponsoring(github_token: &str) -> Result<bool> {
 async fn standing(github_token: &str, login: &str) -> Result<Standing> {
     let contribution = contribution(github_token, login).await?;
     let sponsor = sponsoring(github_token).await.unwrap_or_else(|error| {
-        console_error(&format!("Failed to read the sponsorship of {login}: {error}"));
+        console_error(&format!(
+            "Failed to read the sponsorship of {login}: {error}"
+        ));
         false
     });
     Ok(Standing {

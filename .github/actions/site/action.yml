@@ -32,6 +32,8 @@ runs:
         touch site/.nojekyll
         cp packages/release/icon.png site/icon.png
         cp packages/release/index.html site/index.html
+        mkdir -p site/discord
+        cp packages/release/discord.html site/discord/index.html
         cp packages/release/icon.png site/repo/CydiaIcon.png
         curl --fail --silent --show-error --location -H "Cache-Control: no-cache" "$SITE_URL/app-repo.json?t=$(date +%s)" -o site/app-repo.json || rm -f site/app-repo.json
         latest="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 20 --json tagName,isDraft \
