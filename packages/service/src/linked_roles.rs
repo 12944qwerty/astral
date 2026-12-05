@@ -9,7 +9,6 @@ use worker::{
 pub(crate) const DISCORD_API: &str = "https://discord.com/api/v10";
 const GITHUB_API: &str = "https://api.github.com";
 const REPOSITORY: &str = "astral-app/astral";
-const SPONSORED_ORGANIZATION: &str = "astral-app";
 pub(crate) const USER_AGENT: &str = "astral-api";
 const STATE_COOKIE: &str = "astral_oauth_state";
 const STATE_TTL_SECONDS: u64 = 600;
@@ -264,10 +263,7 @@ async fn contribution(github_token: &str, login: &str) -> Result<Contribution> {
 }
 
 async fn sponsoring(github_token: &str) -> Result<bool> {
-    let body = json!({
-        "query": "query($login:String!){organization(login:$login){viewerIsSponsoring}}",
-        "variables": { "login": SPONSORED_ORGANIZATION },
-    });
+    let body = crate::sponsorship::query(&crate::sponsorship::sponsored_accounts());
     let answer: Value = send_json(
         &format!("{GITHUB_API}/graphql"),
         Method::Post,
@@ -275,10 +271,7 @@ async fn sponsoring(github_token: &str) -> Result<bool> {
         Some(body.to_string()),
     )
     .await?;
-    Ok(answer
-        .pointer("/data/organization/viewerIsSponsoring")
-        .and_then(Value::as_bool)
-        .unwrap_or(false))
+    Ok(crate::sponsorship::sponsors_any(&answer))
 }
 
 async fn standing(github_token: &str, login: &str) -> Result<Standing> {
@@ -524,7 +517,7 @@ async fn register_metadata(env: &Env) -> Result<()> {
         {
             "key": "sponsor",
             "name": "Sponsor",
-            "description": "Sponsors astral on GitHub Sponsors",
+            "description": "Sponsors astral or its maintainers on GitHub Sponsors",
             "type": BOOLEAN_EQUAL,
         },
     ]);

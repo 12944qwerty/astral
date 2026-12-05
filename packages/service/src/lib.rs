@@ -1,6 +1,7 @@
 mod invite;
 mod linked_roles;
 pub mod roles;
+pub mod sponsorship;
 
 use worker::{
     Context, Env, Request, Response, Result, Router, ScheduleContext, ScheduledEvent, event,
