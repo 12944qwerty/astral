@@ -1590,7 +1590,7 @@ function astral.discord.message(channel, message) end
 ---The full stored record of a message, without the author's private fields. Needs `discord.messages.content`.
 ---@param channel_id string
 ---@param message_id string
----@return table?
+---@return discord.Message?
 function astral.discord.raw_message(channel_id, message_id) end
 ---A record from Discord's on-device store, read-only, or nil. `key` joins ids with `:`. API 0.1.22.
 ---@param table "guilds"|"channels"|"channel_topics"|"channel_overwrites"|"channel_stubs"|"guild_emojis"|"guild_stickers"|"members"|"users"|"relationships"|"messages"|"message_channels"

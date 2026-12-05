@@ -125,7 +125,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         render::run,
     ),
     ("replay", "replay <plugin>... <capture>", fuzz::replay),
-    ("sdk", "sdk <install|enums [--check]>", create::sdk),
+    (
+        "sdk",
+        "sdk <install|enums [--check]|discord-types <openapi.json>>",
+        create::sdk,
+    ),
     (
         "sideload",
         "sideload --ipa <IPA> --bundle-id <id> [--device <udid>] [--profile <mobileprovision>]",

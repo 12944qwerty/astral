@@ -110,7 +110,19 @@ pub fn sdk(arguments: &[String]) -> Result<(), String> {
         ["enums"] => return crate::lua_enums::sync_sdk(false),
         ["enums", "--check"] => return crate::lua_enums::sync_sdk(true),
         ["install"] => {}
-        _ => return Err("usage: astral sdk <install|enums [--check]>".into()),
+        ["discord-types", rest @ ..] => {
+            return crate::discord_types::generate(
+                &rest
+                    .iter()
+                    .map(|text| (*text).to_owned())
+                    .collect::<Vec<_>>(),
+            );
+        }
+        _ => {
+            return Err(
+                "usage: astral sdk <install|enums [--check]|discord-types <openapi.json>>".into(),
+            );
+        }
     }
     let target = install_sdk()?;
     println!(

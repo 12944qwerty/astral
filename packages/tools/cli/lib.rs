@@ -15,6 +15,7 @@ pub mod compat;
 pub mod create;
 pub mod dev;
 pub mod device;
+pub mod discord_types;
 pub mod doctor;
 pub mod feed;
 pub mod files;
