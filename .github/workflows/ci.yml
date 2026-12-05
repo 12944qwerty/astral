@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RUSTC_BOOTSTRAP: "1"
-      RUSTFLAGS: -Zthreads=4
+      RUSTFLAGS: -Zthreads=4 -Zshare-generics=y
     strategy:
       fail-fast: false
       matrix:

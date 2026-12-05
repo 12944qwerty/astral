@@ -127,7 +127,7 @@ fn clippy(root: &std::path::Path, packages: Option<&[String]>) -> Result<(), Str
 }
 
 pub const CRANELIFT_TOOLCHAIN: &str = "nightly-2026-10-27";
-const PARALLEL_FRONT_END: &str = "-Zthreads=8";
+const NIGHTLY_RUSTFLAGS: &str = "-Zthreads=8 -Zshare-generics=y";
 
 pub fn cranelift_ready() -> bool {
     std::env::var("ASTRAL_CRANELIFT").as_deref() != Ok("0")
@@ -154,7 +154,7 @@ pub fn test_rust() -> Result<(), String> {
             ("CARGO_UNSTABLE_CODEGEN_BACKEND", "true"),
             ("CARGO_PROFILE_DEV_CODEGEN_BACKEND", "cranelift"),
             ("CARGO_TARGET_DIR", &target),
-            ("RUSTFLAGS", PARALLEL_FRONT_END),
+            ("RUSTFLAGS", NIGHTLY_RUSTFLAGS),
         ]
     } else {
         Vec::new()
