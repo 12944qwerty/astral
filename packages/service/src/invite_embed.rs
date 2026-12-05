@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use serde_json::{Value, json};
 
 const CRAWLERS: [&str; 6] = [
     "discordbot",
@@ -10,6 +11,15 @@ const CRAWLERS: [&str; 6] = [
 ];
 const ICON_SIZE: u32 = 256;
 const THEME_COLOR: &str = "#5865F2";
+const ACCENT_COLOR: u32 = 0x58_65_F2;
+const CONTAINER: u8 = 17;
+const SECTION: u8 = 9;
+const TEXT_DISPLAY: u8 = 10;
+const THUMBNAIL: u8 = 11;
+const SEPARATOR: u8 = 14;
+const ACTION_ROW: u8 = 1;
+const BUTTON: u8 = 2;
+const LINK_STYLE: u8 = 5;
 const FALLBACK_DESCRIPTION: &str = "Native Phoenix client mod with Lua plugins";
 
 #[derive(Deserialize, Default)]
@@ -53,10 +63,55 @@ fn counts(details: &InviteDetails) -> Option<String> {
         details.approximate_presence_count,
         details.approximate_member_count,
     ) {
-        (Some(online), Some(members)) => Some(format!("{online} Online · {members} Members")),
-        (None, Some(members)) => Some(format!("{members} Members")),
+        (Some(online), Some(members)) => Some(format!("🟢 {online} Online  ⚪ {members} Members")),
+        (None, Some(members)) => Some(format!("⚪ {members} Members")),
         _ => None,
     }
+}
+
+fn text(content: String) -> Value {
+    json!({ "type": TEXT_DISPLAY, "content": content })
+}
+
+pub fn component_embed(details: &InviteDetails, invite_url: &str) -> Value {
+    let fallback = Guild::default();
+    let guild = details.guild.as_ref().unwrap_or(&fallback);
+    let name = if guild.name.is_empty() {
+        "astral"
+    } else {
+        &guild.name
+    };
+    let mut texts = vec![
+        text("-# You've been invited to join a server".to_owned()),
+        text(format!("### {name}")),
+    ];
+    texts.extend(counts(details).map(text));
+    let header = match icon_url(guild) {
+        Some(icon) => json!({
+            "type": SECTION,
+            "components": texts,
+            "accessory": { "type": THUMBNAIL, "media": { "url": icon } },
+        }),
+        None => json!({ "type": SECTION, "components": texts }),
+    };
+    let mut components = vec![header];
+    if let Some(description) = guild
+        .description
+        .clone()
+        .filter(|description| !description.is_empty())
+    {
+        components.push(text(description));
+    }
+    components.push(json!({ "type": SEPARATOR }));
+    components.push(json!({
+        "type": ACTION_ROW,
+        "components": [{ "type": BUTTON, "style": LINK_STYLE, "label": "Join", "url": invite_url }],
+    }));
+    json!({ "component": { "type": CONTAINER, "accent_color": ACCENT_COLOR, "components": components } })
+}
+
+fn script_json(value: &Value) -> String {
+    value.to_string().replace('<', "\\u003c")
 }
 
 pub fn page(details: &InviteDetails, invite_url: &str) -> String {
@@ -87,9 +142,10 @@ pub fn page(details: &InviteDetails, invite_url: &str) -> String {
         })
         .unwrap_or_default();
     format!(
-        "<!DOCTYPE html>\n<html><head>\n<meta charset=\"utf-8\">\n<title>{title}</title>\n<meta property=\"og:site_name\" content=\"Discord\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:title\" content=\"{title}\">\n<meta property=\"og:description\" content=\"{description}\">\n<meta property=\"og:url\" content=\"{url}\">\n{image}<meta name=\"theme-color\" content=\"{THEME_COLOR}\">\n<meta http-equiv=\"refresh\" content=\"0; url={url}\">\n</head><body><a href=\"{url}\">{title}</a></body></html>\n",
+        "<!DOCTYPE html>\n<html><head>\n<meta charset=\"utf-8\">\n<title>{title}</title>\n<meta property=\"og:site_name\" content=\"Discord\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:title\" content=\"{title}\">\n<meta property=\"og:description\" content=\"{description}\">\n<meta property=\"og:url\" content=\"{url}\">\n{image}<meta name=\"theme-color\" content=\"{THEME_COLOR}\">\n<meta name=\"twitter:card\" content=\"summary\">\n<script id=\"discord:component-embed\" type=\"application/json\">{embed}</script>\n</head><body><a href=\"{url}\">{title}</a></body></html>\n",
         title = escape(&title),
         description = escape(&description),
         url = escape(invite_url),
+        embed = script_json(&component_embed(details, invite_url)),
     )
 }
