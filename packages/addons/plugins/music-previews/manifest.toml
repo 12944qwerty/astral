@@ -1,0 +1,16 @@
+id = "astral.music-previews"
+name = "Music Previews"
+description = "Plays 30-second previews of Spotify, Apple Music, Deezer and Tidal links right in their messages, like desktop."
+version = "0.0.1"
+min_api_version = "0.1.39"
+icon = "MusicIcon"
+main = "main.lua"
+permissions = ["events.gateway", "messages.local", "net.discord", "network"]
+
+[[authors]]
+name = "fres"
+id = "843448897737064448"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

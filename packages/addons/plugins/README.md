@@ -1,6 +1,6 @@
 # Plugins
 
-74 first-party plugins for astral, each in its own folder here.
+75 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -43,6 +43,7 @@
 - <img src="../../assets/readme-icons/eye-slash-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Message Logger](message-logger/): Keeps deleted and edited messages in the chat, and lists deleted server channels.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Message Text Size](message-text-size/): Makes the text of chat messages bigger or smaller, leaving the rest of Discord as it is.
 - <img src="../../assets/readme-icons/more-user-tags.svg" width="20" height="20" align="absmiddle" alt=""> [More User Tags](more-user-tags/): Adds tags for webhooks and moderative roles.
+- <img src="../../assets/readme-icons/music-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Music Previews](music-previews/): Plays 30-second previews of Spotify, Apple Music, Deezer and Tidal links right in their messages, like desktop.
 - <img src="../../assets/readme-icons/music-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Music Rich Presence](music-rich-presence/): Shows what you are scrobbling on Last.fm or ListenBrainz as your Discord activity.
 - <img src="../../assets/readme-icons/bell-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Guild Settings](new-guild-settings/): Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu.
 - <img src="../../assets/readme-icons/user-plus-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Member Sprout](new-member-sprout/): Shows desktop's new member sprout beside people who joined the server in the last week, with its tooltip.
