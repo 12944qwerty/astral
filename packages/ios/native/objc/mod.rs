@@ -28,6 +28,7 @@ mod phoenix_image;
 mod pick_offer;
 mod picked_media;
 mod picture_in_picture;
+mod plugin_sheet;
 mod saved_media_album;
 mod settings_pages;
 mod shared;

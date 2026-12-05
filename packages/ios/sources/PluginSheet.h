@@ -4,9 +4,7 @@
 extern "C" {
 #endif
 
-typedef void (^AstralSheetEvent)(NSString *_Nonnull action, NSString *_Nonnull value, BOOL closed);
-
-BOOL AstralOpenSheet(uint64_t sheet, NSDictionary *_Nonnull spec, AstralSheetEvent _Nonnull event);
+BOOL AstralOpenSheet(uint64_t sheet, NSDictionary *_Nonnull spec);
 void AstralUpdateSheet(uint64_t sheet, NSDictionary *_Nonnull spec);
 void AstralCloseSheet(uint64_t sheet);
 

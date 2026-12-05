@@ -470,10 +470,7 @@ static AstralReply OpenSheet(const AstralRequest *request)
 {
     NSDictionary *spec = DictionaryOf(request->first);
     if (!spec) return Flag(NO);
-    uint64_t sheet = request->identifier;
-    return Flag(AstralOpenSheet(sheet, spec, ^(NSString *action, NSString *value, BOOL closed) {
-        astral_ios_sheet_event(sheet, AstralTextOf(action), AstralTextOf(value), closed);
-    }));
+    return Flag(AstralOpenSheet(request->identifier, spec));
 }
 
 static AstralReply UpdateSheet(const AstralRequest *request)

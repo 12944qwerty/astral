@@ -9,7 +9,6 @@ mod bridge;
 mod facts;
 #[cfg(target_os = "ios")]
 mod objc;
-mod shapes;
 mod text;
 
 use astral_core::app::{self, pressable::Pressable};
@@ -121,16 +120,6 @@ pub extern "C" fn astral_ios_pressable(identifier: AstralText) -> AstralPressabl
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_press(identifier: AstralText) -> bool {
     app::pressable::press(&identifier.text())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_sheet_event(
-    sheet: u64,
-    action: AstralText,
-    value: AstralText,
-    closed: bool,
-) {
-    app::sheet_event(sheet, action.text(), value.text(), closed);
 }
 
 #[unsafe(no_mangle)]
