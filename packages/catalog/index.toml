@@ -348,7 +348,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.translate"
 name = "Translate"
-version = "0.0.7"
+version = "0.0.8"
 min_api_version = "0.1.29"
 description = "Translate messages."
 icon = "LanguageIcon"

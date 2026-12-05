@@ -1,7 +1,7 @@
 id = "astral.translate"
 name = "Translate"
 description = "Translate messages."
-version = "0.0.7"
+version = "0.0.8"
 min_api_version = "0.1.29"
 icon = "LanguageIcon"
 main = "main.lua"

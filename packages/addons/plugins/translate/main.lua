@@ -27,8 +27,8 @@ settings:choice("account_action", t("CONNECT_ACCOUNT"), {
 	astral.settings.option("disconnect", t("DISCONNECT_ACCOUNT")),
 }, "connect")
 local language_section = astral.settings.section(t("LANGUAGES"))
-language_section:choice("source", t("SOURCE_LANGUAGE"), source_options, "auto")
-language_section:choice("target", t("TARGET_LANGUAGE"), language_options, "en")
+language_section:choice("source", t("SOURCE_LANGUAGE"), source_options, "auto", { searchable = true })
+language_section:choice("target", t("TARGET_LANGUAGE"), language_options, "en", { searchable = true })
 local display_section = astral.settings.section(t("DISPLAY"))
 display_section:choice("display", t("DISPLAY"), {
 	astral.settings.option("toast", t("SHOW_IN_TOAST"), t("SHOW_IN_TOAST_SUBTITLE")),

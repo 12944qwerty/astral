@@ -489,6 +489,7 @@ function Pill:build() end
 ---@field subtitle? string
 ---@field section? string
 ---@field icon? string
+---@field searchable? boolean choice settings only: open the options on a page with search, up to 256 options, API 0.1.36
 
 ---@class astral.ChoiceOption
 ---@field value string

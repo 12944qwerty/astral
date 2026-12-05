@@ -159,6 +159,19 @@ pub unsafe fn time_cancel(state: *mut LuaState) -> Outcome {
     Ok(0)
 }
 
+const MAX_CHOICES: i64 = 64;
+const MAX_SEARCHABLE_CHOICES: i64 = 256;
+
+unsafe fn field_flag(state: *mut LuaState, index: c_int, field: &str) -> bool {
+    if !unsafe { lua::is_table(state, index) } {
+        return false;
+    }
+    unsafe { lua::get_field(state, index, field) };
+    let flag = unsafe { lua::lua_toboolean(state, -1) } != 0;
+    unsafe { lua::pop(state, 1) };
+    flag
+}
+
 unsafe fn option_strings(state: *mut LuaState, index: c_int) -> (String, String, String) {
     if !unsafe { lua::is_table(state, index) } {
         return Default::default();
@@ -266,10 +279,12 @@ pub unsafe fn settings_choice(state: *mut LuaState) -> Outcome {
         entry.subtitle = clip(&subtitle, 120);
         entry.section = clip(&section, 48);
         entry.icon = clip(&icon, 64);
+        entry.searchable = unsafe { field_flag(state, 5, "searchable") };
     }
     let count = unsafe { lua::luaL_len(state, 3) };
-    if count <= 0 || count > 64 {
-        return Err("astral.settings.choice: provide between 1 and 64 choices".into());
+    let limit = if entry.searchable { MAX_SEARCHABLE_CHOICES } else { MAX_CHOICES };
+    if count <= 0 || count > limit {
+        return Err(format!("astral.settings.choice: provide between 1 and {limit} choices"));
     }
     for index in 1..=count {
         unsafe { lua::lua_rawgeti(state, 3, index) };

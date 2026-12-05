@@ -1,7 +1,7 @@
 use crate::plugins::capability::Capability;
 use core::ffi::{c_char, c_int};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use serde_json::{Value, json};
 
@@ -15,6 +15,7 @@ use crate::support::translations::{tr, tr_with};
 const PLUGIN_ROUTE: &str = "plugin:";
 const PLUGIN_SETTINGS_ROUTE: &str = "plugin-settings:";
 const PLUGIN_COLOR_ROUTE: &str = "plugin-color:";
+const PLUGIN_CHOICE_ROUTE: &str = "plugin-choice:";
 const CATALOG_REFRESH_SECONDS: i64 = 6 * 60 * 60;
 
 const ROW_LINK: i64 = 0;
@@ -1005,6 +1006,116 @@ fn choice_setting_rows(entry: &Value) -> Vec<Value> {
         .collect()
 }
 
+fn selected_option_title(entry: &Value) -> String {
+    let value = string(entry, "value");
+    array(entry, "options")
+        .iter()
+        .find(|option| string(option, "value") == value)
+        .map(|option| string(option, "title"))
+        .unwrap_or(value)
+}
+
+fn searchable_choice_row(entry: &Value) -> Value {
+    let mut result = with(
+        row(
+            &format!("pick.{}", string(entry, "key")),
+            &string(entry, "title"),
+            &setting_icon(entry),
+            ROW_LINK,
+        ),
+        json!({"detail": selected_option_title(entry)}),
+    );
+    let subtitle = string(entry, "subtitle");
+    if !subtitle.is_empty() {
+        result["subtitle"] = json!(subtitle);
+    }
+    result
+}
+
+fn choice_query() -> &'static Mutex<String> {
+    static QUERY: OnceLock<Mutex<String>> = OnceLock::new();
+    QUERY.get_or_init(|| Mutex::new(String::new()))
+}
+
+fn current_choice_query() -> String {
+    choice_query().lock().map(|query| query.clone()).unwrap_or_default()
+}
+
+fn set_choice_query(text: &str) {
+    if let Ok(mut query) = choice_query().lock() {
+        *query = text.trim().to_owned();
+    }
+}
+
+fn option_matches(option: &Value, query: &str) -> bool {
+    if query.is_empty() {
+        return true;
+    }
+    let needle = query.to_lowercase();
+    ["title", "subtitle", "value"]
+        .iter()
+        .any(|field| string(option, field).to_lowercase().contains(&needle))
+}
+
+fn choice_setting_for(identifier: &str, key: &str) -> Option<Value> {
+    array(&plugin_with_id(identifier)?, "switches")
+        .into_iter()
+        .find(|entry| string(entry, "key") == key)
+}
+
+fn plugin_choice_page(target: &str) -> Value {
+    let Some((identifier, key)) = split_target(target) else {
+        return plugin_page(target);
+    };
+    let Some(entry) = choice_setting_for(identifier, key) else {
+        return plugin_settings_page(identifier);
+    };
+    let query = current_choice_query();
+    let search = with(
+        row("search", tr("ASTRAL_SEARCH"), &mana_asset("MagnifyingGlassIcon"), ROW_LINK),
+        json!({"detail": if query.is_empty() { tr("ASTRAL_EDIT").to_owned() } else { query.clone() }}),
+    );
+    let mut matches: Vec<Value> = choice_setting_rows(&entry)
+        .into_iter()
+        .zip(array(&entry, "options"))
+        .filter(|(_, option)| option_matches(option, &query))
+        .map(|(choice, _)| choice)
+        .collect();
+    if matches.is_empty() {
+        matches.push(row("none", tr("ASTRAL_NO_MATCHES"), "", ROW_INFO));
+    }
+    page(
+        &string(&entry, "title"),
+        vec![
+            section(tr("ASTRAL_SEARCH"), vec![search]),
+            section(&string(&entry, "title"), matches),
+        ],
+    )
+}
+
+fn plugin_choice_action(target: &str, key: &str, changed: &Changed) -> Option<String> {
+    let (identifier, setting_key) = split_target(target)?;
+    choice_setting_for(identifier, setting_key)?;
+    if key == "search" && capable("editText") {
+        let changed = changed.clone();
+        host_reply(
+            "editText",
+            &json!([tr("ASTRAL_SEARCH"), current_choice_query(), 64]),
+            Arc::new(move |edited: Option<String>| {
+                if let Some(edited) = edited {
+                    set_choice_query(&edited);
+                }
+                changed();
+            }),
+        );
+        return None;
+    }
+    let value = key.strip_prefix(&format!("choice.{setting_key}."))?;
+    host("setChoice", &json!([identifier, setting_key, value]));
+    set_choice_query("");
+    Some("..".into())
+}
+
 fn plugin_settings_page(identifier: &str) -> Value {
     let Some(plugin) = plugin_with_id(identifier) else {
         return plugin_page(identifier);
@@ -1022,6 +1133,17 @@ fn plugin_settings_page(identifier: &str) -> Value {
     let mut grouped: HashMap<String, Vec<Value>> = HashMap::new();
     let mut titles: HashMap<String, String> = HashMap::new();
     for (entry, text_setting) in &entries {
+        if !text_setting && flag(entry, "searchable") {
+            let name = Some(string_or(entry, "section", tr("ASTRAL_SETTINGS")))
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| tr("ASTRAL_SETTINGS").into());
+            if !grouped.contains_key(&name) {
+                grouped.insert(name.clone(), Vec::new());
+                order.push(name.clone());
+            }
+            grouped.entry(name).or_default().push(searchable_choice_row(entry));
+            continue;
+        }
         if !text_setting && !array(entry, "options").is_empty() {
             let choice = format!("choice:{}", string(entry, "key"));
             grouped.insert(choice.clone(), choice_setting_rows(entry));
@@ -1584,6 +1706,9 @@ fn plugin_action(identifier: &str, key: &str, changed: &Changed) -> Option<Strin
         }
     } else if let Some(setting_key) = key.strip_prefix("color.") {
         return Some(format!("{PLUGIN_COLOR_ROUTE}{identifier}:{setting_key}"));
+    } else if let Some(setting_key) = key.strip_prefix("pick.") {
+        set_choice_query("");
+        return Some(format!("{PLUGIN_CHOICE_ROUTE}{identifier}:{setting_key}"));
     } else if let Some(rest) = key.strip_prefix("choice.") {
         if let Some((setting_key, value)) = rest.split_once('.') {
             host("setChoice", &json!([identifier, setting_key, value]));
@@ -1730,6 +1855,9 @@ pub fn model(route: &str) -> Value {
     if let Some(target) = route.strip_prefix(PLUGIN_COLOR_ROUTE) {
         return plugin_color_page(target);
     }
+    if let Some(target) = route.strip_prefix(PLUGIN_CHOICE_ROUTE) {
+        return plugin_choice_page(target);
+    }
     if let Some(identifier) = route.strip_prefix(PLUGIN_SETTINGS_ROUTE) {
         return plugin_settings_page(identifier);
     }
@@ -1754,6 +1882,9 @@ fn simple(method: &str, arguments: &Value) -> Option<String> {
 pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
     if let Some(target) = route.strip_prefix(PLUGIN_COLOR_ROUTE) {
         return plugin_color_action(target, key, &changed);
+    }
+    if let Some(target) = route.strip_prefix(PLUGIN_CHOICE_ROUTE) {
+        return plugin_choice_action(target, key, &changed);
     }
     if let Some(identifier) = route.strip_prefix(PLUGIN_SETTINGS_ROUTE) {
         return plugin_action(identifier, key, &changed);
