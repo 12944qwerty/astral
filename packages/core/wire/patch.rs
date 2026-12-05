@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use super::abi::{
     AstralNodePatch, AstralPatchTarget, Callback, PATCH_BACKGROUND, PATCH_BORDER, PATCH_GRADIENT, PATCH_HIDDEN, PATCH_LABEL_COLOR,
     PATCH_LABEL_TEXT, PATCH_LABEL_TINT, PATCH_MARGIN, PATCH_OPACITY, PATCH_PADDING, PATCH_RADIUS, PATCH_SEE_THROUGH, PATCH_SELECTABLE,
-    PATCH_SIZE_SCALE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE, current_channel, wire_message_author, wire_row_message,
+    PATCH_REVERSE, PATCH_SIZE_SCALE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE, current_channel, wire_message_author, wire_row_message,
 };
 use super::cursor::Cursor;
 use super::format::{Span, batch_of, child, spans_of, type_is, wire_child_list, wire_creation};
@@ -947,16 +947,32 @@ fn put_original(out: &mut Out, slot: Slot, raw: Option<&RawProp>, properties: &A
     }
 }
 
+fn reverses(patch: Option<&AstralNodePatch>) -> bool {
+    patch.is_some_and(|patch| patch.fields & PATCH_REVERSE != 0)
+}
+
+fn put_child_order(out: &mut Out, id: i32, reversed: bool) {
+    let mut children = super::children::discord_children(id);
+    if reversed {
+        children.reverse();
+    }
+    out.put_children(id, &children);
+}
+
 fn write_patch(out: &mut Out, id: i32, patched: &mut Patched, patch: &AstralNodePatch) -> bool {
     if patched.written.as_ref() == Some(patch) {
         return false;
     }
+    let reordered = reverses(patched.written.as_ref()) != reverses(Some(patch));
     patched.written = Some(*patch);
+    if reordered {
+        put_child_order(out, id, reverses(Some(patch)));
+    }
     let properties = properties::current();
     let wanted = slot_mask(patch_fields(patch));
     let touched = wanted | patched.applied;
     if touched == 0 {
-        return false;
+        return reordered;
     }
     out.update(id, touched.count_ones() as u16);
     for slot in Slot::ALL.into_iter().filter(|slot| touched & slot.bit() != 0) {
@@ -1540,6 +1556,10 @@ pub unsafe extern "C" fn wire_patch_nodes(
             }
             if span.op == Op::SetChildren {
                 release_reparented_wrapper(state, span.id, &attached_children(span, data), out, changed, bytes, length);
+                if state.patched.get(&span.id).is_some_and(|patched| reverses(patched.written.as_ref())) {
+                    begin_output(out, changed, bytes, length);
+                    put_child_order(out, span.id, true);
+                }
             }
             if span.op != Op::Create {
                 continue;

@@ -1102,6 +1102,7 @@ function astral.ui.style_text(styler) end
 ---@field border_width? number
 ---@field text_color? astral.Color|integer|string
 ---@field hidden? boolean
+---@field reverse? boolean lays the node's children out in reverse order, so a row's buttons swap sides; API 0.1.40
 ---@field text_scale? number 0.5 to 3, scales every text inside the node
 ---@field size_scale? number 0.25 to 3, multiplies the fixed width and height of the node and the single-child views wrapping it; API 0.1.19
 ---@field gradient? { angle?: number, colors: (astral.Color|integer|string)[] } a background gradient of up to 8 colours
