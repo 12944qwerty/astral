@@ -10,7 +10,7 @@ const SHA256_HEX_LENGTH: usize = 64;
 pub const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_CACHE_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_PINS_PER_OWNER: usize = 512;
-const PINS_FILE: &str = "pins.json";
+const PINS_FILE: &str = "pins.toml";
 
 static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
 static PINS: Mutex<Option<BTreeMap<String, BTreeSet<String>>>> = Mutex::new(None);
@@ -56,7 +56,8 @@ fn pins() -> MutexGuard<'static, Option<BTreeMap<String, BTreeSet<String>>>> {
     if guard.is_none() {
         let loaded = directory()
             .and_then(|directory| read_text(&directory.join(PINS_FILE)))
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .and_then(|text| toml::from_str(&text).ok())
             .unwrap_or_default();
         *guard = Some(loaded);
     }
@@ -65,8 +66,8 @@ fn pins() -> MutexGuard<'static, Option<BTreeMap<String, BTreeSet<String>>>> {
 
 fn save_pins(pinned: &BTreeMap<String, BTreeSet<String>>) {
     let Some(directory) = directory() else { return };
-    if let Ok(bytes) = serde_json::to_vec(pinned) {
-        let _ = write_atomically(&directory.join(PINS_FILE), &bytes);
+    if let Ok(text) = toml::to_string(pinned) {
+        let _ = write_atomically(&directory.join(PINS_FILE), text.as_bytes());
     }
 }
 

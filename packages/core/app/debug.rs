@@ -60,17 +60,21 @@ fn entitlements() -> Option<String> {
     Some(String::from_utf8_lossy(&plist).into_owned())
 }
 
+fn toml_text(value: &Value) -> Option<String> {
+    crate::settings::store::without_nulls(value).and_then(|value| toml::to_string_pretty(&value).ok())
+}
+
 pub fn archive(environment: &Value) -> Option<Vec<u8>> {
     let current = app()?;
     let mut files: Vec<(String, String)> = vec![
-        ("debug-info.json".into(), serde_json::to_string_pretty(environment).ok()?),
+        ("debug-info.toml".into(), toml_text(environment)?),
         (
             "logs/astral.log".into(),
             newest(sanitized(&crate::support::dev_server::log_lines().join("\n"))),
         ),
         (
-            "plugins.json".into(),
-            serde_json::to_string_pretty(&crate::lua::host::plugins_json()).ok()?,
+            "plugins.toml".into(),
+            toml_text(&serde_json::json!({ "plugins": crate::lua::host::plugins_json() }))?,
         ),
     ];
     for (name, text) in state_files(&current.state) {

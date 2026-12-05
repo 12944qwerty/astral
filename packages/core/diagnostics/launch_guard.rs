@@ -9,7 +9,7 @@ use crate::support::files::{read_text, remove, write_atomically};
 use crate::support::log::{ERROR, INFO, WARNING, log};
 use crate::support::translations::tr_with;
 
-const FILE: &str = "launch-guard.json";
+const FILE: &str = "launch-guard.toml";
 const ROLL_BACK_AFTER: c_int = 2;
 pub const RECOVERY_AFTER: c_int = 3;
 const CATEGORY: &str = "default";
@@ -40,7 +40,11 @@ fn read_marker(contents: Option<Vec<u8>>) -> Marker {
             shown: true,
         };
     };
-    let parsed: Value = serde_json::from_slice(&contents).unwrap_or(Value::Null);
+    let parsed: Value = std::str::from_utf8(&contents)
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Table>(text).ok())
+        .and_then(|table| serde_json::to_value(table).ok())
+        .unwrap_or(Value::Null);
     let object = parsed.as_object();
     let field = |name: &str| object.and_then(|object| object.get(name));
     Marker {
@@ -62,7 +66,7 @@ fn marker_json(marker: &Marker) -> Vec<u8> {
     if !marker.shown {
         object.insert("shown".into(), json!(false));
     }
-    Value::Object(object).to_string().into_bytes()
+    toml::to_string(&Value::Object(object)).unwrap_or_default().into_bytes()
 }
 
 fn arm(directory: &Path, marker: &Marker) {

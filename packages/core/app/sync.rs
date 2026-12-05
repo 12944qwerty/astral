@@ -6,9 +6,9 @@ use serde_json::{Value, json};
 use super::host::{self, Reply, Request};
 use super::state::app;
 use crate::support::crypto::{hex, sha256};
-use crate::support::files::{read_text, write_atomically};
+use crate::support::files::{read_toml, write_toml};
 
-const STATE_FILE: &str = "sync.json";
+const STATE_FILE: &str = "sync.toml";
 const MARKER: &str = "\n[sync]\n";
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -24,13 +24,10 @@ fn state_path() -> Option<PathBuf> {
 }
 
 fn load() -> SyncState {
-    let saved = state_path()
-        .and_then(|path| read_text(&path))
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .unwrap_or(Value::Null);
+    let saved = state_path().and_then(|path| read_toml(&path)).unwrap_or(Value::Null);
     let mut state = SyncState {
         device: saved.get("device").and_then(Value::as_str).unwrap_or_default().to_owned(),
-        applied_ms: saved.get("appliedMs").and_then(Value::as_i64).unwrap_or(0),
+        applied_ms: saved.get("applied_ms").and_then(Value::as_i64).unwrap_or(0),
     };
     if state.device.is_empty() {
         let seed = format!("{}:{}", crate::support::bridge::epoch_ms(), std::process::id());
@@ -42,8 +39,7 @@ fn load() -> SyncState {
 
 fn save(state: &SyncState) {
     if let Some(path) = state_path() {
-        let text = json!({"device": state.device, "appliedMs": state.applied_ms}).to_string();
-        write_atomically(&path, text.as_bytes());
+        write_toml(&path, &json!({"device": state.device, "applied_ms": state.applied_ms}));
     }
 }
 

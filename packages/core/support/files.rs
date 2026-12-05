@@ -98,6 +98,19 @@ fn note(error: &std::io::Error, path: &Path) {
     note_write_failure(error.raw_os_error().unwrap_or(0), path, epoch_ms());
 }
 
+pub fn read_toml(path: &Path) -> Option<serde_json::Value> {
+    let bytes = read_text(path)?;
+    let table: toml::Table = toml::from_str(std::str::from_utf8(&bytes).ok()?).ok()?;
+    serde_json::to_value(table).ok()
+}
+
+pub fn write_toml(path: &Path, value: &serde_json::Value) -> bool {
+    let Some(text) = crate::settings::store::without_nulls(value).and_then(|value| toml::to_string(&value).ok()) else {
+        return false;
+    };
+    write_atomically(path, text.as_bytes())
+}
+
 pub fn write_atomically(path: &Path, contents: &[u8]) -> bool {
     if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
         let _ = fs::create_dir_all(parent);

@@ -9,8 +9,8 @@ fn reports_dedupe_cap_and_render() {
     let directory = root.to_string_lossy().into_owned();
     unsafe { astral_core::diagnostics::reports::astral_reports_configure(directory.as_ptr().cast(), directory.len()) };
     std::fs::write(
-        root.join("reports.json"),
-        br#"[{"kind":"weird"},{"error":"token: secret123","title":"Old"}]"#,
+        root.join("reports.toml"),
+        "[[reports]]\nkind = \"weird\"\n\n[[reports]]\nerror = \"token: secret123\"\ntitle = \"Old\"\n",
     )
     .unwrap();
     let loaded = list();

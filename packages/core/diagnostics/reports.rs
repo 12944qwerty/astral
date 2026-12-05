@@ -6,9 +6,10 @@ use serde_json::{Map, Value, json};
 
 use crate::diagnostics::privacy::sanitize;
 use crate::support::bridge::{AstralRustString, bytes, path};
-use crate::support::files::{read_text, write_atomically};
+use crate::support::files::{read_toml, write_toml};
 
 const MAX_REPORTS: usize = 20;
+const REPORTS_KEY: &str = "reports";
 const MAX_ISSUE_BODY: usize = 6000;
 const ISSUE_URL: &str = "https://github.com/astral-app/astral/issues/new";
 const KINDS: [&str; 3] = ["plugin", "crash", "hang"];
@@ -119,9 +120,14 @@ fn issue_link(value: Option<&Value>) -> Option<Value> {
     Some(json!({ "number": number, "url": url }))
 }
 
+fn save(file: &Path, reports: Vec<Value>) -> bool {
+    let table = serde_json::Map::from_iter([(REPORTS_KEY.to_owned(), Value::Array(reports))]);
+    write_toml(file, &Value::Object(table))
+}
+
 fn load(file: &Path) -> Vec<Value> {
-    let saved: Value = read_text(file)
-        .and_then(|data| serde_json::from_slice(&data).ok())
+    let saved = read_toml(file)
+        .and_then(|table| table.get(REPORTS_KEY).cloned())
         .unwrap_or(Value::Null);
     let reports: Vec<Value> = saved
         .as_array()
@@ -131,7 +137,7 @@ fn load(file: &Path) -> Vec<Value> {
         .take(MAX_REPORTS)
         .collect();
     if saved.as_array().is_some_and(|saved| *saved != reports) {
-        write_atomically(file, Value::Array(reports.clone()).to_string().as_bytes());
+        save(file, reports.clone());
     }
     reports
 }
@@ -155,12 +161,12 @@ pub fn mark_sent(fingerprint: &str, issue: Option<&Value>) -> bool {
     if let Some(issue) = issue_link(issue) {
         report["issue"] = issue;
     }
-    write_atomically(file, Value::Array(reports).to_string().as_bytes())
+    save(file, reports)
 }
 
 pub fn clear() -> bool {
     let guard = FILE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    guard.as_ref().is_some_and(|file| write_atomically(file, b"[]"))
+    guard.as_ref().is_some_and(|file| save(file, Vec::new()))
 }
 
 pub fn add(report: &Value) -> bool {
@@ -177,7 +183,7 @@ pub fn add(report: &Value) -> bool {
     }
     reports.insert(0, report);
     reports.truncate(MAX_REPORTS);
-    write_atomically(file, Value::Array(reports).to_string().as_bytes())
+    save(file, reports)
 }
 
 fn now() -> f64 {
@@ -375,7 +381,7 @@ fn string_of<'a>(data: *const c_char, length: usize) -> &'a str {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn astral_reports_configure(directory: *const c_char, length: usize) {
-    *FILE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(path(directory, length).join("reports.json"));
+    *FILE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(path(directory, length).join("reports.toml"));
 }
 
 #[unsafe(no_mangle)]

@@ -1927,11 +1927,11 @@ fn plugin_images(work: &Path) {
         "ok"
     );
     stop_host();
-    let pins = std::fs::read_to_string(root.join("image-cache").join("pins.json")).unwrap();
+    let pins = std::fs::read_to_string(root.join("image-cache").join("pins.toml")).unwrap();
     assert!(pins.contains("astral.images-discord") && !pins.contains("astral.images-fetcher"));
     image_cache::forget_owner("astral.images-discord");
     assert!(
-        !std::fs::read_to_string(root.join("image-cache").join("pins.json"))
+        !std::fs::read_to_string(root.join("image-cache").join("pins.toml"))
             .unwrap()
             .contains("astral.images-discord")
     );
