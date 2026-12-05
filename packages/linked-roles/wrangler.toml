@@ -1,0 +1,14 @@
+name = "astral-linked-roles"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+account_id = "c0cf01be76d8a95ddd959cbe5d880869"
+
+[build]
+command = "worker-build --release"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[kv_namespaces]]
+binding = "LINKS"
+id = "5f420737dce249e282e3ad62c29fe7e0"
