@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "astral-linked-roles"
+name = "astral-service"
 version = "0.1.0"
 dependencies = [
  "getrandom",

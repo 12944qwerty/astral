@@ -1,8 +1,8 @@
-name = "astral-linked-roles"
+name = "astral-api"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
 account_id = "c0cf01be76d8a95ddd959cbe5d880869"
-routes = [{ pattern = "astral-roles.dylib.dev", custom_domain = true }]
+routes = [{ pattern = "astral-api.dylib.dev", custom_domain = true }]
 
 [build]
 command = "worker-build --release"

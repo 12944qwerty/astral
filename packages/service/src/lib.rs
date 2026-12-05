@@ -1,0 +1,16 @@
+mod linked_roles;
+pub mod roles;
+
+use worker::{
+    Context, Env, Request, Response, Result, Router, ScheduleContext, ScheduledEvent, event,
+};
+
+#[event(scheduled)]
+async fn scheduled(_event: ScheduledEvent, env: Env, _context: ScheduleContext) {
+    linked_roles::refresh(&env).await;
+}
+
+#[event(fetch)]
+async fn fetch(request: Request, env: Env, _context: Context) -> Result<Response> {
+    linked_roles::routes(Router::new()).run(request, env).await
+}

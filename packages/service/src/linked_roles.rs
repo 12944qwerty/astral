@@ -1,18 +1,16 @@
-pub mod roles;
-
-use roles::Contribution;
+use crate::roles::Contribution;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use worker::{
-    Context, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, RouteContext,
-    Router, ScheduleContext, ScheduledEvent, Url, event, kv::KvStore,
+    Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, RouteContext, Router, Url,
+    kv::KvStore,
 };
 
 const DISCORD_API: &str = "https://discord.com/api/v10";
 const GITHUB_API: &str = "https://api.github.com";
 const REPOSITORY: &str = "astral-app/astral";
-const USER_AGENT: &str = "astral-linked-roles";
-const STATE_COOKIE: &str = "astral_linked_roles_state";
+const USER_AGENT: &str = "astral-api";
+const STATE_COOKIE: &str = "astral_oauth_state";
 const STATE_TTL_SECONDS: u64 = 600;
 const TOKEN_REFRESH_MARGIN_MS: f64 = 3_600_000.0;
 const REFRESH_BATCH: u64 = 8;
@@ -91,14 +89,15 @@ fn cookie_state(request: &Request) -> Result<Option<String>> {
 }
 
 fn redirect_with_state(location: Url, state: &str) -> Result<Response> {
-    let mut response = Response::redirect(location)?;
-    response.headers_mut().set(
+    let headers = Headers::new();
+    headers.set("location", location.as_str())?;
+    headers.set(
         "set-cookie",
         &format!(
             "{STATE_COOKIE}={state}; Max-Age={STATE_TTL_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Lax"
         ),
     )?;
-    Ok(response)
+    Ok(Response::empty()?.with_status(302).with_headers(headers))
 }
 
 fn page(title: &str, body: &str, status: u16) -> Result<Response> {
@@ -316,8 +315,14 @@ async fn start(request: Request, context: RouteContext<()>) -> Result<Response> 
     put_state(&store, &format!("discord:{state}"), "1".into()).await?;
     let mut location = Url::parse("https://discord.com/oauth2/authorize")?;
     location.query_pairs_mut().extend_pairs([
-        ("client_id", context.secret("DISCORD_CLIENT_ID")?.to_string().as_str()),
-        ("redirect_uri", &format!("{}/discord/callback", origin(&request)?)),
+        (
+            "client_id",
+            context.secret("DISCORD_CLIENT_ID")?.to_string().as_str(),
+        ),
+        (
+            "redirect_uri",
+            &format!("{}/discord/callback", origin(&request)?),
+        ),
         ("response_type", "code"),
         ("scope", "role_connections.write identify"),
         ("prompt", "consent"),
@@ -331,7 +336,10 @@ async fn discord_callback(request: Request, context: RouteContext<()>) -> Result
     let Some(code) = query(&request, "code")? else {
         return failure("Discord did not approve the link.");
     };
-    if take_state::<Value>(&request, &store, "discord").await?.is_none() {
+    if take_state::<Value>(&request, &store, "discord")
+        .await?
+        .is_none()
+    {
         return failure("This link expired. Start again from Discord.");
     }
     let redirect_uri = format!("{}/discord/callback", origin(&request)?);
@@ -362,12 +370,26 @@ async fn discord_callback(request: Request, context: RouteContext<()>) -> Result
         return failure("Discord did not say who you are.");
     };
     let state = random_state();
-    let pending = PendingLink { discord_id, discord };
-    put_state(&store, &format!("github:{state}"), serde_json::to_string(&pending)?).await?;
+    let pending = PendingLink {
+        discord_id,
+        discord,
+    };
+    put_state(
+        &store,
+        &format!("github:{state}"),
+        serde_json::to_string(&pending)?,
+    )
+    .await?;
     let mut location = Url::parse("https://github.com/login/oauth/authorize")?;
     location.query_pairs_mut().extend_pairs([
-        ("client_id", context.secret("GITHUB_CLIENT_ID")?.to_string().as_str()),
-        ("redirect_uri", &format!("{}/github/callback", origin(&request)?)),
+        (
+            "client_id",
+            context.secret("GITHUB_CLIENT_ID")?.to_string().as_str(),
+        ),
+        (
+            "redirect_uri",
+            &format!("{}/github/callback", origin(&request)?),
+        ),
         ("allow_signup", "false"),
         ("state", &state),
     ]);
@@ -428,7 +450,10 @@ async fn link_github(
         discord: pending.discord,
     };
     store
-        .put(&format!("link:{}", link.discord_id), serde_json::to_string(&link)?)?
+        .put(
+            &format!("link:{}", link.discord_id),
+            serde_json::to_string(&link)?,
+        )?
         .execute()
         .await?;
     Ok((login, found))
@@ -486,7 +511,10 @@ async fn refresh_batch(env: &Env) -> Result<()> {
     let listed = listing.execute().await?;
     for key in &listed.keys {
         if let Err(error) = refresh_link(env, &store, &key.name).await {
-            console_error(&format!("Failed to refresh linked roles {}: {error}", key.name));
+            console_error(&format!(
+                "Failed to refresh linked roles {}: {error}",
+                key.name
+            ));
         }
     }
     match listed.cursor.filter(|_| !listed.list_complete) {
@@ -500,22 +528,18 @@ fn console_error(message: &str) {
     worker::console_error!("{message}");
 }
 
-#[event(scheduled)]
-async fn scheduled(_event: ScheduledEvent, env: Env, _context: ScheduleContext) {
-    if let Err(error) = register_metadata(&env).await {
+pub async fn refresh(env: &Env) {
+    if let Err(error) = register_metadata(env).await {
         console_error(&format!("Failed to register linked role metadata: {error}"));
     }
-    if let Err(error) = refresh_batch(&env).await {
+    if let Err(error) = refresh_batch(env).await {
         console_error(&format!("Failed to refresh linked roles: {error}"));
     }
 }
 
-#[event(fetch)]
-async fn fetch(request: Request, env: Env, _context: Context) -> Result<Response> {
-    Router::new()
+pub fn routes(router: Router<'_, ()>) -> Router<'_, ()> {
+    router
         .get_async("/linked-roles", start)
         .get_async("/discord/callback", discord_callback)
         .get_async("/github/callback", github_callback)
-        .run(request, env)
-        .await
 }
