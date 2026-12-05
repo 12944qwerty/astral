@@ -7,7 +7,7 @@ use super::bridging::{returned, text};
 
 const RENDER_SCALE: CGFloat = 3.0;
 
-fn render(
+pub(super) fn render(
     svg: &NSString,
     points: CGFloat,
     mode: UIImageRenderingMode,

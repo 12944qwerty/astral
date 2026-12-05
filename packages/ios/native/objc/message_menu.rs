@@ -31,7 +31,6 @@ type HitTest =
     unsafe extern "C-unwind" fn(*mut AnyObject, Sel, CGPoint, *mut AnyObject) -> *mut AnyObject;
 
 unsafe extern "C" {
-    fn AstralNoteTouch(touch: &AnyObject);
     fn AstralPhoenixRefreshDecorations();
     fn CGRectContainsPoint(rect: CGRect, point: CGPoint) -> bool;
 }
@@ -246,7 +245,7 @@ fn note_touches(event: &AnyObject) {
     let touches: Retained<AnyObject> = unsafe { msg_send![event, allTouches] };
     let touches: Retained<NSArray<AnyObject>> = unsafe { msg_send![&*touches, allObjects] };
     for touch in &touches {
-        unsafe { AstralNoteTouch(&touch) };
+        super::tooltips::AstralNoteTouch(&touch);
     }
     let began = touches.iter().find_map(|touch| {
         let phase: isize = unsafe { msg_send![&*touch, phase] };

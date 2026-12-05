@@ -20,9 +20,6 @@ pub use crate::bridge::{
     AstralBridge, AstralReply, AstralReplyKind, AstralRequest, AstralRequestKind,
 };
 pub use crate::network::{AstralRequestPlan, AstralRequestProbe};
-pub use crate::shapes::{
-    AstralCutout, AstralCutoutKind, AstralRect, astral_ios_cutout_overlay_allowed,
-};
 pub use crate::text::{AstralOwned, AstralText};
 
 #[repr(C)]
@@ -385,11 +382,6 @@ pub extern "C" fn astral_ios_recovering() -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_custom_emoji_pack() -> bool {
     app::custom_emoji_pack()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_record_https_check(check: AstralText) {
-    app::record_https_check(&check.text());
 }
 
 #[unsafe(no_mangle)]

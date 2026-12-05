@@ -57,7 +57,7 @@ fn image_of(address: *const c_void) -> Option<libc::Dl_info> {
         .then_some(info)
 }
 
-fn image_path() -> String {
+pub(crate) fn image_path() -> String {
     let marker: fn() -> String = image_path;
     image_of(marker as *const c_void)
         .map(|info| text_of(info.dli_fname))
