@@ -39,6 +39,7 @@ mod media_save;
 mod message_identifiers;
 mod metrickit;
 mod network_policy;
+mod pattern_locate;
 mod permissions;
 mod phoenix_gate;
 mod platform_codec;

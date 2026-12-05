@@ -7,8 +7,9 @@ use std::time::Instant;
 
 use astral_core::app::{self, pressable::Pressable};
 use astral_core::diagnostics::locate::{
-    AstralImageView, astral_locate_function_referencing, astral_locate_host_call,
-    astral_locate_host_vtable, astral_read_property_names,
+    AstralImageView, HOST_CALL_WRAPPER, OPS_ARRIVED_PROLOGUE, astral_locate_function_referencing,
+    astral_locate_host_call, astral_locate_host_vtable, astral_read_property_names,
+    unique_pattern_site,
 };
 use astral_core::wire::out::AstralWireBuffer;
 use astral_core::wire::{
@@ -215,8 +216,14 @@ fn locate_hook_points(image: *const c_void) -> (u64, u64) {
     }
     let view = image_view(image);
     let ops_arrived =
-        unsafe { astral_locate_function_referencing(&view, OPS_ARRIVED_NEEDLE.as_ptr()) };
-    let host_call = unsafe { astral_locate_host_call(&view, ops_arrived) };
+        match unsafe { astral_locate_function_referencing(&view, OPS_ARRIVED_NEEDLE.as_ptr()) } {
+            0 => unique_pattern_site(&view, &OPS_ARRIVED_PROLOGUE),
+            found => found,
+        };
+    let host_call = match unsafe { astral_locate_host_call(&view, ops_arrived) } {
+        0 => unique_pattern_site(&view, &HOST_CALL_WRAPPER),
+        found => found,
+    };
     if ops_arrived != 0 && !uuid.is_empty() {
         app::hook_cache::remember_hook_points(&path, &uuid, ops_arrived, host_call);
     }

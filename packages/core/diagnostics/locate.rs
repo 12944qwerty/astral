@@ -690,28 +690,109 @@ pub fn host_names(view: &AstralImageView) -> Vec<(String, u16)> {
         .collect()
 }
 
-const HOST_CALLBACKS_BOX: [(u32, u32); 7] = [
-    (0x9f00_001f, 0x9000_0001),
-    (0xffc0_03ff, 0x9100_0021),
-    (0xffff_ffff, 0x9100_23e8),
-    (0xff00_0000, 0x9700_0000),
-    (0xffff_ffff, 0x5280_0300),
-    (0xfc00_0000, 0x9400_0000),
-    (0xffff_ffff, 0xb400_01e0),
-];
+pub struct InstructionPattern {
+    pub name: &'static str,
+    pub words: &'static [(u32, u32)],
+}
 
-fn boxes_host_callbacks(words: &[[u8; 4]], index: usize) -> bool {
-    HOST_CALLBACKS_BOX.iter().enumerate().all(|(offset, (mask, value))| {
+pub const HOST_CALLBACKS_BOX: InstructionPattern = InstructionPattern {
+    name: "host callbacks box",
+    words: &[
+        (0x9f00_001f, 0x9000_0001),
+        (0xffc0_03ff, 0x9100_0021),
+        (0xffff_ffff, 0x9100_23e8),
+        (0xff00_0000, 0x9700_0000),
+        (0xffff_ffff, 0x5280_0300),
+        (0xfc00_0000, 0x9400_0000),
+        (0xffff_ffff, 0xb400_01e0),
+    ],
+};
+
+pub const OPS_ARRIVED_PROLOGUE: InstructionPattern = InstructionPattern {
+    name: "opsArrived prologue",
+    words: &[
+        (0xffff_ffff, 0xa9ba_6ffc),
+        (0xffff_ffff, 0xa901_67fa),
+        (0xffff_ffff, 0xa902_5ff8),
+        (0xffff_ffff, 0xa903_57f6),
+        (0xffff_ffff, 0xa904_4ff4),
+        (0xffff_ffff, 0xa905_7bfd),
+        (0xffff_ffff, 0x9101_43fd),
+        (0xffc0_03ff, 0xd100_03ff),
+        (0xffff_ffff, 0x9100_03f3),
+        (0xffff_ffff, 0xaa01_03f5),
+        (0xffff_ffff, 0xaa00_03fa),
+        (0xffff_ffff, 0xd280_0000),
+    ],
+};
+
+pub const HOST_CALL_WRAPPER: InstructionPattern = InstructionPattern {
+    name: "host call wrapper",
+    words: &[
+        (0xffff_ffff, 0xa9bf_7bfd),
+        (0xffff_ffff, 0x9100_03fd),
+        (0xfc00_0000, 0x9400_0000),
+        (0xffff_ffff, 0x1200_0000),
+        (0xffff_ffff, 0xa8c1_7bfd),
+        (0xffff_ffff, 0xd65f_03c0),
+        (0xffff_ffff, 0xa9bc_5ff8),
+        (0xffff_ffff, 0xa901_57f6),
+        (0xffff_ffff, 0xa902_4ff4),
+        (0xffff_ffff, 0xa903_7bfd),
+        (0xffff_ffff, 0x9100_c3fd),
+        (0xff00_001f, 0xb400_0000),
+    ],
+};
+
+pub const PATTERNS: &[InstructionPattern] = &[HOST_CALLBACKS_BOX, OPS_ARRIVED_PROLOGUE, HOST_CALL_WRAPPER];
+
+fn matches_pattern(words: &[[u8; 4]], index: usize, pattern: &InstructionPattern) -> bool {
+    pattern.words.iter().enumerate().all(|(offset, (mask, value))| {
         words
             .get(index + offset)
             .is_some_and(|word| u32::from_le_bytes(*word) & mask == *value)
     })
 }
 
+fn pattern_sites(image: &Image, pattern: &InstructionPattern) -> Vec<u64> {
+    let Some(words) = image.text_words() else { return Vec::new() };
+    matching_pcs(image, words, |words, index, _| matches_pattern(words, index, pattern))
+}
+
+pub fn pattern_sites_in(view: &AstralImageView, pattern: &InstructionPattern) -> Vec<u64> {
+    parse(view).map_or_else(Vec::new, |image| {
+        pattern_sites(&image, pattern)
+            .into_iter()
+            .map(|site| site - image.text_base)
+            .collect()
+    })
+}
+
+pub fn unique_pattern_site(view: &AstralImageView, pattern: &InstructionPattern) -> u64 {
+    match pattern_sites_in(view, pattern)[..] {
+        [site] => site,
+        _ => 0,
+    }
+}
+
+pub fn function_words(view: &AstralImageView, offset: u64, count: usize) -> Vec<u32> {
+    let Some(image) = parse(view) else { return Vec::new() };
+    let Some(words) = image.text_words() else { return Vec::new() };
+    let address = image.text_base.wrapping_add(offset);
+    let Some(first) = address
+        .checked_sub(image.text.addr)
+        .and_then(|delta| usize::try_from(delta / 4).ok())
+    else {
+        return Vec::new();
+    };
+    words.iter().skip(first).take(count).map(|word| u32::from_le_bytes(*word)).collect()
+}
+
 fn host_vtable_of(image: &Image) -> Option<u64> {
     let words = image.text_words()?;
-    let sites = matching_pcs(image, words, |words, index, _| boxes_host_callbacks(words, index));
-    let [site] = sites[..] else { return None };
+    let [site] = pattern_sites(image, &HOST_CALLBACKS_BOX)[..] else {
+        return None;
+    };
     let index = usize::try_from((site - image.text.addr) / 4).ok()?;
     decode_address_reference(words, index, u32::from_le_bytes(words[index]), image.text.addr).map(|vtable| vtable - image.text_base)
 }

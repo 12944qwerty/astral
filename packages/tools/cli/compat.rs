@@ -38,7 +38,40 @@ pub struct CompatResult {
     pub probe: Probe,
     #[serde(default)]
     pub access_gate: usize,
+    #[serde(default)]
+    pub patterns: BTreeMap<String, usize>,
     pub supported: bool,
+}
+
+pub fn pattern_matches(phoenix: &[u8]) -> BTreeMap<String, usize> {
+    use astral_core::diagnostics::locate::{AstralImageView, PATTERNS, pattern_sites_in};
+    let view = AstralImageView {
+        image: phoenix.as_ptr(),
+        length: phoenix.len(),
+        slide: 0,
+        file: 1,
+    };
+    PATTERNS
+        .iter()
+        .map(|pattern| {
+            (
+                pattern.name.to_owned(),
+                pattern_sites_in(&view, pattern).len(),
+            )
+        })
+        .collect()
+}
+
+fn patterns_unique(patterns: &BTreeMap<String, usize>) -> bool {
+    !patterns.is_empty() && patterns.values().all(|count| *count == 1)
+}
+
+fn pattern_text(count: usize) -> String {
+    match count {
+        0 => "**no match**".to_owned(),
+        1 => "unique".to_owned(),
+        count => format!("**{count} matches**"),
+    }
 }
 
 struct Extracted {
@@ -176,6 +209,12 @@ pub fn seam_diff(result: &CompatResult, baseline: &CompatResult) -> String {
             ));
         }
     }
+    for (name, count) in &result.patterns {
+        let before = baseline.patterns.get(name).copied().unwrap_or(1);
+        if before != *count {
+            changes.push(format!("Pattern {name} {before} → {count} matches"));
+        }
+    }
     if baseline.access_gate != result.access_gate {
         changes.push(format!(
             "Access gate evaluators {} → {}",
@@ -216,6 +255,9 @@ pub fn report(result: &CompatResult, baseline: Option<&CompatResult>) -> String 
         result.probe.resolved,
         access_gate_text(result.access_gate),
     );
+    for (name, count) in &result.patterns {
+        report.push_str(&format!("| Pattern {name} | {} |\n", pattern_text(*count)));
+    }
     let Some(baseline) = baseline else {
         return report;
     };
@@ -305,9 +347,11 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     result.phoenix_uuid = image_uuid(&phoenix)?;
     result.probe = run_probe(&build_probe(&work.0)?, &phoenix_path)?;
     result.access_gate = crate::phoenix::access_gate_evaluators(&phoenix);
+    result.patterns = pattern_matches(&phoenix);
     result.supported = result.probe.ops_arrived != 0
         && result.probe.host_call != 0
-        && result.probe.missing.is_none();
+        && result.probe.missing.is_none()
+        && patterns_unique(&result.patterns);
     let report = report(&result, read_baseline(&flags.get("baseline")).as_ref());
     write_results(
         &result,
