@@ -453,7 +453,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.41' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.42' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -474,6 +474,13 @@ fn plugin_api_compatibility(work: &Path) {
     assert_eq!(
         eval(
             "astral.api-supported",
+            "return astral.text.length('a👍🏽🇯🇵é') .. #astral.text.graphemes('👨‍👩‍👧x') .. astral.text.truncate('hello world', 5) .. astral.text.truncate('hi', 5) .. astral.text.truncate('👍🏽👍🏽👍🏽', 2, '')"
+        ),
+        "42hell…hi👍🏽👍🏽"
+    );
+    assert_eq!(
+        eval(
+            "astral.api-supported",
             "local pattern = regex.new([[/(\\w+)@(\\w+)/g]]) local found = pattern:match('a foo@bar') local from, to = pattern:search('a foo@bar') local broken = pcall(regex.new, '/(/') return found[1] .. found[2] .. from .. to .. pattern:substitute('a@b c@d', '$2$1') .. tostring(broken) .. base64.encode('hi') .. url.encode('a b') .. crypto.sha256('abc'):sub(1, 6)"
         ),
         "foobar39ba dcfalseaGk=a%20bba7816"
@@ -487,7 +494,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.41");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.42");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(

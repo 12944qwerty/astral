@@ -691,6 +691,22 @@ function astral.base64.encode(text) end
 ---@return string?
 function astral.base64.decode(text) end
 
+astral.text = {}
+---Splits text into user-perceived characters (grapheme clusters), so an emoji with skin tone or a flag stays whole. API 0.1.42.
+---@param text string up to 1 MiB
+---@return string[]
+function astral.text.graphemes(text) end
+---Counts user-perceived characters (grapheme clusters). API 0.1.42.
+---@param text string up to 1 MiB
+---@return integer
+function astral.text.length(text) end
+---Shortens text to at most `limit` user-perceived characters, ending in `suffix` (default "…") when cut. API 0.1.42.
+---@param text string up to 1 MiB
+---@param limit integer
+---@param suffix? string
+---@return string
+function astral.text.truncate(text, limit, suffix) end
+
 astral.protobuf = {}
 ---Sets the boolean at a path of field numbers to true in a protobuf message, in every repeated match.
 ---@param text string the encoded message

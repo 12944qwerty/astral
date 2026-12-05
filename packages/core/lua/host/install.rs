@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 
 use crate::lua::api::{self as lua, CFunction, LuaState};
 use crate::lua::host::api::{self as api, guarded};
+use crate::lua::host::graphemes;
 use crate::lua::host::http;
 use crate::lua::host::images;
 use crate::lua::host::regex;
@@ -100,6 +101,9 @@ macro_rules! entries {
 entries! {
     base64_encode => api::base64_encode,
     base64_decode => api::base64_decode,
+    text_graphemes => graphemes::graphemes,
+    text_length => graphemes::length,
+    text_truncate => graphemes::truncate,
     protobuf_set_bool_path => api::protobuf_set_bool_path,
     images_prefetch => images::prefetch,
     images_pin => images::pin,
@@ -272,6 +276,12 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             ],
         );
         group(state, plugin, "base64", &[("encode", base64_encode), ("decode", base64_decode)]);
+        group(
+            state,
+            plugin,
+            "text",
+            &[("graphemes", text_graphemes), ("length", text_length), ("truncate", text_truncate)],
+        );
         group(
             state,
             plugin,

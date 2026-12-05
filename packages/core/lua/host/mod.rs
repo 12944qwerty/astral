@@ -2,6 +2,7 @@ pub mod api;
 pub mod conflicts;
 pub mod events;
 pub mod exports;
+pub mod graphemes;
 pub mod hooks;
 pub mod http;
 pub mod images;
