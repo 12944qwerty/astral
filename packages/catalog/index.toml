@@ -60,9 +60,9 @@ authors = [{ name = "Fiery", id = "890228870559698955" }, { name = "adrian", id 
 [[plugins]]
 id = "astral.always-trust"
 name = "Always Trust"
-version = "0.1.0"
+version = "0.1.1"
 min_api_version = "0.1.34"
-description = "Opens links without asking whether you trust the site first."
+description = "Opens links and downloads files without Discord asking whether you trust them first."
 icon = "LinkIcon"
 base = "plugins/astral.always-trust/"
 authors = [
