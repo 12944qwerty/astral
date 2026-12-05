@@ -1,5 +1,5 @@
 local definitions = require("lib.definitions")
-local http = require("lib.http")
+local http = require("lib.requests")
 
 local cache = {}
 

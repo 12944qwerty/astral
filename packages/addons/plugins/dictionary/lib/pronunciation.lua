@@ -1,4 +1,4 @@
-local http = require("lib.http")
+local http = require("lib.requests")
 
 local MAX_TRIES = 3
 local AUDIO_EXTENSIONS = { ogg = true, oga = true, wav = true, mp3 = true, flac = true }
