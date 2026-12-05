@@ -1,6 +1,7 @@
 local values = {}
 local handler = nil
 astral = {
+	MediaKind = { Image = "image", Video = "video" },
 	i18n = { t = |key| -> key },
 	settings = {
 		text = function() end,
@@ -21,7 +22,7 @@ dofile(arg[1])
 
 local function saved()
 	local replied = {}
-	handler({ url = "https://cdn.discordapp.com/a.png", kind = "image" }, function(url, options)
+	handler({ url = "https://cdn.discordapp.com/a.png", kind = astral.MediaKind.Image }, function(url, options)
 		replied = { url = url, album = options and options.album }
 	end)
 	return replied

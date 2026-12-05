@@ -264,7 +264,7 @@ local function centred_text(x, y, width, text, size, weight, color)
 		x = x,
 		y = y,
 		width = width,
-		align = "center",
+		align = astral.TextAlign.Center,
 		text = text,
 		size = size,
 		weight = weight,
@@ -474,7 +474,7 @@ local function shrunk(spec, factor)
 		end
 		if scaled.type == astral.ImageItemType.Text and type(scaled.width) == "number" then
 			local extra = scaled.width * (PREVIEW_TEXT_ROOM - 1)
-			if scaled.align == "center" then
+			if scaled.align == astral.TextAlign.Center then
 				scaled.x -= extra / 2
 			end
 			scaled.width += extra

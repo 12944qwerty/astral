@@ -80,9 +80,9 @@ assert(definitions.read_free_dictionary("x", {}) == nil)
 local function texts(spec)
 	local list = {}
 	for _, item in ipairs(spec.items) do
-		if item.type == "text" then
+		if item.type == astral.SheetItemType.Text then
 			list[#list + 1] = item.text
-		elseif item.type == "row" then
+		elseif item.type == astral.SheetItemType.Row then
 			list[#list + 1] = "row:" .. item.action
 		end
 	end

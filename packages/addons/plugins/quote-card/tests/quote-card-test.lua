@@ -52,6 +52,8 @@ astral = {
 	ImageItemType = { Rect = "rect", Circle = "circle", Text = "text" },
 	FontWeight = { Regular = "regular", Semibold = "semibold", Bold = "bold" },
 	ButtonStyle = { Primary = "primary", Secondary = "secondary", Danger = "danger" },
+	TextAlign = { Left = "left", Center = "center", Right = "right" },
+	SheetItemType = { Image = "image", Text = "text", Heading = "heading", Buttons = "buttons" },
 	i18n = { t = |key| -> key },
 	settings = {
 		get = function(key, fallback)
@@ -189,15 +191,15 @@ astral = {
 				error("web items vanish from Discord's native sheets")
 			end,
 			image = |url, fields| -> {
-				type = "image",
+				type = astral.SheetItemType.Image,
 				url = url,
 				width = fields and fields.width,
 				height = fields and fields.height,
 				fit = fields and fields.fit,
 			},
-			text = |text| -> { type = "text", text = text },
-			heading = |text| -> { type = "heading", text = text },
-			buttons = |entries| -> { type = "buttons", buttons = entries },
+			text = |text| -> { type = astral.SheetItemType.Text, text = text },
+			heading = |text| -> { type = astral.SheetItemType.Heading, text = text },
+			buttons = |entries| -> { type = astral.SheetItemType.Buttons, buttons = entries },
 		},
 	},
 }
@@ -234,9 +236,9 @@ local function full(spec)
 			end
 		end
 		-- Undo the extra room previews give text lines.
-		if scaled.type == "text" and type(scaled.width) == "number" then
+		if scaled.type == astral.ImageItemType.Text and type(scaled.width) == "number" then
 			local original = scaled.width / 1.08
-			if scaled.align == "center" then
+			if scaled.align == astral.TextAlign.Center then
 				scaled.x += (scaled.width - original) / 2
 			end
 			scaled.width = original
@@ -259,7 +261,7 @@ end
 local function texts(spec)
 	local found = {}
 	for _, item in ipairs(spec.items) do
-		if item.type == "text" then
+		if item.type == astral.ImageItemType.Text then
 			found[#found + 1] = item.text
 		end
 	end
@@ -310,7 +312,7 @@ assert(drawn[#drawn] == "@alice · 2026-12-04")
 -- The gradient runs from the style's first colour to its last.
 local rects = {}
 for _, item in ipairs(first.items) do
-	if item.type == "rect" then
+	if item.type == astral.ImageItemType.Rect then
 		rects[#rects + 1] = item
 	end
 end
@@ -319,7 +321,7 @@ assert(rects[1].h == first.height)
 
 -- The preview sheet shows the rendered PNG and every style.
 local spec = sheet()
-assert(spec.items[1].type == "image" and spec.items[1].url:find("data:image/png;base64,b64:500;", 1, true) == 1)
+assert(spec.items[1].type == astral.SheetItemType.Image and spec.items[1].url:find("data:image/png;base64,b64:500;", 1, true) == 1)
 -- An image item without a width gets a narrow box from Discord's image view and is cropped to a
 -- strip of colour, so previews always say how wide they are and to fit the whole card.
 assert(spec.items[1].width == 340 and spec.items[1].fit == "contain")
@@ -328,15 +330,15 @@ assert(spec.items[1].height == math.floor(340 * first.height / first.width))
 -- ellipsis.
 local preview_text
 for _, item in ipairs(renders[#renders].items) do
-	if item.type == "text" and item.width and item.text != "“" then
+	if item.type == astral.ImageItemType.Text and item.width and item.text != "“" then
 		preview_text = item
 		break
 	end
 end
 assert(math.abs(preview_text.width - 544 * 0.5 * 1.08) < 0.01, preview_text.width)
 local styles = find_item(spec, "buttons").buttons
-assert(#styles == 5 and styles[1].action == "style:classic" and styles[1].style == "secondary")
-assert(styles[2].action == "style:dark" and styles[2].style == "primary")
+assert(#styles == 5 and styles[1].action == "style:classic" and styles[1].style == astral.ButtonStyle.Secondary)
+assert(styles[2].action == "style:dark" and styles[2].style == astral.ButtonStyle.Primary)
 
 -- Switching style re-renders once and caches it.
 local count = #renders
@@ -460,7 +462,7 @@ render_size = 1000
 preview_size = 200 * 1024
 action(node("c1", "m1", "x"))
 spec = sheet()
-assert(spec.items[1].type == "text" and spec.items[1].text == "PREVIEW_UNAVAILABLE")
+assert(spec.items[1].type == astral.SheetItemType.Text and spec.items[1].text == "PREVIEW_UNAVAILABLE")
 assert(not spec.footer[1].buttons[2].disabled)
 local total = 0
 for _, item in ipairs(spec.items) do
@@ -494,11 +496,11 @@ values.style, values.date, values.service = nil, nil, false
 action(node("c1", "m1", "x"))
 local classic = full(renders[#renders])
 assert(classic.width == 960 and classic.height == 504 and classic.background == 0xFF000000)
-assert(classic.items[1].type == "rect" and classic.items[1].w == 504 and classic.items[1].color != 0xFF000000)
-assert(classic.items[2].text == "N" and classic.items[2].align == "center" and classic.items[2].width == 504)
+assert(classic.items[1].type == astral.ImageItemType.Rect and classic.items[1].w == 504 and classic.items[1].color != 0xFF000000)
+assert(classic.items[2].text == "N" and classic.items[2].align == astral.TextAlign.Center and classic.items[2].width == 504)
 local fades = 0
 for _, item in ipairs(classic.items) do
-	if item.type == "rect" and item.x >= 280 then
+	if item.type == astral.ImageItemType.Rect and item.x >= 280 then
 		fades += 1
 		assert(item.color >> 24 > 0 and item.color & 0xFFFFFF == 0, "black with rising opacity")
 	end
@@ -506,18 +508,18 @@ end
 assert(fades == 40)
 local right = {}
 for _, item in ipairs(classic.items) do
-	if item.type == "text" and item.x == 500 then
-		assert(item.align == "center" and item.width == 420)
+	if item.type == astral.ImageItemType.Text and item.x == 500 then
+		assert(item.align == astral.TextAlign.Center and item.width == 420)
 		right[#right + 1] = item
 	end
 end
 assert(right[1].text == "Hey @Carol" and right[3].text == "quoted :blob:")
-assert(right[#right - 1].text == "- Nick" and right[#right - 1].weight == "bold")
+assert(right[#right - 1].text == "- Nick" and right[#right - 1].weight == astral.FontWeight.Bold)
 assert(right[#right].text == "@alice")
 local top = right[1].y
 local bottom = right[#right].y + 20
 assert(math.abs(top - (504 - bottom)) <= 26, "the text block sits in the middle")
-assert(mounted.state.style == "classic" and find_item(sheet(), "buttons").buttons[1].style == "primary")
+assert(mounted.state.style == "classic" and find_item(sheet(), "buttons").buttons[1].style == astral.ButtonStyle.Primary)
 
 -- Server and date can be added to the classic card too.
 values.date = true
@@ -531,7 +533,7 @@ action(node("c1", "long", "x"))
 local long = full(renders[#renders])
 local lines = {}
 for _, item in ipairs(long.items) do
-	if item.type == "text" and item.x == 500 and item.size == 22 then
+	if item.type == astral.ImageItemType.Text and item.x == 500 and item.size == 22 then
 		lines[#lines + 1] = item
 	end
 end
@@ -550,13 +552,13 @@ assert(sent_body.display_name == "Nick" and sent_body.username == "alice")
 assert(sent_body.avatar == "https://cdn.discordapp.com/embed/avatars/0.png", sent_body.avatar)
 assert(sent_body.color == true and sent_body.watermark == "")
 spec = sheet()
-assert(spec.items[1].type == "text" and spec.items[1].text == "LOADING")
+assert(spec.items[1].type == astral.SheetItemType.Text and spec.items[1].text == "LOADING")
 assert(spec.footer[1].buttons[2].disabled, "nothing to send yet")
 voids_waiting()
 assert(updates == 1, "the sheet redraws when the image arrives")
 spec = sheet()
 -- The preview is Voids' hosted image, drawn natively: no size limit to fit under.
-assert(spec.items[1].type == "image" and spec.items[1].url == HOSTED)
+assert(spec.items[1].type == astral.SheetItemType.Image and spec.items[1].url == HOSTED)
 assert(spec.items[1].width == 340 and spec.items[1].fit == "contain")
 assert(spec.items[1].height == math.floor(340 * 630 / 1200))
 assert(not spec.footer[1].buttons[2].disabled)
@@ -602,7 +604,7 @@ voids_ok = false
 count = #renders
 action(node("c1", "m1", "x"))
 spec = sheet()
-assert(spec.items[1].type == "image" and spec.items[1].url:find("^data:image/png") and spec.items[2].text == "SERVICE_FAILED")
+assert(spec.items[1].type == astral.SheetItemType.Image and spec.items[1].url:find("^data:image/png") and spec.items[2].text == "SERVICE_FAILED")
 assert(#renders == count + 1 and full(renders[#renders]).width == 960, "the offline classic card")
 requests, puts = {}, {}
 request_responses = { { ok = true, body = "attachments" }, { ok = true } }
@@ -614,7 +616,7 @@ voids_ok = true
 values.service = false
 local calls = #voids_calls
 action(node("c1", "m1", "x"))
-assert(#voids_calls == calls and sheet().items[1].type == "image" and sheet().items[1].url:find("^data:image/png"))
+assert(#voids_calls == calls and sheet().items[1].type == astral.SheetItemType.Image and sheet().items[1].url:find("^data:image/png"))
 values.service = nil
 
 -- Opening on another style asks Voids only once Classic is picked.
