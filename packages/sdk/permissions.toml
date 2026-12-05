@@ -78,6 +78,7 @@
 "astral.ui.menu_action" = "ui.message_actions"
 "astral.ui.message_action" = "ui.message_actions"
 "astral.ui.message_background" = "ui.message_background"
+"astral.ui.node" = "ui.patch"
 "astral.ui.notify" = "ui.notifications"
 "astral.ui.open_channel" = "ui.navigate"
 "astral.ui.paste" = "ui.clipboard"

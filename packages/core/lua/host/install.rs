@@ -130,6 +130,7 @@ entries! {
     press_node => ui::press_node,
     web_inject => ui::web_inject,
     last_press => ui::last_press,
+    view_node => ui::view_node,
     last_message => ui::last_message,
     media_under => ui::media_under,
     image_rewrite => ui::register_image_rewrite,
@@ -320,6 +321,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("picture_in_picture", api::astral_lua_ui_picture_in_picture),
                 ("press", press_node),
                 ("last_press", last_press),
+                ("node", view_node),
                 ("last_message", last_message),
                 ("media_under", media_under),
                 ("insert_text", api::astral_lua_ui_insert_text),
@@ -367,7 +369,11 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             state,
             plugin,
             "image",
-            &[("render", render_image), ("measure", api::astral_lua_image_measure), ("convert", convert_image)],
+            &[
+                ("render", render_image),
+                ("measure", api::astral_lua_image_measure),
+                ("convert", convert_image),
+            ],
         );
         group(state, plugin, "web", &[("inject", web_inject)]);
         group(

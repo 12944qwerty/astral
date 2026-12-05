@@ -31,6 +31,7 @@ const USAGE: &str = "usage: astral dev <command>
   icons use <id>         switch icon pack (discord for Discord's own) and refresh icons in place
   fonts use <id>         switch font pack (discord for Discord's own)
   network <action>       Discord API traffic, credentials masked: start, stop, clear, list, follow, show <id>
+  tree [node] [--json]   the view tree on screen (or under a node): type, accessibility id, label and text
   host <start|stop|clear|list|follow>  record the host calls Discord and astral send, decoded with field names
   host names [filter]    Phoenix host module, method and field numbers resolved on the device
   host call <M.method> [json] [body]  send a Phoenix host call; an object names its fields, other JSON is the argument; body is text
@@ -457,6 +458,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         ("fonts", [use_, id]) if use_ == "use" => {
             println!("{}", dev.json("POST", "/font-pack", &json!({"id": id}))?)
         }
+        ("tree", _) => tree(&dev, rest)?,
         ("gateway", [file]) => println!("{}", dev.request("POST", "/gateway", Some(read(file)?))?),
         ("restart", _) => println!("{}", dev.json("POST", "/reload", &json!({}))?),
         ("theme", [list]) if list == "list" => println!("{}", dev.request("GET", "/themes", None)?),
@@ -605,6 +607,57 @@ fn network(dev: &Dev, action: &str, argument: Option<&str>) -> Result<(), String
 fn host_page(dev: &Dev, body: &Value) -> Result<Value, String> {
     let reply = dev.json("POST", "/host-call", body)?;
     serde_json::from_str(&reply).map_err(|error| error.to_string())
+}
+
+fn tree_line(node: &Value) -> String {
+    let field = |key: &str| node.get(key).and_then(Value::as_str).unwrap_or_default();
+    let mut line = format!(
+        "{} #{}",
+        field("type"),
+        node.get("id").and_then(Value::as_i64).unwrap_or_default()
+    );
+    if !field("identifier").is_empty() {
+        line.push_str(&format!(" {}", field("identifier")));
+    }
+    for key in ["label", "text"] {
+        if !field(key).is_empty() {
+            line.push_str(&format!(" {key}={:?}", field(key)));
+        }
+    }
+    line
+}
+
+fn print_tree(node: &Value, depth: usize) {
+    println!("{}{}", "  ".repeat(depth), tree_line(node));
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        print_tree(child, depth + 1);
+    }
+    if node.get("truncated").and_then(Value::as_bool) == Some(true) {
+        println!("{}…", "  ".repeat(depth + 1));
+    }
+}
+
+fn tree(dev: &Dev, rest: &[String]) -> Result<(), String> {
+    let root = rest
+        .iter()
+        .find_map(|argument| argument.parse::<i64>().ok());
+    let text = dev.json("POST", "/tree", &json!({ "root": root }))?;
+    let reply: Value = serde_json::from_str(&text)
+        .map_err(|error| format!("Failed to read the view tree: {error}: {text}"))?;
+    if rest.iter().any(|argument| argument == "--json") {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&reply).unwrap_or_default()
+        );
+    } else {
+        print_tree(&reply, 0);
+    }
+    Ok(())
 }
 
 fn host_log(dev: &Dev, action: &str) -> Result<(), String> {

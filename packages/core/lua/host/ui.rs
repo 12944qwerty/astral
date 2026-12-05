@@ -1026,6 +1026,17 @@ unsafe fn press_offset(state: *mut LuaState) -> Result<f64, String> {
     Ok(after)
 }
 
+pub unsafe fn view_node(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::UiPatch) }?;
+    let id = unsafe { check_integer(state, 1) }?;
+    let found = i32::try_from(id).ok().and_then(crate::wire::view_tree::node);
+    match found {
+        Some(node) => unsafe { crate::lua::json::push_json(state, &node, 0) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
 pub unsafe fn last_press(state: *mut LuaState) -> Outcome {
     match crate::app::last_press() {
         Some(identifier) => unsafe { lua::push_str(state, &identifier) },

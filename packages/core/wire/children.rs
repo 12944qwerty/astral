@@ -3,17 +3,74 @@ use super::tag::Op;
 use std::sync::Mutex;
 
 use super::cursor::Cursor;
-use super::format::{Span, child, wire_scan};
+use super::format::{Span, child, property_cursor, wire_scan};
 use super::out::Out;
+use super::properties;
+use super::tag::Tag;
 
 const MAX_LIST_CHILDREN: usize = 1 << 16;
 const EMPTY: i32 = 0;
 const MAX_REMOVED: usize = 1 << 16;
+const MAX_RECORDS: usize = 1 << 16;
+const MAX_RECORD_TEXT: usize = 160;
+const KIND_OFFSET: usize = 5;
+const MAX_KIND: usize = 16;
+
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub struct NodeRecord {
+    pub kind: String,
+    pub identifier: String,
+    pub label: String,
+    pub text: String,
+}
+
+fn clipped(bytes: &[u8]) -> String {
+    let text = String::from_utf8_lossy(bytes);
+    match text.char_indices().nth(MAX_RECORD_TEXT) {
+        Some((cut, _)) => text[..cut].to_owned(),
+        None => text.into_owned(),
+    }
+}
+
+fn created_kind(bytes: &[u8], span: &Span) -> String {
+    let mut cursor = Cursor::new(bytes, span.start + KIND_OFFSET);
+    let length = cursor.read16() as usize;
+    if length >= MAX_KIND {
+        return String::new();
+    }
+    cursor.take(length).map(clipped).unwrap_or_default()
+}
+
+fn note_strings(record: &mut NodeRecord, bytes: &[u8], span: &Span) {
+    let wanted = properties::current();
+    let (mut cursor, count) = property_cursor(bytes, span);
+    for _ in 0..count {
+        if cursor.failed() {
+            break;
+        }
+        let property = cursor.read16();
+        let tag = cursor.read8();
+        if tag != Tag::String as u8 {
+            cursor.skip_value(tag, 0);
+            continue;
+        }
+        let length = cursor.read32() as usize;
+        let Some(value) = cursor.take(length) else { break };
+        let field = match property {
+            id if id == wanted.accessibility_id => &mut record.identifier,
+            id if id == wanted.accessibility_label => &mut record.label,
+            id if id == wanted.text => &mut record.text,
+            _ => continue,
+        };
+        *field = clipped(value);
+    }
+}
 
 #[derive(Default)]
 struct Lists {
     children: HashMap<i32, Vec<i32>>,
     parents: HashMap<i32, i32>,
+    records: HashMap<i32, NodeRecord>,
 }
 
 impl Lists {
@@ -44,6 +101,7 @@ impl Lists {
             if removed.len() >= MAX_REMOVED {
                 return;
             }
+            self.records.remove(&node);
             let Some(children) = self.children.remove(&node) else { continue };
             for child in children {
                 if self.parents.get(&child) == Some(&node) {
@@ -58,6 +116,23 @@ impl Lists {
     fn clear(&mut self) {
         self.children.clear();
         self.parents.clear();
+        self.records.clear();
+    }
+
+    fn record(&mut self, bytes: &[u8], span: &Span, created: bool) {
+        if created {
+            if self.records.len() >= MAX_RECORDS {
+                return;
+            }
+            let mut record = NodeRecord {
+                kind: created_kind(bytes, span),
+                ..NodeRecord::default()
+            };
+            note_strings(&mut record, bytes, span);
+            self.records.insert(span.id, record);
+        } else if let Some(record) = self.records.get_mut(&span.id) {
+            note_strings(record, bytes, span);
+        }
     }
 }
 
@@ -110,6 +185,10 @@ fn note(lists: &mut Lists, bytes: &[u8], span: &Span) -> Option<Vec<i32>> {
     match Op::parse(span.op) {
         Some(Op::Create) => {
             lists.remove(&span.id);
+            lists.record(bytes, span, true);
+        }
+        Some(Op::Update) => {
+            lists.record(bytes, span, false);
         }
         Some(Op::SetChildren) if span.id != EMPTY => {
             lists.insert(span.id, children_at(bytes, span));
@@ -119,6 +198,7 @@ fn note(lists: &mut Lists, bytes: &[u8], span: &Span) -> Option<Vec<i32>> {
             for removed in children_at(bytes, span) {
                 lists.remove_subtree(removed, &mut descendants);
                 lists.parents.remove(&removed);
+                lists.records.remove(&removed);
             }
             if let Ok(mut batch) = REMOVED.lock() {
                 batch.extend(descendants);
@@ -221,6 +301,14 @@ pub fn topmost_known() -> Option<i32> {
         tops.into_iter().max_by_key(|top| descendant_count(lists, *top))
     })
     .flatten()
+}
+
+pub fn node_record(id: i32) -> Option<NodeRecord> {
+    with_lists(|lists| lists.records.get(&id).cloned()).flatten()
+}
+
+pub fn discord_parent(id: i32) -> Option<i32> {
+    with_lists(|lists| lists.parents.get(&id).copied()).flatten()
 }
 
 pub fn discord_children(parent: i32) -> Vec<i32> {

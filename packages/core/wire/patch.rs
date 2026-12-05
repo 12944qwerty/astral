@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::abi::{
     AstralNodePatch, AstralPatchTarget, Callback, PATCH_BACKGROUND, PATCH_BORDER, PATCH_GRADIENT, PATCH_HIDDEN, PATCH_LABEL_COLOR,
-    PATCH_LABEL_TEXT, PATCH_LABEL_TINT, PATCH_MARGIN, PATCH_OPACITY, PATCH_PADDING, PATCH_RADIUS, PATCH_SEE_THROUGH, PATCH_SELECTABLE,
-    PATCH_REVERSE, PATCH_SIZE_SCALE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE, current_channel, wire_message_author, wire_row_message,
+    PATCH_LABEL_TEXT, PATCH_LABEL_TINT, PATCH_MARGIN, PATCH_OPACITY, PATCH_PADDING, PATCH_RADIUS, PATCH_REVERSE, PATCH_SEE_THROUGH,
+    PATCH_SELECTABLE, PATCH_SIZE_SCALE, PATCH_TEXT_COLOR, PATCH_TEXT_SCALE, current_channel, wire_message_author, wire_row_message,
 };
 use super::cursor::Cursor;
 use super::format::{Span, batch_of, child, spans_of, type_is, wire_child_list, wire_creation};
@@ -1556,7 +1556,11 @@ pub unsafe extern "C" fn wire_patch_nodes(
             }
             if span.op == Op::SetChildren {
                 release_reparented_wrapper(state, span.id, &attached_children(span, data), out, changed, bytes, length);
-                if state.patched.get(&span.id).is_some_and(|patched| reverses(patched.written.as_ref())) {
+                if state
+                    .patched
+                    .get(&span.id)
+                    .is_some_and(|patched| reverses(patched.written.as_ref()))
+                {
                     begin_output(out, changed, bytes, length);
                     put_child_order(out, span.id, true);
                 }

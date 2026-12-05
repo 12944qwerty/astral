@@ -41,3 +41,4 @@ pub mod rich;
 pub mod tag;
 pub mod theme;
 pub mod tween;
+pub mod view_tree;

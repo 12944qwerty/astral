@@ -980,6 +980,18 @@ function astral.ui.press(identifier, options) end
 ---The identifier of the last Discord node astral names that the user pressed, such as "message.sticker:<id>".
 ---@return string?
 function astral.ui.last_press() end
+---@class astral.ViewNode
+---@field id integer
+---@field type? string such as "view", "stack", "text" or "image"
+---@field identifier? string the node's accessibilityId
+---@field label? string the node's accessibility label
+---@field text? string the start of a text node's text
+---@field parent? integer
+---@field children integer[] child ids in Discord's order
+---A node of the view tree on screen, such as `node.node` from a patch target; nil once Discord removes it. Needs `ui.patch`; API 0.1.41.
+---@param id integer
+---@return astral.ViewNode?
+function astral.ui.node(id) end
 ---The message the user last touched in a chat, such as the one whose media they opened, or nil. Needs `discord.messages` and API 0.1.18.
 ---@return { channel_id: astral.Snowflake, message_id: astral.Snowflake }?
 function astral.ui.last_message() end

@@ -29,7 +29,12 @@ fn renders_an_svg_at_twice_its_size() {
 }
 
 fn drawn_pixels(png: &[u8]) -> usize {
-    image::load_from_memory(png).expect("decoded").to_rgba8().pixels().filter(|pixel| pixel[3] > 0).count()
+    image::load_from_memory(png)
+        .expect("decoded")
+        .to_rgba8()
+        .pixels()
+        .filter(|pixel| pixel[3] > 0)
+        .count()
 }
 
 #[test]

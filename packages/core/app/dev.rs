@@ -56,6 +56,7 @@ enum Route {
     Debug,
     Network,
     HostCall,
+    Tree,
 }
 
 impl Route {
@@ -74,6 +75,7 @@ impl Route {
             ("POST", "/debug") => Route::Debug,
             ("POST", "/network") => Route::Network,
             ("POST", "/host-call") => Route::HostCall,
+            ("POST", "/tree") => Route::Tree,
             _ => return None,
         })
     }
@@ -107,6 +109,13 @@ fn route(current: &App, request: &Value) -> Value {
             response(OK, body)
         }
         Route::HostCall => host_call(&parsed),
+        Route::Tree => {
+            let root = parsed.get("root").and_then(Value::as_i64).and_then(|root| i32::try_from(root).ok());
+            match crate::wire::view_tree::dump(root) {
+                Some(tree) => response(OK, tree),
+                None => response(BAD_REQUEST, json!({ "error": "no view drawn yet" })),
+            }
+        }
         Route::Themes => {
             let themes = theme::list(current);
             let identifiers: Vec<Value> = themes
