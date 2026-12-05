@@ -9,6 +9,8 @@ mod bridge;
 #[cfg(target_vendor = "apple")]
 mod facts;
 mod network;
+#[cfg(target_os = "ios")]
+mod objc;
 mod shapes;
 mod text;
 
@@ -163,11 +165,6 @@ pub extern "C" fn astral_ios_staff_dev_tools() -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_free(owned: AstralOwned) {
     owned.release();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_web_script() -> AstralOwned {
-    AstralOwned::text(astral_core::lua::host::web_scripts::running_document_script())
 }
 
 #[unsafe(no_mangle)]
@@ -353,16 +350,6 @@ pub extern "C" fn astral_ios_page_category() -> AstralOwned {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_page_model(route: AstralText) -> AstralOwned {
-    AstralOwned::text(app::page_model(&route.text()))
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_page_action(route: AstralText, key: AstralText) -> AstralOwned {
-    AstralOwned::optional(app::page_action(&route.text(), &key.text()))
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_refresh_catalog(force: bool) {
     app::refresh_catalog(force);
 }
@@ -370,11 +357,6 @@ pub extern "C" fn astral_ios_refresh_catalog(force: bool) {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_restart_softly() -> usize {
     app::restart_softly()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_icon_path(name: AstralText) -> AstralOwned {
-    AstralOwned::text(app::icon_path(&name.text()))
 }
 
 #[unsafe(no_mangle)]
@@ -392,11 +374,6 @@ pub extern "C" fn astral_ios_font_replacement(requested: AstralText) -> AstralOw
     AstralOwned::text(app::fonts::replacement_line(&String::from_utf8_lossy(
         requested.bytes(),
     )))
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_emoji_url(codepoints: AstralText) -> AstralOwned {
-    AstralOwned::text(app::emoji_url(&codepoints.text()))
 }
 
 #[unsafe(no_mangle)]
