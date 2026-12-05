@@ -4,7 +4,6 @@
 extern "C" {
 #endif
 
-void AstralInstallNetworkFilter(BOOL (^_Nonnull staffDevTools)(void));
 BOOL AstralInjectGatewayMessage(NSString *_Nonnull message);
 BOOL AstralDispatchLocalGatewayEvent(NSString *_Nonnull message);
 BOOL AstralSendGatewayFrame(NSString *_Nonnull message);

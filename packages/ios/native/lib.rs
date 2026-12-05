@@ -2,61 +2,22 @@
 
 use workspace_hack as _;
 
-#[cfg(target_vendor = "apple")]
+#[cfg(target_os = "ios")]
 mod access_gate;
 mod bridge;
 #[cfg(target_vendor = "apple")]
 mod facts;
-mod network;
 #[cfg(target_os = "ios")]
 mod objc;
 mod shapes;
 mod text;
 
-use astral_core::app::{self, Launch, pressable::Pressable, state::Platform};
-use astral_core::lua::enums::Event;
+use astral_core::app::{self, pressable::Pressable};
 
 pub use crate::bridge::{
     AstralBridge, AstralReply, AstralReplyKind, AstralRequest, AstralRequestKind,
 };
-pub use crate::network::{AstralRequestPlan, AstralRequestProbe};
 pub use crate::text::{AstralOwned, AstralText};
-
-#[repr(C)]
-pub struct AstralLaunch {
-    pub version: AstralText,
-    pub commit: AstralText,
-    pub state_directory: AstralText,
-    pub discord_directory: AstralText,
-    pub resource_directory: AstralText,
-    pub discord_version: AstralText,
-    pub languages: AstralText,
-    pub environment: AstralText,
-}
-
-#[repr(u32)]
-#[derive(Clone, Copy)]
-pub enum AstralLifecycle {
-    Foreground,
-    Background,
-    MemoryWarning,
-    Screenshot,
-    Online,
-    Offline,
-}
-
-impl AstralLifecycle {
-    const fn event(self) -> Event {
-        match self {
-            AstralLifecycle::Foreground => Event::AppForeground,
-            AstralLifecycle::Background => Event::AppBackground,
-            AstralLifecycle::MemoryWarning => Event::AppMemoryWarning,
-            AstralLifecycle::Screenshot => Event::AppScreenshot,
-            AstralLifecycle::Online => Event::NetworkOnline,
-            AstralLifecycle::Offline => Event::NetworkOffline,
-        }
-    }
-}
 
 #[repr(u32)]
 #[derive(Clone, Copy)]
@@ -80,72 +41,14 @@ impl AstralPressable {
     }
 }
 
-fn lines(text: AstralText) -> Vec<String> {
-    text.text()
-        .lines()
-        .filter(|line| !line.is_empty())
-        .map(str::to_owned)
-        .collect()
-}
-
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_attach(bridge: AstralBridge) {
     bridge::attach(bridge);
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn astral_ios_prepare(launch: *const AstralLaunch) {
-    let Some(launch) = (unsafe { launch.as_ref() }) else {
-        return;
-    };
-    app::prepare(Launch {
-        platform: Platform::Ios,
-        version: launch.version.text(),
-        commit: launch.commit.text(),
-        property_names: Vec::new(),
-        state_directory: launch.state_directory.text(),
-        discord_directory: launch.discord_directory.text(),
-        resource_directory: launch.resource_directory.text(),
-        languages: lines(launch.languages),
-        discord_version: launch.discord_version.text(),
-        environment: serde_json::from_slice(launch.environment.bytes())
-            .unwrap_or(serde_json::Value::Null),
-    });
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_start() -> usize {
-    app::start()
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_start_wire_tracking() {
     app::prepare_wire_tracking();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_mark_visible() {
-    app::mark_visible();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_mark_hidden() {
-    app::mark_hidden();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_mark_ready() {
-    app::mark_ready();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_emit_lifecycle(lifecycle: AstralLifecycle) {
-    app::emit_event(lifecycle.event().value());
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_staff_dev_tools() -> bool {
-    app::staff_dev_tools_enabled()
 }
 
 #[unsafe(no_mangle)]
@@ -218,11 +121,6 @@ pub extern "C" fn astral_ios_pressable(identifier: AstralText) -> AstralPressabl
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_press(identifier: AstralText) -> bool {
     app::pressable::press(&identifier.text())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_complete_network_request(request: u64, response: AstralText) {
-    app::complete_network_request(request, &response.text());
 }
 
 #[unsafe(no_mangle)]
@@ -370,11 +268,6 @@ pub extern "C" fn astral_ios_refresh_decorations() {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_recovering() -> bool {
-    app::state::app().is_some_and(|current| current.recovering())
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_navigator_slide(identifier: AstralText, fraction: f64) {
     astral_core::settings::navigator::slide(&identifier.text(), fraction);
 }
@@ -382,44 +275,4 @@ pub extern "C" fn astral_ios_navigator_slide(identifier: AstralText, fraction: f
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_navigator_back() -> bool {
     astral_core::settings::navigator::back()
-}
-
-#[repr(C)]
-pub struct AstralReadiness {
-    pub action: i32,
-    pub report: bool,
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_write_status(stage: AstralText, facts: AstralText) {
-    app::launch::write_status(&stage.text(), &facts.text());
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_last_stage() -> AstralOwned {
-    AstralOwned::text(app::launch::last_stage())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_claim_start() -> bool {
-    app::launch::claim_start()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_launch_started() -> bool {
-    app::launch::started()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_launch_foregrounded() -> bool {
-    app::launch::foregrounded()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_check_readiness(compatibility: AstralText) -> AstralReadiness {
-    let readiness = app::launch::check_readiness(&compatibility.text());
-    AstralReadiness {
-        action: readiness.action,
-        report: readiness.report,
-    }
 }

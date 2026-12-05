@@ -27,7 +27,6 @@ const ASPECT_FIT: isize = 1;
 unsafe extern "C" {
     static UIApplicationDidBecomeActiveNotification: &'static NSString;
     static UIApplicationWillResignActiveNotification: &'static NSString;
-    fn AstralResourceDirectory() -> *mut NSString;
     fn CGRectIsNull(rect: CGRect) -> bool;
     fn CGRectIntersectsRect(first: CGRect, second: CGRect) -> bool;
     fn CGRectContainsRect(outer: CGRect, inner: CGRect) -> bool;
@@ -206,11 +205,8 @@ fn logo_view(kind: Kind, area: AstralCutoutFrame) -> Retained<AnyObject> {
     );
     let image_view: Retained<AnyObject> =
         unsafe { msg_send![msg_send![class!(UIImageView), alloc], initWithFrame: frame] };
-    let directory = unsafe { Retained::retain_autoreleased(AstralResourceDirectory()) }
-        .map(|directory| directory.to_string());
-    let svg = directory
-        .and_then(|directory| std::fs::read_to_string(format!("{directory}/assets/logo.svg")).ok())
-        .unwrap_or_default();
+    let directory = super::bootstrap::resource_directory();
+    let svg = std::fs::read_to_string(format!("{directory}/assets/logo.svg")).unwrap_or_default();
     let points: CGFloat = logo.width.max(logo.height);
     let image = super::svg_raster::render(
         &NSString::from_str(&svg),

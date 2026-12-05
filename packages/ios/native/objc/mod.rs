@@ -1,5 +1,6 @@
 mod app_extensions;
 mod audio_rate;
+mod bootstrap;
 mod bridging;
 mod browser_auth;
 mod browser_login;
@@ -21,6 +22,7 @@ mod incoming_links;
 mod lua_composer;
 mod media_editor;
 mod message_menu;
+mod network_filter;
 mod notification_taps;
 mod phoenix_image;
 mod pick_offer;

@@ -209,6 +209,9 @@ fn defines() -> Vec<String> {
     println!("cargo:rerun-if-env-changed=ASTRAL_PACKAGE_VERSION");
     let commit = env::var("ASTRAL_COMMIT").unwrap_or_else(|_| "unknown".into());
     let package = env::var("ASTRAL_PACKAGE_VERSION").unwrap_or_else(|_| version.clone());
+    println!("cargo:rustc-env=ASTRAL_VERSION={version}");
+    println!("cargo:rustc-env=ASTRAL_COMMIT={commit}");
+    println!("cargo:rustc-env=ASTRAL_PACKAGE_VERSION={package}");
     vec![
         format!("-DASTRAL_VERSION=\"{version}\""),
         format!("-DASTRAL_COMMIT=\"{commit}\""),

@@ -7,8 +7,6 @@ use astral_core::diagnostics::locate::{AstralImageView, astral_locate_phoenix_ac
 use astral_core::diagnostics::phoenix_gate::MAX_EVALUATORS;
 use serde_json::{Value, json};
 
-use crate::text::AstralOwned;
-
 const PHOENIX_IMAGE: &str = "/PhoenixFatClient.framework/PhoenixFatClient";
 const RETURN_TRUE: [u8; 8] = [0x20, 0x00, 0x80, 0x52, 0xC0, 0x03, 0x5F, 0xD6];
 const PROTECT_READ: c_int = 0x01;
@@ -151,18 +149,15 @@ extern "C" fn image_loaded(image: *const c_void, _: isize) {
     record(unlock(image));
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_arm_phoenix_access() {
+pub fn arm() {
     record(json!({"applied": false, "skipped": "awaiting-phoenix-image"}));
     unsafe { _dyld_register_func_for_add_image(image_loaded) };
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_phoenix_access_status() -> AstralOwned {
-    let status = STATUS
+pub fn status() -> serde_json::Value {
+    STATUS
         .lock()
         .ok()
         .and_then(|slot| slot.clone())
-        .unwrap_or_else(|| json!({}));
-    AstralOwned::text(status.to_string())
+        .unwrap_or_else(|| json!({}))
 }

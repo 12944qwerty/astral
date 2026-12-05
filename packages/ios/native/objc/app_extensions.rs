@@ -97,7 +97,7 @@ fn expected_extensions() -> Vec<String> {
     Vec::new()
 }
 
-fn missing_extensions() -> Vec<String> {
+pub fn missing_extensions() -> Vec<String> {
     let expected = expected_extensions();
     if expected.is_empty() {
         return expected;
