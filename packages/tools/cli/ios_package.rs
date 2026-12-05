@@ -27,8 +27,8 @@ pub fn symbols_path() -> PathBuf {
     repo::path(&["target", TRIPLE, &repo::rust_profile(), SYMBOLS])
 }
 
-fn linux_environment() -> Result<Vec<(String, String)>, String> {
-    let clang = ios_toolchain::clang(MINIMUM_IOS)?;
+fn linux_environment(minimum_ios: &str) -> Result<Vec<(String, String)>, String> {
+    let clang = ios_toolchain::clang(minimum_ios)?;
     let sdk = repo::text(&ios_toolchain::sdk()?);
     let archiver = repo::text(&ios_toolchain::toolchain_bin()?.join("llvm-ar"));
     let flags = clang.arguments.join(" ");
@@ -53,13 +53,22 @@ fn build_library(package_version: &str) -> Result<PathBuf, String> {
     let mut variables: Vec<(String, String)> = vec![
         ("ASTRAL_COMMIT".into(), crate::android::commit()),
         ("ASTRAL_PACKAGE_VERSION".into(), package_version.to_owned()),
-        ("IPHONEOS_DEPLOYMENT_TARGET".into(), MINIMUM_IOS.to_owned()),
     ];
-    if !cfg!(target_os = "macos") {
-        variables.extend(linux_environment()?);
-    }
     if let Some(flags) = crate::pgo::release_rustflags() {
         variables.push(("RUSTFLAGS".into(), flags));
+    }
+    cross_build("astral-ios", MINIMUM_IOS, BUILT_LIBRARY, variables)
+}
+
+pub fn cross_build(
+    package: &str,
+    minimum_ios: &str,
+    artifact: &str,
+    mut variables: Vec<(String, String)>,
+) -> Result<PathBuf, String> {
+    variables.push(("IPHONEOS_DEPLOYMENT_TARGET".into(), minimum_ios.to_owned()));
+    if !cfg!(target_os = "macos") {
+        variables.extend(linux_environment(minimum_ios)?);
     }
     let borrowed: Vec<(&str, &str)> = variables
         .iter()
@@ -77,14 +86,14 @@ fn build_library(package_version: &str) -> Result<PathBuf, String> {
             "--target",
             TRIPLE,
             "-p",
-            "astral-ios",
+            package,
         ]),
     )?;
     Ok(repo::path(&[
         "target",
         TRIPLE,
         &repo::rust_profile(),
-        BUILT_LIBRARY,
+        artifact,
     ]))
 }
 

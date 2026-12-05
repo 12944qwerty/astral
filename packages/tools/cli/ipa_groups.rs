@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::files;
 use crate::ipa_archive::{self as archive, Action, Addition, Ipa};
 use crate::macho;
-use crate::repo::{self, strings};
+use crate::repo;
 
 pub const GROUP_REMAP_FRAMEWORK: &str = "Frameworks/AstralGroups.dylib";
 pub const GROUP_REMAP_INSTALL: &str = "@rpath/AstralGroups.dylib";
@@ -24,24 +24,15 @@ pub struct Extension {
 }
 
 pub fn build_group_remap(work: &Path) -> Result<PathBuf, String> {
-    let source = repo::path(&["packages", "ios", "groups", "AstralGroups.m"]);
     let output = work.join("AstralGroups.dylib");
-    let clang = crate::ios_toolchain::clang("18.0")?;
-    let mut arguments = clang.arguments;
-    arguments.extend(strings(&[
-        "-dynamiclib",
-        "-fobjc-arc",
-        "-framework",
-        "Foundation",
-        "-install_name",
-        GROUP_REMAP_INSTALL,
-        "-o",
-        &repo::text(&output),
-        &repo::text(&source),
-    ]));
-    arguments.extend(clang.platform_sources);
-    repo::run(work, &clang.program, &arguments)
-        .map_err(|error| format!("building AstralGroups.dylib failed: {error}"))?;
+    let built = crate::ios_package::cross_build(
+        "astral-groups",
+        "18.0",
+        "libastral_groups.dylib",
+        Vec::new(),
+    )
+    .map_err(|error| format!("building AstralGroups.dylib failed: {error}"))?;
+    std::fs::copy(&built, &output).map_err(|error| format!("{}: {error}", output.display()))?;
     Ok(output)
 }
 

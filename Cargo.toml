@@ -1,6 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["packages/core", "packages/tools", "packages/ios", "packages/android/native", "packages/workspace-hack"]
+members = [
+	"packages/core",
+	"packages/tools",
+	"packages/ios",
+	"packages/ios/groups",
+	"packages/ios/extensions/OpenInAstral",
+	"packages/android/native",
+	"packages/workspace-hack",
+]
 exclude = ["packages/crash-intake", "packages/service"]
 
 [profile.dev]

@@ -1,0 +1,32 @@
+[package]
+name = "open-in-astral"
+version = "0.4.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "OpenInAstral"
+path = "src/main.rs"
+
+[dependencies]
+workspace-hack = { version = "0.1", path = "../../../workspace-hack" }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+	"std",
+	"NSArray",
+	"NSDictionary",
+	"NSExtensionContext",
+	"NSExtensionItem",
+	"NSExtensionRequestHandling",
+	"NSObject",
+	"NSString",
+	"NSUUID",
+	"NSValue",
+] }
+
+[lints.rust]
+nonstandard_style = "deny"
+unsafe_op_in_unsafe_fn = "deny"

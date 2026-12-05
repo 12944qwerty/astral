@@ -70,6 +70,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "astral-groups"
+version = "0.4.0"
+dependencies = [
+ "libc",
+ "objc2",
+ "objc2-foundation",
+ "workspace-hack",
+]
+
+[[package]]
 name = "astral-ios"
 version = "0.4.0"
 dependencies = [
@@ -1021,6 +1031,16 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "open-in-astral"
+version = "0.4.0"
+dependencies = [
+ "libc",
+ "objc2",
+ "objc2-foundation",
+ "workspace-hack",
+]
 
 [[package]]
 name = "pem-rfc7468"

@@ -344,24 +344,16 @@ pub fn build_open_in_astral(work: &Path, host: &HostApp) -> Result<PathBuf, Stri
         std::fs::remove_dir_all(&appex).map_err(|error| format!("{}: {error}", appex.display()))?;
     }
     std::fs::create_dir_all(&appex).map_err(|error| format!("{}: {error}", appex.display()))?;
-    let clang = crate::ios_toolchain::clang(EXTENSION_MINIMUM_IOS)?;
-    let mut arguments = clang.arguments;
-    arguments.extend(strings(&[
-        "-fobjc-arc",
-        "-Os",
-        "-framework",
-        "Foundation",
-        "-framework",
-        "SafariServices",
-        "-e",
-        "_NSExtensionMain",
-        "-o",
-        &repo::text(&appex.join(EXTENSION_EXECUTABLE)),
-        &repo::text(&source.join("SafariWebExtensionHandler.m")),
-    ]));
-    arguments.extend(clang.platform_sources);
-    repo::run(work, &clang.program, &arguments)
-        .map_err(|error| format!("building OpenInAstral.appex failed: {error}"))?;
+    let built = crate::ios_package::cross_build(
+        "open-in-astral",
+        EXTENSION_MINIMUM_IOS,
+        EXTENSION_EXECUTABLE,
+        Vec::new(),
+    )
+    .map_err(|error| format!("building OpenInAstral.appex failed: {error}"))?;
+    let executable = appex.join(EXTENSION_EXECUTABLE);
+    std::fs::copy(&built, &executable)
+        .map_err(|error| format!("{}: {error}", executable.display()))?;
     copy_extension_resources(&source.join("Resources"), &appex)?;
     let info = archive::write_plist(extension_info(host)?, true)?;
     std::fs::write(appex.join("Info.plist"), info)
