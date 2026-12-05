@@ -278,6 +278,8 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     }
     if parts.contains(&"lua") {
         test_lua(&work.0)?;
+        let running = crate::stand_in::run_stand_in(&work.0.join("stand-in"), "")?;
+        println!("stand-in Phoenix: {running} plugins ran without errors");
         test_signatures()?;
         crate::readme::test()?;
         crate::catalog::test()?;
