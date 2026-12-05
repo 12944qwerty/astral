@@ -31,7 +31,6 @@ type HitTest =
     unsafe extern "C-unwind" fn(*mut AnyObject, Sel, CGPoint, *mut AnyObject) -> *mut AnyObject;
 
 unsafe extern "C" {
-    fn AstralPhoenixRefreshDecorations();
     fn CGRectContainsPoint(rect: CGRect, point: CGPoint) -> bool;
 }
 
@@ -216,7 +215,7 @@ fn note_pressed_profile_tab(view: &AnyObject) {
         astral_core::wire::profile_tabs::astral_wire_note_pressed_label(label.as_ptr(), label.len())
     } != 0
     {
-        unsafe { AstralPhoenixRefreshDecorations() };
+        super::phoenix_settings::AstralPhoenixRefreshDecorations();
     }
 }
 

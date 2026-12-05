@@ -25,6 +25,7 @@ mod message_menu;
 mod network_filter;
 mod notification_taps;
 mod phoenix_image;
+mod phoenix_settings;
 mod pick_offer;
 mod picked_media;
 mod picture_in_picture;

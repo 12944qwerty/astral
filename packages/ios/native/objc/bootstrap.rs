@@ -45,14 +45,6 @@ unsafe extern "C" {
     fn nw_path_monitor_start(monitor: *mut c_void);
     fn nw_path_get_status(path: *mut c_void) -> i32;
     fn AstralAttachBridge();
-    fn AstralOnPhoenixRouteChange(changed: &DynBlock<dyn Fn()>);
-    fn AstralStartPhoenixRouteWhenLoaded(started: &DynBlock<dyn Fn()>);
-    fn AstralPhoenixRoute() -> *mut NSString;
-    fn AstralPhoenixTimings() -> *mut NSDictionary;
-    fn AstralInstallPhoenixSettings() -> *mut NSString;
-    fn AstralPhoenixRecordMoment(key: &NSString);
-    fn AstralPhoenixPluginsReady();
-    fn AstralPhoenixRefreshDecorations();
 }
 
 #[derive(Default)]
@@ -95,9 +87,9 @@ fn status(stage: &str) {
         "settingsRefusal": settings.1.unwrap_or_default(),
         "missingExtensions": MISSING_EXTENSIONS.get().cloned().unwrap_or_default(),
         "browserLogin": dictionary_json(super::browser_login::AstralBrowserLoginStatus().cast()),
-        "route": text_of(unsafe { AstralPhoenixRoute() }),
+        "route": super::phoenix_settings::route(),
         "device": text_of(super::virtual_camera::AstralDeviceModel()),
-        "timings": dictionary_json(unsafe { AstralPhoenixTimings() }),
+        "timings": super::phoenix_settings::timings(),
     });
     app::launch::write_status(stage, &facts.to_string());
     unsafe {
@@ -106,6 +98,10 @@ fn status(stage: &str) {
             &*NSString::from_str(stage),
         )
     };
+}
+
+pub fn state_directory() -> &'static str {
+    STATE_DIRECTORY.get().map_or("", String::as_str)
 }
 
 #[unsafe(no_mangle)]
@@ -241,6 +237,15 @@ fn prepare(state_directory: &str) {
     });
 }
 
+fn route_changed() {
+    let stage = app::launch::last_stage();
+    status(if stage.is_empty() {
+        "route-changed"
+    } else {
+        &stage
+    });
+}
+
 fn install_settings() -> bool {
     if SETTINGS
         .lock()
@@ -248,8 +253,7 @@ fn install_settings() -> bool {
     {
         return true;
     }
-    let refusal =
-        taken(unsafe { AstralInstallPhoenixSettings() }).map(|refusal| refusal.to_string());
+    let refusal = super::phoenix_settings::install();
     let Ok(mut settings) = SETTINGS.lock() else {
         return false;
     };
@@ -287,9 +291,9 @@ fn start_plugins() {
     super::lua_composer::AstralInstallLuaComposer();
     super::crash_reports::AstralStartCrashReports();
     after(LAUNCH_SUCCESS_DELAY, app::mark_ready);
-    unsafe { AstralPhoenixRecordMoment(&NSString::from_str("pluginsMs")) };
-    unsafe { AstralPhoenixPluginsReady() };
-    unsafe { AstralPhoenixRefreshDecorations() };
+    super::phoenix_settings::record_moment("pluginsMs");
+    super::phoenix_settings::plugins_ready();
+    super::phoenix_settings::AstralPhoenixRefreshDecorations();
     status(if is_recovering() {
         "plugins-recovery"
     } else {
@@ -445,17 +449,8 @@ extern "C" fn bootstrap() {
     unsafe { AstralAttachBridge() };
     prepare(&state_directory);
     let _ = MISSING_EXTENSIONS.set(super::app_extensions::missing_extensions());
-    let route_changed = RcBlock::new(|| {
-        let stage = app::launch::last_stage();
-        status(if stage.is_empty() {
-            "route-changed"
-        } else {
-            &stage
-        });
-    });
-    unsafe { AstralOnPhoenixRouteChange(&route_changed) };
-    let route_loaded = RcBlock::new(start_plugins);
-    unsafe { AstralStartPhoenixRouteWhenLoaded(&route_loaded) };
+    super::phoenix_settings::on_route_change(route_changed);
+    super::phoenix_settings::start_route_when_loaded(start_plugins);
     DispatchQueue::main().exec_async(|| {
         status("injected");
         super::environment_report::AstralStartHttpsCheck();
