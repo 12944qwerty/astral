@@ -1359,6 +1359,15 @@ function astral.commands.register(command) end
 ---Removes a slash command this plugin registered. Needs `commands`.
 ---@param name string
 function astral.commands.unregister(name) end
+---Runs a slash command another running plugin registered and returns what its `execute` returned, or nil. Defaults to the open channel. Needs `commands`; API 0.1.42.
+---@param name string
+---@param args? table<string, any> option values by name
+---@param context? { channel_id?: string, guild_id?: string }
+---@return string|table|nil
+function astral.commands.execute(name, args, context) end
+---Every slash command running plugins registered: `{ name, description, options, plugin }`. Needs `commands`; API 0.1.42.
+---@return { name: string, description: string, options: table[], plugin: string }[]
+function astral.commands.list() end
 
 astral.secrets = {}
 ---Reads a value this plugin stored with `astral.secrets.set`, or nil. Needs `secrets`; API 0.1.29.

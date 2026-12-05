@@ -5,6 +5,8 @@
 "astral.audio.stream" = "audio"
 "astral.background.keep_alive" = "background"
 "astral.background.push_registered" = "background"
+"astral.commands.execute" = "commands"
+"astral.commands.list" = "commands"
 "astral.commands.register" = "commands"
 "astral.commands.unregister" = "commands"
 "astral.diagnostics.archive" = "internal"

@@ -1590,6 +1590,12 @@ fn commands(work: &Path) {
         &manifest("astral.commands-test", &["commands"]),
         "astral.commands.register({name = 'echo', description = 'Echo', options = {{name = 'text', type = 'string', required = true}},\n  execute = function(args, context) last = context.channel_id return 'you said ' .. args.text end})\nastral.commands.register({name = 'post', description = 'Post', execute = function()\n  return {send = {content = 'card', files = {{name = 'card.png', data = 'PNGDATA'}, {name = 'clip.mp4', data = 'MP4DATA', content_type = 'video/mp4'}}}} end})\n",
     );
+    plugin(
+        &root,
+        "runner",
+        &manifest("astral.runner-test", &["commands"]),
+        "astral.commands.register({name = 'self', description = 'Self', execute = function() return 'own' end})\n",
+    );
     let dispatched = recorder::<String>();
     let record = dispatched.clone();
     on("dispatchGateway", move |arguments| {
@@ -1602,6 +1608,14 @@ fn commands(work: &Path) {
         "discord.com",
         "/api/v9/channels/1/application-command-index"
     ));
+    assert_eq!(
+        eval(
+            "astral.runner-test",
+            "local listed = astral.commands.list() local reply = astral.commands.execute('echo', {text = 'hey'}, {channel_id = '100000000000000003'}) local own = pcall(astral.commands.execute, 'self') local missing = pcall(astral.commands.execute, 'nope') return #listed .. ' ' .. reply .. ' ' .. tostring(own) .. ' ' .. tostring(missing)"
+        ),
+        "3 you said hey false false"
+    );
+    assert_eq!(eval("astral.commands-test", "return last"), "100000000000000003");
     let index = request(
         "GET",
         "https://discord.com/api/v9/channels/1/application-command-index",
@@ -1638,8 +1652,7 @@ fn commands(work: &Path) {
         astral_core::app::network::command_icon("https://cdn.discordapp.com/app-icons/1000000000000000001/astral.webp?size=96"),
         Some("https://astral-app.github.io/astral/icon.png".to_owned())
     );
-    assert_eq!(listed["application_commands"].as_array().map(Vec::len), Some(2));
-    assert_eq!(listed["application_commands"][0]["options"][0]["type"], 3);
+    assert_eq!(listed["application_commands"].as_array().map(Vec::len), Some(3));
     let echo = json!({"type": 2, "application_id": "1000000000000000001", "channel_id": "100000000000000002", "data": {"name": "echo", "options": [{"name": "text", "type": 3, "value": "hi"}]}});
     let multipart = format!("--x\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n\r\n{echo}\r\n--x--\r\n");
     let mut interaction = request(

@@ -593,46 +593,90 @@ enum Outcome {
     Replied(CommandReply),
 }
 
+enum Called {
+    Unknown,
+    Failed,
+    Returned(Option<Value>),
+}
+
 fn run_plugin_command(name: &str, data: &Value, context: &CommandContext) -> Outcome {
-    for plugin in host::plugins() {
+    match call_plugin_command(name, data, context, core::ptr::null_mut()) {
+        Called::Unknown => Outcome::Unknown,
+        Called::Failed => Outcome::Failed,
+        Called::Returned(reply) => Outcome::Replied(lua_reply(reply)),
+    }
+}
+
+fn command_owner(name: &str) -> Option<(*mut Plugin, c_int)> {
+    host::plugins().into_iter().find_map(|plugin| {
         if !unsafe { (*plugin).running() } {
-            continue;
+            return None;
         }
-        let Some(reference) = (unsafe { &*plugin })
+        (unsafe { &*plugin })
             .commands
             .iter()
             .find(|command| command.name == name)
-            .map(|command| command.reference)
-        else {
-            continue;
-        };
-        let state = unsafe { (*plugin).state() };
-        let top = unsafe { lua::lua_gettop(state) };
-        unsafe {
-            lua::push_reference(state, reference);
-            push_option_values(state, data.get("options").unwrap_or(&json!([])));
-            lua::lua_createtable(state, 0, 2);
-            lua::push_str(state, &context.channel_id);
-            lua::set_field(state, -2, "channel_id");
-            if let Some(guild) = &context.guild_id {
-                lua::push_str(state, guild);
-                lua::set_field(state, -2, "guild_id");
-            }
-        }
-        if !host::call(plugin, 2, 1, "command") {
-            unsafe { lua::lua_settop(state, top) };
-            host::fail_and_stop(plugin);
-            return Outcome::Failed;
-        }
-        let reply = if unsafe { lua::lua_type(state, -1) } != lua::TNIL {
-            unsafe { to_json(state, -1, 0) }
-        } else {
-            None
-        };
-        unsafe { lua::lua_settop(state, top) };
-        return Outcome::Replied(lua_reply(reply));
+            .map(|command| (plugin, command.reference))
+    })
+}
+
+fn call_plugin_command(name: &str, data: &Value, context: &CommandContext, caller: *mut Plugin) -> Called {
+    let Some((plugin, reference)) = command_owner(name) else {
+        return Called::Unknown;
+    };
+    if plugin == caller {
+        return Called::Unknown;
     }
-    Outcome::Unknown
+    let state = unsafe { (*plugin).state() };
+    let top = unsafe { lua::lua_gettop(state) };
+    unsafe {
+        lua::push_reference(state, reference);
+        push_option_values(state, data.get("options").unwrap_or(&json!([])));
+        lua::lua_createtable(state, 0, 2);
+        lua::push_str(state, &context.channel_id);
+        lua::set_field(state, -2, "channel_id");
+        if let Some(guild) = &context.guild_id {
+            lua::push_str(state, guild);
+            lua::set_field(state, -2, "guild_id");
+        }
+    }
+    if !host::call(plugin, 2, 1, "command") {
+        unsafe { lua::lua_settop(state, top) };
+        host::fail_and_stop(plugin);
+        return Called::Failed;
+    }
+    let reply = if unsafe { lua::lua_type(state, -1) } != lua::TNIL {
+        unsafe { to_json(state, -1, 0) }
+    } else {
+        None
+    };
+    unsafe { lua::lua_settop(state, top) };
+    Called::Returned(reply)
+}
+
+pub fn execute_for(caller: *mut Plugin, name: &str, options: Value, context: &CommandContext) -> Result<Option<Value>, String> {
+    match call_plugin_command(name, &json!({ "options": options }), context, caller) {
+        Called::Returned(reply) => Ok(reply),
+        Called::Failed => Err(format!("astral.commands.execute: /{name} failed")),
+        Called::Unknown => Err(format!("astral.commands.execute: no other plugin registered /{name}")),
+    }
+}
+
+pub fn command_list() -> Value {
+    let mut listed = Vec::new();
+    for plugin in host::plugins() {
+        let plugin = unsafe { &*plugin };
+        if !plugin.running() {
+            continue;
+        }
+        for command in &plugin.commands {
+            listed.push(json!({
+                "name": command.name, "description": command.description,
+                "options": command.options, "plugin": plugin.identifier(),
+            }));
+        }
+    }
+    Value::Array(listed)
 }
 
 fn attachment_payload(index: usize, attachment: &Attachment) -> Value {

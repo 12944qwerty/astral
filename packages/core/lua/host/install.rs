@@ -158,6 +158,8 @@ entries! {
     gateway_resend => ui::resend_gateway_presence,
     register_command => ui::register_command,
     unregister_command => ui::unregister_command,
+    execute_command => ui::execute_command,
+    list_commands => ui::list_commands,
     pick_date => ui::pick_date,
     edit_media => ui::edit_media,
     share_file => ui::share_file,
@@ -373,7 +375,12 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             state,
             plugin,
             "commands",
-            &[("register", register_command), ("unregister", unregister_command)],
+            &[
+                ("register", register_command),
+                ("unregister", unregister_command),
+                ("execute", execute_command),
+                ("list", list_commands),
+            ],
         );
         group(
             state,

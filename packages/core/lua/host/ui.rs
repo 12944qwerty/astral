@@ -1200,6 +1200,73 @@ pub unsafe fn unregister_command(state: *mut LuaState) -> Outcome {
     Ok(0)
 }
 
+const MAX_COMMAND_DEPTH: u32 = 4;
+
+thread_local! {
+    static COMMAND_DEPTH: core::cell::Cell<u32> = const { core::cell::Cell::new(0) };
+}
+
+unsafe fn command_arguments(state: *mut LuaState) -> Result<Value, String> {
+    if unsafe { lua::lua_type(state, 2) } <= lua::TNIL {
+        return Ok(json!([]));
+    }
+    unsafe { check_type(state, 2, lua::TTABLE) }?;
+    let Some(Value::Object(arguments)) = (unsafe { to_json(state, 2, 0) }) else {
+        return Ok(json!([]));
+    };
+    Ok(Value::Array(
+        arguments
+            .into_iter()
+            .map(|(name, value)| json!({"name": name, "value": value}))
+            .collect(),
+    ))
+}
+
+unsafe fn command_context(state: *mut LuaState) -> Result<crate::lua::host::http::CommandContext, String> {
+    let mut context = crate::lua::host::http::CommandContext {
+        channel_id: crate::wire::ids::current_channel().to_string(),
+        guild_id: None,
+    };
+    if unsafe { lua::lua_type(state, 3) } <= lua::TNIL {
+        return Ok(context);
+    }
+    unsafe { check_type(state, 3, lua::TTABLE) }?;
+    let channel = unsafe { string_field_or(state, 3, "channel_id", &context.channel_id) };
+    let guild = unsafe { string_field_or(state, 3, "guild_id", "") };
+    if !snowflake_text(&channel) || !(guild.is_empty() || snowflake_text(&guild)) {
+        return Err("astral.commands.execute: channel_id and guild_id must be snowflakes".into());
+    }
+    context.channel_id = channel;
+    context.guild_id = (!guild.is_empty()).then_some(guild);
+    Ok(context)
+}
+
+pub unsafe fn execute_command(state: *mut LuaState) -> Outcome {
+    let plugin: *mut Plugin = me(state);
+    unsafe { require_permission(state, Capability::Commands) }?;
+    let name = unsafe { check_text(state, 1) }?;
+    let options = unsafe { command_arguments(state) }?;
+    let context = unsafe { command_context(state) }?;
+    let depth = COMMAND_DEPTH.get();
+    if depth >= MAX_COMMAND_DEPTH {
+        return Err("astral.commands.execute: commands nest more than 4 deep".into());
+    }
+    COMMAND_DEPTH.set(depth + 1);
+    let reply = crate::lua::host::http::execute_for(plugin, &name, options, &context);
+    COMMAND_DEPTH.set(depth);
+    match reply? {
+        Some(reply) => unsafe { crate::lua::json::push_json(state, &reply, 0) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
+pub unsafe fn list_commands(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::Commands) }?;
+    unsafe { crate::lua::json::push_json(state, &crate::lua::host::http::command_list(), 0) };
+    Ok(1)
+}
+
 pub unsafe fn render_image(state: *mut LuaState) -> Outcome {
     let spec = if unsafe { lua::is_table(state, 1) } {
         unsafe { to_json(state, 1, 0) }.filter(Value::is_object)
