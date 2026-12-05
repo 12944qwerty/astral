@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 const CRAWLERS: [&str; 6] = [
@@ -32,11 +32,28 @@ pub struct Guild {
     pub description: Option<String>,
 }
 
+#[derive(Deserialize, Serialize, Clone)]
+pub struct Dots {
+    pub online: String,
+    pub members: String,
+}
+
+impl Default for Dots {
+    fn default() -> Self {
+        Self {
+            online: "🟢".into(),
+            members: "⚪".into(),
+        }
+    }
+}
+
 #[derive(Deserialize, Default)]
 pub struct InviteDetails {
     pub guild: Option<Guild>,
     pub approximate_member_count: Option<u64>,
     pub approximate_presence_count: Option<u64>,
+    #[serde(skip)]
+    pub dots: Dots,
 }
 
 pub fn is_crawler(user_agent: &str) -> bool {
@@ -65,8 +82,11 @@ fn counts(details: &InviteDetails) -> Option<String> {
         details.approximate_presence_count,
         details.approximate_member_count,
     ) {
-        (Some(online), Some(members)) => Some(format!("🟢 {online} Online · ⚪ {members} Members")),
-        (None, Some(members)) => Some(format!("⚪ {members} Members")),
+        (Some(online), Some(members)) => Some(format!(
+            "{} {online} Online · {} {members} Members",
+            details.dots.online, details.dots.members
+        )),
+        (None, Some(members)) => Some(format!("{} {members} Members", details.dots.members)),
         _ => None,
     }
 }

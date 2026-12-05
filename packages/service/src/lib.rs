@@ -1,5 +1,6 @@
 mod invite;
 pub mod invite_embed;
+pub mod invite_emojis;
 mod linked_roles;
 pub mod roles;
 pub mod sponsorship;

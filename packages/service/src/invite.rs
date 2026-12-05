@@ -57,13 +57,19 @@ async fn current_code(context: &RouteContext<()>) -> Result<String> {
 }
 
 async fn details(context: &RouteContext<()>, code: &str) -> Result<InviteDetails> {
-    send_json(
+    let headers = bot_headers(context)?;
+    let mut details: InviteDetails = send_json(
         &format!("{DISCORD_API}/invites/{code}?with_counts=true"),
         Method::Get,
-        bot_headers(context)?,
+        headers.clone(),
         None,
     )
-    .await
+    .await?;
+    match crate::invite_emojis::dots(context, &headers).await {
+        Ok(dots) => details.dots = dots,
+        Err(error) => worker::console_error!("Failed to prepare the invite emojis: {error}"),
+    }
+    Ok(details)
 }
 
 async fn embed(context: &RouteContext<()>, code: &str) -> Result<Response> {

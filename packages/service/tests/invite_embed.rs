@@ -1,5 +1,5 @@
 use astral_service::invite_embed::{
-    Guild, InviteDetails, component_embed, escape_markdown, is_crawler, page,
+    Dots, Guild, InviteDetails, component_embed, escape_markdown, is_crawler, page,
 };
 
 const PAYLOAD_LIMIT: usize = 3_000;
@@ -15,6 +15,7 @@ fn astral() -> InviteDetails {
         }),
         approximate_member_count: Some(34),
         approximate_presence_count: Some(13),
+        dots: Dots::default(),
     }
 }
 
@@ -101,4 +102,18 @@ fn server_text_is_markdown_escaped_and_bold() {
         "-# You've been invited to join a server"
     );
     assert_eq!(section[1]["content"], "**astral \\<beta\\>**");
+}
+
+#[test]
+fn custom_dots_replace_the_unicode_circles() {
+    let mut details = astral();
+    details.dots = Dots {
+        online: "<:astral_online:1>".into(),
+        members: "<:astral_members:2>".into(),
+    };
+    let embed = component_embed(&details, "https://discord.gg/code");
+    assert_eq!(
+        embed["component"]["components"][0]["components"][2]["content"],
+        "<:astral_online:1> 13 Online · <:astral_members:2> 34 Members"
+    );
 }
