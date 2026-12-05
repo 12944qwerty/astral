@@ -149,14 +149,18 @@ cache["60"] = {
 	id = "60",
 	content = "files",
 	author = { id = "u" },
-	attachments = { { id = "f1", filename = "a.png" }, { id = "f2", filename = "b.png" } },
+	attachments = {
+		{ id = "f1", filename = "a.png", url = "https://cdn.discordapp.com/attachments/c/f1/a.png" },
+		{ id = "f2", filename = "b.png" },
+		{ id = "f3", filename = "clip.m4a", url = "https://audio-ssl.itunes.apple.com/clip.m4a" },
+	},
 }
 gateway({
 	type = "MESSAGE_UPDATE",
 	data = { channel_id = "c", id = "60", attachments = { { id = "f2", filename = "b.png" } } },
 })
 local files = transform({ { text = "files" } }, { message_id = "60" })
-assert(files[2].text == "\n(deleted) a.png")
+assert(files[2].text == "\n(deleted) a.png" and files[3] == nil)
 values.ignoreUsers = "77"
 gateway({ type = "MESSAGE_CREATE", data = { id = "70", channel_id = "c", content = "skip", author = { id = "77" } } })
 assert(gateway({ type = "MESSAGE_DELETE", data = { channel_id = "c", id = "70" } }) == nil)

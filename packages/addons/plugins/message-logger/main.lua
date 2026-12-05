@@ -68,10 +68,15 @@ local function id_listed(key, id)
 	return false
 end
 
+local function uploaded(attachment)
+	local url = type(attachment.url) == "string" and attachment.url or ""
+	return url == "" or url:match("^https://[%w%.]*discord[%w]*%.[%w]+/") != nil
+end
+
 local function attachment_names(attachments)
 	local names = {}
 	for _, attachment in ipairs(type(attachments) == "table" and attachments or {}) do
-		if type(attachment) == "table" and type(attachment.id) == "string" then
+		if type(attachment) == "table" and type(attachment.id) == "string" and uploaded(attachment) then
 			names[attachment.id] = tostring(attachment.filename or attachment.id)
 		end
 	end
