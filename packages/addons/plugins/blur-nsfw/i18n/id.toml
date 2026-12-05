@@ -1,3 +1,5 @@
 ATTACHMENTS = "Lampiran"
 ATTACHMENTS_SUBTITLE = "Buramkan gambar, GIF, dan video yang diunggah sampai diketuk"
 BLUR = "Buram"
+EMBEDS = "Embed"
+EMBEDS_SUBTITLE = "Buramkan gambar, GIF, dan video di embed tautan sampai diketuk"

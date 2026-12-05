@@ -1,3 +1,5 @@
 ATTACHMENTS = "Archivos adjuntos"
 ATTACHMENTS_SUBTITLE = "Desenfoca imágenes, GIF y videos subidos hasta que los toques"
 BLUR = "Desenfocar"
+EMBEDS = "Inserciones"
+EMBEDS_SUBTITLE = "Desenfoca imágenes, GIF y videos en inserciones de enlaces hasta que los toques"

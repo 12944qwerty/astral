@@ -1,3 +1,5 @@
 ATTACHMENTS = "Pièces jointes"
 ATTACHMENTS_SUBTITLE = "Flouter les images, GIF et vidéos envoyés jusqu’à ce qu’on les touche"
 BLUR = "Flou"
+EMBEDS = "Intégrations"
+EMBEDS_SUBTITLE = "Flouter les images, GIF et vidéos des intégrations de liens jusqu’à ce qu’on les touche"

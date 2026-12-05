@@ -1,7 +1,7 @@
 id = "astral.blur-nsfw"
 name = "Blur NSFW"
 description = "Blurs attachments and embedded media in age-restricted channels until you tap them."
-version = "0.0.3"
+version = "0.0.4"
 icon = "EyeSlashIcon"
 main = "main.lua"
 permissions = ["events.gateway", "net.discord"]

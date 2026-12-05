@@ -61,4 +61,21 @@ gateway({ type = "CHANNEL_UPDATE", data = { id = "1", nsfw = true } })
 assert(
 	gateway({ type = "MESSAGE_CREATE", data = { channel_id = "1", attachments = { { filename = "d.png" } } } }) == nil
 )
+local linked = {
+	channel_id = "1",
+	content = "look https://a.example/cat and https://b.example/text",
+	embeds = { { url = "https://a.example/cat", image = { url = "x" } }, { url = "https://b.example/text" } },
+}
+assert(gateway({ type = "MESSAGE_CREATE", data = linked }) == linked, "media embeds are blurred with attachments off")
+assert(linked.content == "look ||https://a.example/cat|| and https://b.example/text", "only embeds with media are spoiled")
+assert(gateway({ type = "MESSAGE_CREATE", data = linked }) == nil, "an already spoiled link stays as it is")
+local forwarded = {
+	channel_id = "1",
+	message_snapshots = { { message = { content = "https://c.example", embeds = { { url = "https://c.example", video = {} } } } } },
+}
+assert(gateway({ type = "MESSAGE_CREATE", data = forwarded }) == forwarded)
+assert(forwarded.message_snapshots[1].message.content == "||https://c.example||", "forwarded embeds are blurred")
+values.embeds = false
+local plain = { channel_id = "1", content = "https://d.example", embeds = { { url = "https://d.example", thumbnail = {} } } }
+assert(gateway({ type = "MESSAGE_CREATE", data = plain }) == nil and plain.content == "https://d.example")
 print("blur-nsfw ok")

@@ -476,7 +476,7 @@ authors = [{ name = "fawn", id = "336678828233588736" }, { name = "adrian", id =
 [[plugins]]
 id = "astral.blur-nsfw"
 name = "Blur NSFW"
-version = "0.0.3"
+version = "0.0.4"
 description = "Blurs attachments and embedded media in age-restricted channels until you tap them."
 icon = "EyeSlashIcon"
 base = "plugins/astral.blur-nsfw/"

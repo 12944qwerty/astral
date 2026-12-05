@@ -1,3 +1,5 @@
 ATTACHMENTS = "Attachments"
 ATTACHMENTS_SUBTITLE = "Blur uploaded images, GIFs and videos until tapped"
 BLUR = "Blur"
+EMBEDS = "Embeds"
+EMBEDS_SUBTITLE = "Blur images, GIFs and videos in link embeds until tapped"

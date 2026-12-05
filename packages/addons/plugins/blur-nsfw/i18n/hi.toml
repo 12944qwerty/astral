@@ -1,3 +1,5 @@
 ATTACHMENTS = "अटैचमेंट"
 ATTACHMENTS_SUBTITLE = "अपलोड की गई इमेज, GIF और वीडियो को टैप करने तक ब्लर रखें"
 BLUR = "ब्लर"
+EMBEDS = "एम्बेड"
+EMBEDS_SUBTITLE = "लिंक एम्बेड में इमेज, GIF और वीडियो को टैप करने तक ब्लर रखें"

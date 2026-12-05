@@ -1,3 +1,5 @@
 ATTACHMENTS = "添付ファイル"
 ATTACHMENTS_SUBTITLE = "アップロードされた画像、GIF、動画をタップするまでぼかします"
 BLUR = "ぼかし"
+EMBEDS = "埋め込み"
+EMBEDS_SUBTITLE = "リンクの埋め込み内の画像、GIF、動画をタップするまでぼかします"

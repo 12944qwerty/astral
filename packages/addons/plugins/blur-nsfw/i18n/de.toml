@@ -1,3 +1,5 @@
 ATTACHMENTS = "Anhänge"
 ATTACHMENTS_SUBTITLE = "Hochgeladene Bilder, GIFs und Videos bis zum Antippen unscharf machen"
 BLUR = "Unschärfe"
+EMBEDS = "Einbettungen"
+EMBEDS_SUBTITLE = "Bilder, GIFs und Videos in Link-Einbettungen bis zum Antippen unscharf machen"

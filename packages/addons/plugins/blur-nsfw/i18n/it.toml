@@ -1,3 +1,5 @@
 ATTACHMENTS = "Allegati"
 ATTACHMENTS_SUBTITLE = "Sfoca immagini, GIF e video caricati finché non li tocchi"
 BLUR = "Sfocatura"
+EMBEDS = "Contenuti incorporati"
+EMBEDS_SUBTITLE = "Sfoca immagini, GIF e video nelle anteprime dei link finché non li tocchi"

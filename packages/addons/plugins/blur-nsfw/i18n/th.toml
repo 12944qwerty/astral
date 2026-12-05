@@ -1,3 +1,5 @@
 ATTACHMENTS = "ไฟล์แนบ"
 ATTACHMENTS_SUBTITLE = "เบลอรูปภาพ GIF และวิดีโอที่อัปโหลดจนกว่าจะแตะ"
 BLUR = "เบลอ"
+EMBEDS = "เอ็มเบด"
+EMBEDS_SUBTITLE = "เบลอรูปภาพ GIF และวิดีโอในเอ็มเบดลิงก์จนกว่าจะแตะ"

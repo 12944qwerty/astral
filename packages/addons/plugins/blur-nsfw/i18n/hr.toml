@@ -1,3 +1,5 @@
 ATTACHMENTS = "Privitci"
 ATTACHMENTS_SUBTITLE = "Zamuti prenesene slike, GIF-ove i videozapise dok ih ne dodirneš"
 BLUR = "Zamućenje"
+EMBEDS = "Ugrađeni sadržaj"
+EMBEDS_SUBTITLE = "Zamuti slike, GIF-ove i videozapise u pregledima poveznica dok ih ne dodirneš"
