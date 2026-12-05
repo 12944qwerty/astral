@@ -53,6 +53,7 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = [
 	"UIImage",
 	"UIResponder",
 	"UIView",
+	"UIViewController",
 ] }
 objc2-web-kit = { version = "0.3", default-features = false, features = [
 	"std",

@@ -1,6 +1,7 @@
 mod app_extensions;
 mod audio_rate;
 mod bridging;
+mod browser_auth;
 mod browser_login;
 mod build_number;
 mod crash_reports;
@@ -9,8 +10,10 @@ mod engine_selection;
 mod font_packs;
 mod fps_overlay;
 mod icon_packs;
+mod image_assets;
 mod incoming_links;
 mod media_editor;
+mod message_menu;
 mod notification_taps;
 mod phoenix_image;
 mod pick_offer;

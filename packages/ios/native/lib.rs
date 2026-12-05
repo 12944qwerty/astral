@@ -4,7 +4,6 @@ use workspace_hack as _;
 
 #[cfg(target_vendor = "apple")]
 mod access_gate;
-mod assets;
 mod bridge;
 #[cfg(target_vendor = "apple")]
 mod facts;
@@ -230,11 +229,6 @@ pub extern "C" fn astral_ios_press(identifier: AstralText) -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_set_menu_message(channel: u64, message: u64) {
-    app::set_menu_message(channel, message);
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_complete_network_request(request: u64, response: AstralText) {
     app::complete_network_request(request, &response.text());
 }
@@ -335,16 +329,6 @@ pub extern "C" fn astral_ios_restart_softly() -> usize {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_message_of_identifier(identifier: AstralText) -> u64 {
-    astral_core::wire::message_menu::message_of_identifier(identifier.bytes())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_is_message_boundary(identifier: AstralText) -> bool {
-    astral_core::wire::message_menu::is_message_boundary(identifier.bytes())
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_emoji_animated() -> bool {
     app::emoji_animated()
 }
@@ -416,35 +400,6 @@ pub extern "C" fn astral_ios_navigator_slide(identifier: AstralText, fraction: f
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_navigator_back() -> bool {
     astral_core::settings::navigator::back()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_web_auth_note_initial_cookies(
-    request: u64,
-    cookies: AstralText,
-    url: AstralText,
-) {
-    app::web_auth::note_initial_cookies(
-        request,
-        &app::web_auth::cookie_header(&cookies.text(), &url.text()),
-    );
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_web_auth_is_callback(request: u64, url: AstralText) -> bool {
-    app::web_auth::is_callback(request, &url.text())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_web_auth_new_cookies(
-    request: u64,
-    cookies: AstralText,
-    url: AstralText,
-) -> AstralOwned {
-    AstralOwned::text(app::web_auth::new_cookies(
-        request,
-        &app::web_auth::cookie_header(&cookies.text(), &url.text()),
-    ))
 }
 
 #[repr(C)]
