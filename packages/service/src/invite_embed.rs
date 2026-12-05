@@ -17,6 +17,8 @@ const SECTION: u8 = 9;
 const TEXT_DISPLAY: u8 = 10;
 const THUMBNAIL: u8 = 11;
 const SEPARATOR: u8 = 14;
+const SMALL_SPACING: u8 = 1;
+const MARKDOWN_SPECIALS: &str = "\\`*_{}[]()<>#+-.!|~";
 const ACTION_ROW: u8 = 1;
 const BUTTON: u8 = 2;
 const LINK_STYLE: u8 = 5;
@@ -63,10 +65,19 @@ fn counts(details: &InviteDetails) -> Option<String> {
         details.approximate_presence_count,
         details.approximate_member_count,
     ) {
-        (Some(online), Some(members)) => Some(format!("🟢 {online} Online  ⚪ {members} Members")),
+        (Some(online), Some(members)) => Some(format!("🟢 {online} Online · ⚪ {members} Members")),
         (None, Some(members)) => Some(format!("⚪ {members} Members")),
         _ => None,
     }
+}
+
+pub fn escape_markdown(text: &str) -> String {
+    text.chars()
+        .flat_map(|character| {
+            let escaped = MARKDOWN_SPECIALS.contains(character).then_some('\\');
+            escaped.into_iter().chain(std::iter::once(character))
+        })
+        .collect()
 }
 
 fn text(content: String) -> Value {
@@ -82,8 +93,8 @@ pub fn component_embed(details: &InviteDetails, invite_url: &str) -> Value {
         &guild.name
     };
     let mut texts = vec![
-        text("You've been invited to join a server".to_owned()),
-        text(format!("### {name}")),
+        text("-# You've been invited to join a server".to_owned()),
+        text(format!("**{}**", escape_markdown(name))),
     ];
     texts.extend(counts(details).map(text));
     let header = match icon_url(guild) {
@@ -100,9 +111,9 @@ pub fn component_embed(details: &InviteDetails, invite_url: &str) -> Value {
         .clone()
         .filter(|description| !description.is_empty())
     {
-        components.push(text(description));
+        components.push(text(escape_markdown(&description)));
     }
-    components.push(json!({ "type": SEPARATOR }));
+    components.push(json!({ "type": SEPARATOR, "spacing": SMALL_SPACING }));
     components.push(json!({
         "type": ACTION_ROW,
         "components": [{ "type": BUTTON, "style": LINK_STYLE, "label": "Join", "url": invite_url }],

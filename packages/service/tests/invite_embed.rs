@@ -1,4 +1,6 @@
-use astral_service::invite_embed::{Guild, InviteDetails, component_embed, is_crawler, page};
+use astral_service::invite_embed::{
+    Guild, InviteDetails, component_embed, escape_markdown, is_crawler, page,
+};
 
 const PAYLOAD_LIMIT: usize = 3_000;
 const COMPONENT_LIMIT: usize = 40;
@@ -87,4 +89,16 @@ fn script_markup_cannot_end_the_script_early() {
     }
     let html = page(&details, "https://discord.gg/code");
     assert_eq!(html.matches("</script>").count(), 1);
+}
+
+#[test]
+fn server_text_is_markdown_escaped_and_bold() {
+    assert_eq!(escape_markdown("a*b_c#"), "a\\*b\\_c\\#");
+    let embed = component_embed(&astral(), "https://discord.gg/code");
+    let section = &embed["component"]["components"][0]["components"];
+    assert_eq!(
+        section[0]["content"],
+        "-# You've been invited to join a server"
+    );
+    assert_eq!(section[1]["content"], "**astral \\<beta\\>**");
 }
