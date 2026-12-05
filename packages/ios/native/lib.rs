@@ -178,11 +178,6 @@ pub extern "C" fn astral_ios_composer_styles(text: AstralText) -> AstralOwned {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_open_link(url: AstralText) -> bool {
-    app::links::open(&url.text())
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_pick_expression(identifier: AstralText) -> bool {
     astral_core::lua::host::events::pick_expression(&identifier.text())
 }
@@ -262,16 +257,6 @@ pub extern "C" fn astral_ios_sheet_event(
     closed: bool,
 ) {
     app::sheet_event(sheet, action.text(), value.text(), closed);
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_notification_reply(
-    plugin: AstralText,
-    channel: AstralText,
-    message: AstralText,
-    text: AstralText,
-) {
-    app::notification_reply(plugin.text(), channel.text(), message.text(), text.text());
 }
 
 #[unsafe(no_mangle)]

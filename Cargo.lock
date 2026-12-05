@@ -74,6 +74,7 @@ name = "astral-ios"
 version = "0.4.0"
 dependencies = [
  "astral-core",
+ "block2",
  "cbindgen",
  "dispatch2",
  "libc",
