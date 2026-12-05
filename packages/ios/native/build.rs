@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
 const MINIMUM_IOS: &str = "18.0";
-const SOURCE_EXTENSIONS: [&str; 2] = ["c", "S"];
 const FRAMEWORKS: [&str; 20] = [
     "Foundation",
     "UIKit",
@@ -85,23 +84,11 @@ fn archiver() -> String {
 }
 
 fn c_sources() -> Vec<PathBuf> {
-    let directory = Path::new("../sources");
-    println!("cargo:rerun-if-changed={}", directory.display());
-    let mut sources: Vec<PathBuf> = fs::read_dir(directory)
-        .expect("packages/ios/sources")
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.extension()
-                .and_then(|extension| extension.to_str())
-                .is_some_and(|extension| SOURCE_EXTENSIONS.contains(&extension))
-        })
-        .collect();
-    sources.sort();
     if env::var("HOST").is_ok_and(|host| host.contains("linux")) {
-        sources.push(PathBuf::from("../linux/availability.c"));
+        vec![PathBuf::from("../linux/availability.c")]
+    } else {
+        Vec::new()
     }
-    sources
 }
 
 fn pluto_sources() -> Vec<PathBuf> {
@@ -167,10 +154,7 @@ fn start_compile(
 
 fn compile_native(output: &Path) -> PathBuf {
     let clang = clang();
-    let mut shared = vec![
-        "-I../sources".to_owned(),
-        format!("-I{}", text(&root().join("vendor/pluto/src"))),
-    ];
+    let mut shared = vec![format!("-I{}", text(&root().join("vendor/pluto/src")))];
     shared.extend(defines());
     let sources: Vec<(PathBuf, bool)> = c_sources()
         .into_iter()

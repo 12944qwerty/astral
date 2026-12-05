@@ -25,6 +25,7 @@ use objc2_core_foundation::{CGFloat, CGPoint};
 use objc2_foundation::NSString;
 use serde_json::{Map, Value, json};
 
+use super::host_call;
 use super::shared::{Sendable, Shared};
 use super::swizzle::{self, Kind};
 
@@ -83,30 +84,10 @@ struct HostAnswer {
     length: usize,
 }
 
-#[repr(C)]
-struct HostCallImage {
-    text_start: usize,
-    text_end: usize,
-    call: usize,
-}
-
 unsafe extern "C" {
     static UITextFieldTextDidChangeNotification: &'static NSString;
     static UITextViewTextDidChangeNotification: &'static NSString;
     fn NSLog(format: &NSString, ...);
-    fn astral_host_call_last_tag() -> u32;
-    fn astral_host_call_swap(
-        image: *const HostCallImage,
-        replacement: HostCall,
-        context: *mut *mut c_void,
-        full_scan: bool,
-    ) -> usize;
-    fn astral_host_vtable_swap(
-        vtable: usize,
-        replacement: *const c_void,
-        callbacks: *mut *mut c_void,
-        full_scan: bool,
-    ) -> usize;
     fn _dyld_register_func_for_add_image(callback: extern "C" fn(*const c_void, isize));
     fn objc_setAssociatedObject(
         object: *mut AnyObject,
@@ -662,16 +643,8 @@ fn install_host_vtable(image: *const c_void) {
     HOST_VTABLE_ORIGINAL.store(copy[HOST_CALL_SLOT], Ordering::Release);
     copy[HOST_CALL_SLOT] = intercept_host_vtable_call as *const () as usize;
     for attempt in 0..VTABLE_ATTEMPTS {
-        let mut callbacks: *mut c_void = core::ptr::null_mut();
-        let swapped = unsafe {
-            astral_host_vtable_swap(
-                vtable,
-                copy.as_ptr().cast(),
-                &mut callbacks,
-                attempt % 5 == 4,
-            )
-        };
-        if swapped != 0 {
+        let swap = host_call::swap_host_vtable(vtable, copy.as_ptr() as usize, attempt % 5 == 4);
+        if let Some((swapped, callbacks)) = swap {
             HOST_CALLBACKS.store(callbacks, Ordering::Release);
             log(&format!(
                 "phoenix: host callbacks rerouted ({swapped} reference(s), attempt {})",
@@ -738,7 +711,7 @@ fn text_segment_size(image: *const c_void) -> usize {
 fn install_host_call(image: *const c_void, host_call: u64) {
     let base = image as usize;
     let call = base + usize::try_from(host_call).unwrap_or(0);
-    let target = HostCallImage {
+    let target = host_call::HostCallImage {
         text_start: base,
         text_end: base + text_segment_size(image),
         call,
@@ -755,27 +728,20 @@ fn install_host_call(image: *const c_void, host_call: u64) {
     .exec_async(move || {
         let (target, image) = job.into_inner();
         for attempt in 0..HOST_CALL_ATTEMPTS {
-            let mut context: *mut c_void = core::ptr::null_mut();
             let scan_started = Instant::now();
-            let swapped = unsafe {
-                astral_host_call_swap(
-                    &target,
-                    intercept_host_call,
-                    &mut context,
-                    attempt % 10 == 9,
-                )
-            };
+            let swap = host_call::swap_host_call(
+                &target,
+                intercept_host_call as *const () as usize,
+                attempt % 10 == 9,
+            );
             record_timing(
                 "lastScanMs",
                 json!(rounded(scan_started.elapsed().as_secs_f64() * 1000.0)),
             );
-            if swapped != 0 {
+            if let Some((swapped, context)) = swap {
                 record_moment_now("swapMs");
                 record_timing("swapAttempt", json!(attempt + 1));
-                record_timing(
-                    "recordRegionTag",
-                    json!(unsafe { astral_host_call_last_tag() }),
-                );
+                record_timing("recordRegionTag", json!(host_call::last_tag()));
                 LOCK.held(|| {
                     if HOST_CONTEXT.load(Ordering::Acquire).is_null() {
                         HOST_CONTEXT.store(context, Ordering::Release);
