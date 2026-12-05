@@ -107,6 +107,10 @@ impl Storage {
         })
     }
 
+    pub fn used(&self, plugin: &str) -> usize {
+        self.with(0, |database| Self::bytes_except(database, plugin, ""))
+    }
+
     pub fn remove_all(&self, plugin: &str) -> bool {
         self.with(false, |database| {
             database

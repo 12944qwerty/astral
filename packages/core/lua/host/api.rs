@@ -8,6 +8,7 @@ use serde_json::Value;
 use crate::discord::cache as discord;
 use crate::lua::api::{self as lua, LuaState};
 use crate::lua::json::{push_array_metatable, push_json, to_json};
+use crate::plugins::files::{self as plugin_files, Written};
 use crate::plugins::storage::{self as plugin_storage, Storage};
 use crate::support::bridge::epoch_ms;
 
@@ -76,6 +77,22 @@ pub fn set_storage_path(path: &str) {
 
 pub fn remove_storage(identifier: &str) {
     storage().remove_all(identifier);
+    if let Some(root) = files_root() {
+        plugin_files::remove_all(&root, identifier);
+    }
+}
+
+fn files_root() -> Option<std::path::PathBuf> {
+    let path = STORAGE_PATH.read().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
+    std::path::Path::new(&path).parent().map(|parent| parent.join("plugin-files"))
+}
+
+pub fn storage_usage(identifier: &str) -> (u64, u64) {
+    let files = files_root().map_or(0, |root| plugin_files::used(&root, identifier));
+    (
+        storage().used(identifier) as u64 + files,
+        STORAGE_LIMIT as u64 + plugin_files::QUOTA,
+    )
 }
 
 pub unsafe fn check_type(state: *mut LuaState, index: c_int, kind: c_int) -> Result<(), String> {
@@ -358,6 +375,74 @@ unsafe fn storage_keys(state: *mut LuaState) -> Outcome {
             lua::lua_rawseti(state, -2, position as i64 + 1);
         }
     }
+    Ok(1)
+}
+
+unsafe fn plugin_files_place(state: *mut LuaState, function: &str) -> Result<(std::path::PathBuf, String), String> {
+    unsafe { require_permission(state, Capability::Storage) }?;
+    let plugin = unsafe { identifier(state) };
+    match files_root() {
+        Some(root) if plugin_files::valid_name(&plugin) => Ok((root, plugin)),
+        _ => Err(format!("{function}: file storage is unavailable")),
+    }
+}
+
+unsafe fn file_name(state: *mut LuaState, function: &str) -> Result<String, String> {
+    let name = unsafe { check_text(state, 1) }?;
+    if plugin_files::valid_name(&name) {
+        Ok(name)
+    } else {
+        Err(format!(
+            "{function}: names are 1 to 128 letters, digits, '.', '_' or '-', not starting with '.'"
+        ))
+    }
+}
+
+unsafe fn files_write(state: *mut LuaState) -> Outcome {
+    let (root, plugin) = unsafe { plugin_files_place(state, "astral.files.write") }?;
+    let name = unsafe { file_name(state, "astral.files.write") }?;
+    let data = unsafe { check_bytes(state, 2) }?;
+    match plugin_files::write(&root, &plugin, &name, data) {
+        Written::Saved => unsafe { push_flag(state, true) },
+        Written::OverQuota => Err(format!(
+            "astral.files.write: {plugin} would exceed {} MB of files",
+            plugin_files::QUOTA >> 20
+        )),
+        Written::TooMany => Err("astral.files.write: at most 256 files per plugin".into()),
+        Written::Failed => Err(format!("astral.files.write: could not save '{name}'")),
+    }
+}
+
+unsafe fn files_read(state: *mut LuaState) -> Outcome {
+    let (root, plugin) = unsafe { plugin_files_place(state, "astral.files.read") }?;
+    let name = unsafe { file_name(state, "astral.files.read") }?;
+    match plugin_files::read(&root, &plugin, &name) {
+        Some(data) => unsafe { lua::push_bytes(state, &data) },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
+unsafe fn files_remove(state: *mut LuaState) -> Outcome {
+    let (root, plugin) = unsafe { plugin_files_place(state, "astral.files.remove") }?;
+    let name = unsafe { file_name(state, "astral.files.remove") }?;
+    unsafe { push_flag(state, plugin_files::remove(&root, &plugin, &name)) }
+}
+
+unsafe fn files_list(state: *mut LuaState) -> Outcome {
+    let (root, plugin) = unsafe { plugin_files_place(state, "astral.files.list") }?;
+    let listed: Vec<Value> = plugin_files::list(&root, &plugin)
+        .into_iter()
+        .map(|(name, size)| serde_json::json!({"name": name, "size": size}))
+        .collect();
+    unsafe { push_json(state, &Value::Array(listed), 0) };
+    Ok(1)
+}
+
+unsafe fn files_usage(state: *mut LuaState) -> Outcome {
+    let (root, plugin) = unsafe { plugin_files_place(state, "astral.files.usage") }?;
+    let usage = serde_json::json!({"used": plugin_files::used(&root, &plugin), "quota": plugin_files::QUOTA});
+    unsafe { push_json(state, &usage, 0) };
     Ok(1)
 }
 
@@ -1113,6 +1198,11 @@ lua_function!(astral_lua_storage_get, storage_get);
 lua_function!(astral_lua_storage_set, storage_set);
 lua_function!(astral_lua_storage_remove, storage_remove);
 lua_function!(astral_lua_storage_keys, storage_keys);
+lua_function!(astral_lua_files_write, files_write);
+lua_function!(astral_lua_files_read, files_read);
+lua_function!(astral_lua_files_remove, files_remove);
+lua_function!(astral_lua_files_list, files_list);
+lua_function!(astral_lua_files_usage, files_usage);
 lua_function!(astral_lua_discord_guild, discord_guild);
 lua_function!(astral_lua_discord_stored, discord_stored);
 lua_function!(astral_lua_discord_stored_scan, discord_stored_scan);

@@ -696,6 +696,16 @@ fn missing_plugin_page() -> Value {
     )
 }
 
+fn size_text(bytes: u64) -> String {
+    const KILOBYTE: u64 = 1 << 10;
+    const MEGABYTE: u64 = 1 << 20;
+    if bytes >= MEGABYTE {
+        format!("{:.1} MB", bytes as f64 / MEGABYTE as f64)
+    } else {
+        format!("{} KB", bytes.div_ceil(KILOBYTE))
+    }
+}
+
 fn plugin_page(identifier: &str) -> Value {
     let Some(plugin) = plugin_with_id(identifier) else {
         return missing_plugin_page();
@@ -717,6 +727,13 @@ fn plugin_page(identifier: &str) -> Value {
         about.push(with(
             row("authors", tr("ASTRAL_AUTHORS"), "res://ic_mana_user", ROW_INFO),
             json!({"subtitle": author_names(&plugin)}),
+        ));
+    }
+    let (used, quota) = crate::lua::host::api::storage_usage(identifier);
+    if used > 0 {
+        about.push(with(
+            row("storage", tr("ASTRAL_STORAGE"), "res://ic_mana_folder", ROW_INFO),
+            json!({"detail": tr_with("ASTRAL_STORAGE_USED", &[("used", size_text(used)), ("quota", size_text(quota))])}),
         ));
     }
     let mut permissions: Vec<Value> = array(&plugin, "permissions")

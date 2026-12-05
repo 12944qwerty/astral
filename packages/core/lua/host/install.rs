@@ -365,7 +365,20 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("menu_action", menu_action),
             ],
         );
-        group(state, plugin, "files", &[("pick", pick_file), ("cancel", cancel_file_pick)]);
+        group(
+            state,
+            plugin,
+            "files",
+            &[
+                ("pick", pick_file),
+                ("cancel", cancel_file_pick),
+                ("write", api::astral_lua_files_write),
+                ("read", api::astral_lua_files_read),
+                ("remove", api::astral_lua_files_remove),
+                ("list", api::astral_lua_files_list),
+                ("usage", api::astral_lua_files_usage),
+            ],
+        );
         group(state, plugin, "events", &[("on", subscribe), ("off", unsubscribe)]);
         group(
             state,

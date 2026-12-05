@@ -152,6 +152,7 @@ Each plugin gets its own `lua_State` with `base`, `table`, `string`, `math`, `ut
 | `astral.discord.guild/member/message/user/nickname/channel_guild/permissions/sticker` | Read-only views of Discord's own cache; messages carry `type`, `author`, `reference`, `mentions` (`id`, `username`, `global_name`, `nick`, `avatar`) and `mention_roles`; guild roles carry `icon` and `hoist`, permissions apply channel overwrites; guilds carry `emojis` and `stickers` with `available`, and `emoji(id)` and `sticker(id)` name the server they belong to in `guild_id` (API 0.1.20) |
 | `astral.permissions.any/all/combine(granted, Permission.X, ...)` | Permission bit checks |
 | `astral.storage.get/set/remove/keys` | The plugin's own data (strings, numbers, booleans, tables), kept in a SQLite database on the device, up to 512 KB per plugin and removed on uninstall |
+| `astral.files.write(name, data)`, `read(name)`, `remove(name)`, `list()`, `usage()` | Files of the plugin's own for larger data, up to 16 MiB and 256 files per plugin, removed with the plugin; the plugin's page shows the storage it uses. Needs `storage` (API 0.1.42) |
 | `require("lib.util")` | Loads `lib/util.lua` from the plugin's folder once and returns what it returns |
 | `require("@astral.other/lib.util")` | Loads `lib/util.lua` from another installed plugin that lists `"lib.util"` in its manifest's `shared_modules`. The module runs in the calling plugin's own state, with the caller's permissions; an unsigned owner needs Developer mode |
 

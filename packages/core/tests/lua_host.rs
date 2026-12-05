@@ -188,6 +188,13 @@ fn network_requests(work: &Path) {
     assert_eq!(
         eval(
             "astral.network-test",
+            "local saved = astral.files.write('cache.bin', '\\0\\1abc') local back = astral.files.read('cache.bin') local listed = astral.files.list() local bad = pcall(astral.files.write, '../x', 'y') return tostring(saved) .. #back .. listed[1].name .. listed[1].size .. astral.files.usage().used .. tostring(bad)"
+        ),
+        "true5cache.bin55false"
+    );
+    assert_eq!(
+        eval(
+            "astral.network-test",
             "local ok = pcall(function() astral.discord.request({ path = 'https://evil.example/x' }, function() end) end); return ok"
         ),
         "false"

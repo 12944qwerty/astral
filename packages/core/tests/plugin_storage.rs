@@ -49,3 +49,22 @@ fn reports_unavailable_when_the_path_cannot_open() {
     assert_eq!(storage.set("p", "k", &json!(1)), UNAVAILABLE);
     assert_eq!(storage.get("p", "k"), None);
 }
+
+#[test]
+fn plugin_files_stay_inside_their_quota() {
+    use astral_core::plugins::files::{QUOTA, Written, list, read, remove, remove_all, used, valid_name, write};
+    let root = std::path::PathBuf::from(scratch("files")).with_file_name("plugin-files");
+    assert!(matches!(write(&root, "a", "notes.txt", b"hello"), Written::Saved));
+    assert!(matches!(write(&root, "a", "notes.txt", b"hi"), Written::Saved));
+    assert_eq!(read(&root, "a", "notes.txt").as_deref(), Some(&b"hi"[..]));
+    assert_eq!(used(&root, "a"), 2);
+    let big = vec![0u8; usize::try_from(QUOTA).unwrap()];
+    assert!(matches!(write(&root, "a", "big.bin", &big), Written::OverQuota));
+    assert_eq!(list(&root, "a"), vec![("notes.txt".to_owned(), 2)]);
+    assert!(!valid_name(".hidden") && !valid_name("../escape") && !valid_name("a/b") && valid_name("cache-1.json"));
+    assert!(remove(&root, "a", "notes.txt"));
+    assert_eq!(used(&root, "a"), 0);
+    assert!(matches!(write(&root, "a", "again", b"x"), Written::Saved));
+    remove_all(&root, "a");
+    assert!(list(&root, "a").is_empty());
+}

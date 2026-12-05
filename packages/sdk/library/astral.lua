@@ -1262,6 +1262,25 @@ function astral.ui.app_background() end
 astral.files = {}
 function astral.files.pick(extensions, callback) end
 function astral.files.cancel(request) end
+---Saves bytes to a file of this plugin's own, up to 16 MiB across all its files and 256 files; the plugin's page shows how much it uses. Needs `storage`; API 0.1.42.
+---@param name string 1 to 128 letters, digits, `.`, `_` or `-`, not starting with `.`
+---@param data string
+---@return boolean saved
+function astral.files.write(name, data) end
+---Reads a file this plugin saved, or nil. Needs `storage`; API 0.1.42.
+---@param name string
+---@return string?
+function astral.files.read(name) end
+---Deletes a file this plugin saved. Needs `storage`; API 0.1.42.
+---@param name string
+---@return boolean removed
+function astral.files.remove(name) end
+---This plugin's files with their sizes in bytes. Needs `storage`; API 0.1.42.
+---@return { name: string, size: integer }[]
+function astral.files.list() end
+---Bytes this plugin's files use and the quota. Needs `storage`; API 0.1.42.
+---@return { used: integer, quota: integer }
+function astral.files.usage() end
 
 astral.events = {}
 ---@class astral.GatewayEvent
