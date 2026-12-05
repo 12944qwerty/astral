@@ -79,6 +79,7 @@ fn reports_dedupe_cap_and_render() {
     assert!(process_exit("crash", 300, 4, trace, environment.clone(), "", None));
     assert!(process_exit("crash", 400, 4, trace, environment.clone(), "", None));
     assert!(!process_exit("crash", 400, 4, trace, environment.clone(), "", None));
+    assert!(!process_exit("crash", 430, 6, "SIGSEGV at 0x0", environment.clone(), "", None));
     let crashes = list();
     assert_eq!(crashes[0]["fingerprint"], crashes[1]["fingerprint"]);
     std::fs::remove_dir_all(root).unwrap();

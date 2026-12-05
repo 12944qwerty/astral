@@ -215,6 +215,17 @@ pub fn unexpected_exit(identifier: &str, mut environment: Value, running: Value)
 }
 
 const SIGNATURE_LINES: usize = 3;
+const SAME_CRASH_SECONDS: i64 = 60;
+
+fn already_reported_crash(time: i64) -> bool {
+    list().iter().any(|report| {
+        report.get("kind").and_then(Value::as_str) == Some("crash")
+            && report
+                .get("time")
+                .and_then(Value::as_i64)
+                .is_some_and(|reported| (reported - time).abs() <= SAME_CRASH_SECONDS)
+    })
+}
 
 fn crash_signature(detail: &str) -> String {
     detail
@@ -236,6 +247,9 @@ pub fn process_exit(
     running: Option<Value>,
 ) -> bool {
     if (kind != "crash" && kind != "hang") || time <= 0 || detail.trim().is_empty() {
+        return false;
+    }
+    if kind == "crash" && already_reported_crash(time) {
         return false;
     }
     let mut title = if kind == "hang" {

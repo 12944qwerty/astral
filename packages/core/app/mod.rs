@@ -202,7 +202,9 @@ pub fn prepare(launch: Launch) -> &'static App {
     unsafe { crate::diagnostics::reports::astral_reports_configure(directory, length) };
     let _ = std::fs::create_dir_all(format!("{state}/plugins"));
     crate::support::image_cache::configure(&std::path::Path::new(&state).join("image-cache"));
-    let previous_exit = unsafe { crate::diagnostics::exit_record::astral_exit_record_take(directory, length, 0) };
+    let previous = crate::diagnostics::exit_record::take(std::path::Path::new(&state));
+    let previous_exit = previous.kind;
+    crate::diagnostics::crash_capture::install(std::path::Path::new(&state));
     let previous_session = reports::open_trace(&state, now_seconds());
     let verdict = crate::diagnostics::launch_guard::begin(std::path::Path::new(&state), previous_exit);
     let rolled_back = if verdict.roll_back != 0 {
@@ -228,6 +230,9 @@ pub fn prepare(launch: Launch) -> &'static App {
     });
     if current.platform == Platform::Ios && previous_exit == crate::diagnostics::exit_record::EXIT_UNKNOWN {
         reports::record_unexpected_exit(previous_session);
+    }
+    if let Some(crash) = previous.crash {
+        reports::record_process_exit("crash", crash.time, crash.signal, &crash.description, &crash.trace);
     }
     if !rolled_back.is_empty() {
         recovery::announce_roll_back(verdict.failures, &rolled_back);
