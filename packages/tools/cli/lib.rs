@@ -20,6 +20,7 @@ pub mod discord_types;
 pub mod doctor;
 pub mod feed;
 pub mod files;
+pub mod fingerprint;
 pub mod flags;
 pub mod fuzz;
 pub mod headers;

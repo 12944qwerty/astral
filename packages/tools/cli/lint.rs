@@ -1,8 +1,8 @@
 use crate::changes;
+use crate::fingerprint;
 use crate::flags::Flags;
 use crate::repo::{self, strings};
 use crate::workflows;
-use sha2::{Digest, Sha256};
 
 pub const PLUTO_PATHS: [&str; 4] = [
     "packages/addons/plugins",
@@ -11,7 +11,7 @@ pub const PLUTO_PATHS: [&str; 4] = [
     "packages/core/tests",
 ];
 const SDK_PATH: &str = "packages/sdk";
-const LUALS_CACHE: [&str; 3] = ["target", "astral-cache", "luals"];
+const LUALS_CACHE: &str = "luals";
 const LUALS_INPUTS: [&str; 3] = ["*.lua", ".luarc.json", "packages/sdk/res-images.txt"];
 const PLUTO_COMPILE_CHECK: &str = r#"local failures = 0
 for index = 1, #arg do
@@ -181,46 +181,20 @@ pub fn test_rust() -> Result<(), String> {
 }
 
 fn luals_fingerprint() -> Result<String, String> {
-    let mut hasher = Sha256::new();
     let version = std::process::Command::new("lua-language-server")
         .arg("--version")
         .output()
         .map_err(|error| format!("lua-language-server: {error}"))?;
-    hasher.update(&version.stdout);
-    let mut files = repo::tracked_files(&LUALS_INPUTS)?;
-    files.sort();
-    for file in files {
-        let Ok(contents) = std::fs::read(repo::path(&[&file])) else {
-            continue;
-        };
-        hasher.update(file.as_bytes());
-        hasher.update((contents.len() as u64).to_le_bytes());
-        hasher.update(&contents);
-    }
-    Ok(hasher
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect())
-}
-
-fn luals_marker(fingerprint: &str) -> std::path::PathBuf {
-    repo::path(&LUALS_CACHE).join(fingerprint)
+    fingerprint::of_files(&version.stdout, &LUALS_INPUTS)
 }
 
 pub fn typecheck_lua() -> Result<(), String> {
     let fingerprint = luals_fingerprint()?;
-    let marker = luals_marker(&fingerprint);
-    if marker.is_file() {
+    if fingerprint::passed(LUALS_CACHE, &fingerprint) {
         return Ok(());
     }
     run_luals()?;
-    if let Some(folder) = marker.parent() {
-        let _ = std::fs::remove_dir_all(folder);
-        std::fs::create_dir_all(folder)
-            .map_err(|error| format!("{}: {error}", folder.display()))?;
-    }
-    std::fs::write(&marker, b"").map_err(|error| format!("{}: {error}", marker.display()))
+    fingerprint::record(LUALS_CACHE, &fingerprint)
 }
 
 fn run_luals() -> Result<(), String> {

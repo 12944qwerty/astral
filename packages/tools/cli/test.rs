@@ -1,11 +1,39 @@
 use std::path::Path;
 
+use crate::fingerprint;
 use crate::flags::{Flags, environment};
 use crate::lint;
 use crate::repo::{self, strings};
 use crate::signing;
 
+const WIRE_CACHE: &str = "wire";
+const WIRE_INPUTS: [&str; 5] = [
+    "packages/core",
+    "packages/workspace-hack",
+    "packages/ios/tests/phoenix-wire-test.c",
+    "packages/ios/tests/support",
+    "Cargo.lock",
+];
+
+fn wire_fingerprint() -> Result<String, String> {
+    let compiler = std::process::Command::new("clang")
+        .arg("--version")
+        .output()
+        .map_err(|error| format!("clang: {error}"))?;
+    fingerprint::of_files(&compiler.stdout, &WIRE_INPUTS)
+}
+
 pub fn test_wire(work: &Path) -> Result<(), String> {
+    let fingerprint = wire_fingerprint()?;
+    if fingerprint::passed(WIRE_CACHE, &fingerprint) {
+        println!("wire harness: unchanged since its last pass");
+        return Ok(());
+    }
+    run_wire(work)?;
+    fingerprint::record(WIRE_CACHE, &fingerprint)
+}
+
+fn run_wire(work: &Path) -> Result<(), String> {
     let ios = repo::path(&["packages", "ios"]);
     let binary = repo::text(&work.join("phoenix-wire-test"));
     let mut arguments = strings(&[
