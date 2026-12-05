@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Kommandoer med vedhæftede filer kan ikke sendes s
 INVALID_NAME = "Brug 1–32 små bogstaver, tal, bindestreger eller understregninger til kommandonavnet."
 MEDIA_IMAGE = "Billede"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Dette kommandonavn bruges allerede af Discord."
 NOT_IMAGE_OR_VIDEO = "Vælg et billede eller en video som vedhæftet fil."
 PLUGIN_NAME = "Brugerdefinerede kommandoer"
 REGISTERED_COMMANDS = "Registrerede kommandoer"

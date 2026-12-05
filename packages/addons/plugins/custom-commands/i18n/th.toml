@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "คำสั่งที่มีไฟล์แ�
 INVALID_NAME = "ชื่อคำสั่งต้องประกอบด้วยตัวพิมพ์เล็ก ตัวเลข ขีดกลาง หรือขีดล่าง 1–32 ตัว"
 MEDIA_IMAGE = "รูปภาพ"
 MEDIA_VIDEO = "วิดีโอ"
+NAME_TAKEN_BY_DISCORD = "Discord ใช้ชื่อคำสั่งนี้อยู่แล้ว"
 NOT_IMAGE_OR_VIDEO = "เลือกไฟล์แนบที่เป็นรูปภาพหรือวิดีโอ"
 PLUGIN_NAME = "คำสั่งที่กำหนดเอง"
 REGISTERED_COMMANDS = "คำสั่งที่ลงทะเบียนไว้"

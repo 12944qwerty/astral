@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Liitteitä sisältäviä komentoja ei voi lähett�
 INVALID_NAME = "Käytä komennon nimessä 1–32 pientä kirjainta, numeroa, yhdysmerkkiä tai alaviivaa."
 MEDIA_IMAGE = "Kuva"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Discord käyttää jo tätä komennon nimeä."
 NOT_IMAGE_OR_VIDEO = "Valitse kuva- tai videoliite."
 PLUGIN_NAME = "Mukautetut komennot"
 REGISTERED_COMMANDS = "Rekisteröidyt komennot"

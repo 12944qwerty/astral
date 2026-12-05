@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Οι εντολές με συνημμένα δεν
 INVALID_NAME = "Χρησιμοποίησε 1–32 πεζά γράμματα, αριθμούς, παύλες ή κάτω παύλες για το όνομα της εντολής."
 MEDIA_IMAGE = "Εικόνα"
 MEDIA_VIDEO = "Βίντεο"
+NAME_TAKEN_BY_DISCORD = "Αυτό το όνομα εντολής χρησιμοποιείται ήδη από το Discord."
 NOT_IMAGE_OR_VIDEO = "Διάλεξε συνημμένο εικόνας ή βίντεο."
 PLUGIN_NAME = "Προσαρμοσμένες εντολές"
 REGISTERED_COMMANDS = "Καταχωρισμένες εντολές"

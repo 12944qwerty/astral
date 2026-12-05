@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "含有附件的指令無法以僅限你可見的�
 INVALID_NAME = "指令名稱請使用 1–32 個小寫字母、數字、連字號或底線。"
 MEDIA_IMAGE = "圖片"
 MEDIA_VIDEO = "影片"
+NAME_TAKEN_BY_DISCORD = "Discord 已使用此指令名稱。"
 NOT_IMAGE_OR_VIDEO = "請選擇圖片或影片附件。"
 PLUGIN_NAME = "自訂指令"
 REGISTERED_COMMANDS = "已註冊的指令"

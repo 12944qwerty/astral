@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Opdrachten met bijlagen kunnen niet tijdelijk word
 INVALID_NAME = "Gebruik 1–32 kleine letters, cijfers, koppeltekens of underscores voor de opdrachtnaam."
 MEDIA_IMAGE = "Afbeelding"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Deze opdrachtnaam wordt al door Discord gebruikt."
 NOT_IMAGE_OR_VIDEO = "Kies een afbeelding of video als bijlage."
 PLUGIN_NAME = "Aangepaste opdrachten"
 REGISTERED_COMMANDS = "Geregistreerde opdrachten"

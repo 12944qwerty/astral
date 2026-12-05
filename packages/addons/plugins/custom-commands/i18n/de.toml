@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Befehle mit Anhängen können nicht als flüchtige
 INVALID_NAME = "Verwende für den Befehlsnamen 1–32 Kleinbuchstaben, Zahlen, Bindestriche oder Unterstriche."
 MEDIA_IMAGE = "Bild"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Dieser Befehlsname wird bereits von Discord verwendet."
 NOT_IMAGE_OR_VIDEO = "Wähle ein Bild oder Video als Anhang."
 PLUGIN_NAME = "Eigene Befehle"
 REGISTERED_COMMANDS = "Registrierte Befehle"

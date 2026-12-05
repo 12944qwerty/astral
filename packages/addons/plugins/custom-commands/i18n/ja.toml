@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "添付ファイルのあるコマンドは、自�
 INVALID_NAME = "コマンド名には、1〜32文字の英小文字、数字、ハイフン、アンダースコアを使ってください。"
 MEDIA_IMAGE = "画像"
 MEDIA_VIDEO = "動画"
+NAME_TAKEN_BY_DISCORD = "このコマンド名はDiscordですでに使われています。"
 NOT_IMAGE_OR_VIDEO = "画像か動画の添付ファイルを選んでください。"
 PLUGIN_NAME = "カスタムコマンド"
 REGISTERED_COMMANDS = "登録済みのコマンド"

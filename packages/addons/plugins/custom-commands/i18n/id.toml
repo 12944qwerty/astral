@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Perintah dengan lampiran tidak dapat dikirim secar
 INVALID_NAME = "Gunakan 1–32 huruf kecil, angka, tanda hubung, atau garis bawah untuk nama perintah."
 MEDIA_IMAGE = "Gambar"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Nama perintah ini sudah digunakan oleh Discord."
 NOT_IMAGE_OR_VIDEO = "Pilih lampiran gambar atau video."
 PLUGIN_NAME = "Perintah Kustom"
 REGISTERED_COMMANDS = "Perintah terdaftar"

@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Polecenia z załącznikami nie mogą być wysyłan
 INVALID_NAME = "Nazwa polecenia może zawierać od 1 do 32 małych liter, cyfr, łączników lub podkreśleń."
 MEDIA_IMAGE = "Obraz"
 MEDIA_VIDEO = "Film"
+NAME_TAKEN_BY_DISCORD = "Ta nazwa polecenia jest już używana przez Discorda."
 NOT_IMAGE_OR_VIDEO = "Wybierz załącznik z obrazem lub filmem."
 PLUGIN_NAME = "Własne polecenia"
 REGISTERED_COMMANDS = "Zarejestrowane polecenia"

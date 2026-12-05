@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Không thể gửi lệnh có tệp đính kèm �
 INVALID_NAME = "Tên lệnh phải gồm 1–32 chữ cái thường, chữ số, dấu gạch ngang hoặc dấu gạch dưới."
 MEDIA_IMAGE = "Hình ảnh"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Tên lệnh này đã được Discord sử dụng."
 NOT_IMAGE_OR_VIDEO = "Hãy chọn tệp đính kèm là hình ảnh hoặc video."
 PLUGIN_NAME = "Lệnh tùy chỉnh"
 REGISTERED_COMMANDS = "Lệnh đã đăng ký"

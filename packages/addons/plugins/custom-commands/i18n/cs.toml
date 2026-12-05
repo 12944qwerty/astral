@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Příkazy s přílohami nelze odeslat jako dočasn
 INVALID_NAME = "Název příkazu může obsahovat 1–32 malých písmen, číslic, pomlček nebo podtržítek."
 MEDIA_IMAGE = "Obrázek"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Tento název příkazu už používá Discord."
 NOT_IMAGE_OR_VIDEO = "Vyber jako přílohu obrázek nebo video."
 PLUGIN_NAME = "Vlastní příkazy"
 REGISTERED_COMMANDS = "Registrované příkazy"

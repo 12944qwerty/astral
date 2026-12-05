@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Kommandon med bilagor kan inte skickas som tillfä
 INVALID_NAME = "Använd 1–32 gemener, siffror, bindestreck eller understreck i kommandonamnet."
 MEDIA_IMAGE = "Bild"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Det här kommandonamnet används redan av Discord."
 NOT_IMAGE_OR_VIDEO = "Välj en bild eller video som bilaga."
 PLUGIN_NAME = "Anpassade kommandon"
 REGISTERED_COMMANDS = "Registrerade kommandon"

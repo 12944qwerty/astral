@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Ek içeren komutlar yalnızca sana görünür şek
 INVALID_NAME = "Komut adı için 1–32 küçük harf, rakam, kısa çizgi veya alt çizgi kullan."
 MEDIA_IMAGE = "Görsel"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Bu komut adı zaten Discord tarafından kullanılıyor."
 NOT_IMAGE_OR_VIDEO = "Ek olarak bir görsel veya video seç."
 PLUGIN_NAME = "Özel Komutlar"
 REGISTERED_COMMANDS = "Kayıtlı komutlar"

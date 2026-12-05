@@ -5,6 +5,20 @@ local MAX_ATTACHMENTS = 10
 local KILOBYTE = 1024
 local MEDIA_EXTENSIONS = { "png", "jpg", "jpeg", "gif", "webp", "heic", "mp4", "mov", "m4v", "webm" }
 local EPHEMERAL = "ephemeral"
+local DISCORD_COMMANDS = {
+	ban = true,
+	kick = true,
+	me = true,
+	msg = true,
+	nick = true,
+	shrug = true,
+	spoiler = true,
+	tableflip = true,
+	thread = true,
+	timeout = true,
+	tts = true,
+	unflip = true,
+}
 local t = astral.i18n.t
 
 local function unquoted(text)
@@ -79,6 +93,9 @@ local function validate(command, list, original)
 	end
 	if command.name != original and find(list, command.name) then
 		return t("DUPLICATE_NAME")
+	end
+	if DISCORD_COMMANDS[command.name] then
+		return t("NAME_TAKEN_BY_DISCORD")
 	end
 	if #(command.description or "") > DESCRIPTION_LIMIT then
 		return t("DESCRIPTION_TOO_LONG", { max = DESCRIPTION_LIMIT })

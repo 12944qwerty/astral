@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Komandų su prisegtais failais negalima siųsti ka
 INVALID_NAME = "Komandos pavadinimui naudokite 1–32 mažąsias raides, skaičius, brūkšnelius arba pabraukimo brūkšnius."
 MEDIA_IMAGE = "Vaizdas"
 MEDIA_VIDEO = "Vaizdo įrašas"
+NAME_TAKEN_BY_DISCORD = "Šį komandos pavadinimą jau naudoja Discord."
 NOT_IMAGE_OR_VIDEO = "Pasirinkite vaizdą arba vaizdo įrašą."
 PLUGIN_NAME = "Pasirinktinės komandos"
 REGISTERED_COMMANDS = "Užregistruotos komandos"

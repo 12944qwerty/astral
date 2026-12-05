@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "I comandi con allegati non possono essere inviati 
 INVALID_NAME = "Per il nome del comando usa da 1 a 32 lettere minuscole, numeri, trattini o trattini bassi."
 MEDIA_IMAGE = "Immagine"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Questo nome di comando è già usato da Discord."
 NOT_IMAGE_OR_VIDEO = "Scegli un’immagine o un video come allegato."
 PLUGIN_NAME = "Comandi personalizzati"
 REGISTERED_COMMANDS = "Comandi registrati"

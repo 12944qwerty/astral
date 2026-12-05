@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "अटैचमेंट वाले कमां
 INVALID_NAME = "कमांड के नाम के लिए 1–32 छोटे अक्षर, अंक, हाइफ़न या अंडरस्कोर इस्तेमाल करें।"
 MEDIA_IMAGE = "इमेज"
 MEDIA_VIDEO = "वीडियो"
+NAME_TAKEN_BY_DISCORD = "यह कमांड नाम Discord पहले से इस्तेमाल करता है।"
 NOT_IMAGE_OR_VIDEO = "कोई इमेज या वीडियो अटैचमेंट चुनें।"
 PLUGIN_NAME = "कस्टम कमांड"
 REGISTERED_COMMANDS = "रजिस्टर किए गए कमांड"

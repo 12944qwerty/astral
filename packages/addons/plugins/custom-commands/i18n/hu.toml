@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "A mellékletet tartalmazó parancsok nem küldhet�
 INVALID_NAME = "A parancs neve 1–32 kisbetűből, számból, kötőjelből vagy aláhúzásjelből állhat."
 MEDIA_IMAGE = "Kép"
 MEDIA_VIDEO = "Videó"
+NAME_TAKEN_BY_DISCORD = "Ezt a parancsnevet már a Discord használja."
 NOT_IMAGE_OR_VIDEO = "Válassz kép- vagy videómellékletet."
 PLUGIN_NAME = "Egyéni parancsok"
 REGISTERED_COMMANDS = "Regisztrált parancsok"

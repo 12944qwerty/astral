@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Los comandos con archivos adjuntos no se pueden en
 INVALID_NAME = "Usa de 1 a 32 letras minúsculas, números, guiones o guiones bajos para el nombre del comando."
 MEDIA_IMAGE = "Imagen"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "Discord ya usa este nombre de comando."
 NOT_IMAGE_OR_VIDEO = "Elige una imagen o un video como archivo adjunto."
 PLUGIN_NAME = "Comandos personalizados"
 REGISTERED_COMMANDS = "Comandos registrados"

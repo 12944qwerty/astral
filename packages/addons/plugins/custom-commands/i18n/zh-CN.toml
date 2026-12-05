@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "带附件的命令无法以仅自己可见的方�
 INVALID_NAME = "命令名称请使用 1–32 个小写字母、数字、连字符或下划线。"
 MEDIA_IMAGE = "图片"
 MEDIA_VIDEO = "视频"
+NAME_TAKEN_BY_DISCORD = "此命令名称已被 Discord 使用。"
 NOT_IMAGE_OR_VIDEO = "请选择图片或视频附件。"
 PLUGIN_NAME = "自定义命令"
 REGISTERED_COMMANDS = "已注册的命令"

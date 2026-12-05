@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Команди с прикачени файлов�
 INVALID_NAME = "Името на командата трябва да съдържа 1–32 малки букви, цифри, тирета или долни черти."
 MEDIA_IMAGE = "Изображение"
 MEDIA_VIDEO = "Видео"
+NAME_TAKEN_BY_DISCORD = "Това име на команда вече се използва от Discord."
 NOT_IMAGE_OR_VIDEO = "Избери изображение или видео за прикачване."
 PLUGIN_NAME = "Персонализирани команди"
 REGISTERED_COMMANDS = "Регистрирани команди"

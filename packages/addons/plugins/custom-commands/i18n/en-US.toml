@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Commands with attachments cannot be sent ephemeral
 INVALID_NAME = "Use 1–32 lowercase letters, numbers, hyphens, or underscores for the command name."
 MEDIA_IMAGE = "Image"
 MEDIA_VIDEO = "Video"
+NAME_TAKEN_BY_DISCORD = "This command name is already used by Discord."
 NOT_IMAGE_OR_VIDEO = "Choose an image or video attachment."
 PLUGIN_NAME = "Custom Commands"
 REGISTERED_COMMANDS = "Registered commands"

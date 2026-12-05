@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Les commandes avec pièces jointes ne peuvent pas 
 INVALID_NAME = "Le nom de la commande doit contenir de 1 à 32 lettres minuscules, chiffres, tirets ou tirets bas."
 MEDIA_IMAGE = "Image"
 MEDIA_VIDEO = "Vidéo"
+NAME_TAKEN_BY_DISCORD = "Ce nom de commande est déjà utilisé par Discord."
 NOT_IMAGE_OR_VIDEO = "Choisissez une image ou une vidéo à joindre."
 PLUGIN_NAME = "Commandes personnalisées"
 REGISTERED_COMMANDS = "Commandes enregistrées"

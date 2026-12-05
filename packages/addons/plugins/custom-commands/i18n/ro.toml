@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Comenzile cu atașamente nu pot fi trimise ca efem
 INVALID_NAME = "Numele comenzii trebuie să aibă 1–32 de litere mici, cifre, cratime sau liniuțe de subliniere."
 MEDIA_IMAGE = "Imagine"
 MEDIA_VIDEO = "Videoclip"
+NAME_TAKEN_BY_DISCORD = "Acest nume de comandă este deja folosit de Discord."
 NOT_IMAGE_OR_VIDEO = "Alege o imagine sau un videoclip ca atașament."
 PLUGIN_NAME = "Comenzi personalizate"
 REGISTERED_COMMANDS = "Comenzi înregistrate"

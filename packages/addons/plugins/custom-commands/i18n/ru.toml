@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Команды с вложениями нельз�
 INVALID_NAME = "Название команды: от 1 до 32 строчных букв, цифр, дефисов или подчёркиваний."
 MEDIA_IMAGE = "Изображение"
 MEDIA_VIDEO = "Видео"
+NAME_TAKEN_BY_DISCORD = "Это название команды уже используется Discord."
 NOT_IMAGE_OR_VIDEO = "Выберите вложение с изображением или видео."
 PLUGIN_NAME = "Свои команды"
 REGISTERED_COMMANDS = "Зарегистрированные команды"

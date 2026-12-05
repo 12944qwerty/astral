@@ -20,6 +20,7 @@ EPHEMERAL_WITH_ATTACHMENTS = "Naredbe s privitcima ne mogu se poslati kao privre
 INVALID_NAME = "Za naziv naredbe koristi 1–32 mala slova, brojke, crtice ili podvlake."
 MEDIA_IMAGE = "Slika"
 MEDIA_VIDEO = "Videozapis"
+NAME_TAKEN_BY_DISCORD = "Ovaj naziv naredbe već koristi Discord."
 NOT_IMAGE_OR_VIDEO = "Odaberi sliku ili videozapis kao privitak."
 PLUGIN_NAME = "Prilagođene naredbe"
 REGISTERED_COMMANDS = "Registrirane naredbe"
