@@ -3,31 +3,31 @@ description: Suggest something new for astral, the plugin API or the developer t
 title: 'feature: '
 labels: [enhancement]
 body:
-    - type: dropdown
-      id: area
-      attributes:
-          label: Area
-          options:
-              - astral client
-              - Plugin API
-              - Marketplace, themes or packs
-              - Developer tools (astral CLI, SDK, MCP)
-              - Documentation
-      validations:
-          required: true
-    - type: textarea
-      id: problem
-      attributes:
-          label: What problem would it solve?
-      validations:
-          required: true
-    - type: textarea
-      id: proposal
-      attributes:
-          label: What would you like to happen?
-      validations:
-          required: true
-    - type: textarea
-      id: alternatives
-      attributes:
-          label: Alternatives you've tried
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - astral client
+        - Plugin API
+        - Marketplace, themes or packs
+        - Developer tools (astral CLI, SDK, MCP)
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've tried

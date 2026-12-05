@@ -74,6 +74,7 @@ git submodule update --init
 cargo install mbx --locked --version 1.31.0
 mbx setup --yes
 cargo install cbindgen --version 0.29.4 --locked
+cargo install cargo-nextest --locked
 mbx astral test
 mbx exec make -C packages/ios package FINALPACKAGE=1
 ```

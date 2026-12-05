@@ -815,16 +815,25 @@ fn media_block_radius(block: &Block, radius: f64, surface: &BubbleSurface) -> f6
     }
 }
 
-fn write_block_update(
-    out: &mut Out,
-    block: &Block,
+#[derive(Clone, Copy)]
+struct BlockLook<'surface> {
     shown: bool,
     merged: bool,
     color: u32,
     radius: f64,
     bubble_padding: [f32; 4],
-    surface: &BubbleSurface,
-) {
+    surface: &'surface BubbleSurface,
+}
+
+fn write_block_update(out: &mut Out, block: &Block, look: BlockLook<'_>) {
+    let BlockLook {
+        shown,
+        merged,
+        color,
+        radius,
+        bubble_padding,
+        surface,
+    } = look;
     if block.card != 0 {
         write_card_update(out, block, shown, color);
         if block.media {
@@ -1045,17 +1054,16 @@ fn write_bubble_update(out: &mut Out, state: &mut Row, shown: bool, merged: bool
     let block_color = if merged { 0 } else { color };
     let block_radius = if merged { 0.0 } else { radius };
     let surface = state.surface;
+    let look = BlockLook {
+        shown,
+        merged,
+        color: block_color,
+        radius: block_radius,
+        bubble_padding: state.applied_padding,
+        surface: &surface,
+    };
     for block in &state.blocks {
-        write_block_update(
-            out,
-            block,
-            shown,
-            merged,
-            block_color,
-            block_radius,
-            state.applied_padding,
-            &surface,
-        );
+        write_block_update(out, block, look);
     }
     if merged || was_merged {
         write_column_bubble(out, state, merged, color, radius);

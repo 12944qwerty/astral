@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-    - name: Help and questions
-      url: https://discord.astral.llc
-      about: Ask in the Discord server for help installing or using astral.
-    - name: An addon from a third-party repository
-      url: https://github.com/astral-app/astral/blob/main/docs/plugins.md#third-party-repositories
-      about: Report problems or ideas for other addons to their authors, usually on the addon's own repository.
-    - name: Security vulnerability
-      url: https://github.com/astral-app/astral/security/advisories/new
-      about: Report security issues privately, never in a public issue.
+  - name: Help and questions
+    url: https://discord.astral.llc
+    about: Ask in the Discord server for help installing or using astral.
+  - name: An addon from a third-party repository
+    url: https://github.com/astral-app/astral/blob/main/docs/plugins.md#third-party-repositories
+    about: Report problems or ideas for other addons to their authors, usually on the addon's own repository.
+  - name: Security vulnerability
+    url: https://github.com/astral-app/astral/security/advisories/new
+    about: Report security issues privately, never in a public issue.

@@ -107,7 +107,7 @@ jobs:
       - if: matrix.part == 'rust'
         uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a
         with:
-          tool: cargo-hakari
+          tool: cargo-hakari,cargo-nextest
 
       - run: astral lint --only "$PART"
         env:

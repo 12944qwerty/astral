@@ -3,81 +3,81 @@ description: Discord crashes, or won't open with astral.
 title: 'crash: '
 labels: [bug, crash, needs-triage]
 body:
-    - type: markdown
-      attributes:
-          value: |
-              astral records crashes under **Settings → astral → Reports**; tap one to copy it and open this form. If Discord keeps crashing, astral pauses plugins on the next launch, and Safe mode starts it with every plugin off.
-    - type: dropdown
-      id: platform
-      attributes:
-          label: Platform
-          options:
-              - iOS
-              - Android
-      validations:
+  - type: markdown
+    attributes:
+      value: |
+        astral records crashes under **Settings → astral → Reports**; tap one to copy it and open this form. If Discord keeps crashing, astral pauses plugins on the next launch, and Safe mode starts it with every plugin off.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - iOS
+        - Android
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How astral is installed
+      options:
+        - Sideloaded IPA
+        - Jailbreak package (.deb)
+        - Xposed module (Vector, rooted)
+        - LSPatch-patched Discord APK
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: When does it happen?
+      options:
+        - As soon as Discord opens
+        - When I open a specific screen
+        - After I turned on a plugin or theme
+        - After an update
+        - Randomly
+    validations:
+      required: true
+  - type: dropdown
+    id: recovery
+    attributes:
+      label: Do paused plugins or Safe mode help?
+      options:
+        - Yes, it stops crashing
+        - No, it still crashes
+        - I couldn't get there
+        - I haven't tried
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: The Discord and astral versions and your device. Filled in for you when you report from Reports.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Crash report
+      description: The report copied from Reports, or a crash log.
+      render: text
+  - type: textarea
+    id: description
+    attributes:
+      label: What were you doing when it crashed?
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I'm on the latest astral release.
           required: true
-    - type: dropdown
-      id: install
-      attributes:
-          label: How astral is installed
-          options:
-              - Sideloaded IPA
-              - Jailbreak package (.deb)
-              - Xposed module (Vector, rooted)
-              - LSPatch-patched Discord APK
-              - Not sure
-      validations:
+        - label: I searched the existing issues and this hasn't been reported.
           required: true
-    - type: dropdown
-      id: when
-      attributes:
-          label: When does it happen?
-          options:
-              - As soon as Discord opens
-              - When I open a specific screen
-              - After I turned on a plugin or theme
-              - After an update
-              - Randomly
-      validations:
+        - label: This is about astral or a plugin in this repository, not an addon from a third-party repository.
           required: true
-    - type: dropdown
-      id: recovery
-      attributes:
-          label: Do paused plugins or Safe mode help?
-          options:
-              - Yes, it stops crashing
-              - No, it still crashes
-              - I couldn't get there
-              - I haven't tried
-      validations:
-          required: true
-    - type: textarea
-      id: environment
-      attributes:
-          label: Environment
-          description: The Discord and astral versions and your device. Filled in for you when you report from Reports.
-      validations:
-          required: true
-    - type: textarea
-      id: error
-      attributes:
-          label: Crash report
-          description: The report copied from Reports, or a crash log.
-          render: text
-    - type: textarea
-      id: description
-      attributes:
-          label: What were you doing when it crashed?
-      validations:
-          required: true
-    - type: checkboxes
-      id: checks
-      attributes:
-          label: Before you submit
-          options:
-              - label: I'm on the latest astral release.
-                required: true
-              - label: I searched the existing issues and this hasn't been reported.
-                required: true
-              - label: This is about astral or a plugin in this repository, not an addon from a third-party repository.
-                required: true

@@ -339,9 +339,9 @@ fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis
         ),
         diagnosis(
             "cargo-nextest",
-            false,
+            true,
             check_tool("cargo-nextest", &["--version"]),
-            "optional: faster test runs; brew install cargo-nextest",
+            "required for astral test: brew install cargo-nextest",
         ),
         diagnosis(
             "yamlfmt",

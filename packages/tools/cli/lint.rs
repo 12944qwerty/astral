@@ -146,18 +146,20 @@ pub fn test_rust() -> Result<(), String> {
     if cranelift {
         arguments.push(format!("+{CRANELIFT_TOOLCHAIN}"));
     }
-    if repo::has_command("cargo-nextest") {
-        arguments.extend(strings(&[
-            "nextest",
-            "run",
-            "--workspace",
-            "--no-fail-fast",
-            "--status-level",
-            "fail",
-        ]));
-    } else {
-        arguments.extend(strings(&["test", "--quiet", "--workspace"]));
+    if !repo::has_command("cargo-nextest") {
+        return Err(
+            "the Rust tests share one binary per crate and need cargo-nextest to run each test in its own process: cargo install cargo-nextest --locked"
+                .into(),
+        );
     }
+    arguments.extend(strings(&[
+        "nextest",
+        "run",
+        "--workspace",
+        "--no-fail-fast",
+        "--status-level",
+        "fail",
+    ]));
     repo::run_with_env(&root, &environment, "cargo", &arguments)
 }
 

@@ -3,6 +3,7 @@ name = "astral-core"
 version = "0.3.0"
 edition = "2024"
 publish = false
+autotests = false
 
 [lib]
 name = "astral_core"
@@ -40,27 +41,16 @@ ttf-parser = { version = "0.25", default-features = false, features = [
 ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
+[[test]]
+name = "core"
+path = "tests/main.rs"
+
 [features]
 default = ["highlight", "graphics", "http"]
 highlight = ["dep:syntect", "dep:two-face"]
 graphics = ["dep:resvg", "dep:ttf-parser", "dep:image"]
 http = ["dep:ureq"]
 
-[[test]]
-name = "highlight"
-required-features = ["highlight"]
-
-[[test]]
-name = "image_render"
-required-features = ["graphics"]
-
-[[test]]
-name = "svg_png"
-required-features = ["graphics"]
-
-[[test]]
-name = "image_convert"
-required-features = ["graphics"]
 
 [lints.rust]
 nonstandard_style = "deny"

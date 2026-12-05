@@ -3,11 +3,16 @@ name = "astral-tools"
 version = "0.3.0"
 edition = "2024"
 publish = false
+autotests = false
 default-run = "astral"
 
 [lib]
 name = "astral_tools"
 path = "cli/lib.rs"
+
+[[test]]
+name = "tools"
+path = "tests/main.rs"
 
 [[bin]]
 name = "astral"

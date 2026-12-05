@@ -3,118 +3,118 @@ description: Suggest a new plugin, or a change to one in this repository.
 title: 'plugin: '
 labels: [enhancement, plugin]
 body:
-    - type: markdown
-      attributes:
-          value: Ideas for addons from third-party repositories belong with their authors. This form is for plugins in this repository.
-    - type: dropdown
-      id: plugin
-      attributes:
-          label: Plugin
-          options:
-                - New plugin
-                - Add Attachments
-                - Always Animate
-                - Always Trust
-                - Anonymise File Names
-                - Blur NSFW
-                - Channel Typing Indicators
-                - Character Counter
-                - Chat Bubbles
-                - Clear URLs
-                - Cross Mod Badges
-                - Custom Commands
-                - Custom RPC
-                - Dearrow
-                - Declutter
-                - Dictionary
-                - Discord Status
-                - Enhanced Blocking
-                - Expression Tools
-                - File Size On Picker
-                - Fix GIF Downloads
-                - Force Owner Crown
-                - GIF Collections
-                - GIF Paste
-                - GIF Provider Switcher
-                - Hide Unusable Expressions
-                - Highlight Replies
-                - I Love Spam
-                - Image Embeds
-                - IRC Colors
-                - Left Handed Mode
-                - Live Markdown
-                - Local Notifications
-                - Media Favorites
-                - Mention Avatars
-                - Mention Haptics
-                - Message Burst
-                - Message Latency
-                - Message Link Embeds
-                - Message Logger
-                - Message Text Size
-                - More User Tags
-                - Music Previews
-                - Music Rich Presence
-                - New Guild Settings
-                - New Member Sprout
-                - No Reply Mention
-                - No Typing Animation
-                - Picker Video Previews
-                - Picture In Picture
-                - Platform Indicators
-                - Preview Message
-                - PronounDB
-                - Quote Card
-                - Reaction Avatars
-                - Relationship Notifier
-                - ReviewDB
-                - Role Color Everywhere
-                - Save To Album
-                - Selectable Bios
-                - Settings Theme
-                - Shiki Codeblocks
-                - Show Me Your Name
-                - Show Timeout Duration
-                - Slowmode Queue
-                - Song Link Converter
-                - Split Large Messages
-                - Sticker Preview
-                - Sticker Sizes
-                - Text Replace
-                - Tone Indicators
-                - Translate
-                - Typing Avatars
-                - Unsuppress Embeds
-                - View Raw
-                - Voice Message Tools
-                - YouTube Adblock
-                - Zip Preview
-      validations:
-          required: true
-    - type: dropdown
-      id: platforms
-      attributes:
-          label: Platforms
-          multiple: true
-          options:
-              - iOS
-              - Android
-      validations:
-          required: true
-    - type: textarea
-      id: problem
-      attributes:
-          label: What problem would it solve?
-      validations:
-          required: true
-    - type: textarea
-      id: proposal
-      attributes:
-          label: What should it do?
-          description: Describe the behaviour and any settings it should have.
-      validations:
-          required: true
-    - type: textarea
-      id: alternatives
-      attributes:
-          label: Alternatives you've tried
+  - type: markdown
+    attributes:
+      value: Ideas for addons from third-party repositories belong with their authors. This form is for plugins in this repository.
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options:
+        - New plugin
+        - Add Attachments
+        - Always Animate
+        - Always Trust
+        - Anonymise File Names
+        - Blur NSFW
+        - Channel Typing Indicators
+        - Character Counter
+        - Chat Bubbles
+        - Clear URLs
+        - Cross Mod Badges
+        - Custom Commands
+        - Custom RPC
+        - Dearrow
+        - Declutter
+        - Dictionary
+        - Discord Status
+        - Enhanced Blocking
+        - Expression Tools
+        - File Size On Picker
+        - Fix GIF Downloads
+        - Force Owner Crown
+        - GIF Collections
+        - GIF Paste
+        - GIF Provider Switcher
+        - Hide Unusable Expressions
+        - Highlight Replies
+        - I Love Spam
+        - Image Embeds
+        - IRC Colors
+        - Left Handed Mode
+        - Live Markdown
+        - Local Notifications
+        - Media Favorites
+        - Mention Avatars
+        - Mention Haptics
+        - Message Burst
+        - Message Latency
+        - Message Link Embeds
+        - Message Logger
+        - Message Text Size
+        - More User Tags
+        - Music Previews
+        - Music Rich Presence
+        - New Guild Settings
+        - New Member Sprout
+        - No Reply Mention
+        - No Typing Animation
+        - Picker Video Previews
+        - Picture In Picture
+        - Platform Indicators
+        - Preview Message
+        - PronounDB
+        - Quote Card
+        - Reaction Avatars
+        - Relationship Notifier
+        - ReviewDB
+        - Role Color Everywhere
+        - Save To Album
+        - Selectable Bios
+        - Settings Theme
+        - Shiki Codeblocks
+        - Show Me Your Name
+        - Show Timeout Duration
+        - Slowmode Queue
+        - Song Link Converter
+        - Split Large Messages
+        - Sticker Preview
+        - Sticker Sizes
+        - Text Replace
+        - Tone Indicators
+        - Translate
+        - Typing Avatars
+        - Unsuppress Embeds
+        - View Raw
+        - Voice Message Tools
+        - YouTube Adblock
+        - Zip Preview
+    validations:
+      required: true
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms
+      multiple: true
+      options:
+        - iOS
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should it do?
+      description: Describe the behaviour and any settings it should have.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've tried

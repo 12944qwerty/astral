@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use core::ffi::{CStr, c_char};
 use std::path::Path;

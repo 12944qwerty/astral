@@ -80,8 +80,18 @@ fn train(raw: &Path, target: &Path) -> Result<(), String> {
         .env("CARGO_TARGET_DIR", target)
         .env("CARGO_PROFILE_RELEASE_LTO", "off")
         .env("CARGO_PROFILE_RELEASE_CODEGEN_UNITS", "16")
-        .args(["test", "--quiet", "--release", "-p", "astral-core"])
-        .args(TRAINING_TESTS.iter().flat_map(|test| ["--test", test]))
+        .args([
+            "test",
+            "--quiet",
+            "--release",
+            "-p",
+            "astral-core",
+            "--test",
+            "core",
+            "--",
+        ])
+        .args(TRAINING_TESTS.iter().map(|test| format!("{test}::")))
+        .arg("--test-threads=1")
         .status()
         .map_err(|error| format!("cargo: {error}"))?;
     if status.success() {

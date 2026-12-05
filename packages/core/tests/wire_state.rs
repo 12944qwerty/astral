@@ -1,4 +1,4 @@
-mod support;
+use crate::support;
 
 use core::ffi::{c_char, c_int};
 
