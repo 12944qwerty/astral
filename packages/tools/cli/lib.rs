@@ -53,6 +53,7 @@ pub mod signing;
 pub mod stage;
 pub mod test;
 pub mod theos;
+pub mod theos_prune;
 pub mod third_party;
 pub mod toml_get;
 pub mod version_bump;

@@ -59,6 +59,7 @@ RUST_PGO_ENV := $(if $(and $(filter release,$(ASTRAL_RUST_PROFILE)),$(ASTRAL_PGO
 
 before-all::
 	cd $(ROOT) && mbx run --quiet -p astral-tools -- headers
+	cd $(ROOT) && mbx run --quiet -p astral-tools -- prune-theos
 	$(RUST_IOS_ENV) $(RUST_PGO_ENV) IPHONEOS_DEPLOYMENT_TARGET=18.0 mbx build --profile $(ASTRAL_RUST_PROFILE) --quiet --target $(RUST_TARGET) -p astral-ios --manifest-path "$(ROOT)/Cargo.toml"
 
 before-package::

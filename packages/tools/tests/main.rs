@@ -24,6 +24,7 @@ mod release_notes;
 mod render;
 mod rust_magic;
 mod signing;
+mod theos_prune;
 mod tools;
 mod version_bump;
 mod workflows;
