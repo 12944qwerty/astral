@@ -519,14 +519,7 @@ fn refresh_own_identity(envelope: &mut Value) -> bool {
             false
         }
         "READY" => false,
-        _ => {
-            if !identity::known()
-                && let Some(user) = crate::discord::cache::stored_current_user()
-            {
-                identity::remember_current_user(&user);
-            }
-            identity::refresh_own_snapshots(data)
-        }
+        _ => identity::refresh_own_snapshots(data),
     }
 }
 

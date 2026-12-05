@@ -35,4 +35,15 @@ fn own_author_snapshots_take_the_current_tag() {
     assert!(identity::refresh_own_snapshots(&mut history));
     assert_eq!(history[0]["author"]["username"], "new");
     assert_eq!(history[0]["author"]["primary_guild"]["tag"], "NEW");
+
+    let directory = std::env::temp_dir().join(format!("astral-identity-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).expect("state directory");
+    identity::configure(&directory);
+    identity::update_current_user(&json!({"id": ME, "primary_guild": tag("KR"), "flags": 1}));
+    let store = directory.join("identity.json");
+    let stored: serde_json::Value = serde_json::from_slice(&std::fs::read(&store).expect("store")).expect("json");
+    assert_eq!(stored["id"], ME);
+    assert_eq!(stored["primary_guild"]["tag"], "KR");
+    assert!(stored.get("flags").is_none());
+    let _ = std::fs::remove_dir_all(&directory);
 }

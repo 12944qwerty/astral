@@ -202,6 +202,7 @@ pub fn prepare(launch: Launch) -> &'static App {
     unsafe { crate::diagnostics::reports::astral_reports_configure(directory, length) };
     let _ = std::fs::create_dir_all(format!("{state}/plugins"));
     crate::support::image_cache::configure(&std::path::Path::new(&state).join("image-cache"));
+    crate::discord::identity::configure(std::path::Path::new(&state));
     let previous = crate::diagnostics::exit_record::take(std::path::Path::new(&state));
     let previous_exit = previous.kind;
     crate::diagnostics::crash_capture::install(std::path::Path::new(&state));

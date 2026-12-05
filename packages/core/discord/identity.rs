@@ -1,4 +1,5 @@
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 
 use serde_json::{Map, Value};
 
@@ -13,6 +14,7 @@ const PROFILE_FIELDS: [&str; 8] = [
     "global_name",
 ];
 const MAX_DEPTH: usize = 8;
+const STORE_FILE: &str = "identity.json";
 
 struct Identity {
     id: String,
@@ -20,6 +22,7 @@ struct Identity {
 }
 
 static CURRENT: Mutex<Option<Identity>> = Mutex::new(None);
+static STORE: OnceLock<PathBuf> = OnceLock::new();
 
 fn current() -> std::sync::MutexGuard<'static, Option<Identity>> {
     CURRENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -32,13 +35,43 @@ fn tags_of(user: &Map<String, Value>) -> Map<String, Value> {
         .collect()
 }
 
-pub fn remember_current_user(user: &Value) {
-    let Some(user) = user.as_object() else { return };
-    let Some(id) = user.get("id").and_then(Value::as_str) else { return };
-    *current() = Some(Identity {
+fn identity_of(user: &Value) -> Option<Identity> {
+    let user = user.as_object()?;
+    let id = user.get("id").and_then(Value::as_str)?;
+    Some(Identity {
         id: id.to_owned(),
         tags: tags_of(user),
-    });
+    })
+}
+
+fn persist(identity: &Identity) {
+    let Some(path) = STORE.get() else { return };
+    let mut user = identity.tags.clone();
+    user.insert("id".to_owned(), Value::from(identity.id.clone()));
+    let staged = path.with_extension("json.tmp");
+    let written = std::fs::write(&staged, Value::Object(user).to_string()).and_then(|()| std::fs::rename(&staged, path));
+    if let Err(error) = written {
+        crate::app::host::log(&format!("Failed to store the current user identity {}: {error}", identity.id));
+    }
+}
+
+pub fn configure(state_directory: &Path) {
+    let path = state_directory.join(STORE_FILE);
+    let stored = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .and_then(|user| identity_of(&user));
+    let _ = STORE.set(path);
+    let mut guard = current();
+    if guard.is_none() {
+        *guard = stored;
+    }
+}
+
+pub fn remember_current_user(user: &Value) {
+    let Some(identity) = identity_of(user) else { return };
+    persist(&identity);
+    *current() = Some(identity);
 }
 
 pub fn update_current_user(user: &Value) {
@@ -48,10 +81,17 @@ pub fn update_current_user(user: &Value) {
     if user.get("id").and_then(Value::as_str) != Some(identity.id.as_str()) {
         return;
     }
+    let mut changed = false;
     for field in PROFILE_FIELDS {
-        if let Some(value) = user.get(field) {
+        if let Some(value) = user.get(field)
+            && identity.tags.get(field) != Some(value)
+        {
             identity.tags.insert(field.to_owned(), value.clone());
+            changed = true;
         }
+    }
+    if changed {
+        persist(identity);
     }
 }
 

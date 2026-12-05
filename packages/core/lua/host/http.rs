@@ -350,6 +350,20 @@ fn refresh_own_messages(request: &HttpRequest, response: &mut HttpResponse) -> b
     true
 }
 
+fn is_current_user(method: &str, host_name: &str, path: &str) -> bool {
+    method == "GET" && crate::network::policy::is_current_user_request(host_name, path)
+}
+
+fn learn_current_user(request: &HttpRequest, response: &HttpResponse) {
+    let host_name = crate::network::host_requests::host_of(&request.url);
+    if !is_current_user(&request.method, &host_name, &request.path) || response.status != crate::network::status::OK {
+        return;
+    }
+    if let Ok(user) = serde_json::from_slice::<Value>(&response.body) {
+        crate::discord::identity::remember_current_user(&user);
+    }
+}
+
 fn is_interaction(method: &str, path: &str) -> bool {
     method == "POST" && path.ends_with("/interactions")
 }
@@ -845,7 +859,10 @@ pub fn wants_http(method: &str, host_name: &str, path: &str) -> bool {
         return false;
     }
     crate::wire::insert::note_profile_request(method, path);
-    if gif_results(method, path) || (is_message_history(method, path) && crate::discord::identity::known()) {
+    if gif_results(method, path)
+        || is_current_user(method, host_name, path)
+        || (is_message_history(method, path) && crate::discord::identity::known())
+    {
         return true;
     }
     let _held = host::lock();
@@ -978,6 +995,7 @@ pub fn intercept_response(request: &HttpRequest, response: &mut HttpResponse) ->
     cache_gif_results(request, response);
     let _held = host::lock();
     complete_pending_interaction(request);
+    learn_current_user(request, response);
     let mut changed = refresh_own_messages(request, response);
     if is_command_index(&request.method, &request.path) && response.status == crate::network::status::OK && has_commands() {
         changed = inject_commands(&mut response.body);

@@ -1549,7 +1549,8 @@ fn gateway_and_http_intercepts(work: &Path) {
     assert_eq!(eval("astral.intercept", "return #seen"), "2");
     assert!(http::wants_http("GET", "discord.com", "/api/v9/gifs/search"));
     assert!(!http::wants_http("GET", "example.com", "/api/v9/gifs/search"));
-    assert!(!http::wants_http("GET", "discord.com", "/api/v9/users/@me"));
+    assert!(http::wants_http("GET", "discord.com", "/api/v9/users/@me"));
+    assert!(!http::wants_http("GET", "discord.com", "/api/v9/users/@me/settings"));
     let mut search = request(
         "GET",
         "https://discord.com/api/v9/gifs/search?q=cat",
