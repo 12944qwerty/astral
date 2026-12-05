@@ -447,11 +447,6 @@ pub extern "C" fn astral_ios_web_auth_new_cookies(
     ))
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_browser_login_url() -> AstralOwned {
-    AstralOwned::text(app::web_auth::browser_login_url())
-}
-
 #[repr(C)]
 pub struct AstralReadiness {
     pub action: i32,

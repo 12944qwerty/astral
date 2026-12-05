@@ -1,5 +1,7 @@
+mod app_extensions;
 mod audio_rate;
 mod bridging;
+mod browser_login;
 mod build_number;
 mod crash_reports;
 mod emoji_packs;
@@ -20,4 +22,6 @@ mod shared;
 mod svg_raster;
 mod swizzle;
 mod sync_folder;
+mod virtual_camera;
+mod virtual_session;
 mod web_scripts;
