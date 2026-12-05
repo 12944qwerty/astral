@@ -835,7 +835,7 @@ authors = [
 [[plugins]]
 id = "astral.message-burst"
 name = "Message Burst"
-version = "0.1.0"
+version = "0.1.1"
 min_api_version = "0.1.0"
 description = "Merges a quick follow-up into your previous message as an edit, when nobody else wrote in between."
 icon = "ChatDotsIcon"

@@ -3,7 +3,7 @@ local t = astral.i18n.t
 local settings = astral.settings.values
 
 local section = astral.settings.section(t("BURST"))
-astral.settings.number("window", t("WINDOW"), { min = 1, max = 30, step = 1, default = 3, subtitle = t("WINDOW_SUBTITLE"), section = t("BURST") })
+astral.settings.number("window", t("WINDOW"), { min = 1, max = 60, step = 1, default = 3, subtitle = t("WINDOW_SUBTITLE"), section = t("BURST") })
 section:switch("attachments", t("ATTACHMENTS"), false)
 section:switch("space", t("SPACE"), false, t("SPACE_SUBTITLE"))
 
