@@ -22,6 +22,7 @@ pub mod picked_media;
 mod platform;
 pub mod pressable;
 mod recovery;
+pub mod reply_jump;
 mod reports;
 pub mod star_prompt;
 pub mod state;

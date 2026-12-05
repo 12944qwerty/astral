@@ -1577,10 +1577,13 @@ fn text_block(state: &Row) -> Option<Block> {
     state.blocks.iter().find(|block| !block.media && !block.sticker).cloned()
 }
 
-fn create_quote_box(out: &mut Out, radius: f64) -> i32 {
+fn create_quote_box(out: &mut Out, state: &Row, radius: f64) -> i32 {
     let properties = properties::current();
     let node = tag_id();
-    out.create(node, b"view", 6);
+    let jump = crate::app::reply_jump::identifier(state.channel, state.message);
+    out.create(node, b"view", 8);
+    out.prop_string(properties.accessibility_id, jump.as_bytes());
+    out.prop_events(properties.on, b"press");
     out.prop_string(properties.direction, b"column");
     out.prop_string(properties.align, b"start");
     out.prop_long(properties.background, QUOTE_COLOR);
@@ -1720,7 +1723,7 @@ fn release_quote_box(out: &mut Out, state: &mut Row) {
 
 fn write_quote_move(out: &mut Out, state: &mut Row, text: &Block, inside: bool, radius: f64) {
     if inside && state.quote_box == 0 {
-        state.quote_box = create_quote_box(out, radius);
+        state.quote_box = create_quote_box(out, state, radius);
     }
     write_bar_layout(out, state, inside);
     if inside {

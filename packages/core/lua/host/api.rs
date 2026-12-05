@@ -585,7 +585,7 @@ unsafe fn push_flag(state: *mut LuaState, flag: bool) -> Outcome {
     Ok(1)
 }
 
-fn channel_link(channel: &str, message: &str) -> String {
+pub fn channel_link(channel: &str, message: &str) -> String {
     let guild = discord::channel_guild(channel)
         .filter(|guild| snowflake_text(guild))
         .unwrap_or_else(|| "@me".into());
