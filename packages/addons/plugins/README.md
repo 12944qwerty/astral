@@ -1,6 +1,6 @@
 # Plugins
 
-76 first-party plugins for astral, each in its own folder here.
+77 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -18,6 +18,7 @@
 - <img src="../../assets/readme-icons/globe-earth-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Custom RPC](custom-rpc/): Shows a Rich Presence of your own on your profile: any name, text, images, timer and buttons.
 - <img src="../../assets/readme-icons/image-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Dearrow](dearrow/): Makes YouTube embed titles and thumbnails less sensationalist, powered by DeArrow.
 - <img src="../../assets/readme-icons/eye-slash-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Declutter](declutter/): Hides buttons, upsells and profile decorations you never use: gift and call buttons, Quests, Nitro, avatar decorations, server tags and more.
+- <img src="../../assets/readme-icons/language-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Dictionary](dictionary/): Looks up the words of a message: definitions, pronunciation with audio, and a vocabulary list of words you save.
 - <img src="../../assets/readme-icons/discord-status.svg" width="20" height="20" align="absmiddle" alt=""> [Discord Status](discord-status/): Tells you when Discord itself is having an outage, from discordstatus.com, so you know it isn't your connection or astral.
 - <img src="../../assets/readme-icons/eye-slash-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Enhanced Blocking](enhanced-blocking/): Hides messages by user, keyword or reply author, including people you blocked, edits and messages already loaded.
 - <img src="../../assets/readme-icons/reaction-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Expression Tools](expression-tools/): Useful tools for custom emojis and stickers.
