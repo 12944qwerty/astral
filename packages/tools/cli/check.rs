@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::changes;
 use crate::flags::Flags;
 use crate::lint;
 use crate::repo::{self, strings, under};
@@ -241,19 +242,31 @@ pub fn plan<'a>(
     plan
 }
 
+fn staged_files() -> Result<Vec<String>, String> {
+    Ok(repo::output(
+        &repo::path(&[]),
+        "git",
+        &strings(&["diff", "--cached", "--name-only", "--diff-filter=ACMRD"]),
+    )?
+    .split_whitespace()
+    .map(str::to_owned)
+    .collect())
+}
+
 pub fn run(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("check").boolean("staged").parse(arguments)?;
-    let mut changed = flags.rest.clone();
-    if flags.flag("staged") {
-        changed = repo::output(
-            &repo::path(&[]),
-            "git",
-            &strings(&["diff", "--cached", "--name-only", "--diff-filter=ACMRD"]),
-        )?
-        .split_whitespace()
-        .map(str::to_owned)
-        .collect();
-    }
+    let changed = if flags.flag("staged") {
+        staged_files()?
+    } else if flags.rest.is_empty() {
+        let Some(files) = changes::changed_files() else {
+            println!("check: no base commit, checking everything");
+            lint::run(&[])?;
+            return test::run(&[]);
+        };
+        files
+    } else {
+        flags.rest.clone()
+    };
     let rules = rules();
     let plan = plan(&rules, &changed, |path| {
         repo::file_exists(&repo::path(&[path]))
