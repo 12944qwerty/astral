@@ -759,6 +759,9 @@ object PhoenixBridge {
     @JvmStatic
     fun fpsOverlay(on: Boolean): Boolean = FpsOverlay.show(activeActivity(), on)
 
+    @JvmStatic
+    fun setCutout(visible: Boolean): Boolean = CutoutOverlay.setEnabled(visible)
+
     private fun saveToDownloads(context: Context, file: java.io.File): Boolean {
         if (!file.isFile || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)) ?: "application/octet-stream"

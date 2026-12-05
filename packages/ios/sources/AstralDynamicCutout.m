@@ -10,6 +10,7 @@
 static UIView *gOverlay;
 static UIWindow *gWindow;
 static BOOL gInitialized;
+static BOOL gEnabled;
 static id gHingeInteraction;
 static UIWindow *gHingeWindow;
 static NSMutableSet<NSValue *> *gUnderDisplayCameraScreens;
@@ -171,6 +172,7 @@ static void CreateOverlay(void)
 
 static void ShowOverlay(void)
 {
+    if (!gEnabled) return;
     ObserveHinge(KeyWindow());
     CreateOverlay();
     if (!gOverlay || !gOverlay.hidden) return;
@@ -216,5 +218,18 @@ void AstralInitializeDynamicCutout(void)
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{
             ShowOverlay();
         });
+    });
+}
+
+void AstralSetDynamicCutoutEnabled(BOOL enabled)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        gEnabled = enabled;
+        if (!enabled) {
+            HideOverlay();
+            return;
+        }
+        AstralInitializeDynamicCutout();
+        if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) ShowOverlay();
     });
 }

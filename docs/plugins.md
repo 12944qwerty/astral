@@ -189,7 +189,7 @@ end)
 
 ## Internal plugins
 
-Client features written as plugins live in `packages/addons/internal/` and ship inside astral: Support Gate and Debug Card, which adds `/debug`. They always run, cannot be removed, load their committed `.luac` (rebuilt by `cargo astral sign`, checked by `cargo astral test`), and may declare `internal`, which unlocks APIs no marketplace plugin can call. A marketplace plugin that declares `internal` still gets an error from those APIs.
+Client features written as plugins live in `packages/addons/internal/` and ship inside astral: Support Gate, Debug Card (adds `/debug`), App Icons, Cutout Logo and Network Inspector. They always run, cannot be removed, load their committed `.luac` (rebuilt by `cargo astral sign`, checked by `cargo astral test`), and may declare `internal`, which unlocks APIs no marketplace plugin can call. A marketplace plugin that declares `internal` still gets an error from those APIs. `astral.client` holds the internal calls behind those three: `app_icons`, `set_app_icon`, `set_cutout`, `network_recording`, `set_network_recording`, `network_requests` and `clear_network`.
 
 ## Builtins
 

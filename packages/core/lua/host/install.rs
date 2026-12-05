@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 
 use crate::lua::api::{self as lua, CFunction, LuaState};
 use crate::lua::host::api::{self as api, guarded};
+use crate::lua::host::client;
 use crate::lua::host::graphemes;
 use crate::lua::host::http;
 use crate::lua::host::images;
@@ -104,6 +105,13 @@ entries! {
     text_graphemes => graphemes::graphemes,
     text_length => graphemes::length,
     text_truncate => graphemes::truncate,
+    client_app_icons => client::app_icons,
+    client_set_app_icon => client::set_app_icon,
+    client_set_cutout => client::set_cutout,
+    client_network_recording => client::network_recording,
+    client_set_network_recording => client::set_network_recording,
+    client_network_requests => client::network_requests,
+    client_clear_network => client::clear_network,
     protobuf_set_bool_path => api::protobuf_set_bool_path,
     images_prefetch => images::prefetch,
     images_pin => images::pin,
@@ -425,6 +433,20 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("environment", api::astral_lua_diagnostics_environment),
                 ("archive", api::astral_lua_diagnostics_archive),
                 ("pack", api::astral_lua_diagnostics_pack),
+            ],
+        );
+        group(
+            state,
+            plugin,
+            "client",
+            &[
+                ("app_icons", client_app_icons),
+                ("set_app_icon", client_set_app_icon),
+                ("set_cutout", client_set_cutout),
+                ("network_recording", client_network_recording),
+                ("set_network_recording", client_set_network_recording),
+                ("network_requests", client_network_requests),
+                ("clear_network", client_clear_network),
             ],
         );
         group(state, plugin, "code", &[("highlight", api::astral_lua_code_highlight)]);

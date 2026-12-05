@@ -1,0 +1,10 @@
+id = "astral.cutout"
+name = "Cutout Logo"
+description = "Draws astral's logo inside the Dynamic Island, notch or camera hole while Discord is open."
+version = "1.0.0"
+icon = "res://ic_mana_mobile_phone"
+main = "main.lua"
+permissions = ["internal"]
+
+[[authors]]
+name = "astral"

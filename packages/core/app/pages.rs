@@ -51,8 +51,6 @@ enum Method {
     EmojiAnimated,
     SyncFolder,
     ToggleSync,
-    AppIcons,
-    SetAppIcon,
     Catalog,
     CatalogState,
     CatalogError,
@@ -111,8 +109,6 @@ impl Method {
             "emojiAnimated" => Method::EmojiAnimated,
             "syncFolder" => Method::SyncFolder,
             "toggleSync" => Method::ToggleSync,
-            "appIcons" => Method::AppIcons,
-            "setAppIcon" => Method::SetAppIcon,
             "catalog" => Method::Catalog,
             "catalogState" => Method::CatalogState,
             "catalogError" => Method::CatalogError,
@@ -294,11 +290,6 @@ fn dispatch(current: &App, method: Method, arguments: &Arguments, reply: Option<
             }
             Value::Null
         }
-        Method::AppIcons => match host::request(Request::AppIcons) {
-            host::Reply::Text(Some(text)) => serde_json::from_str(&text).unwrap_or(Value::Null),
-            _ => Value::Null,
-        },
-        Method::SetAppIcon => json!(host::request(Request::SetAppIcon { name: arguments.text(0) }).flag()),
         Method::Catalog => crate::plugins::marketplace::current_catalog(),
         Method::CatalogState => marketplace_text(crate::plugins::marketplace::astral_marketplace_state),
         Method::CatalogError => marketplace_text(crate::plugins::marketplace::astral_marketplace_error),

@@ -37,6 +37,7 @@ object CutoutOverlay {
     private var shownRect: Rect? = null
     private val watchedDecors = WeakHashMap<View, Boolean>()
     private lateinit var logo: File
+    @Volatile private var enabled = false
 
     fun install(module: XposedModule, resources: File) {
         logo = File(resources, "assets/logo.svg")
@@ -57,8 +58,21 @@ object CutoutOverlay {
         }
     }
 
+    fun setEnabled(visible: Boolean): Boolean {
+        main.post {
+            enabled = visible
+            val activity = active.get()
+            if (visible) {
+                if (activity != null) show(activity)
+            } else {
+                owner.get()?.let { hide(it) }
+            }
+        }
+        return true
+    }
+
     private fun show(activity: Activity) {
-        if (active.get() !== activity || activity.isFinishing || Build.VERSION.SDK_INT < 28) return
+        if (!enabled || active.get() !== activity || activity.isFinishing || Build.VERSION.SDK_INT < 28) return
         val decor = activity.window.decorView as? ViewGroup ?: return
         watchCutout(activity, decor)
         val rect = cutoutRect(decor)

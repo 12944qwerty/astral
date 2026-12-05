@@ -1,4 +1,5 @@
 pub mod api;
+pub mod client;
 pub mod conflicts;
 pub mod events;
 pub mod exports;

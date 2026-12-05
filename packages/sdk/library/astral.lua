@@ -1370,6 +1370,30 @@ function astral.background.keep_alive(on) end
 ---@return boolean
 function astral.background.push_registered() end
 
+astral.client = {}
+---Discord's alternate icons that astral installed and the one in use (`current` is empty for Discord's own). Internal plugins only (`internal`).
+---@return { supported: boolean, current: string, icons: string[] }
+function astral.client.app_icons() end
+---Switches the home screen icon; an empty name restores Discord's. Internal plugins only (`internal`).
+---@param name string
+---@return boolean
+function astral.client.set_app_icon(name) end
+---Shows or hides astral's logo in the screen cutout. Internal plugins only (`internal`).
+---@param visible boolean
+---@return boolean
+function astral.client.set_cutout(visible) end
+---Whether Discord API requests are being recorded. Internal plugins only (`internal`).
+---@return boolean
+function astral.client.network_recording() end
+---Starts or stops recording Discord API requests, credentials masked. Internal plugins only (`internal`).
+---@param on boolean
+function astral.client.set_network_recording(on) end
+---The recorded requests, oldest first: `id`, `method`, `url`, `status`, `duration_ms`, `outcome`, `request_headers`, `request`, `response_headers`, `response`. Internal plugins only (`internal`).
+---@return table[]
+function astral.client.network_requests() end
+---Drops every recorded request. Internal plugins only (`internal`).
+function astral.client.clear_network() end
+
 astral.diagnostics = {}
 ---Returns astral's sanitized environment: versions, platform, install mode, device, report count and every plugin's state.
 ---@return table

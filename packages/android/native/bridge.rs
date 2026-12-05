@@ -52,6 +52,7 @@ pub enum Method {
     SetAudioRate,
     KeepAwake,
     FpsOverlay,
+    SetCutout,
     ShareText,
     MeasureText,
     PickDate,
@@ -89,7 +90,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 50] = [
+    const ALL: [Method; 51] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -113,6 +114,7 @@ impl Method {
         Method::SetAudioRate,
         Method::KeepAwake,
         Method::FpsOverlay,
+        Method::SetCutout,
         Method::ShareText,
         Method::MeasureText,
         Method::PickDate,
@@ -173,6 +175,7 @@ impl Method {
             Method::SetAudioRate => "setAudioRate",
             Method::KeepAwake => "keepAwake",
             Method::FpsOverlay => "fpsOverlay",
+            Method::SetCutout => "setCutout",
             Method::ShareText => "shareText",
             Method::MeasureText => "measureText",
             Method::PickDate => "pickDate",
@@ -237,7 +240,7 @@ impl Method {
             | Method::SyncRead => "()Ljava/lang/String;",
             Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
-            Method::KeepAwake | Method::FpsOverlay => "(Z)Z",
+            Method::KeepAwake | Method::FpsOverlay | Method::SetCutout => "(Z)Z",
             Method::SyncWrite | Method::ShareText => "(Ljava/lang/String;)Z",
             Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
@@ -258,6 +261,7 @@ impl Method {
                 | Method::SetAudioRate
                 | Method::KeepAwake
                 | Method::FpsOverlay
+                | Method::SetCutout
                 | Method::ShareText
                 | Method::MeasureText
                 | Method::PickDate
@@ -290,6 +294,7 @@ impl Method {
             | Method::SyncWrite
             | Method::KeepAwake
             | Method::FpsOverlay
+            | Method::SetCutout
             | Method::ShareText
             | Method::PictureInPicture
             | Method::WriteSecret
@@ -682,6 +687,9 @@ impl Bridge for JniBridge {
             }
             Request::FpsOverlay { on } => {
                 into_reply(self.locked(Method::FpsOverlay, &[Argument::Flag(on)]))
+            }
+            Request::SetCutout { visible } => {
+                into_reply(self.locked(Method::SetCutout, &[Argument::Flag(visible)]))
             }
             Request::ShareText { text } => {
                 into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))

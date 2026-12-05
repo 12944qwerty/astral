@@ -1,0 +1,10 @@
+id = "astral.app-icons"
+name = "App Icons"
+description = "Switches Discord's home screen icon to one of astral's icons."
+version = "1.0.0"
+icon = "res://ic_mana_image_sparkle"
+main = "main.lua"
+permissions = ["internal"]
+
+[[authors]]
+name = "astral"

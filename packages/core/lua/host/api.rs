@@ -665,7 +665,7 @@ pub unsafe fn table_number(state: *mut LuaState, index: c_int, field: &core::ffi
     (kind == lua::TNUMBER || (kind == lua::TSTRING && converted != 0)).then_some(number)
 }
 
-unsafe fn push_flag(state: *mut LuaState, flag: bool) -> Outcome {
+pub unsafe fn push_flag(state: *mut LuaState, flag: bool) -> Outcome {
     unsafe { lua::lua_pushboolean(state, c_int::from(flag)) };
     Ok(1)
 }

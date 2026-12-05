@@ -28,16 +28,3 @@ fn large_and_binary_bodies_are_summarised() {
     assert!(shown.as_str().unwrap().ends_with('…') && shown.as_str().unwrap().len() < 4200);
     assert!(preview(b"").is_null());
 }
-
-#[test]
-fn the_network_page_toggles_recording_and_lists_nothing_at_first() {
-    use astral_core::app::inspector::recording;
-    use astral_core::settings::pages::{action, model};
-    let page = model("network").to_string();
-    assert!(page.contains("network-record"));
-    assert!(page.contains("network-empty"));
-    let was = recording();
-    assert_eq!(action("network", "switch.network-record", std::sync::Arc::new(|| {})), None);
-    assert_eq!(recording(), !was);
-    assert_eq!(action("general", "network", std::sync::Arc::new(|| {})), Some("network".into()));
-}

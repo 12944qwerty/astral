@@ -132,6 +132,9 @@ pub enum Request<'a> {
     FpsOverlay {
         on: bool,
     },
+    SetCutout {
+        visible: bool,
+    },
     PickDate {
         request: u64,
         spec: &'a str,

@@ -32,6 +32,33 @@ const PLUGINS: &[InternalPlugin] = &[
             internal_file!("debug", "i18n/en-US.toml"),
         ],
     },
+    InternalPlugin {
+        identifier: "astral.app-icons",
+        files: &[
+            internal_file!("app-icons", "manifest.toml"),
+            internal_file!("app-icons", "main.lua"),
+            internal_file!("app-icons", "main.luac"),
+            internal_file!("app-icons", "i18n/en-US.toml"),
+        ],
+    },
+    InternalPlugin {
+        identifier: "astral.cutout",
+        files: &[
+            internal_file!("cutout", "manifest.toml"),
+            internal_file!("cutout", "main.lua"),
+            internal_file!("cutout", "main.luac"),
+            internal_file!("cutout", "i18n/en-US.toml"),
+        ],
+    },
+    InternalPlugin {
+        identifier: "astral.network-inspector",
+        files: &[
+            internal_file!("network-inspector", "manifest.toml"),
+            internal_file!("network-inspector", "main.lua"),
+            internal_file!("network-inspector", "main.luac"),
+            internal_file!("network-inspector", "i18n/en-US.toml"),
+        ],
+    },
 ];
 
 pub fn root_beside(plugins: &str) -> Option<PathBuf> {

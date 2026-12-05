@@ -1,0 +1,2 @@
+SHOW = "Show the logo"
+SHOW_SUBTITLE = "Fills the screen cutout with astral's logo while Discord is in the foreground"

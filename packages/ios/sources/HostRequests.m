@@ -17,6 +17,7 @@
 #import "ConfirmSheet.h"
 #import "EmojiComposer.h"
 #import "EnvironmentReport.h"
+#import "AstralDynamicCutout.h"
 #import "FilePicker.h"
 #import "FpsOverlay.h"
 #import "MediaEditor.h"
@@ -924,6 +925,12 @@ static AstralReply HandleKeepAwake(const AstralRequest *request)
 static AstralReply HandleFpsOverlay(const AstralRequest *request)
 {
     AstralShowFpsOverlay(request->flag);
+    return Flag(YES);
+}
+
+static AstralReply HandleSetCutout(const AstralRequest *request)
+{
+    AstralSetDynamicCutoutEnabled(request->flag);
     return Flag(YES);
 }
 

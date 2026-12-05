@@ -1,0 +1,4 @@
+APP_ICON = "App icon"
+APP_ICON_SUBTITLE = "The icon Discord shows on the home screen"
+UNSUPPORTED = "Not available here"
+UNSUPPORTED_SUBTITLE = "This install has no alternate icons, or the system does not allow switching them"

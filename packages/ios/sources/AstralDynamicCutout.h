@@ -5,6 +5,7 @@ extern "C" {
 #endif
 
 void AstralInitializeDynamicCutout(void);
+void AstralSetDynamicCutoutEnabled(BOOL enabled);
 
 #ifdef __cplusplus
 }

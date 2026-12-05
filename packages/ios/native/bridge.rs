@@ -63,6 +63,7 @@ pub enum AstralRequestKind {
     WriteSecret,
     SendGateway,
     FileSavedMedia,
+    SetCutout,
 }
 
 #[repr(C)]
@@ -287,6 +288,7 @@ fn outgoing<'a>(request: &Request<'a>) -> Outgoing<'a> {
         Request::DismissSheets => Outgoing::new(Kind::DismissSheets),
         Request::KeepAwake { on } => Outgoing::new(Kind::KeepAwake).flag(on),
         Request::FpsOverlay { on } => Outgoing::new(Kind::FpsOverlay).flag(on),
+        Request::SetCutout { visible } => Outgoing::new(Kind::SetCutout).flag(visible),
         Request::PickDate { request, spec } => Outgoing::new(Kind::PickDate)
             .identifier(request)
             .texts(&[spec]),

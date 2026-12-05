@@ -60,7 +60,7 @@ fn every_declared_page_uses_only_names_pages_rs_provides() {
 }
 
 #[test]
-fn general_page_keeps_its_order_switch_state_and_developer_rows() {
+fn general_page_keeps_its_order_switch_state_and_diagnostics_rows() {
     let page = render("general", &Recording::default()).expect("general page");
     let titles: Vec<&str> = page["sections"]
         .as_array()
@@ -88,5 +88,6 @@ fn general_page_keeps_its_order_switch_state_and_developer_rows() {
         .unwrap();
         page["sections"][4]["rows"].as_array().unwrap().len()
     };
-    assert_eq!(diagnostics(false) + 1, diagnostics(true));
+    assert_eq!(diagnostics(false), 2);
+    assert_eq!(diagnostics(true), 2);
 }

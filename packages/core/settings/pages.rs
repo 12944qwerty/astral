@@ -332,60 +332,6 @@ fn crashes_page() -> Value {
     page(tr("ASTRAL_RECENT_CRASHES"), sections)
 }
 
-const NETWORK_ROWS: usize = 100;
-
-fn network_row() -> Value {
-    with(
-        row("network", tr("ASTRAL_NETWORK_INSPECTOR"), "res://ic_mana_globe", ROW_LINK),
-        json!({"subtitle": tr("ASTRAL_NETWORK_INSPECTOR_SUBTITLE")}),
-    )
-}
-
-fn network_request_row(entry: &Value) -> Value {
-    let method = entry["method"].as_str().unwrap_or("GET");
-    let url = entry["url"].as_str().unwrap_or_default();
-    let path = url.split_once("/api/").map_or(url, |(_, rest)| rest);
-    let status = entry["status"].as_u64().map_or("…".to_owned(), |status| status.to_string());
-    let mut details = vec![status, entry["outcome"].as_str().unwrap_or_default().to_owned()];
-    if let Some(duration) = entry["durationMs"].as_i64() {
-        details.insert(1, format!("{duration} ms"));
-    }
-    let id = entry["id"].as_u64().unwrap_or_default();
-    with(
-        row(
-            &format!("network-request.{id}"),
-            &format!("{method} /{path}"),
-            "res://ic_mana_globe",
-            ROW_INFO,
-        ),
-        json!({"subtitle": details.join(" · ")}),
-    )
-}
-
-fn network_page() -> Value {
-    let recording = with(
-        row("network-record", tr("ASTRAL_NETWORK_RECORD"), "res://ic_mana_globe", ROW_SWITCH),
-        json!({"on": crate::app::inspector::recording(), "subtitle": tr("ASTRAL_NETWORK_RECORD_SUBTITLE")}),
-    );
-    let entries = crate::app::inspector::list(0);
-    let mut rows: Vec<Value> = entries
-        .as_array()
-        .map(|entries| entries.iter().rev().take(NETWORK_ROWS).map(network_request_row).collect())
-        .unwrap_or_default();
-    let recorded = !rows.is_empty();
-    if !recorded {
-        rows.push(row("network-empty", tr("ASTRAL_NETWORK_EMPTY"), "res://ic_mana_globe", ROW_INFO));
-    }
-    let mut sections = vec![section("", vec![recording]), section("", rows)];
-    if recorded {
-        sections.push(section(
-            "",
-            vec![row("network-clear", tr("ASTRAL_NETWORK_CLEAR"), "res://ic_mana_trash", ROW_ACTION)],
-        ));
-    }
-    page(tr("ASTRAL_NETWORK_INSPECTOR"), sections)
-}
-
 fn disable_blamed_plugin(index: usize) {
     let reports = host_list("crashReports");
     let Some(plugin) = reports.get(index).and_then(|report| blamed_plugin(report, &plugins())) else {
@@ -446,11 +392,9 @@ pub const LAYOUT_VALUES: [&str; 10] = [
     "auto-update",
     "update-notifications",
 ];
-pub const LAYOUT_ROWS: [&str; 9] = [
+pub const LAYOUT_ROWS: [&str; 7] = [
     "sync",
-    "network",
     "themes",
-    "app-icons",
     "icon-packs",
     "emoji-packs",
     "font-packs",
@@ -487,14 +431,12 @@ impl layout::Source for PageSource {
     fn rows(&self, name: &str) -> Vec<Value> {
         match name {
             "sync" => vec![sync_row()],
-            "network" => vec![network_row()],
             "themes" => choice_rows(
                 &host_list("themes"),
                 &host_text("activeTheme"),
                 "theme.",
                 "res://ic_mana_paint_palette",
             ),
-            "app-icons" => app_icon_rows(),
             "icon-packs" => icon_pack_rows(),
             "emoji-packs" => choice_rows(
                 &host_list("emojiPacks"),
@@ -1204,42 +1146,6 @@ fn choice_rows(items: &[Value], active: &str, prefix: &str, icon: &str) -> Vec<V
         .collect()
 }
 
-const APP_ICON_PREFIX: &str = "app-icon.";
-
-fn app_icon_title(name: &str) -> String {
-    let variant = name.strip_prefix("Astral").unwrap_or(name).strip_suffix("Icon").unwrap_or(name);
-    if variant.is_empty() {
-        "astral".into()
-    } else {
-        format!("astral {variant}")
-    }
-}
-
-fn app_icon_rows() -> Vec<Value> {
-    let state = host("appIcons", &json!([]));
-    let icons = array(&state, "icons");
-    if !flag(&state, "supported") || icons.is_empty() {
-        return Vec::new();
-    }
-    let current = string(&state, "current");
-    let choice = |key: &str, title: &str, selected: bool| {
-        row(
-            &format!("{APP_ICON_PREFIX}{key}"),
-            title,
-            "res://astral_logo",
-            if selected { ROW_SELECTED } else { ROW_CHOICE },
-        )
-    };
-    let mut rows = vec![choice("", "Discord", current.is_empty())];
-    rows.extend(
-        icons
-            .iter()
-            .filter_map(Value::as_str)
-            .map(|name| choice(name, &app_icon_title(name), current == name)),
-    );
-    rows
-}
-
 fn icon_pack_rows() -> Vec<Value> {
     let active_pack = host_text("activeIconPack");
     host_list("iconPacks")
@@ -1886,7 +1792,6 @@ pub fn model(route: &str) -> Value {
         "marketplace" => marketplace_page(),
         "updates" => declared_page("updates", context),
         "crashes" => crashes_page(),
-        "network" => network_page(),
         _ => page("astral", Vec::new()),
     }
 }
@@ -1919,17 +1824,6 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
     if key == "switch.crash-reports" {
         toggle("crash-reports");
         return simple("sendPendingCrashes", &json!([]));
-    }
-    if key == "network" {
-        return Some("network".into());
-    }
-    if key == "switch.network-record" {
-        crate::app::inspector::set_recording(!crate::app::inspector::recording());
-        return None;
-    }
-    if key == "network-clear" {
-        crate::app::inspector::clear();
-        return None;
     }
     if key == "crash-clear" {
         return simple("clearCrashReports", &json!([]));
@@ -2031,9 +1925,6 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
         if key == "switch.emoji-animated" {
             let animated = host("emojiAnimated", &json!([])).as_bool().unwrap_or(false);
             return simple("setEmojiAnimated", &json!([!animated]));
-        }
-        if let Some(icon) = key.strip_prefix(APP_ICON_PREFIX) {
-            return simple("setAppIcon", &json!([icon]));
         }
         if let Some(pack) = key.strip_prefix("icon-pack.") {
             return simple("selectIconPack", &json!([pack]));
