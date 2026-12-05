@@ -1,0 +1,61 @@
+name: Get the astral CLI
+description: Puts the astral CLI in $RUNNER_TEMP/astral-cli and on the PATH, taking the one CI built for this commit, waiting for CI's build job when it is still running, and builds it only when CI has none.
+
+inputs:
+  token:
+    description: A token that can read this repository's Actions artifacts
+    required: true
+  wait-minutes:
+    description: How long to wait for CI's build job
+    default: "15"
+
+runs:
+  using: composite
+  steps:
+    - name: Download CI's astral CLI
+      id: download
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        WAIT_MINUTES: ${{ inputs.wait-minutes }}
+      run: |
+        api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+        fetch() { curl --fail --silent --show-error --location --header "Authorization: Bearer $TOKEN" "$@"; }
+        folder="$RUNNER_TEMP/astral-cli"
+        deadline=$(( $(date +%s) + WAIT_MINUTES * 60 ))
+        while :; do
+          runs=$(fetch "$api/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=5" | jq -r '.workflow_runs[].id') || runs=""
+          pending=false
+          for run in $runs; do
+            url=$(fetch "$api/actions/runs/$run/artifacts?name=astral-cli" | jq -r '.artifacts[0].archive_download_url // empty') || url=""
+            if [ -n "$url" ]; then
+              mkdir -p "$folder"
+              fetch --output "$RUNNER_TEMP/astral-cli.zip" "$url"
+              unzip -o -q "$RUNNER_TEMP/astral-cli.zip" -d "$folder"
+              chmod +x "$folder/astral"
+              echo "$folder" >> "$GITHUB_PATH"
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              echo "Using the astral CLI from CI run $run"
+              exit 0
+            fi
+            status=$(fetch "$api/actions/runs/$run/jobs?per_page=100" | jq -r '.jobs[] | select(.name == "Build the astral CLI") | .status') || status=""
+            if [ -n "$status" ] && [ "$status" != "completed" ]; then
+              pending=true
+            fi
+          done
+          if [ "$pending" != true ] || [ "$(date +%s)" -ge "$deadline" ]; then
+            break
+          fi
+          sleep 20
+        done
+        echo "found=false" >> "$GITHUB_OUTPUT"
+        echo "CI has no astral CLI for $GITHUB_SHA; building it"
+
+    - name: Build the astral CLI
+      if: steps.download.outputs.found != 'true'
+      shell: bash
+      run: |-
+        mbx build --quiet -p astral-tools
+        mkdir -p "$RUNNER_TEMP/astral-cli"
+        cp target/debug/astral "$RUNNER_TEMP/astral-cli/astral"
+        echo "$RUNNER_TEMP/astral-cli" >> "$GITHUB_PATH"

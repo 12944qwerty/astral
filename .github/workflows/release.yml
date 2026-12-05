@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   packages: read
 
@@ -67,10 +68,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev
 
-      - name: Build the astral CLI
-        run: |
-          mbx build --quiet -p astral-tools
-          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/astral-cli
+        with:
+          token: ${{ github.token }}
 
       - name: Fuzz the rewriter
         run: astral fuzz --seconds 120
