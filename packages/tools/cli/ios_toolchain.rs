@@ -11,15 +11,15 @@ pub struct Clang {
     pub platform_sources: Vec<String>,
 }
 
-fn theos() -> Result<PathBuf, String> {
-    let theos = environment("THEOS");
-    if theos.is_empty() {
+fn toolchain_directory() -> Result<PathBuf, String> {
+    let directory = environment("IOS_TOOLCHAIN");
+    if directory.is_empty() {
         return Err(
-            "set THEOS to a Theos checkout with the iOS toolchain and SDKs (astral prepare-theos)"
+            "set IOS_TOOLCHAIN to a directory with the iOS toolchain and SDKs (astral prepare-ios)"
                 .into(),
         );
     }
-    Ok(PathBuf::from(theos))
+    Ok(PathBuf::from(directory))
 }
 
 fn sdk_version(path: &Path) -> Option<Vec<u32>> {
@@ -29,7 +29,7 @@ fn sdk_version(path: &Path) -> Option<Vec<u32>> {
 }
 
 pub fn sdk() -> Result<PathBuf, String> {
-    let directory = theos()?.join("sdks");
+    let directory = toolchain_directory()?.join("sdks");
     let entries = std::fs::read_dir(&directory)
         .map_err(|error| format!("{}: {error}", directory.display()))?;
     entries
@@ -42,7 +42,7 @@ pub fn sdk() -> Result<PathBuf, String> {
 }
 
 pub fn toolchain_bin() -> Result<PathBuf, String> {
-    Ok(theos()?
+    Ok(toolchain_directory()?
         .join("toolchain")
         .join("linux")
         .join("iphone")

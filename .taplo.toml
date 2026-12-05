@@ -1,5 +1,5 @@
 include = ["**/*.toml"]
-exclude = ["vendor/**", ".theos/**", "packages/ios/.theos/**", "packages/workspace-hack/Cargo.toml"]
+exclude = ["vendor/**", "packages/workspace-hack/Cargo.toml"]
 
 [formatting]
 indent_string = "\t"

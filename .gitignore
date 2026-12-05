@@ -1,6 +1,5 @@
 /target
 .DS_Store
-.theos/
 packages/ios/packages/
 .tools-cache/
 *.ipa
@@ -13,5 +12,5 @@ packages/android/module/build/
 packages/android/build/
 packages/ios/extensions/OpenInAstral/build/
 /packages/tools/astral
-/.github/ci-image/theos/
+/.github/ci-image/ios-toolchain/
 /.github/ci-image/astral-tools/

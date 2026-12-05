@@ -365,7 +365,7 @@ fn diagnoses(pins: &std::collections::BTreeMap<String, String>) -> Vec<Diagnosis
             "ios sdk",
             false,
             Box::new(check_ios_sdk),
-            "install Xcode, or on Linux run: astral prepare-theos --theos ~/theos",
+            "install Xcode, or on Linux run: astral prepare-ios --directory ~/ios-toolchain",
         ),
         diagnosis(
             "ldid",

@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/ci-image/**"
       - ".github/workflows/ci-image.yml"
-      - "packages/tools/cli/theos.rs"
+      - "packages/tools/cli/ios_sdk.rs"
       - "packages/tools/cli/android_module.rs"
   schedule:
     - cron: "17 4 * * 1"
@@ -46,8 +46,8 @@ jobs:
 
       - uses: ./.github/actions/ios-linux-tools
 
-      - name: Prepare Theos
-        run: astral prepare-theos --theos "$GITHUB_WORKSPACE/.github/ci-image/theos"
+      - name: Prepare the iOS SDK and toolchain
+        run: astral prepare-ios --directory "$GITHUB_WORKSPACE/.github/ci-image/ios-toolchain"
 
       - name: Fetch the Android build tools
         run: astral android tools --output "$GITHUB_WORKSPACE/.github/ci-image/astral-tools"

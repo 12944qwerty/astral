@@ -47,8 +47,8 @@ FROM base AS ios
 ARG LLVM_VERSION
 ARG LLVM_KEY_FINGERPRINT
 
-ENV THEOS=/opt/theos \
-    PATH=/opt/theos/ldid/bin:/opt/theos/cbindgen/bin:${PATH}
+ENV IOS_TOOLCHAIN=/opt/ios-toolchain \
+    PATH=/opt/ios-toolchain/ldid/bin:${PATH}
 
 RUN rustup target add aarch64-apple-ios && chmod -R a+rwX /opt/rustup
 
@@ -60,7 +60,7 @@ RUN curl --fail --silent --show-error --location https://apt.llvm.org/llvm-snaps
     && apt-get install -y --no-install-recommends "clang-${LLVM_VERSION}" "lld-${LLVM_VERSION}" "llvm-${LLVM_VERSION}" \
     && rm -rf /var/lib/apt/lists/* /tmp/llvm.asc
 
-COPY theos /opt/theos
+COPY ios-toolchain /opt/ios-toolchain
 
 FROM base AS android
 

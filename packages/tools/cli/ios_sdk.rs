@@ -4,18 +4,6 @@ use crate::files;
 use crate::flags::{Flags, environment};
 use crate::repo::{self, strings};
 
-fn remote_head(repository: &str) -> Result<String, String> {
-    repo::output(
-        &repo::path(&[]),
-        "git",
-        &strings(&["ls-remote", repository, "HEAD"]),
-    )?
-    .split_whitespace()
-    .next()
-    .map(str::to_owned)
-    .ok_or_else(|| format!("no HEAD for {repository}"))
-}
-
 const TOOLCHAIN_RELEASE: &str = "main-update_3-eabca92";
 const TOOLCHAIN_DIGESTS: [(&str, &str); 2] = [
     (
@@ -68,8 +56,8 @@ fn download_verified(url: &str, digest: &str, destination: &Path) -> Result<(), 
     Ok(())
 }
 
-fn install_linux_toolchain(theos: &Path) -> Result<(), String> {
-    let toolchain = theos.join("toolchain");
+fn install_linux_toolchain(directory: &Path) -> Result<(), String> {
+    let toolchain = directory.join("toolchain");
     let stamp = toolchain.join(".astral-release");
     let clang = toolchain.join("linux/iphone/bin/clang");
     if clang.exists()
@@ -100,8 +88,8 @@ fn install_linux_toolchain(theos: &Path) -> Result<(), String> {
     std::fs::write(stamp, format!("{TOOLCHAIN_RELEASE}\n")).map_err(|error| error.to_string())
 }
 
-fn install_linux_ldid(theos: &Path) -> Result<(), String> {
-    let root = theos.join("ldid");
+fn install_linux_ldid(directory: &Path) -> Result<(), String> {
+    let root = directory.join("ldid");
     let binary = root.join("bin/ldid");
     let stamp = root.join(".astral-release");
     if !(binary.exists()
@@ -129,34 +117,6 @@ fn add_to_github_path(directory: &Path) -> Result<(), String> {
         .map_err(|error| format!("Failed to open GITHUB_PATH {github_path}: {error}"))?;
     std::io::Write::write_all(&mut file, format!("{}\n", directory.display()).as_bytes())
         .map_err(|error| error.to_string())
-}
-
-fn update_theos(theos: &Path, head: &str) -> Result<(), String> {
-    if !theos.exists() {
-        return repo::run(
-            &repo::path(&[]),
-            "git",
-            &strings(&[
-                "clone",
-                "--recursive",
-                "https://github.com/theos/theos",
-                &repo::text(theos),
-            ]),
-        );
-    }
-    if repo::output(theos, "git", &strings(&["rev-parse", "HEAD"]))?.trim() == head {
-        return Ok(());
-    }
-    repo::run(
-        theos,
-        "git",
-        &strings(&["pull", "--ff-only", "--recurse-submodules"]),
-    )?;
-    repo::run(
-        theos,
-        "git",
-        &strings(&["submodule", "update", "--init", "--recursive"]),
-    )
 }
 
 const IOS_SDK_REPOSITORY: &str = "https://github.com/xybp888/iOS-SDKs";
@@ -193,8 +153,8 @@ fn declare_arm64_stubs(directory: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn install_ios_sdk(theos: &Path) -> Result<(), String> {
-    let sdks = theos.join("sdks");
+fn install_ios_sdk(directory: &Path) -> Result<(), String> {
+    let sdks = directory.join("sdks");
     let revision = sdks.join(".revision");
     let pinned = format!("{IOS_SDK_COMMIT} {IOS_SDK} {STUB_ARCHITECTURE_REVISION}");
     if std::fs::read_to_string(&revision).is_ok_and(|text| text.trim() == pinned) {
@@ -235,25 +195,23 @@ fn install_ios_sdk(theos: &Path) -> Result<(), String> {
 }
 
 pub fn run(arguments: &[String]) -> Result<(), String> {
-    let flags = Flags::new("prepare-theos")
-        .string("theos", &environment("THEOS"))
+    let flags = Flags::new("prepare-ios")
+        .string("directory", &environment("IOS_TOOLCHAIN"))
         .parse(arguments)?;
-    let theos = flags.get("theos");
-    if theos.is_empty() {
-        return Err("set --theos or THEOS to the Theos checkout".into());
-    }
-    let theos_head = remote_head("https://github.com/theos/theos")?;
     if cfg!(target_os = "macos") {
-        repo::run(
-            &repo::path(&[]),
-            "brew",
-            &strings(&["install", "ldid", "make"]),
-        )?;
+        println!("Xcode provides the iOS SDK and toolchain on macOS");
+        return Ok(());
     }
-    update_theos(Path::new(&theos), &theos_head)?;
-    if !cfg!(target_os = "macos") {
-        install_linux_toolchain(Path::new(&theos))?;
-        install_linux_ldid(Path::new(&theos))?;
+    let directory = flags.get("directory");
+    if directory.is_empty() {
+        return Err(
+            "set --directory or IOS_TOOLCHAIN to where the iOS SDK and toolchain go".into(),
+        );
     }
-    install_ios_sdk(Path::new(&theos))
+    let directory = Path::new(&directory);
+    std::fs::create_dir_all(directory)
+        .map_err(|error| format!("{}: {error}", directory.display()))?;
+    install_linux_toolchain(directory)?;
+    install_linux_ldid(directory)?;
+    install_ios_sdk(directory)
 }
