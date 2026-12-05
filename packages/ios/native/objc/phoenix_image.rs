@@ -191,6 +191,10 @@ pub fn image_uuid(header: *const c_void) -> String {
     String::new()
 }
 
+pub fn phoenix_uuid() -> String {
+    image_uuid(phoenix_header())
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn AstralPhoenixUUID() -> *mut NSString {
     Retained::autorelease_return(NSString::from_str(&image_uuid(phoenix_header())))
@@ -213,7 +217,7 @@ pub extern "C" fn AstralIsDiscordApp() -> Bool {
     Bool::new(is_discord_app())
 }
 
-fn compatibility() -> &'static str {
+pub fn compatibility() -> &'static str {
     if !is_discord_app() {
         return "unsupported-build";
     }

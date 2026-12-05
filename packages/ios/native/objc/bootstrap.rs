@@ -44,7 +44,6 @@ unsafe extern "C" {
     );
     fn nw_path_monitor_start(monitor: *mut c_void);
     fn nw_path_get_status(path: *mut c_void) -> i32;
-    fn AstralAttachBridge();
 }
 
 #[derive(Default)]
@@ -446,7 +445,7 @@ extern "C" fn bootstrap() {
     };
     let _ = STATE_DIRECTORY.set(state_directory.clone());
     super::virtual_session::AstralSyncVirtualSession(&NSString::from_str(&state_directory));
-    unsafe { AstralAttachBridge() };
+    super::host_requests::attach();
     prepare(&state_directory);
     let _ = MISSING_EXTENSIONS.set(super::app_extensions::missing_extensions());
     super::phoenix_settings::on_route_change(route_changed);

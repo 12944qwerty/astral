@@ -16,6 +16,7 @@ mod environment_report;
 mod file_picker;
 mod font_packs;
 mod fps_overlay;
+mod host_requests;
 mod icon_packs;
 mod image_assets;
 mod incoming_links;

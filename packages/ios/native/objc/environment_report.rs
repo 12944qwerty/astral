@@ -267,7 +267,7 @@ fn text(value: Option<Retained<NSString>>) -> String {
     value.map(|value| value.to_string()).unwrap_or_default()
 }
 
-fn environment_facts() -> Map<String, Value> {
+pub fn environment_facts() -> Map<String, Value> {
     let bundle = NSBundle::mainBundle();
     let receipt: Option<Retained<NSURL>> = unsafe { msg_send![&*bundle, appStoreReceiptURL] };
     let device: Retained<AnyObject> = unsafe { msg_send![class!(UIDevice), currentDevice] };
