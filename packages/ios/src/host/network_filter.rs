@@ -3,6 +3,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Mutex, Once, OnceLock};
 
 use astral_core::app::{self, exchange, network};
+use astral_core::network::gateway_zstd::GatewayTranscoder;
 use block2::{DynBlock, RcBlock};
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
 use objc2::rc::{Retained, Weak};
@@ -38,7 +39,9 @@ const DROPPED_TEMPLATE_HEADERS: [&str; 9] = [
 ];
 const INVALID_SESSION: &str = "{\"op\":9,\"d\":false}";
 const NEW_SESSION_LOG: &str = "network filter: asked Discord for a new gateway session";
+const DATA_MESSAGE: isize = 0;
 const STRING_MESSAGE: isize = 1;
+const ZSTD_STREAM_QUERY: &str = "compress=zstd-stream";
 const GOING_AWAY: isize = 1001;
 const CACHE_NOT_ALLOWED: usize = 2;
 const MAPPED_IF_SAFE: usize = 1;
@@ -93,14 +96,16 @@ static ORIGINAL_SEND: OnceLock<Send> = OnceLock::new();
 static DISCORD_TEMPLATE: Mutex<Option<Shared<AnyObject>>> = Mutex::new(None);
 static GATEWAY: Mutex<Gateway> = Mutex::new(Gateway {
     task: None,
-    uncompressed: false,
+    readable: false,
+    transcoder: None,
     invalidate_after_hello: false,
     injected: VecDeque::new(),
 });
 
 struct Gateway {
     task: Option<Weak<AnyObject>>,
-    uncompressed: bool,
+    readable: bool,
+    transcoder: Option<GatewayTranscoder>,
     invalidate_after_hello: bool,
     injected: VecDeque<String>,
 }
@@ -851,6 +856,77 @@ fn web_socket_message(text: &str) -> Retained<AnyObject> {
     }
 }
 
+fn data_message(bytes: &[u8]) -> Retained<AnyObject> {
+    let data = NSData::with_bytes(bytes);
+    unsafe {
+        msg_send![msg_send![class!(NSURLSessionWebSocketMessage), alloc], initWithData: &*data]
+    }
+}
+
+fn binary_message(message: &AnyObject) -> Option<Vec<u8>> {
+    let kind: isize = unsafe { msg_send![message, type] };
+    if kind != DATA_MESSAGE {
+        return None;
+    }
+    let data: Option<Retained<NSData>> = unsafe { msg_send![message, data] };
+    data.map(|data| data.to_vec())
+}
+
+fn transcoding() -> bool {
+    gateway(|gateway| gateway.transcoder.is_some()).unwrap_or(false)
+}
+
+fn with_transcoder<T>(
+    work: impl FnOnce(&mut GatewayTranscoder) -> std::io::Result<T>,
+) -> Option<std::io::Result<T>> {
+    gateway(|gateway| gateway.transcoder.as_mut().map(work)).flatten()
+}
+
+fn processed_gateway_text(text: String) -> String {
+    let processed = app::process_gateway_message(&text).unwrap_or(text);
+    if !app::staff_dev_tools_enabled() {
+        return processed;
+    }
+    network::mark_staff_ready(&processed).unwrap_or(processed)
+}
+
+fn gateway_message(text: &str) -> Retained<AnyObject> {
+    match with_transcoder(|transcoder| transcoder.encode(text.as_bytes())) {
+        Some(Ok(bytes)) => data_message(&bytes),
+        Some(Err(error)) => {
+            app::developer_log(&format!(
+                "network filter: failed to encode a gateway frame: {error}"
+            ));
+            web_socket_message(text)
+        }
+        None => web_socket_message(text),
+    }
+}
+
+fn drop_gateway_stream(task: Option<&AnyObject>, error: &std::io::Error) {
+    app::developer_log(&format!(
+        "network filter: failed to decode a gateway frame, reconnecting: {error}"
+    ));
+    gateway(|gateway| gateway.transcoder = None);
+    let nothing: *mut AnyObject = core::ptr::null_mut();
+    if let Some(task) = task {
+        let _: () = unsafe { msg_send![task, cancelWithCloseCode: GOING_AWAY, reason: nothing] };
+    }
+}
+
+fn transcoded(task: Option<&AnyObject>, message: &AnyObject) -> Option<Retained<AnyObject>> {
+    let frame = binary_message(message)?;
+    let decoded = with_transcoder(|transcoder| transcoder.decode(&frame))?
+        .and_then(|bytes| String::from_utf8(bytes).map_err(std::io::Error::other));
+    match decoded {
+        Ok(text) => Some(gateway_message(&processed_gateway_text(text))),
+        Err(error) => {
+            drop_gateway_stream(task, &error);
+            None
+        }
+    }
+}
+
 fn text_message(message: &AnyObject) -> Option<String> {
     let kind: isize = unsafe { msg_send![message, type] };
     if kind != STRING_MESSAGE {
@@ -891,7 +967,7 @@ fn is_gateway_task(task: *mut AnyObject) -> bool {
 fn invalidate_after_hello(task: *mut AnyObject) {
     let current = is_gateway_task(task);
     let invalidate = gateway(|gateway| {
-        let due = gateway.invalidate_after_hello && current && gateway.uncompressed;
+        let due = gateway.invalidate_after_hello && current && gateway.readable;
         if due {
             gateway.invalidate_after_hello = false;
         }
@@ -917,7 +993,7 @@ unsafe extern "C-unwind" fn receive(
     };
     if let Some(injected) = is_gateway_task(this).then(next_injected).flatten() {
         let processed = app::process_gateway_message(&injected).unwrap_or(injected);
-        let job = Sendable((handler.copy(), web_socket_message(&processed)));
+        let job = Sendable((handler.copy(), gateway_message(&processed)));
         global(DispatchQoS::UserInitiated, move || {
             let (handler, message) = job.into_inner();
             handler.call((Retained::as_ptr(&message).cast_mut(), core::ptr::null_mut()));
@@ -928,12 +1004,19 @@ unsafe extern "C-unwind" fn receive(
     let task = retained(this);
     let forward = RcBlock::new(move |message: *mut AnyObject, error: *mut AnyObject| {
         let message = retained(message);
-        let rewritten = message
-            .as_deref()
-            .and_then(text_message)
-            .and_then(|text| app::process_gateway_message(&text))
-            .map(|text| web_socket_message(&text));
-        let forwarded = with_staff_ready(rewritten.or(message));
+        let forwarded = if transcoding() && is_gateway_task(pointer_of(task.as_ref())) {
+            message
+                .as_deref()
+                .and_then(|frame| transcoded(task.as_deref(), frame))
+                .or(message)
+        } else {
+            let rewritten = message
+                .as_deref()
+                .and_then(text_message)
+                .and_then(|text| app::process_gateway_message(&text))
+                .map(|text| web_socket_message(&text));
+            with_staff_ready(rewritten.or(message))
+        };
         handler.call((pointer_of(forwarded.as_ref()), error));
         if error.is_null() {
             invalidate_after_hello(pointer_of(task.as_ref()));
@@ -984,7 +1067,10 @@ fn query_of(url: &AnyObject) -> String {
 }
 
 fn without_gateway_compression(url: &NSURL) -> Option<Retained<NSURL>> {
-    if !network::wants_uncompressed_gateway() || !host_of(url).starts_with(GATEWAY_HOST) {
+    if !network::wants_uncompressed_gateway()
+        || !host_of(url).starts_with(GATEWAY_HOST)
+        || query_of(url).contains(ZSTD_STREAM_QUERY)
+    {
         return None;
     }
     let components: Option<Retained<AnyObject>> = unsafe {
@@ -1016,10 +1102,15 @@ fn remember_gateway(task: *mut AnyObject, requested: &NSURL, opened: &NSURL) -> 
     if !host_of(requested).starts_with(GATEWAY_HOST) {
         return task;
     }
-    let uncompressed = !query_of(opened).contains("compress=");
+    let query = query_of(opened);
+    let transcoder = (network::wants_uncompressed_gateway() && query.contains(ZSTD_STREAM_QUERY))
+        .then(GatewayTranscoder::new)
+        .and_then(Result::ok);
+    let readable = !query.contains("compress=") || transcoder.is_some();
     gateway(|gateway| {
         gateway.task = Some(Weak::from_retained(&retained_task));
-        gateway.uncompressed = uncompressed;
+        gateway.readable = readable;
+        gateway.transcoder = transcoder;
     });
     task
 }
@@ -1179,10 +1270,9 @@ pub fn install() {
 #[unsafe(no_mangle)]
 pub extern "C" fn AstralDispatchLocalGatewayEvent(message: &NSString) -> Bool {
     let message = message.to_string();
-    let uncompressed = gateway(|gateway| {
-        gateway.task.as_ref().and_then(Weak::load).is_some() && gateway.uncompressed
-    });
-    if uncompressed != Some(true) || message.is_empty() {
+    let readable =
+        gateway(|gateway| gateway.task.as_ref().and_then(Weak::load).is_some() && gateway.readable);
+    if readable != Some(true) || message.is_empty() {
         return Bool::NO;
     }
     queue_injected(message);
@@ -1225,8 +1315,8 @@ pub extern "C" fn AstralRestartGatewaySession() {
     let Some(task) = current_task() else {
         return;
     };
-    let uncompressed = gateway(|gateway| gateway.uncompressed).unwrap_or(false);
-    if uncompressed && !app::staff_dev_tools_enabled() {
+    let readable = gateway(|gateway| gateway.readable).unwrap_or(false);
+    if readable && !app::staff_dev_tools_enabled() {
         queue_injected(INVALID_SESSION.into());
         app::developer_log(NEW_SESSION_LOG);
         return;

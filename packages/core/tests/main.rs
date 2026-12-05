@@ -16,6 +16,7 @@ mod file_pick;
 mod fonts;
 mod format;
 mod gate_locate;
+mod gateway_zstd;
 #[cfg(feature = "highlight")]
 mod highlight;
 mod hook_cache;
