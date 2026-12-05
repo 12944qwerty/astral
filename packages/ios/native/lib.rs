@@ -2,6 +2,8 @@
 
 use workspace_hack as _;
 
+#[cfg(target_vendor = "apple")]
+mod access_gate;
 mod assets;
 mod bridge;
 #[cfg(target_vendor = "apple")]

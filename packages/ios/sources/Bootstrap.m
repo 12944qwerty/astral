@@ -23,7 +23,6 @@
 #import "LuaComposer.h"
 #import "MessageMenu.h"
 #import "NetworkFilter.h"
-#import "PhoenixAccessGate.h"
 #import "PhoenixImage.h"
 #import "PhoenixSettings.h"
 #import "Tooltips.h"
@@ -46,7 +45,7 @@ static void Status(NSString *stage)
 {
     NSDictionary *facts = @{
         @"engine" : engineSelection ?: @{},
-        @"phoenixAccess" : AstralPhoenixAccessStatus(),
+        @"phoenixAccess" : AstralTakeJSON(astral_ios_phoenix_access_status()) ?: @{},
         @"settings" : settingsIntegration ?: @"",
         @"settingsRefusal" : settingsRefusal ?: @"",
         @"missingExtensions" : missingExtensions ?: @[],
@@ -274,7 +273,7 @@ __attribute__((constructor)) static void AstralBootstrap(void)
     });
     AstralFixVirtualCamera();
     engineSelection = AstralForcePhoenix();
-    AstralArmPhoenixAccessUnlock();
+    astral_ios_arm_phoenix_access();
     AstralInstallImageAssets();
     AstralInstallFontPacks();
     AstralInstallWebScripts();
@@ -292,7 +291,6 @@ __attribute__((constructor)) static void AstralBootstrap(void)
         Status(stage.length ? stage : @"route-changed");
     });
     AstralStartPhoenixRouteWhenLoaded(^{
-        AstralPhoenixAccessHealthy();
         StartPlugins();
     });
     dispatch_async(dispatch_get_main_queue(), ^{
