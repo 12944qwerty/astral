@@ -1,6 +1,7 @@
 local gateway
 local action
 local requests = {}
+local saved_flags = nil
 local toasts = {}
 local values = {}
 local section = {
@@ -32,7 +33,14 @@ astral = {
 	discord = {
 		request = function(request, done)
 			requests[#requests + 1] = request
-			done({ ok = true, status = 200 })
+			local flags = request.body.flags or saved_flags
+			done({ ok = true, status = 200, body = flags and $"\{\"flags\":{flags}}" or "{}" })
+		end,
+	},
+	json = {
+		decode = function(text)
+			local flags = text:match('"flags":(%d+)')
+			return { flags = flags and tonumber(flags) }
 		end,
 	},
 	ui = {
@@ -64,4 +72,15 @@ assert(action.when({ guild_id = "2" }) and not action.when({ title = "x" }), "th
 action.press({ guild_id = "2" })
 assert(requests[2].body.message_notifications == 1 and requests[2].body.muted == false, "the menu applies current settings")
 assert(toasts[1] == "APPLIED", "the menu confirms")
+
+saved_flags = 2048 | 16384
+gateway({ type = "GUILD_CREATE", data = { id = "5" } })
+assert(#requests == 4 and requests[4].body.flags == 2048 | 8192, "a server that hides channels is switched to show them all")
+saved_flags = 2048
+gateway({ type = "GUILD_CREATE", data = { id = "6" } })
+assert(#requests == 5, "servers without channel picking need no second request")
+saved_flags = 16384
+values.showAllChannels = false
+gateway({ type = "GUILD_CREATE", data = { id = "7" } })
+assert(#requests == 6, "the switch can keep channel picking")
 print("new-guild-settings ok")

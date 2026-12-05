@@ -818,7 +818,7 @@ authors = [{ name = "adrian", id = "224617799434108928" }]
 [[plugins]]
 id = "astral.new-guild-settings"
 name = "New Guild Settings"
-version = "0.1.0"
+version = "0.1.1"
 min_api_version = "0.1.0"
 description = "Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu."
 icon = "BellIcon"

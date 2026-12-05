@@ -1,7 +1,7 @@
 id = "astral.new-guild-settings"
 name = "New Guild Settings"
 description = "Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu."
-version = "0.1.0"
+version = "0.1.1"
 min_api_version = "0.1.0"
 icon = "BellIcon"
 main = "main.lua"

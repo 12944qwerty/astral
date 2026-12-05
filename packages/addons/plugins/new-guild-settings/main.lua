@@ -1,6 +1,8 @@
 local SERVER_DEFAULT = "default"
 local HIGHLIGHTS_DISABLED = 1
 local HIGHLIGHTS_DEFAULT = 0
+local OPT_IN_CHANNELS_OFF = 1 << 13
+local OPT_IN_CHANNELS_ON = 1 << 14
 local t = astral.i18n.t
 local settings = astral.settings.values
 
@@ -16,6 +18,7 @@ section:switch("everyone", t("EVERYONE"), true)
 section:switch("roles", t("ROLES"), true)
 section:switch("highlights", t("HIGHLIGHTS"), true)
 section:switch("events", t("EVENTS"), true, t("EVENTS_SUBTITLE"))
+section:switch("showAllChannels", t("SHOW_ALL_CHANNELS"), true, t("SHOW_ALL_CHANNELS_SUBTITLE"))
 
 local ready = false
 local known = {}
@@ -35,17 +38,42 @@ local function defaults()
 	return body
 end
 
+local function patch(guild_id, body, done)
+	astral.discord.request({ method = "PATCH", path = $"/users/@me/guilds/{guild_id}/settings", body = body }, done)
+end
+
+local function hidden_channels_flags(response)
+	local ok, saved = pcall(astral.json.decode, response.body or "")
+	local flags = ok and type(saved) == "table" and tonumber(saved.flags) or nil
+	if not flags or flags & OPT_IN_CHANNELS_ON == 0 then
+		return nil
+	end
+	return (flags & ~OPT_IN_CHANNELS_ON) | OPT_IN_CHANNELS_OFF
+end
+
+local function show_all_channels(guild_id, response, done)
+	local flags = settings.showAllChannels != false and hidden_channels_flags(response)
+	if not flags then
+		done(response)
+		return
+	end
+	patch(guild_id, { flags = flags }, done)
+end
+
 local function apply(guild_id, announce)
-	astral.discord.request({
-		method = "PATCH",
-		path = $"/users/@me/guilds/{guild_id}/settings",
-		body = defaults(),
-	}, function(response)
-		if not response.ok then
-			astral.log($"Failed to apply settings to guild {guild_id}:", response.status, response.error)
+	patch(guild_id, defaults(), function(applied)
+		local function finish(response)
+			if not response.ok then
+				astral.log($"Failed to apply settings to guild {guild_id}:", response.status, response.error)
+			end
+			if announce or not response.ok then
+				astral.ui.toast(response.ok and t("APPLIED") or t("APPLY_FAILED"))
+			end
 		end
-		if announce or not response.ok then
-			astral.ui.toast(response.ok and t("APPLIED") or t("APPLY_FAILED"))
+		if applied.ok then
+			show_all_channels(guild_id, applied, finish)
+		else
+			finish(applied)
 		end
 	end)
 end
