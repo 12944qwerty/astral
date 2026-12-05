@@ -708,25 +708,47 @@ pub fn host_request_wanted(frame: &[u8]) -> bool {
 
 const SINK_DROPPED_HEADERS: [&str; 3] = ["authorization", "cookie", "content-type"];
 
+fn sink_answer(response: &HttpResponse) -> Option<String> {
+    let headers: Vec<(Vec<u8>, Vec<u8>)> = response
+        .headers
+        .iter()
+        .map(|(name, value)| (name.clone().into_bytes(), value.clone().into_bytes()))
+        .collect();
+    let sink = String::from_utf8_lossy(&crate::network::sink::respond_with(
+        i32::try_from(response.status).unwrap_or_default(),
+        &headers,
+        &response.body,
+    ))
+    .into_owned();
+    (!sink.is_empty()).then_some(sink)
+}
+
+pub fn answered_get_url(url: &str) -> Option<String> {
+    let host = crate::network::host_requests::host_of(url);
+    let path = crate::network::host_requests::path_of(url);
+    if !crate::lua::host::http::wants_http("GET", &host, &path) {
+        return None;
+    }
+    let mut request = HttpRequest {
+        method: "GET".to_owned(),
+        url: url.to_owned(),
+        path,
+        headers: Vec::new(),
+        body: Vec::new(),
+    };
+    let decision = crate::lua::host::http::intercept_request(&mut request);
+    match decision.response {
+        Some(response) => sink_answer(&response),
+        None => decision.changed.then_some(request.url),
+    }
+}
+
 pub fn intercept_host_request(frame: &[u8]) -> Option<Vec<u8>> {
     let parsed = parsed_host_request(frame)?;
     let mut request = parsed.clone();
     let decision = crate::lua::host::http::intercept_request(&mut request);
     if let Some(response) = decision.response {
-        let headers: Vec<(Vec<u8>, Vec<u8>)> = response
-            .headers
-            .iter()
-            .map(|(name, value)| (name.clone().into_bytes(), value.clone().into_bytes()))
-            .collect();
-        let sink = String::from_utf8_lossy(&crate::network::sink::respond_with(
-            i32::try_from(response.status).unwrap_or_default(),
-            &headers,
-            &response.body,
-        ))
-        .into_owned();
-        if sink.is_empty() {
-            return None;
-        }
+        let sink = sink_answer(&response)?;
         let answered = HttpRequest {
             method: "GET".to_owned(),
             path: crate::network::host_requests::path_of(&sink),

@@ -1,3 +1,8 @@
+#[cfg(feature = "graphics")]
+pub mod convert;
+#[cfg(not(feature = "graphics"))]
+#[path = "convert_off.rs"]
+pub mod convert;
 pub mod cutout;
 #[cfg(feature = "highlight")]
 pub mod highlight;

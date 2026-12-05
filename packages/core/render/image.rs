@@ -65,6 +65,21 @@ fn fonts() -> &'static Fonts {
     })
 }
 
+pub(crate) struct SystemFonts {
+    pub sans: Option<&'static [u8]>,
+    pub mono: Option<&'static [u8]>,
+    pub fallback: Option<&'static [u8]>,
+}
+
+pub(crate) fn system_fonts() -> SystemFonts {
+    let fonts = fonts();
+    SystemFonts {
+        sans: fonts.sans.as_deref(),
+        mono: fonts.mono.as_deref(),
+        fallback: fonts.fallback.as_deref(),
+    }
+}
+
 fn color(value: Option<&Value>, fallback: u32) -> Color {
     let argb = value
         .and_then(Value::as_u64)

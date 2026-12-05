@@ -66,10 +66,10 @@ object NetworkHooks {
         module.hook(method)
             .setExceptionMode(ExceptionMode.PROTECTIVE)
             .intercept { chain ->
-                val url = chain.getArg(0) as? String
-                val replacement = url?.let(::blockedReplacement)
-                if (replacement == null) return@intercept chain.proceed()
-                recordBlocked(url)
+                val url = chain.getArg(0) as? String ?: return@intercept chain.proceed()
+                val blocked = blockedReplacement(url)
+                if (blocked != null) recordBlocked(url)
+                val replacement = blocked ?: answeredReplacement(url) ?: return@intercept chain.proceed()
                 chain.proceed(chain.args.toTypedArray().apply { this[0] = replacement })
             }
     }
@@ -77,6 +77,13 @@ object NetworkHooks {
     private fun blockedReplacement(url: String): String? {
         if (NetworkExchange.plan("POST", url) and NetworkExchange.BLOCK == 0) return null
         return Native.sinkUrl().takeIf(String::isNotEmpty)
+    }
+
+    private fun answeredReplacement(url: String): String? {
+        if (NetworkExchange.plan("GET", url) and NetworkExchange.INTERCEPT == 0) return null
+        return runCatching { Native.answeredGetUrl(url) }
+            .onFailure { Log.error("Failed to answer the Cronet request for $url", it) }
+            .getOrNull()
     }
 
     private fun recordBlocked(url: String) {

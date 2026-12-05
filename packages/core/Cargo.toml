@@ -29,7 +29,8 @@ plist = { version = "1", default-features = false }
 libsqlite3-sys = { version = "0.40", features = ["bundled"] }
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
-resvg = { version = "0.45", default-features = false, features = ["raster-images"], optional = true }
+resvg = { version = "0.45", default-features = false, features = ["raster-images", "text"], optional = true }
+image = { version = "0.25", default-features = false, features = ["bmp", "ico", "tiff"], optional = true }
 ttf-parser = { version = "0.25", default-features = false, features = [
 	"std",
 	"variable-fonts",
@@ -41,7 +42,7 @@ workspace-hack = { version = "0.1", path = "../workspace-hack" }
 [features]
 default = ["highlight", "graphics", "http"]
 highlight = ["dep:syntect", "dep:two-face"]
-graphics = ["dep:resvg", "dep:ttf-parser"]
+graphics = ["dep:resvg", "dep:ttf-parser", "dep:image"]
 http = ["dep:ureq"]
 
 [[test]]
@@ -54,6 +55,10 @@ required-features = ["graphics"]
 
 [[test]]
 name = "svg_png"
+required-features = ["graphics"]
+
+[[test]]
+name = "image_convert"
 required-features = ["graphics"]
 
 [lints.rust]

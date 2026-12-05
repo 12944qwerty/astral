@@ -157,6 +157,7 @@ entries! {
     edit_media => ui::edit_media,
     share_file => ui::share_file,
     render_image => ui::render_image,
+    convert_image => ui::convert_image,
     outgoing_transform => ui::register_outgoing_transform,
     set_message_text => ui::set_message_text,
     get_message_text => ui::get_message_text,
@@ -366,7 +367,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             state,
             plugin,
             "image",
-            &[("render", render_image), ("measure", api::astral_lua_image_measure)],
+            &[("render", render_image), ("measure", api::astral_lua_image_measure), ("convert", convert_image)],
         );
         group(state, plugin, "web", &[("inject", web_inject)]);
         group(

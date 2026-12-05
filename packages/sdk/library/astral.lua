@@ -1277,6 +1277,15 @@ function astral.image.render(spec) end
 ---@param mono? boolean
 ---@return number
 function astral.image.measure(text, size, weight, mono) end
+---@class astral.ConvertedImage
+---@field data string PNG bytes
+---@field width integer
+---@field height integer
+---Downloads an https image and converts SVG, TIFF, BMP or ICO to PNG off the Lua thread; needs `network`, or `net.discord` for Discord media (API 0.1.39).
+---@param url string
+---@param callback fun(png: astral.ConvertedImage?)
+---@return integer request
+function astral.image.convert(url, callback) end
 
 astral.background = {}
 astral.web = {}
@@ -1546,7 +1555,7 @@ function astral.net.request(options, callback) end
 ---@field path string a Lua pattern matched against the request path
 ---@field method? string
 ---@field request? fun(request: astral.DiscordRequest): table|string|nil nil sends it on; a table changes method, url, headers or body; a table with status answers locally; astral.net.HOLD waits
----@field response? fun(request: astral.DiscordRequest, response: astral.DiscordResponse): table|nil a table changes status, headers or body
+---@field response? fun(request: astral.DiscordRequest, response: astral.DiscordResponse): table|nil a table changes status, headers or body; body_base64 gives a binary body (API 0.1.39)
 ---Watches and changes Discord's own requests to its API.
 ---@param intercept astral.Intercept
 function astral.net.intercept(intercept) end
@@ -1556,7 +1565,7 @@ function astral.net.intercept(intercept) end
 function astral.net.release(id, changes) end
 ---Answers a held request locally instead of sending it.
 ---@param id string
----@param response table status, headers and body
+---@param response table status, headers and body, or body_base64 for a binary body (API 0.1.39)
 function astral.net.respond(id, response) end
 ---@type string
 astral.net.HOLD = "hold"

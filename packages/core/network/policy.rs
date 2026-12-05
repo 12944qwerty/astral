@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::support::bridge::{AstralRustString, bytes, optional};
 
 const STAFF_FLAG: i64 = 1;
-const DISCORD_DOMAINS: [&str; 2] = ["discord.com", "discordapp.com"];
+const DISCORD_DOMAINS: [&str; 3] = ["discord.com", "discordapp.com", "discordapp.net"];
 const TRACKER_DOMAINS: [&str; 8] = [
     "sentry.io",
     "appsflyer.com",

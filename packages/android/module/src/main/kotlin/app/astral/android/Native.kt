@@ -95,6 +95,7 @@ object Native {
 
     @JvmStatic external fun noteBlockedRequest()
 
+    @JvmStatic external fun answeredGetUrl(url: String): String?
     @JvmStatic external fun sinkUrl(): String
 
     @JvmStatic external fun iconPath(name: String): String

@@ -728,6 +728,19 @@ pub extern "system" fn Java_app_astral_android_Native_noteBlockedRequest<'local>
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_answeredGetUrl<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    url: JString<'local>,
+) -> jstring {
+    let url = text(&mut env, &url);
+    match app::answered_get_url(&url) {
+        Some(answered) => java_text(&mut env, &answered),
+        None => std::ptr::null_mut(),
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_sinkUrl<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,

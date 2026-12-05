@@ -209,6 +209,13 @@ fn apply_request_changes(request: &mut HttpRequest, changes: &Value) {
     }
 }
 
+fn changed_body(value: &Value) -> Option<Vec<u8>> {
+    if let Some(encoded) = value.get("body_base64").and_then(Value::as_str) {
+        return crate::lua::host::install::decode_base64(encoded);
+    }
+    value.get("body").and_then(Value::as_str).map(|body| body.as_bytes().to_vec())
+}
+
 fn response_from_json(value: &Value) -> HttpResponse {
     let mut status = value.get("status").and_then(Value::as_i64).unwrap_or(200);
     if !(100..=599).contains(&status) {
@@ -221,11 +228,7 @@ fn response_from_json(value: &Value) -> HttpResponse {
             .filter(|headers| headers.is_object())
             .map(|headers| headers_from_json(headers, &[]))
             .unwrap_or_default(),
-        body: value
-            .get("body")
-            .and_then(Value::as_str)
-            .map(|body| body.as_bytes().to_vec())
-            .unwrap_or_default(),
+        body: changed_body(value).unwrap_or_default(),
     }
 }
 
@@ -984,8 +987,8 @@ pub fn intercept_response(request: &HttpRequest, response: &mut HttpResponse) ->
                 if let Some(headers) = value.get("headers").filter(|headers| headers.is_object()) {
                     response.headers = headers_from_json(headers, &response.headers);
                 }
-                if let Some(body) = value.get("body").and_then(Value::as_str) {
-                    response.body = body.as_bytes().to_vec();
+                if let Some(body) = changed_body(&value) {
+                    response.body = body;
                 }
                 changed = true;
             }

@@ -789,6 +789,35 @@ pub unsafe fn share_file(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+const MAX_CONVERTED_BYTES: u64 = 25 << 20;
+
+fn converted_image(url: &str) -> Option<crate::render::convert::Converted> {
+    let bytes = crate::network::http::fetch_https(url, MAX_CONVERTED_BYTES)?;
+    crate::render::convert::to_png(&bytes)
+}
+
+pub unsafe fn convert_image(state: *mut LuaState) -> Outcome {
+    let plugin = me(state);
+    let url = unsafe { check_text(state, 1) }?;
+    unsafe { check_type(state, 2, lua::TFUNCTION) }?;
+    if url.len() > MAX_EDIT_URL || !url.starts_with("https://") || url_host(&url).is_empty() {
+        return Err("astral.image.convert: give an https URL".into());
+    }
+    let discord_media = DISCORD_MEDIA_HOSTS.contains(&url_host(&url));
+    let reachable = unsafe { has_permission(state, Capability::Network) }
+        || (discord_media && unsafe { has_permission(state, Capability::NetDiscord) });
+    if !reachable {
+        return Err("astral.image.convert: needs network, or net.discord for Discord media".into());
+    }
+    let request = start_request(|plugin| &mut plugin.image_conversions, plugin, state, 2);
+    crate::support::executor::spawn(move || {
+        let converted = converted_image(&url);
+        crate::lua::host::complete_image_conversion(request, converted);
+    });
+    unsafe { lua::lua_pushinteger(state, request as i64) };
+    Ok(1)
+}
+
 unsafe fn sheet_spec(state: *mut LuaState, index: c_int, function: &str) -> Result<Value, String> {
     unsafe { check_type(state, index, lua::TTABLE) }?;
     let Some(spec) = (unsafe { to_json(state, index, 0) }).filter(Value::is_object) else {

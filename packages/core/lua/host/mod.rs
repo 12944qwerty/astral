@@ -263,6 +263,7 @@ pub struct Plugin {
     pub toasts: BTreeMap<u64, c_int>,
     pub file_picks: BTreeMap<u64, c_int>,
     pub file_shares: BTreeMap<u64, c_int>,
+    pub image_conversions: BTreeMap<u64, c_int>,
     pub event_callbacks: BTreeMap<u64, EventCallback>,
     pub http_hooks: Vec<HttpHook>,
     pub image_rewriters: Vec<(String, c_int)>,
@@ -619,6 +620,7 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
     release_all(state, core::mem::take(&mut plugin_ref.date_requests).into_values());
     release_all(state, core::mem::take(&mut plugin_ref.edit_requests).into_values());
     release_all(state, core::mem::take(&mut plugin_ref.file_shares).into_values());
+    release_all(state, core::mem::take(&mut plugin_ref.image_conversions).into_values());
     for (request, reference) in core::mem::take(&mut plugin_ref.web_auth_requests) {
         platform("cancelWebAuth", &json!([request]));
         unsafe { lua::release(state, reference) };
@@ -1371,6 +1373,30 @@ pub fn complete_file_share(request: u64, shared: bool) {
     let state = unsafe { push_callback(plugin, reference, true) };
     unsafe { lua::lua_pushboolean(state, c_int::from(shared)) };
     call_or_stop(plugin, 1, 0, "file share");
+}
+
+pub fn complete_image_conversion(request: u64, converted: Option<crate::render::convert::Converted>) {
+    let _held = lock();
+    let Some((plugin, reference)) = take_callback(|plugin| plugin.image_conversions.remove(&request)) else {
+        return;
+    };
+    if !unsafe { (*plugin).running() } {
+        return;
+    }
+    let state = unsafe { push_callback(plugin, reference, true) };
+    match converted {
+        Some(converted) => unsafe {
+            lua::lua_createtable(state, 0, 3);
+            lua::push_bytes(state, &converted.png);
+            lua::set_field(state, -2, "data");
+            lua::lua_pushinteger(state, i64::from(converted.width));
+            lua::set_field(state, -2, "width");
+            lua::lua_pushinteger(state, i64::from(converted.height));
+            lua::set_field(state, -2, "height");
+        },
+        None => unsafe { lua::lua_pushnil(state) },
+    }
+    call_or_stop(plugin, 1, 0, "image conversion");
 }
 
 pub fn complete_file_pick(request: u64, name: Option<&[u8]>, data: Option<&[u8]>, error: Option<&str>) {
