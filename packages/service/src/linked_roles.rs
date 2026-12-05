@@ -1,4 +1,4 @@
-use crate::roles::Contribution;
+use crate::roles::{Contribution, Standing};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use worker::{
@@ -9,6 +9,7 @@ use worker::{
 const DISCORD_API: &str = "https://discord.com/api/v10";
 const GITHUB_API: &str = "https://api.github.com";
 const REPOSITORY: &str = "astral-app/astral";
+const SPONSORED_ACCOUNT: &str = "castdrian";
 const USER_AGENT: &str = "astral-api";
 const STATE_COOKIE: &str = "astral_oauth_state";
 const STATE_TTL_SECONDS: u64 = 600;
@@ -262,19 +263,50 @@ async fn contribution(github_token: &str, login: &str) -> Result<Contribution> {
     Ok(found)
 }
 
+async fn sponsoring(github_token: &str) -> Result<bool> {
+    let body = json!({
+        "query": "query($login:String!){user(login:$login){viewerIsSponsoring}}",
+        "variables": { "login": SPONSORED_ACCOUNT },
+    });
+    let answer: Value = send_json(
+        &format!("{GITHUB_API}/graphql"),
+        Method::Post,
+        bearer(github_token, "Bearer")?,
+        Some(body.to_string()),
+    )
+    .await?;
+    Ok(answer
+        .pointer("/data/user/viewerIsSponsoring")
+        .and_then(Value::as_bool)
+        .unwrap_or(false))
+}
+
+async fn standing(github_token: &str, login: &str) -> Result<Standing> {
+    let contribution = contribution(github_token, login).await?;
+    let sponsor = sponsoring(github_token).await.unwrap_or_else(|error| {
+        console_error(&format!("Failed to read the sponsorship of {login}: {error}"));
+        false
+    });
+    Ok(Standing {
+        contribution,
+        sponsor,
+    })
+}
+
 async fn push_role_connection(
     env: &Env,
     tokens: &DiscordTokens,
     login: &str,
-    found: Contribution,
+    found: Standing,
 ) -> Result<()> {
     let client_id = env.secret("DISCORD_CLIENT_ID")?.to_string();
     let body = json!({
         "platform_name": "GitHub",
         "platform_username": login,
         "metadata": {
-            "addon_developer": u8::from(found.addon_developer()),
-            "contributor": u8::from(found.contributor()),
+            "addon_developer": u8::from(found.contribution.addon_developer()),
+            "contributor": u8::from(found.contribution.contributor()),
+            "sponsor": u8::from(found.sponsor),
         },
     });
     let _: Value = send_json(
@@ -400,13 +432,18 @@ async fn discord_callback(request: Request, context: RouteContext<()>) -> Result
     redirect_with_state(location, &state)
 }
 
-fn granted(found: Contribution) -> &'static str {
-    match found {
+fn granted(found: Standing) -> String {
+    let contribution = match found.contribution {
         Contribution::Outside => "You qualify for the Contributor role.",
         Contribution::AddonsOnly => "You qualify for the Addon Developer role.",
         Contribution::None => {
             "No merged pull request of yours was found yet. Your roles update by themselves once one merges."
         }
+    };
+    if found.sponsor {
+        format!("{contribution} You also qualify for the Sponsor role. Thank you!")
+    } else {
+        contribution.to_owned()
     }
 }
 
@@ -421,7 +458,7 @@ async fn github_callback(request: Request, context: RouteContext<()>) -> Result<
     let redirect_uri = format!("{}/github/callback", origin(&request)?);
     let linked = link_github(&context.env, &store, pending, &code, &redirect_uri).await;
     match linked {
-        Ok((login, found)) => page(&format!("Linked as {login}"), granted(found), 200),
+        Ok((login, found)) => page(&format!("Linked as {login}"), &granted(found), 200),
         Err(error) => {
             console_error(&format!("Failed to link GitHub: {error}"));
             failure("GitHub or Discord refused the link. Start again from Discord.")
@@ -435,7 +472,7 @@ async fn link_github(
     pending: PendingLink,
     code: &str,
     redirect_uri: &str,
-) -> Result<(String, Contribution)> {
+) -> Result<(String, Standing)> {
     let github_token = github_token(env, code, redirect_uri).await?;
     let user: GitHubUser = send_json(
         &format!("{GITHUB_API}/user"),
@@ -445,7 +482,7 @@ async fn link_github(
     )
     .await?;
     let login = user.login.ok_or("GitHub did not say who you are")?;
-    let found = contribution(&github_token, &login).await?;
+    let found = standing(&github_token, &login).await?;
     if let Err(error) = register_metadata(env).await {
         console_error(&format!("Failed to register linked role metadata: {error}"));
     }
@@ -482,6 +519,12 @@ async fn register_metadata(env: &Env) -> Result<()> {
             "description": "Has merged changes to astral itself",
             "type": BOOLEAN_EQUAL,
         },
+        {
+            "key": "sponsor",
+            "name": "Sponsor",
+            "description": "Sponsors astral on GitHub Sponsors",
+            "type": BOOLEAN_EQUAL,
+        },
     ]);
     let _: Value = send_json(
         &format!("{DISCORD_API}/applications/{client_id}/role-connections/metadata"),
@@ -498,7 +541,7 @@ async fn refresh_link(env: &Env, store: &KvStore, key: &str) -> Result<()> {
         return Ok(());
     };
     let discord = fresh_discord_tokens(env, link.discord).await?;
-    let found = contribution(&link.github_token, &link.github_login).await?;
+    let found = standing(&link.github_token, &link.github_login).await?;
     push_role_connection(env, &discord, &link.github_login, found).await?;
     let refreshed = Link { discord, ..link };
     store

@@ -25,6 +25,12 @@ impl Contribution {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Standing {
+    pub contribution: Contribution,
+    pub sponsor: bool,
+}
+
 pub fn is_addon_path(path: &str) -> bool {
     ADDON_PATHS.iter().any(|prefix| path.starts_with(prefix))
 }
