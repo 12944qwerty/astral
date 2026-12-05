@@ -1,0 +1,12 @@
+id = "astral.save-to-album"
+name = "Save To Album"
+description = "Puts the images and videos you save from Discord into their own Photos album instead of loose in your library."
+version = "0.0.1"
+min_api_version = "0.1.38"
+icon = "ImageIcon"
+main = "main.lua"
+permissions = ["media.save"]
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

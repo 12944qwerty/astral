@@ -1,6 +1,6 @@
 # Plugins
 
-72 first-party plugins for astral, each in its own folder here.
+73 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -57,6 +57,7 @@
 - <img src="../../assets/readme-icons/user-circle-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Relationship Notifier](relationship-notifier/): Tells you when a friend removes you, a friend request is cancelled, or you're removed from a server or group DM. Friends and servers are also checked for changes while you were away.
 - <img src="../../assets/readme-icons/star-icon.svg" width="20" height="20" align="absmiddle" alt=""> [ReviewDB](reviewdb/): Leave reviews on other users' profiles and see what others think of you.
 - <img src="../../assets/readme-icons/paint-palette-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Role Color Everywhere](role-color-everywhere/): Colors mentions, typing names, voice users, reaction users, poll voters, and role headers.
+- <img src="../../assets/readme-icons/image-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Save To Album](save-to-album/): Puts the images and videos you save from Discord into their own Photos album instead of loose in your library.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Selectable Bios](selectable-bios/): Lets you select and copy any part of someone's profile bio.
 - <img src="../../assets/readme-icons/paint-palette-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Settings Theme](settings-theme/): Shows your Nitro or custom app theme behind User Settings and every page in it, which Discord leaves plain.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Shiki Codeblocks](shiki-codeblocks/): Highlights code blocks with VS Code-style syntax colors.

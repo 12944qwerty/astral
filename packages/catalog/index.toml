@@ -72,6 +72,18 @@ authors = [
 ]
 
 [[plugins]]
+id = "astral.save-to-album"
+name = "Save To Album"
+version = "0.0.1"
+min_api_version = "0.1.38"
+description = "Puts the images and videos you save from Discord into their own Photos album instead of loose in your library."
+icon = "ImageIcon"
+base = "plugins/astral.save-to-album/"
+authors = [
+	{ name = "adrian", id = "224617799434108928" },
+]
+
+[[plugins]]
 id = "astral.local-notifications"
 name = "Local Notifications"
 version = "0.0.5"
