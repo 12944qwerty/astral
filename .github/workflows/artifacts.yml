@@ -48,7 +48,7 @@ jobs:
     name: Build the iOS tweak
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:c371d54ecddfd6bd9da3be22206f1841d976a4c3323bcfb64decaed3a9d78778
+      image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -107,7 +107,7 @@ jobs:
     needs: deb
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:c371d54ecddfd6bd9da3be22206f1841d976a4c3323bcfb64decaed3a9d78778
+      image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -167,7 +167,7 @@ jobs:
     name: Build the Android module and patched APKs
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:2281d8947d302d5afcb40b0ccd123c77cada2f35fd4d1abfe89a017ad5b11ed6
+      image: ghcr.io/astral-app/astral-ci@sha256:e05a15b2e836b6e4c031eeb5d5f03a58b194f3dbf293a3d66331db0f043995cf
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}

@@ -60,8 +60,7 @@ jobs:
 
       - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
 
-      - if: matrix.part != 'lua' || needs.cli.result != 'success'
-        uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
           backend: github
@@ -116,7 +115,7 @@ jobs:
             curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar -xz -C "$tools/bin" actionlint
           fi
           sudo apt-get -o Acquire::Retries=5 update -qq
-          sudo apt-get -o Acquire::Retries=5 install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev
+          sudo apt-get -o Acquire::Retries=5 install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev fonts-dejavu-core
 
       - name: Install Rust lint tools
         run: rustup component add clippy rustfmt
@@ -195,7 +194,7 @@ jobs:
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:c371d54ecddfd6bd9da3be22206f1841d976a4c3323bcfb64decaed3a9d78778
+      image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -230,7 +229,7 @@ jobs:
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:2281d8947d302d5afcb40b0ccd123c77cada2f35fd4d1abfe89a017ad5b11ed6
+      image: ghcr.io/astral-app/astral-ci@sha256:e05a15b2e836b6e4c031eeb5d5f03a58b194f3dbf293a3d66331db0f043995cf
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -278,7 +277,7 @@ jobs:
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:2281d8947d302d5afcb40b0ccd123c77cada2f35fd4d1abfe89a017ad5b11ed6
+      image: ghcr.io/astral-app/astral-ci@sha256:e05a15b2e836b6e4c031eeb5d5f03a58b194f3dbf293a3d66331db0f043995cf
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -318,7 +317,7 @@ jobs:
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:c371d54ecddfd6bd9da3be22206f1841d976a4c3323bcfb64decaed3a9d78778
+      image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
@@ -368,7 +367,7 @@ jobs:
     if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/astral-app/astral-ci@sha256:c371d54ecddfd6bd9da3be22206f1841d976a4c3323bcfb64decaed3a9d78778
+      image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
