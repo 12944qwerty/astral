@@ -165,18 +165,20 @@ fn shared_image(name: &str) -> Option<Retained<AnyObject>> {
     ))
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn AstralDiscordIcon(uri: &NSString) -> *mut AnyObject {
-    let text = uri.to_string();
-    let name = text.strip_prefix(RESOURCE_SCHEME).unwrap_or(&text);
+pub fn discord_icon(uri: &str) -> Option<Retained<AnyObject>> {
+    let name = uri.strip_prefix(RESOURCE_SCHEME).unwrap_or(uri);
     if name.is_empty() {
-        return core::ptr::null_mut();
+        return None;
     }
     let symbol = NSString::from_str(name);
     astral_image(&symbol)
         .or_else(|| image_named(&symbol))
         .or_else(|| shared_image(name))
-        .map_or(core::ptr::null_mut(), Retained::autorelease_return)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn AstralDiscordIcon(uri: &NSString) -> *mut AnyObject {
+    discord_icon(&uri.to_string()).map_or(core::ptr::null_mut(), Retained::autorelease_return)
 }
 
 #[unsafe(no_mangle)]

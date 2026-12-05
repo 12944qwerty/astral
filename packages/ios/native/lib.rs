@@ -159,11 +159,6 @@ pub extern "C" fn astral_ios_plugins() -> AstralOwned {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_composer_styles(text: AstralText) -> AstralOwned {
-    AstralOwned::text(app::composer_styles(&text.text()))
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_pick_expression(identifier: AstralText) -> bool {
     astral_core::lua::host::events::pick_expression(&identifier.text())
 }
@@ -377,11 +372,6 @@ pub extern "C" fn astral_ios_refresh_decorations() {
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_ios_recovering() -> bool {
     app::state::app().is_some_and(|current| current.recovering())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn astral_ios_custom_emoji_pack() -> bool {
-    app::custom_emoji_pack()
 }
 
 #[unsafe(no_mangle)]

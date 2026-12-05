@@ -28,3 +28,19 @@ pub fn returned_dictionary(json: &str) -> *mut NSDictionary {
         .unwrap_or_default();
     Retained::autorelease_return(dictionary)
 }
+
+pub fn json_value(object: &AnyObject) -> serde_json::Value {
+    let valid = unsafe { NSJSONSerialization::isValidJSONObject(object) };
+    if !valid {
+        return serde_json::Value::Null;
+    }
+    unsafe {
+        NSJSONSerialization::dataWithJSONObject_options_error(
+            object,
+            objc2_foundation::NSJSONWritingOptions::empty(),
+        )
+    }
+    .ok()
+    .and_then(|data| serde_json::from_slice(&data.to_vec()).ok())
+    .unwrap_or(serde_json::Value::Null)
+}

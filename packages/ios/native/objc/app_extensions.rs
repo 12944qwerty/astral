@@ -1,7 +1,7 @@
 use core::cell::Cell;
 use std::path::Path;
 
-use block2::{DynBlock, RcBlock};
+use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};
@@ -19,11 +19,6 @@ const TITLE: &str = "Your installer removed some features";
 unsafe extern "C" {
     static NSFileSystemFileNumber: &'static NSString;
     static NSFileCreationDate: &'static NSString;
-    fn AstralShowAlertWithPresentation(
-        title: &NSString,
-        message: &NSString,
-        completion: Option<&DynBlock<dyn Fn(Bool)>>,
-    );
 }
 
 thread_local! {
@@ -197,9 +192,7 @@ fn present(key: Retained<NSString>, install: Retained<AnyObject>, missing: &[Str
         }
         PRESENTING.set(false);
     });
-    let title = NSString::from_str(TITLE);
-    let message = NSString::from_str(&missing_message(missing));
-    unsafe { AstralShowAlertWithPresentation(&title, &message, Some(&done)) };
+    super::file_picker::show_alert(TITLE, &missing_message(missing), Some(done));
 }
 
 #[unsafe(no_mangle)]

@@ -69,3 +69,12 @@ impl Bezier {
         let _: () = unsafe { msg_send![&*self.0, closePath] };
     }
 }
+
+#[repr(C)]
+pub struct CGImage {
+    opaque: [u8; 0],
+}
+
+unsafe impl RefEncode for CGImage {
+    const ENCODING_REF: Encoding = Encoding::Pointer(&Encoding::Struct("CGImage", &[]));
+}
