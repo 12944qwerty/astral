@@ -51,8 +51,12 @@ struct GitHubTokenResponse {
 }
 
 #[derive(Deserialize)]
-struct Identified {
+struct DiscordUser {
     id: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct GitHubUser {
     login: Option<String>,
 }
 
@@ -359,7 +363,7 @@ async fn discord_callback(request: Request, context: RouteContext<()>) -> Result
             return failure("Discord did not accept the sign-in. Start again from Discord.");
         }
     };
-    let user: Identified = send_json(
+    let user: DiscordUser = send_json(
         &format!("{DISCORD_API}/users/@me"),
         Method::Get,
         bearer(&discord.access_token, "Bearer")?,
@@ -433,7 +437,7 @@ async fn link_github(
     redirect_uri: &str,
 ) -> Result<(String, Contribution)> {
     let github_token = github_token(env, code, redirect_uri).await?;
-    let user: Identified = send_json(
+    let user: GitHubUser = send_json(
         &format!("{GITHUB_API}/user"),
         Method::Get,
         bearer(&github_token, "Bearer")?,
@@ -442,6 +446,9 @@ async fn link_github(
     .await?;
     let login = user.login.ok_or("GitHub did not say who you are")?;
     let found = contribution(&github_token, &login).await?;
+    if let Err(error) = register_metadata(env).await {
+        console_error(&format!("Failed to register linked role metadata: {error}"));
+    }
     push_role_connection(env, &pending.discord, &login, found).await?;
     let link = Link {
         discord_id: pending.discord_id,
