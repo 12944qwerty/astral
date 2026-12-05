@@ -42,7 +42,8 @@ jobs:
 
   check:
     name: Lint and test
-    if: github.event.action != 'closed'
+    needs: [changes, cli]
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     env:
       RUSTC_BOOTSTRAP: "1"
@@ -59,13 +60,29 @@ jobs:
 
       - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
 
-      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+      - if: matrix.part != 'lua' || needs.cli.result != 'success'
+        uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
         with:
           version: "1.31.0"
           backend: github
-          cache-key-suffix: ${{ github.job }}-${{ matrix.part }}
+          cache-key: mbx-${{ github.job }}-${{ matrix.part }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mbx-${{ github.job }}-${{ matrix.part }}-
+
+      - if: needs.cli.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: astral-cli
+          path: ${{ runner.temp }}/astral-cli
+
+      - name: Use CI's astral CLI
+        if: needs.cli.result == 'success'
+        run: |
+          chmod +x "$RUNNER_TEMP/astral-cli/astral"
+          echo "$RUNNER_TEMP/astral-cli" >> "$GITHUB_PATH"
 
       - name: Build the astral CLI
+        if: needs.cli.result != 'success'
         run: |
           mbx build --quiet -p astral-tools
           echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
@@ -195,7 +212,9 @@ jobs:
         with:
           version: "1.31.0"
           backend: github
-          cache-key-suffix: ${{ github.job }}
+          cache-key: mbx-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mbx-${{ github.job }}-
 
       - run: mbx build --quiet -p astral-tools
 
@@ -230,7 +249,9 @@ jobs:
         with:
           version: "1.31.0"
           backend: github
-          cache-key-suffix: ${{ github.job }}
+          cache-key: mbx-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mbx-${{ github.job }}-
           github-cache-mode: objects
           isolate-objects-cache: "true"
 
@@ -316,7 +337,9 @@ jobs:
         with:
           version: "1.31.0"
           backend: github
-          cache-key-suffix: ${{ github.job }}
+          cache-key: mbx-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mbx-${{ github.job }}-
           github-cache-mode: objects
           isolate-objects-cache: "true"
 
@@ -362,7 +385,9 @@ jobs:
         with:
           version: "1.31.0"
           backend: github
-          cache-key-suffix: ${{ github.job }}
+          cache-key: mbx-${{ github.job }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mbx-${{ github.job }}-
 
       - name: Check extension JavaScript and locale data
         run: |
