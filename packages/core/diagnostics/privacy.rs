@@ -41,9 +41,10 @@ fn truncated(text: &str, limit: usize) -> &str {
 }
 
 pub fn sanitize(text: &[u8]) -> String {
-    let lossy = String::from_utf8_lossy(&text[..text.len().min(LIMIT)]);
+    let lossy = String::from_utf8_lossy(text);
+    let masked = crate::support::secret_mask::mask(&lossy);
     let patterns = patterns();
-    let mut sanitized = patterns.token.replace_all(&lossy, "[redacted]").into_owned();
+    let mut sanitized = patterns.token.replace_all(truncated(&masked, LIMIT), "[redacted]").into_owned();
     sanitized = patterns.mfa.replace_all(&sanitized, "[redacted]").into_owned();
     sanitized = patterns.secret.replace_all(&sanitized, "${1}[redacted]").into_owned();
     sanitized = patterns.private_content.replace_all(&sanitized, "${1}[redacted]").into_owned();

@@ -1349,7 +1349,7 @@ astral.secrets = {}
 ---@param key string 1 to 64 letters, digits, `_`, `-` or `.`
 ---@return string?
 function astral.secrets.get(key) end
----Stores up to 8 KiB in the Keychain (iOS) or an Android Keystore-sealed store, kept apart from plugin storage, backups and the debug card. Needs `secrets`; API 0.1.29.
+---Stores up to 8 KiB in the Keychain (iOS) or an Android Keystore-sealed store, kept apart from plugin storage, backups and the debug card. Values of 4 bytes or more read or stored this session show as `[secret]` in logs and reports. Needs `secrets`; API 0.1.29.
 ---@param key string
 ---@param value string
 ---@return boolean stored

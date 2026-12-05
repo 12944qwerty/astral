@@ -62,6 +62,7 @@ fn replace<F>(slot: &Mutex<Option<Arc<Sink<F>>>>, sink: Option<Sink<F>>) {
 
 pub fn log(level: c_int, category: &str, message: &str) {
     if let Some(sink) = current(&SINK) {
+        let message = crate::support::secret_mask::mask(message);
         unsafe {
             (sink.callback)(
                 sink.context,
@@ -77,6 +78,7 @@ pub fn log(level: c_int, category: &str, message: &str) {
 
 pub fn write_system(level: c_int, line: &[u8]) {
     if let Some(sink) = current(&SYSTEM_SINK) {
+        let line = crate::support::secret_mask::mask_bytes(line);
         unsafe { (sink.callback)(sink.context, level, line.as_ptr().cast(), line.len()) };
     }
 }
@@ -136,7 +138,17 @@ pub unsafe extern "C" fn astral_log(
     message_length: usize,
 ) {
     if let Some(sink) = current(&SINK) {
-        unsafe { (sink.callback)(sink.context, level, category, category_length, message, message_length) };
+        let message = crate::support::secret_mask::mask_bytes(bytes(message, message_length));
+        unsafe {
+            (sink.callback)(
+                sink.context,
+                level,
+                category,
+                category_length,
+                message.as_ptr().cast(),
+                message.len(),
+            )
+        };
     }
 }
 

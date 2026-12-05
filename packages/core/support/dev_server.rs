@@ -445,9 +445,10 @@ fn listen_loop() {
 }
 
 pub fn append_log(line: &str) {
+    let line = crate::support::secret_mask::mask(line);
     let mut log = LOG.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     log.1 += 1;
-    let entry = json!({"id": log.1, "time": crate::support::bridge::epoch_ms() as f64 / 1000.0, "line": line});
+    let entry = json!({"id": log.1, "time": crate::support::bridge::epoch_ms() as f64 / 1000.0, "line": line.as_ref()});
     log.0.push_back(entry);
     while log.0.len() > MAX_LOG {
         log.0.pop_front();

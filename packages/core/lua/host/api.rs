@@ -681,6 +681,7 @@ unsafe fn secrets_get(state: *mut LuaState) -> Outcome {
     match platform_call("readSecret", &serde_json::json!([name])) {
         Platform::Missing => Err("astral.secrets.get: secure storage is unavailable on this build".into()),
         Platform::Value(Value::String(value)) => {
+            crate::support::secret_mask::remember(&value);
             unsafe { push_text(state, &value) };
             Ok(1)
         }
@@ -704,6 +705,7 @@ unsafe fn secrets_set(state: *mut LuaState) -> Outcome {
     if value.is_empty() || value.len() > MAX_SECRET_VALUE {
         return Err("astral.secrets.set: value must be 1 to 8192 bytes; use astral.secrets.delete to remove it".into());
     }
+    crate::support::secret_mask::remember(&value);
     unsafe { write_secret(state, &name, &value, "astral.secrets.set") }
 }
 

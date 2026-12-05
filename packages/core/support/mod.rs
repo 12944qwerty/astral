@@ -10,6 +10,7 @@ pub mod image_cache;
 pub mod json_bounds;
 pub mod log;
 pub mod platform_codec;
+pub mod secret_mask;
 pub mod sqlite_api;
 pub mod toml_json;
 pub mod translations;
