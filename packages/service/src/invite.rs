@@ -19,12 +19,17 @@ pub fn invite_url(code: &str) -> String {
     format!("https://discord.gg/{code}")
 }
 
-async fn create_invite(context: &RouteContext<()>) -> Result<String> {
+fn bot_headers(context: &RouteContext<()>) -> Result<Headers> {
     let bot_token = context.secret("DISCORD_BOT_TOKEN")?.to_string();
     let headers = Headers::new();
     headers.set("Authorization", &format!("Bot {bot_token}"))?;
-    headers.set("Content-Type", "application/json")?;
     headers.set("User-Agent", USER_AGENT)?;
+    Ok(headers)
+}
+
+async fn create_invite(context: &RouteContext<()>) -> Result<String> {
+    let headers = bot_headers(context)?;
+    headers.set("Content-Type", "application/json")?;
     headers.set("X-Audit-Log-Reason", "astral.llc invite link")?;
     let body = json!({ "max_age": INVITE_MAX_AGE_SECONDS, "max_uses": 0, "unique": false });
     let invite: Invite = send_json(
@@ -51,20 +56,18 @@ async fn current_code(context: &RouteContext<()>) -> Result<String> {
     Ok(code)
 }
 
-async fn details(code: &str) -> Result<InviteDetails> {
-    let headers = Headers::new();
-    headers.set("User-Agent", USER_AGENT)?;
+async fn details(context: &RouteContext<()>, code: &str) -> Result<InviteDetails> {
     send_json(
         &format!("{DISCORD_API}/invites/{code}?with_counts=true"),
         Method::Get,
-        headers,
+        bot_headers(context)?,
         None,
     )
     .await
 }
 
-async fn embed(code: &str) -> Result<Response> {
-    let details = details(code).await.unwrap_or_else(|error| {
+async fn embed(context: &RouteContext<()>, code: &str) -> Result<Response> {
+    let details = details(context, code).await.unwrap_or_else(|error| {
         worker::console_error!("Failed to read the astral invite {code}: {error}");
         InviteDetails::default()
     });
@@ -80,7 +83,7 @@ async fn redirect(request: Request, context: RouteContext<()>) -> Result<Respons
         .get("User-Agent")?
         .is_some_and(|agent| invite_embed::is_crawler(&agent));
     match current_code(&context).await {
-        Ok(code) if crawler => embed(&code).await,
+        Ok(code) if crawler => embed(&context, &code).await,
         Ok(code) => Response::redirect_with_status(Url::parse(&invite_url(&code))?, 302),
         Err(error) => {
             worker::console_error!("Failed to create the astral invite: {error}");
