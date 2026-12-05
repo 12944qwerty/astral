@@ -35,6 +35,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
 	"NSJSONSerialization",
 	"NSObject",
 	"NSPointerFunctions",
+	"NSRange",
 	"NSString",
 	"NSURL",
 	"NSUserDefaults",

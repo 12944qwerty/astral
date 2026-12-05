@@ -68,6 +68,22 @@ pub fn window() -> Option<Retained<AnyObject>> {
     phoenix_window(root_controller()?)
 }
 
+pub fn top_controller() -> Option<Retained<AnyObject>> {
+    let mut top: Retained<AnyObject> = unsafe { msg_send![&*window()?, rootViewController] };
+    loop {
+        let presented: Option<Retained<AnyObject>> =
+            unsafe { msg_send![&*top, presentedViewController] };
+        let Some(presented) = presented else {
+            return Some(top);
+        };
+        let leaving: bool = unsafe { msg_send![&*presented, isBeingDismissed] };
+        if leaving {
+            return Some(top);
+        }
+        top = presented;
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn AstralPhoenixWindow() -> *mut AnyObject {
     window().map_or(core::ptr::null_mut(), Retained::autorelease_return)

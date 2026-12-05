@@ -10,3 +10,13 @@ impl<T: ?Sized> Shared<T> {
         &self.0
     }
 }
+
+pub struct Sendable<T>(pub T);
+
+unsafe impl<T> Send for Sendable<T> {}
+
+impl<T> Sendable<T> {
+    pub fn into_inner(self) -> T {
+        self.0
+    }
+}
