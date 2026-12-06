@@ -13,10 +13,6 @@ fn planned(path: &str, exists: bool) -> String {
 fn picks_affected_steps() {
     for (path, want) in [
         (
-            "packages/core/wire/PhoenixWire.h",
-            "clang-format,wire tests",
-        ),
-        (
             "packages/core/lua/host/mod.rs",
             "rust,rust magic numbers,lua tests",
         ),
@@ -33,5 +29,5 @@ fn picks_affected_steps() {
 
 #[test]
 fn skips_file_scoped_steps_for_deletions() {
-    assert_eq!(planned("packages/core/wire/Removed.h", false), "wire tests");
+    assert_eq!(planned("packages/core/lua/pluto/removed.cpp", false), "");
 }

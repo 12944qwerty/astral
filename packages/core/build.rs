@@ -3,14 +3,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn properties(header: &str) -> Vec<(String, u16)> {
-    header
-        .lines()
+fn properties(list: &str) -> Vec<(String, u16)> {
+    list.lines()
         .filter_map(|line| {
-            let entry = line.trim().strip_prefix("X(")?;
-            let (name, rest) = entry.split_once(',')?;
-            let fallback = rest.trim().split(')').next()?.trim().parse().ok()?;
-            Some((name.trim().to_string(), fallback))
+            let (name, fallback) = line.split_once('=')?;
+            Some((name.trim().to_string(), fallback.trim().parse().ok()?))
         })
         .collect()
 }
@@ -63,11 +60,11 @@ fn generated(properties: &[(String, u16)]) -> String {
 }
 
 fn main() {
-    let header = PathBuf::from("wire/PhoenixProperties.h");
-    println!("cargo:rerun-if-changed={}", header.display());
-    let text = fs::read_to_string(&header).expect("PhoenixProperties.h");
+    let list = PathBuf::from("wire/properties.toml");
+    println!("cargo:rerun-if-changed={}", list.display());
+    let text = fs::read_to_string(&list).expect("wire/properties.toml");
     let properties = properties(&text);
-    assert!(!properties.is_empty(), "no ViewWire properties in PhoenixProperties.h");
+    assert!(!properties.is_empty(), "no ViewWire properties in wire/properties.toml");
     let output = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR")).join("properties.rs");
     fs::write(output, generated(&properties)).expect("write properties.rs");
     link_lua_for_host();

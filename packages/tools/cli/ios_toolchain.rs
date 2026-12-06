@@ -8,7 +8,6 @@ const UPSTREAM_CLANG: &str = "/usr/bin/clang-21";
 pub struct Clang {
     pub program: String,
     pub arguments: Vec<String>,
-    pub platform_sources: Vec<String>,
 }
 
 fn toolchain_directory() -> Result<PathBuf, String> {
@@ -61,7 +60,6 @@ pub fn clang(minimum_ios: &str) -> Result<Clang, String> {
                 "arm64",
                 &format!("-miphoneos-version-min={minimum_ios}"),
             ]),
-            platform_sources: Vec::new(),
         });
     }
     let sdk = sdk()?;
@@ -85,12 +83,6 @@ pub fn clang(minimum_ios: &str) -> Result<Clang, String> {
             "-iframework",
             &repo::text(&sdk.join("System/Library/SubFrameworks")),
         ]),
-        platform_sources: vec![repo::text(&repo::path(&[
-            "packages",
-            "ios",
-            "linux",
-            "availability.c",
-        ]))],
     })
 }
 

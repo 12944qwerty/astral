@@ -83,14 +83,6 @@ fn archiver() -> String {
         .unwrap_or_else(|| "ar".into())
 }
 
-fn c_sources() -> Vec<PathBuf> {
-    if env::var("HOST").is_ok_and(|host| host.contains("linux")) {
-        vec![PathBuf::from("linux/availability.c")]
-    } else {
-        Vec::new()
-    }
-}
-
 fn pluto_sources() -> Vec<PathBuf> {
     let list = root().join("packages/core/lua/pluto/sources.txt");
     println!("cargo:rerun-if-changed={}", list.display());
@@ -156,10 +148,9 @@ fn compile_native(output: &Path) -> PathBuf {
     let clang = clang();
     let mut shared = vec![format!("-I{}", text(&root().join("vendor/pluto/src")))];
     shared.extend(defines());
-    let sources: Vec<(PathBuf, bool)> = c_sources()
+    let sources: Vec<(PathBuf, bool)> = pluto_sources()
         .into_iter()
-        .map(|source| (source, false))
-        .chain(pluto_sources().into_iter().map(|source| (source, true)))
+        .map(|source| (source, true))
         .collect();
     let objects: Vec<PathBuf> = (0..sources.len())
         .map(|index| output.join(format!("native-{index}.o")))
@@ -223,8 +214,12 @@ fn link(archive: &Path, runtime: Option<PathBuf>) {
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo::rustc-check-cfg=cfg(linux_host)");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("ios") {
         return;
+    }
+    if env::var("HOST").is_ok_and(|host| host.contains("linux")) {
+        println!("cargo:rustc-cfg=linux_host");
     }
     let output = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     let archive = compile_native(&output);

@@ -360,13 +360,12 @@ pub fn properties() -> Result<Vec<String>, String> {
         "packages",
         "core",
         "wire",
-        "PhoenixProperties.h",
+        "properties.toml",
     ]))?;
-    let pattern = regex::Regex::new(r"X\(([A-Za-z_][A-Za-z0-9_]*),\s*[0-9]+\)")
-        .map_err(|error| error.to_string())?;
-    let properties: Vec<String> = pattern
-        .captures_iter(&source)
-        .map(|found| found[1].to_owned())
+    let properties: Vec<String> = source
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .map(|(name, _)| name.trim().to_owned())
         .collect();
     if properties.is_empty() {
         return Err("could not read astral's Phoenix property list".into());
