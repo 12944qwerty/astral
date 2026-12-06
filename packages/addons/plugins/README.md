@@ -1,6 +1,6 @@
 # Plugins
 
-78 first-party plugins for astral, each in its own folder here.
+79 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -49,6 +49,7 @@
 - <img src="../../assets/readme-icons/music-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Music Rich Presence](music-rich-presence/): Shows what you are scrobbling on Last.fm or ListenBrainz as your Discord activity.
 - <img src="../../assets/readme-icons/bell-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Guild Settings](new-guild-settings/): Mutes servers you join and applies your notification defaults to them, or to any server from its long-press menu.
 - <img src="../../assets/readme-icons/user-plus-icon.svg" width="20" height="20" align="absmiddle" alt=""> [New Member Sprout](new-member-sprout/): Shows desktop's new member sprout beside people who joined the server in the last week, with its tooltip.
+- <img src="../../assets/readme-icons/bell-icon.svg" width="20" height="20" align="absmiddle" alt=""> [No Pending Count](no-pending-count/): Hides the red counts for incoming friend requests and message requests.
 - <img src="../../assets/readme-icons/arrow-angle-left-up-icon.svg" width="20" height="20" align="absmiddle" alt=""> [No Reply Mention](no-reply-mention/): Disable reply mentions by default.
 - <img src="../../assets/readme-icons/chat-dots-icon.svg" width="20" height="20" align="absmiddle" alt=""> [No Typing Animation](no-typing-animation/): Stops the typing dots from animating, so they sit still while someone is typing.
 - <img src="../../assets/readme-icons/video-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Picker Video Previews](picker-video-previews/): Plays videos when you long-press them in the media picker, instead of showing a still frame.

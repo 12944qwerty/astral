@@ -1,0 +1,16 @@
+id = "astral.no-pending-count"
+name = "No Pending Count"
+description = "Hides the red counts for incoming friend requests and message requests."
+version = "0.1.0"
+min_api_version = "0.1.0"
+icon = "BellIcon"
+main = "main.lua"
+permissions = ["ui.patch", "discord.relationships", "discord.guilds", "events.gateway"]
+
+[[authors]]
+name = "amia"
+id = "142007603549962240"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

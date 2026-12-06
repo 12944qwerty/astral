@@ -878,6 +878,16 @@ base = "plugins/astral.undo-send/"
 authors = [{ name = "adrian", id = "224617799434108928" }]
 
 [[plugins]]
+id = "astral.no-pending-count"
+name = "No Pending Count"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Hides the red counts for incoming friend requests and message requests."
+icon = "BellIcon"
+base = "plugins/astral.no-pending-count/"
+authors = [{ name = "amia", id = "142007603549962240" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
 id = "astral.new-guild-settings"
 name = "New Guild Settings"
 version = "0.1.1"
