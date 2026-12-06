@@ -80,7 +80,7 @@ mbx astral build-deb
 
 `cargo astral` builds the `astral` CLI; run it with no arguments to list every command.
 
-`cargo astral mcp` serves the device tools (status, plugin push and eval, logs, network, open, tap, screenshot, wire capture, any CLI command) to coding agents over MCP stdio. The repository's `.mcp.json` registers it.
+`cargo astral mcp` serves the device tools (status, plugin push and eval, logs, network, open, tap, screenshot, wire capture, any CLI command) to coding agents over MCP stdio, plus headless tools that need no device: a plugin's mocked tests, a stand-in Phoenix run and sheet or toast renders. The repository's `.mcp.json` registers it.
 
 Add the Cargo shim directory printed by `mbx setup` to your shell's `PATH` so plain Cargo and editor builds share the cache. The CLI, commit hook, native package builds and CI use mbx directly. Run `mbx doctor` to inspect setup and `mbx stats` to inspect reuse.
 

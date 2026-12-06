@@ -19,6 +19,7 @@ mod lua_casing;
 mod lua_enums;
 mod lua_icons;
 mod lua_permissions;
+mod mcp;
 mod objc_boxing;
 mod phoenix_apk;
 mod phoenix_gate;

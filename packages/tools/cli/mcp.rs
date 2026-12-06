@@ -1,5 +1,5 @@
 use std::io::{BufRead, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use base64::Engine;
@@ -182,6 +182,19 @@ const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "stand_in",
+        description: "Run plugins headless against the stand-in Phoenix (scripted gateway, no device) and report errors. Give a folder name under packages/addons/plugins, or nothing for all.",
+        properties: || json!({"plugin": {"type": "string", "description": "plugin folder name"}}),
+        required: &[],
+        arguments: |arguments| {
+            let mut command = strings(&["stand-in"]);
+            if let Some(plugin) = optional(arguments, "plugin") {
+                command.extend(["--plugin".to_owned(), plugin]);
+            }
+            Ok(command)
+        },
+    },
+    Tool {
         name: "astral",
         description: "Run any `cargo astral` command, given as a list of arguments, such as [\"lint\", \"--only\", \"lua\"].",
         properties: || json!({"arguments": {"type": "array", "items": {"type": "string"}}}),
@@ -218,6 +231,16 @@ fn tool_list() -> Value {
         "name": "screenshot",
         "description": "A screenshot of the vphone or the Android emulator.",
         "inputSchema": {"type": "object", "properties": device_property(), "required": []},
+    }));
+    tools.push(json!({
+        "name": "test_plugin",
+        "description": "Run a plugin folder's mocked tests headless, without a device.",
+        "inputSchema": {"type": "object", "properties": {"folder": {"type": "string", "description": "path to the plugin folder"}}, "required": ["folder"]},
+    }));
+    tools.push(json!({
+        "name": "render",
+        "description": "Render a sheet or toast spec, as a plugin passes to astral.ui.sheet or astral.toasts.show, to a PNG the way Phoenix draws it, without a device.",
+        "inputSchema": {"type": "object", "properties": {"kind": {"type": "string", "enum": ["sheet", "toast"]}, "spec": {"type": "object"}}, "required": ["kind", "spec"]},
     }));
     json!({ "tools": tools })
 }
@@ -284,6 +307,35 @@ fn screenshot(arguments: &Value) -> Value {
     }
 }
 
+fn test_plugin(arguments: &Value) -> Value {
+    let folder = match text(arguments, "folder") {
+        Ok(folder) => folder,
+        Err(error) => return failure(&error),
+    };
+    match crate::plugin_tests::run_folder(Path::new(&folder)) {
+        Ok(count) => {
+            json!({"content": [{"type": "text", "text": format!("{folder}: {count} test files passed")}]})
+        }
+        Err(error) => failure(&error),
+    }
+}
+
+fn render_image(arguments: &Value) -> Result<Vec<u8>, String> {
+    let kind = text(arguments, "kind")?;
+    let spec = arguments.get("spec").ok_or("missing `spec`")?;
+    let fonts = crate::render::Fonts::load("", "")?;
+    crate::render::png(&kind, spec, 390.0, 2.0, &fonts, false)
+}
+
+fn render(arguments: &Value) -> Value {
+    match render_image(arguments) {
+        Ok(bytes) => {
+            json!({"content": [{"type": "image", "data": STANDARD.encode(bytes), "mimeType": "image/png"}]})
+        }
+        Err(error) => failure(&error),
+    }
+}
+
 fn failure(message: &str) -> Value {
     json!({"content": [{"type": "text", "text": message}], "isError": true})
 }
@@ -297,8 +349,11 @@ fn call(params: &Value) -> Value {
         .get("arguments")
         .cloned()
         .unwrap_or_else(|| json!({}));
-    if name == "screenshot" {
-        return screenshot(&arguments);
+    match name {
+        "screenshot" => return screenshot(&arguments),
+        "test_plugin" => return test_plugin(&arguments),
+        "render" => return render(&arguments),
+        _ => {}
     }
     let Some(tool) = TOOLS.iter().find(|tool| tool.name == name) else {
         return failure(&format!("no tool named {name}"));
