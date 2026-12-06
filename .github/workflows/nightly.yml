@@ -50,6 +50,26 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  miri:
+    name: Run the rewriter under Miri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libsqlite3-dev libssl-dev
+          rustup toolchain install nightly-2026-10-27 --profile minimal --component miri,rust-src
+
+      - name: Run the wire harness
+        env:
+          MIRIFLAGS: -Zmiri-disable-isolation
+        run: cargo +nightly-2026-10-27 miri test -p astral-core --test core -- --exact wire_harness::wire_harness_scenarios
+
   pgo:
     name: Train the PGO profile for releases
     runs-on: ubuntu-latest

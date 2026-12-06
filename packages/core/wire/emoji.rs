@@ -3,7 +3,6 @@ use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
 use std::ffi::CString;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::cursor::Cursor;
 use super::decorate::number_property;
@@ -30,7 +29,7 @@ const VARIATION_SELECTOR: &[u8] = b"-fe0f";
 type EmojiProperty = (u16, u8, Vec<u8>);
 type TrackedGlyph = (Vec<u8>, f64);
 
-static RESOLVER: AtomicUsize = AtomicUsize::new(0);
+static RESOLVER: crate::wire::abi::Callback = crate::wire::abi::Callback::new();
 static TRACKED: Mutex<Option<HashMap<i32, Vec<EmojiProperty>>>> = Mutex::new(None);
 static REACTIONS: Mutex<Option<HashMap<i32, TrackedGlyph>>> = Mutex::new(None);
 
@@ -107,12 +106,11 @@ fn track_emoji_nodes(bytes: &[u8], spans: &[Span]) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_emoji_resolver(resolver: Option<EmojiResolver>) {
-    RESOLVER.store(resolver.map_or(0, |function| function as usize), Ordering::Release);
+    RESOLVER.set(resolver);
 }
 
 fn resolver() -> Option<EmojiResolver> {
-    let raw = RESOLVER.load(Ordering::Acquire);
-    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, EmojiResolver>(raw) })
+    RESOLVER.get::<EmojiResolver>()
 }
 
 fn resolve(codepoints: &[u8]) -> Option<Vec<u8>> {

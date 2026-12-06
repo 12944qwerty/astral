@@ -71,6 +71,7 @@ mod translations;
 mod version_order;
 mod web_scripts;
 mod wire_edit_children;
+mod wire_harness;
 mod wire_mentions;
 mod wire_profile_tabs;
 mod wire_removed_subtrees;

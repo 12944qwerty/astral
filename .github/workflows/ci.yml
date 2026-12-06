@@ -133,12 +133,6 @@ jobs:
           path: target/astral-cache/luals
           key: luals-${{ hashFiles('**/*.lua', '.luarc.json', 'packages/sdk/res-images.txt') }}
 
-      - if: matrix.part == 'native'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: target/astral-cache/wire
-          key: wire-${{ hashFiles('packages/core/**', 'packages/workspace-hack/**', 'packages/ios/tests/phoenix-wire-test.c', 'packages/ios/tests/support/**', 'Cargo.lock') }}
-
       - run: astral lint --only "$PART"
         env:
           PART: ${{ matrix.part }}

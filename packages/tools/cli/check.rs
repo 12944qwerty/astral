@@ -173,11 +173,6 @@ pub fn rules() -> Vec<Rule> {
             },
         },
         Rule {
-            name: "wire tests",
-            affects: |path| under(path, &["packages/core/wire/", "packages/ios/tests/"]),
-            run: |_, work| test::test_wire(work),
-        },
-        Rule {
             name: "lua tests",
             affects: |path| {
                 under(

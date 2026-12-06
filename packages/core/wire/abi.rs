@@ -1,23 +1,25 @@
 use core::ffi::{CStr, c_char, c_int};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicPtr, Ordering};
 
-pub struct Callback(AtomicUsize);
+pub struct Callback(AtomicPtr<()>);
 
 impl Callback {
     pub const fn new() -> Self {
-        Callback(AtomicUsize::new(0))
+        Callback(AtomicPtr::new(core::ptr::null_mut()))
     }
 
     pub fn set<F: Copy>(&self, function: Option<F>) {
-        assert_eq!(core::mem::size_of::<F>(), core::mem::size_of::<usize>());
-        let raw = function.map_or(0, |function| unsafe { core::mem::transmute_copy::<F, usize>(&function) });
+        assert_eq!(core::mem::size_of::<F>(), core::mem::size_of::<*mut ()>());
+        let raw = function.map_or(core::ptr::null_mut(), |function| unsafe {
+            core::mem::transmute_copy::<F, *mut ()>(&function)
+        });
         self.0.store(raw, Ordering::Release);
     }
 
     pub fn get<F: Copy>(&self) -> Option<F> {
-        assert_eq!(core::mem::size_of::<F>(), core::mem::size_of::<usize>());
+        assert_eq!(core::mem::size_of::<F>(), core::mem::size_of::<*mut ()>());
         let raw = self.0.load(Ordering::Acquire);
-        (raw != 0).then(|| unsafe { core::mem::transmute_copy::<usize, F>(&raw) })
+        (!raw.is_null()).then(|| unsafe { core::mem::transmute_copy::<*mut (), F>(&raw) })
     }
 }
 

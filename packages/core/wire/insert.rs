@@ -945,14 +945,61 @@ fn enter_with_springs(out: &mut Out, host: i32, entering: &[i32]) {
     }
 }
 
+struct Fnv(u64);
+
+impl Fnv {
+    fn bytes(&mut self, bytes: &[u8]) {
+        for byte in bytes {
+            self.0 = (self.0 ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+
+    fn text(&mut self, field: &[c_char]) {
+        let text = text_of(field);
+        self.bytes(&text.len().to_le_bytes());
+        self.bytes(text);
+    }
+
+    fn numbers(&mut self, values: &[f64]) {
+        for value in values {
+            self.bytes(&value.to_bits().to_le_bytes());
+        }
+    }
+
+    fn node(&mut self, node: &AstralInsertNode) {
+        self.bytes(&node.kind.to_le_bytes());
+        self.bytes(&node.parent.to_le_bytes());
+        self.bytes(&node.fields.to_le_bytes());
+        for field in [&node.text[..], &node.uri, &node.tap, &node.native_kind, &node.native_props, &node.label] {
+            self.text(field);
+        }
+        self.bytes(&node.color.to_le_bytes());
+        self.bytes(&node.background.to_le_bytes());
+        self.numbers(&[
+            node.radius,
+            node.font_size,
+            node.font_weight,
+            node.width,
+            node.height,
+            node.pulse_ms,
+            node.pulse_delay_ms,
+            node.value,
+        ]);
+        for inset in node.padding.iter().chain(&node.margin) {
+            self.bytes(&inset.to_bits().to_le_bytes());
+        }
+        self.bytes(&[node.justify as u8, node.align as u8]);
+        self.bytes(&node.steps.to_le_bytes());
+    }
+}
+
 fn built_signature(nodes: &[AstralInsertNode], at_start: c_int) -> u64 {
-    let bytes = unsafe { core::slice::from_raw_parts(nodes.as_ptr().cast::<u8>(), core::mem::size_of_val(nodes)) };
-    bytes
-        .iter()
-        .chain(&at_start.to_le_bytes())
-        .fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| {
-            (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
-        })
+    let mut hash = Fnv(0xcbf2_9ce4_8422_2325);
+    for node in nodes {
+        hash.node(node);
+    }
+    hash.bytes(&at_start.to_le_bytes());
+    hash.0
 }
 
 fn evaluate(out: &mut Out, prefixes: &[Vec<u8>], id: i32, target: &mut Target, keep_unchanged: bool) -> bool {

@@ -2,7 +2,7 @@ use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
 use std::ffi::CString;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 use super::clone::{Change, Edit, clone_creation};
 use super::format::{
@@ -408,7 +408,7 @@ impl State {
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
-static TEMPLATE_SOURCE: AtomicUsize = AtomicUsize::new(0);
+static TEMPLATE_SOURCE: AtomicPtr<u8> = AtomicPtr::new(core::ptr::null_mut());
 static STATUS: Mutex<Option<CString>> = Mutex::new(None);
 
 fn with_state<T>(work: impl FnOnce(&mut State) -> T) -> Option<T> {
@@ -439,7 +439,7 @@ pub unsafe extern "C" fn astral_wire_set_category(title: *const c_char, rows: *c
 
 #[unsafe(export_name = "wireSetTemplateSource")]
 pub extern "C" fn wire_set_template_source(raw: *const u8) {
-    TEMPLATE_SOURCE.store(raw as usize, Ordering::Relaxed);
+    TEMPLATE_SOURCE.store(raw.cast_mut(), Ordering::Relaxed);
 }
 
 struct Batch<'a> {
@@ -659,7 +659,7 @@ fn settings_category_anchors(batch: &Batch<'_>, accessibility: u16) -> Vec<i32> 
 
 fn store_template(state: &mut State, batch: &Batch, role: Role, id: i32) -> bool {
     let Some(span) = batch.creation(id) else { return false };
-    let source = TEMPLATE_SOURCE.load(Ordering::Relaxed) as *const u8;
+    let source = TEMPLATE_SOURCE.load(Ordering::Relaxed).cast_const();
     let bytes = if source.is_null() { batch.bytes } else { source };
     let data = batch_of(bytes, span);
     state.templates[role as usize] = Some(data[span.start..span.end].to_vec());

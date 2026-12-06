@@ -2,7 +2,7 @@ use super::tag::Op;
 use core::ffi::{CStr, c_char, c_int};
 use std::ffi::CString;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::cursor::Cursor;
 use super::format::{Span, batch_of, child, find_string, spans_of};
@@ -41,7 +41,7 @@ struct Composer {
 
 static COMPOSER: Mutex<Option<Composer>> = Mutex::new(None);
 static CONTROLS_CHANGED: AtomicBool = AtomicBool::new(false);
-static TRANSFORM: AtomicUsize = AtomicUsize::new(0);
+static TRANSFORM: crate::wire::abi::Callback = crate::wire::abi::Callback::new();
 
 fn with_composer<T>(work: impl FnOnce(&mut Composer) -> T) -> Option<T> {
     let mut composer = COMPOSER.lock().ok()?;
@@ -49,13 +49,12 @@ fn with_composer<T>(work: impl FnOnce(&mut Composer) -> T) -> Option<T> {
 }
 
 fn transform() -> Option<SendTransform> {
-    let raw = TRANSFORM.load(Ordering::Acquire);
-    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, SendTransform>(raw) })
+    TRANSFORM.get::<SendTransform>()
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_send_transform(function: Option<SendTransform>) {
-    TRANSFORM.store(function.map_or(0, |function| function as usize), Ordering::Release);
+    TRANSFORM.set(function);
 }
 
 fn note_value(composer: &mut Composer, bytes: &[u8], span: &Span) {

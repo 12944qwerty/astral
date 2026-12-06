@@ -1,25 +1,23 @@
 use core::ffi::{CStr, c_char, c_int};
 use std::ffi::CString;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub type ImageRewriter = unsafe extern "C" fn(*const c_char, *mut c_char, usize) -> c_int;
 
 const MAX_URI: usize = 1024;
 
-pub struct Slot(AtomicUsize);
+pub struct Slot(crate::wire::abi::Callback);
 
 impl Slot {
     pub const fn new() -> Self {
-        Slot(AtomicUsize::new(0))
+        Slot(crate::wire::abi::Callback::new())
     }
 
     pub fn set(&self, rewriter: Option<ImageRewriter>) {
-        self.0.store(rewriter.map_or(0, |function| function as usize), Ordering::Release);
+        self.0.set(rewriter);
     }
 
     pub fn get(&self) -> Option<ImageRewriter> {
-        let raw = self.0.load(Ordering::Acquire);
-        (raw != 0).then(|| unsafe { core::mem::transmute::<usize, ImageRewriter>(raw) })
+        self.0.get::<ImageRewriter>()
     }
 
     pub fn rewrite(&self, uri: &[u8]) -> Option<Vec<u8>> {

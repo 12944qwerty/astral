@@ -1,6 +1,6 @@
 # astral
 
-- Run `cargo astral check` before committing: it runs the lint and test steps for the files changed since `origin/main` (`--staged` for the index, or name files). `cargo astral format`, `lint` and `test --only lua|rust|native` run whole parts. There is no pre-commit hook, and CI runs the full suite. The native tests build the ViewWire host test under ASan and UBSan.
+- Run `cargo astral check` before committing: it runs the lint and test steps for the files changed since `origin/main` (`--staged` for the index, or name files). `cargo astral format`, `lint` and `test --only lua|rust|native` run whole parts. There is no pre-commit hook, and CI runs the full suite. The ViewWire rewriter test, `packages/core/tests/wire_harness.rs`, runs with core's Rust tests and nightly under Miri.
 - Use mr-boxington (`mbx`) for Rust builds, checks and tests, including cross compilation and release builds. Run `mbx setup --yes` locally so plain Cargo commands use it too.
 - Versions are semver below 1.0: features and breaking changes bump the minor, everything else the patch. Bump an addon with `cargo astral bump [--minor] <folder>`; cut a beta with `cargo astral release`, merge it, then push the `v0.X.Y` tag, which builds and publishes it.
 - astral is always written lowercase in visible text, docs and commits.

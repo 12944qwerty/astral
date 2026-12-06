@@ -19,24 +19,38 @@ const ROOT_KEY: u16 = 252;
 pub struct Batch(pub Vec<u8>);
 
 impl Batch {
-    fn byte(&mut self, value: u8) {
+    pub fn byte(&mut self, value: u8) {
         self.0.push(value);
     }
 
-    fn short(&mut self, value: u16) {
+    pub fn short(&mut self, value: u16) {
         self.0.extend_from_slice(&value.to_le_bytes());
     }
 
-    fn int(&mut self, value: i32) {
+    pub fn int(&mut self, value: i32) {
         self.0.extend_from_slice(&value.to_le_bytes());
     }
 
-    fn text(&mut self, value: &str) {
+    pub fn long(&mut self, value: i64) {
+        self.0.extend_from_slice(&value.to_le_bytes());
+    }
+
+    pub fn double(&mut self, value: f64) {
+        self.0.extend_from_slice(&value.to_le_bytes());
+    }
+
+    pub fn number(&mut self, property: u16, value: f64) {
+        self.short(property);
+        self.byte(5);
+        self.double(value);
+    }
+
+    pub fn text(&mut self, value: &str) {
         self.int(i32::try_from(value.len()).expect("length"));
         self.0.extend_from_slice(value.as_bytes());
     }
 
-    fn create(&mut self, id: i32, kind: &str, properties: u16) {
+    pub fn create(&mut self, id: i32, kind: &str, properties: u16) {
         self.byte(CREATE);
         self.int(id);
         self.short(u16::try_from(kind.len()).expect("kind"));
@@ -44,13 +58,13 @@ impl Batch {
         self.short(properties);
     }
 
-    fn string(&mut self, property: u16, value: &str) {
+    pub fn string(&mut self, property: u16, value: &str) {
         self.short(property);
         self.byte(STRING);
         self.text(value);
     }
 
-    fn children(&mut self, parent: i32, ids: &[i32]) {
+    pub fn children(&mut self, parent: i32, ids: &[i32]) {
         self.byte(SET_CHILDREN);
         self.int(parent);
         self.int(i32::try_from(ids.len()).expect("count"));

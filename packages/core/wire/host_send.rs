@@ -1,5 +1,4 @@
 use core::ffi::c_int;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::host_names;
 use super::tag::Tag;
@@ -8,7 +7,7 @@ const CALL_KIND: u8 = 1;
 
 pub type Invoker = unsafe extern "C" fn(*const u8, usize) -> c_int;
 
-static INVOKER: AtomicUsize = AtomicUsize::new(0);
+static INVOKER: crate::wire::abi::Callback = crate::wire::abi::Callback::new();
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum HostValue {
@@ -24,12 +23,11 @@ pub enum HostValue {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_host_calls_set_invoker(invoker: Option<Invoker>) {
-    INVOKER.store(invoker.map_or(0, |invoker| invoker as usize), Ordering::Release);
+    INVOKER.set(invoker);
 }
 
 fn invoker() -> Option<Invoker> {
-    let raw = INVOKER.load(Ordering::Acquire);
-    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, Invoker>(raw) })
+    INVOKER.get::<Invoker>()
 }
 
 fn put_length(out: &mut Vec<u8>, length: usize) {

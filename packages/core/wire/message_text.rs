@@ -2,7 +2,6 @@ use super::fast_map::HashMap;
 use super::tag::{Op, Tag};
 use core::ffi::{CStr, c_char, c_int};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::format::{Span, batch_of, property_cursor, spans_of, type_is};
 use super::out::{AstralWireBuffer, Out};
@@ -37,27 +36,25 @@ struct TrackedText {
 }
 
 static TEXTS: Mutex<Option<HashMap<u64, TrackedText>>> = Mutex::new(None);
-static PROVIDER: AtomicUsize = AtomicUsize::new(0);
-static TRANSFORMER: AtomicUsize = AtomicUsize::new(0);
+static PROVIDER: crate::wire::abi::Callback = crate::wire::abi::Callback::new();
+static TRANSFORMER: crate::wire::abi::Callback = crate::wire::abi::Callback::new();
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_message_text_provider(provider: Option<TextProvider>) {
-    PROVIDER.store(provider.map_or(0, |function| function as usize), Ordering::Release);
+    PROVIDER.set(provider);
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_wire_set_span_transformer(transformer: Option<SpanTransformer>) {
-    TRANSFORMER.store(transformer.map_or(0, |function| function as usize), Ordering::Release);
+    TRANSFORMER.set(transformer);
 }
 
 fn provider() -> Option<TextProvider> {
-    let raw = PROVIDER.load(Ordering::Acquire);
-    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, TextProvider>(raw) })
+    PROVIDER.get::<TextProvider>()
 }
 
 fn transformer() -> Option<SpanTransformer> {
-    let raw = TRANSFORMER.load(Ordering::Acquire);
-    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, SpanTransformer>(raw) })
+    TRANSFORMER.get::<SpanTransformer>()
 }
 
 fn fnv(hash: u64, bytes: &[u8]) -> u64 {

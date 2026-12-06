@@ -18,7 +18,7 @@ const MAX_LINK_BYTES: usize = 4096;
 pub type LinkHandler = unsafe extern "C" fn(*const u8, usize) -> c_int;
 
 static REWRITER: Slot = Slot::new();
-static LINK_HANDLER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static LINK_HANDLER: crate::wire::abi::Callback = crate::wire::abi::Callback::new();
 static REWRITTEN: AtomicU32 = AtomicU32::new(0);
 
 #[unsafe(no_mangle)]
@@ -28,12 +28,11 @@ pub extern "C" fn astral_host_calls_set_image_rewriter(rewriter: Option<ImageRew
 
 #[unsafe(no_mangle)]
 pub extern "C" fn astral_host_calls_set_link_handler(handler: Option<LinkHandler>) {
-    LINK_HANDLER.store(handler.map_or(0, |handler| handler as usize), Ordering::Release);
+    LINK_HANDLER.set(handler);
 }
 
 fn link_handler() -> Option<LinkHandler> {
-    let raw = LINK_HANDLER.load(Ordering::Acquire);
-    (raw != 0).then(|| unsafe { core::mem::transmute::<usize, LinkHandler>(raw) })
+    LINK_HANDLER.get::<LinkHandler>()
 }
 
 fn resolved(name: &str, fallback: u32) -> u32 {

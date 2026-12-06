@@ -1,59 +1,9 @@
 use std::path::Path;
 
-use crate::fingerprint;
 use crate::flags::{Flags, environment};
 use crate::lint;
 use crate::repo::{self, strings};
 use crate::signing;
-
-const WIRE_CACHE: &str = "wire";
-const WIRE_INPUTS: [&str; 5] = [
-    "packages/core",
-    "packages/workspace-hack",
-    "packages/ios/tests/phoenix-wire-test.c",
-    "packages/ios/tests/support",
-    "Cargo.lock",
-];
-
-fn wire_fingerprint() -> Result<String, String> {
-    let compiler = std::process::Command::new("clang")
-        .arg("--version")
-        .output()
-        .map_err(|error| format!("clang: {error}"))?;
-    fingerprint::of_files(&compiler.stdout, &WIRE_INPUTS)
-}
-
-pub fn test_wire(work: &Path) -> Result<(), String> {
-    let fingerprint = wire_fingerprint()?;
-    if fingerprint::passed(WIRE_CACHE, &fingerprint) {
-        println!("wire harness: unchanged since its last pass");
-        return Ok(());
-    }
-    run_wire(work)?;
-    fingerprint::record(WIRE_CACHE, &fingerprint)
-}
-
-fn run_wire(work: &Path) -> Result<(), String> {
-    let ios = repo::path(&["packages", "ios"]);
-    let binary = repo::text(&work.join("phoenix-wire-test"));
-    let mut arguments = strings(&[
-        "-Wall",
-        "-Wextra",
-        "-Werror",
-        "-g",
-        "-fsanitize=address,undefined",
-        "tests/phoenix-wire-test.c",
-        "tests/support/wire-parser.c",
-    ]);
-    arguments.push(format!(
-        "-I{}",
-        repo::text(&repo::path(&["packages", "core", "wire"]))
-    ));
-    arguments.push(crate::fuzz::core_library(false)?);
-    arguments.extend(strings(&["-lm", crate::fuzz::cxx_runtime(), "-o", &binary]));
-    repo::run(&ios, "clang", &arguments)?;
-    repo::run(&ios, &binary, &[])
-}
 
 fn pluto_runner_sources() -> Result<Vec<std::path::PathBuf>, String> {
     let mut sources = Vec::new();
@@ -270,7 +220,6 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         lint::test_rust()?;
     }
     if parts.contains(&"native") {
-        test_wire(&work.0)?;
         let phoenix = flags.get("phoenix");
         if !phoenix.is_empty() {
             test_locator(&work.0, &phoenix)?;
