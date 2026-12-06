@@ -1,0 +1,32 @@
+id = "astral.send-timestamps"
+name = "Send Timestamps"
+description = "Turns times like `17:30` in your messages into timestamps everyone sees in their own time zone, with a picker for any date and time."
+version = "0.1.0"
+min_api_version = "0.1.21"
+icon = "HourglassIcon"
+main = "main.lua"
+permissions = [
+	"discord.messages.send",
+	"commands",
+	"ui.insert",
+	"ui.dialogs",
+	"ui.composer",
+	"ui.clipboard",
+	"ui.toasts",
+]
+
+[[authors]]
+name = "V"
+id = "343383572805058560"
+
+[[authors]]
+name = "GGTyler"
+id = "143117463788191746"
+
+[[authors]]
+name = "Grzesiek11"
+id = "368475654662127616"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"
