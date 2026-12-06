@@ -13,3 +13,6 @@ packages/android/build/
 packages/ios/extensions/OpenInAstral/build/
 /packages/tools/astral
 /.github/ci-image/ios-toolchain/
+packages/core/fuzz/target/
+packages/core/fuzz/artifacts/
+packages/core/fuzz/coverage/

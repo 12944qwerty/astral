@@ -51,6 +51,14 @@ libsqlite3-sys = { version = "0.40", features = ["bundled"] }
 name = "core"
 path = "tests/main.rs"
 
+[[bench]]
+name = "rewrite"
+path = "benches/rewrite.rs"
+harness = false
+
+[dev-dependencies]
+divan = "0.1"
+
 [features]
 default = ["highlight", "graphics", "http"]
 highlight = ["dep:syntect", "dep:two-face"]

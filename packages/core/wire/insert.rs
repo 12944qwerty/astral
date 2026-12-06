@@ -970,7 +970,14 @@ impl Fnv {
         self.bytes(&node.kind.to_le_bytes());
         self.bytes(&node.parent.to_le_bytes());
         self.bytes(&node.fields.to_le_bytes());
-        for field in [&node.text[..], &node.uri, &node.tap, &node.native_kind, &node.native_props, &node.label] {
+        for field in [
+            &node.text[..],
+            &node.uri,
+            &node.tap,
+            &node.native_kind,
+            &node.native_props,
+            &node.label,
+        ] {
             self.text(field);
         }
         self.bytes(&node.color.to_le_bytes());

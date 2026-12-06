@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::files;
-use crate::flags::{Flags, environment};
+use crate::flags::Flags;
 use crate::repo::{self, strings};
 
 pub fn core_library(release: bool) -> Result<String, String> {
@@ -25,48 +25,7 @@ pub fn cxx_runtime() -> &'static str {
     }
 }
 
-fn wire_sources() -> Result<Vec<String>, String> {
-    Ok(vec![
-        format!(
-            "-I{}",
-            repo::text(&repo::path(&["packages", "core", "wire"]))
-        ),
-        core_library(false)?,
-        "-lm".to_owned(),
-        cxx_runtime().to_owned(),
-    ])
-}
-
-fn fuzz_clang(work: &std::path::Path) -> Result<String, String> {
-    let mut candidates = vec![
-        environment("ASTRAL_FUZZ_CLANG"),
-        "/opt/homebrew/opt/llvm/bin/clang".into(),
-        "/usr/local/opt/llvm/bin/clang".into(),
-    ];
-    if let Ok(path) = repo::output(&repo::path(&[]), "which", &strings(&["clang"])) {
-        candidates.push(path.trim().to_owned());
-    }
-    let probe = work.join("probe.c");
-    std::fs::write(&probe, "#include <stddef.h>\n#include <stdint.h>\nint LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) { (void)data; (void)size; return 0; }\n")
-        .map_err(|error| error.to_string())?;
-    for candidate in candidates
-        .into_iter()
-        .filter(|candidate| !candidate.is_empty() && std::path::Path::new(candidate).exists())
-    {
-        let built = std::process::Command::new(&candidate)
-            .args([
-                "-fsanitize=fuzzer",
-                &repo::text(&probe),
-                "-o",
-                &repo::text(&work.join("probe")),
-            ])
-            .output();
-        if built.is_ok_and(|output| output.status.success()) {
-            return Ok(candidate);
-        }
-    }
-    Err("no clang with libFuzzer; install LLVM (brew install llvm) or set ASTRAL_FUZZ_CLANG".into())
-}
+const FUZZ_TOOLCHAIN: &str = "+nightly-2026-10-27";
 
 pub fn fuzz(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("fuzz")
@@ -74,43 +33,32 @@ pub fn fuzz(arguments: &[String]) -> Result<(), String> {
         .string("corpus", "")
         .parse(arguments)?;
     let work = repo::scratch()?;
-    let clang = fuzz_clang(&work.0)?;
+    let crate_root = repo::path(&["packages", "core", "fuzz"]);
     let corpus = if flags.get("corpus").is_empty() {
-        work.0.join("corpus")
+        let corpus = work.0.join("corpus");
+        std::fs::create_dir_all(&corpus).map_err(|error| error.to_string())?;
+        for seed in files::glob(&crate_root.join("corpus").join("rewrite").join("*")) {
+            files::copy(&seed, &corpus.join(seed.file_name().unwrap_or_default()))?;
+        }
+        corpus
     } else {
         PathBuf::from(flags.get("corpus"))
     };
-    let tests = repo::path(&["packages", "ios", "tests"]);
-    let generator = repo::text(&work.0.join("seeds"));
-    let mut arguments = strings(&["-O1", "-w", "-o", &generator, "fuzz/seeds.c"]);
-    arguments.extend(wire_sources()?);
-    arguments.push("-lm".into());
-    repo::run(&tests, "cc", &arguments)?;
-    std::fs::create_dir_all(&corpus).map_err(|error| error.to_string())?;
-    repo::run(&tests, &generator, &[repo::text(&corpus)])?;
-    let target = repo::text(&work.0.join("rewrite-fuzz"));
-    let mut arguments = strings(&[
-        "-g",
-        "-O1",
-        "-fsanitize=fuzzer,address,undefined",
-        "-fno-sanitize-recover=all",
-        "-o",
-        &target,
-        "fuzz/rewrite-fuzz.c",
-    ]);
-    arguments.extend(wire_sources()?);
-    arguments.push("-lm".into());
-    repo::run(&tests, &clang, &arguments)?;
     let artifacts = work.0.join("artifacts");
     std::fs::create_dir_all(&artifacts).map_err(|error| error.to_string())?;
     let result = repo::run(
-        &work.0,
-        &target,
+        &crate_root,
+        "cargo",
         &[
+            FUZZ_TOOLCHAIN.to_owned(),
+            "fuzz".into(),
+            "run".into(),
+            "rewrite".into(),
+            repo::text(&corpus),
+            "--".into(),
             format!("-max_total_time={}", flags.get("seconds")),
             format!("-artifact_prefix={}/", repo::text(&artifacts)),
             "-print_final_stats=1".into(),
-            repo::text(&corpus),
         ],
     );
     let crashes = files::glob(&artifacts.join("*"));
@@ -131,29 +79,17 @@ pub fn fuzz(arguments: &[String]) -> Result<(), String> {
 
 pub fn bench(arguments: &[String]) -> Result<(), String> {
     let flags = Flags::new("bench").parse(arguments)?;
-    let work = repo::scratch()?;
-    let binary = repo::text(&work.0.join("rewrite-bench"));
-    let library = core_library(true)?;
-    repo::run(
-        &repo::path(&["packages", "ios", "tests"]),
-        "cc",
-        &strings(&[
-            "-O2",
-            "-flto",
-            "-w",
-            "-o",
-            &binary,
-            "bench/rewrite-bench.c",
-            &format!(
-                "-I{}",
-                repo::text(&repo::path(&["packages", "core", "wire"]))
-            ),
-            &library,
-            "-lm",
-            cxx_runtime(),
-        ]),
-    )?;
-    repo::run(&repo::path(&[]), &binary, &flags.rest)
+    let mut arguments = strings(&[
+        "bench",
+        "--quiet",
+        "-p",
+        "astral-core",
+        "--bench",
+        "rewrite",
+        "--",
+    ]);
+    arguments.extend(flags.rest);
+    repo::run(&repo::path(&[]), "cargo", &arguments)
 }
 
 pub fn replay(arguments: &[String]) -> Result<(), String> {

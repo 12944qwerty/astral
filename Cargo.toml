@@ -9,7 +9,7 @@ members = [
 	"packages/android/native",
 	"packages/workspace-hack",
 ]
-exclude = ["packages/crash-intake", "packages/service"]
+exclude = ["packages/core/fuzz", "packages/crash-intake", "packages/service"]
 
 [profile.dev]
 panic = "abort"

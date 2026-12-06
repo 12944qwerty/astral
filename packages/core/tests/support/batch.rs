@@ -161,4 +161,26 @@ impl Batch {
         batch.links();
         batch
     }
+
+    pub fn chat(rows: i32) -> Batch {
+        let mut batch = Batch::default();
+        batch.byte(1);
+        for row in 0..rows {
+            let base = 2000 + row * 4;
+            batch.create(base, "view", 1);
+            batch.string(IDENTIFIER, "message-row");
+            batch.create(base + 1, "text", 3);
+            batch.string(IDENTIFIER, &format!("message.author:{}", 100_000 + row));
+            batch.string(TEXT, "someone");
+            batch.short(129);
+            batch.byte(4);
+            batch.int(-1);
+            batch.int(0);
+            batch.create(base + 2, "image", 1);
+            batch.string(SOURCE, &format!("https://cdn.discordapp.com/avatars/{}/a.png", 500_000 + row));
+            batch.create(base + 3, "view", 0);
+            batch.children(base, &[base + 1, base + 2, base + 3]);
+        }
+        batch
+    }
 }

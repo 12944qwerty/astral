@@ -32,7 +32,9 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev
+          sudo apt-get install -y -qq clang libsqlite3-dev libssl-dev
+          rustup toolchain install nightly-2026-10-27 --profile minimal
+          cargo install cargo-fuzz --locked
 
       - uses: ./.github/actions/astral-cli
         with:
@@ -45,7 +47,7 @@ jobs:
         run: |
           {
             echo "### Rewriter cost per batch"
-            echo '```json'
+            echo '```'
             astral bench
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
