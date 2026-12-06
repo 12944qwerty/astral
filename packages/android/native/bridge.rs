@@ -37,7 +37,6 @@ pub fn log(line: &str) {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Method {
     Deliver,
-    DiscordRequest,
     ExportBackup,
     ImportBackup,
     RefreshEmoji,
@@ -45,9 +44,6 @@ pub enum Method {
     CancelFilePick,
     OpenWebAuth,
     CancelWebAuth,
-    RestartGatewaySession,
-    DispatchGateway,
-    SendGateway,
     OpenSheet,
     UpdateSheet,
     CloseSheet,
@@ -62,9 +58,8 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 17] = [
+    const ALL: [Method; 13] = [
         Method::Deliver,
-        Method::DiscordRequest,
         Method::ExportBackup,
         Method::ImportBackup,
         Method::RefreshEmoji,
@@ -72,9 +67,6 @@ impl Method {
         Method::CancelFilePick,
         Method::OpenWebAuth,
         Method::CancelWebAuth,
-        Method::RestartGatewaySession,
-        Method::DispatchGateway,
-        Method::SendGateway,
         Method::OpenSheet,
         Method::UpdateSheet,
         Method::CloseSheet,
@@ -85,7 +77,6 @@ impl Method {
     const fn name(self) -> &'static str {
         match self {
             Method::Deliver => "deliver",
-            Method::DiscordRequest => "discordRequest",
             Method::ExportBackup => "exportBackup",
             Method::ImportBackup => "importBackup",
             Method::RefreshEmoji => "refreshEmoji",
@@ -94,9 +85,6 @@ impl Method {
             Method::CancelFilePick => "cancelFilePick",
             Method::OpenWebAuth => "openWebAuth",
             Method::CancelWebAuth => "cancelWebAuth",
-            Method::RestartGatewaySession => "restartGatewaySession",
-            Method::DispatchGateway => "dispatchGateway",
-            Method::SendGateway => "sendGateway",
             Method::OpenSheet => "openSheet",
             Method::UpdateSheet => "updateSheet",
             Method::CloseSheet => "closeSheet",
@@ -107,15 +95,12 @@ impl Method {
     const fn signature(self) -> &'static str {
         match self {
             Method::Deliver => "([B)V",
-            Method::DiscordRequest => "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
             Method::PickFile | Method::OpenSheet | Method::UpdateSheet => "(JLjava/lang/String;)V",
             Method::CancelFilePick | Method::CancelWebAuth | Method::CloseSheet => "(J)V",
             Method::ExportBackup
             | Method::ImportBackup
             | Method::RefreshEmoji
-            | Method::RestartGatewaySession
             | Method::SyncChooseFolder => "()V",
-            Method::DispatchGateway | Method::SendGateway => "(Ljava/lang/String;)V",
             Method::OpenWebAuth => "(JLjava/lang/String;Ljava/lang/String;)V",
             Method::InvokeHost => "([B)Z",
         }
@@ -124,9 +109,7 @@ impl Method {
     const fn required(self) -> bool {
         !matches!(
             self,
-            Method::DispatchGateway
-                | Method::SendGateway
-                | Method::OpenSheet
+            Method::OpenSheet
                 | Method::UpdateSheet
                 | Method::CloseSheet
                 | Method::SyncChooseFolder
@@ -437,10 +420,22 @@ impl Bridge for JniBridge {
                 crate::system_actions::insert_composer_text(env, text.to_owned(), replace)
             }),
             Request::DispatchGateway { message } | Request::InjectGateway { message } => {
-                succeeded(&self.locked(Method::DispatchGateway, &[Argument::Text(message)]))
+                let message = message.to_owned();
+                self.run(|env| {
+                    crate::java::on_main(env, move |env| {
+                        crate::gateway_session::dispatch_local(env, &message);
+                        Ok(())
+                    })
+                })
             }
             Request::SendGateway { message } => {
-                succeeded(&self.locked(Method::SendGateway, &[Argument::Text(message)]))
+                let message = message.to_owned();
+                self.run(|env| {
+                    crate::java::on_main(env, move |env| {
+                        crate::gateway_session::send(env, &message);
+                        Ok(())
+                    })
+                })
             }
             Request::RefreshEmoji | Request::RefreshDecorations => {
                 into_reply(self.locked(Method::RefreshEmoji, &[]))
@@ -452,7 +447,8 @@ impl Bridge for JniBridge {
             Request::ExportBackup => into_reply(self.locked(Method::ExportBackup, &[])),
             Request::ImportBackup => into_reply(self.locked(Method::ImportBackup, &[])),
             Request::RestartGatewaySession => {
-                into_reply(self.locked(Method::RestartGatewaySession, &[]))
+                self.with_env(crate::gateway_session::restart);
+                Reply::Done
             }
             Request::EditText {
                 request,
@@ -473,15 +469,19 @@ impl Bridge for JniBridge {
                 method,
                 path,
                 body,
-            } => into_reply(self.locked(
-                Method::DiscordRequest,
-                &[
-                    Argument::Long(signed(request)),
-                    Argument::Text(method),
-                    Argument::Text(path),
-                    Argument::Text(body),
-                ],
-            )),
+            } => match self.vm_handle() {
+                Some(vm) => {
+                    crate::phoenix_okhttp::send_discord_request(
+                        vm,
+                        request,
+                        method.to_owned(),
+                        path.to_owned(),
+                        body.to_owned(),
+                    );
+                    Reply::Done
+                }
+                None => Reply::Flag(false),
+            },
             Request::SyncFolderName => {
                 Reply::Text(self.with_env(crate::sync_folder::name).flatten())
             }

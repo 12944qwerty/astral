@@ -54,7 +54,6 @@ class Astral : XposedModule() {
         PhoenixBridge.install(this, param.classLoader)
         Native.resolveHostNames(param.applicationInfo.dataDir, param.applicationInfo.sourceDir)
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
-        runCatching { PhoenixClasses.resolve(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to find Phoenix's OkHttp classes", it) }
-        runCatching { NetworkHooks.install(this, param.classLoader) }.onFailure { Log.error("Failed to hook Discord's network stack", it) }
+        Native.installNetwork(param.applicationInfo.sourceDir, param.applicationInfo.dataDir)
     }
 }

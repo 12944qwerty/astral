@@ -6,15 +6,16 @@ mod audio;
 mod bitmaps;
 mod bridge;
 mod content;
+mod cronet_hooks;
 mod cutout_overlay;
 mod dex_classes;
 mod dialogs;
 mod environment_facts;
-mod exchange;
 mod exit_diagnostics;
 mod facts;
 mod font_packs;
 mod fps_overlay;
+mod gateway_session;
 mod host_events;
 mod host_names;
 mod intents;
@@ -24,9 +25,12 @@ mod media_store;
 mod navigation_back;
 mod notifications;
 mod phoenix_access;
+mod phoenix_classes;
+mod phoenix_okhttp;
 mod picture_in_picture;
 mod plugin_secrets;
 mod property_table;
+mod reflection;
 mod resource_images;
 mod screen_geometry;
 mod shapes;
@@ -40,9 +44,7 @@ mod window_controls;
 use std::sync::{Arc, OnceLock};
 
 use astral_core::app::state::Platform;
-use astral_core::app::{
-    self, CompletedRequest, FILE_PICK_LIMIT, FILE_TOO_LARGE, FILE_UNREADABLE, Launch,
-};
+use astral_core::app::{self, FILE_PICK_LIMIT, FILE_TOO_LARGE, FILE_UNREADABLE, Launch};
 use jni::JNIEnv;
 use jni::JavaVM;
 use jni::objects::{JByteArray, JClass, JObject, JObjectArray, JString};
@@ -321,31 +323,6 @@ pub extern "system" fn Java_app_astral_android_Native_refreshDecorations<'local>
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeRequest<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    status: jint,
-    ok: jboolean,
-    url: JString<'local>,
-    headers: JString<'local>,
-    body: JString<'local>,
-    body_base64: JString<'local>,
-    error: JString<'local>,
-) {
-    app::complete_request(CompletedRequest {
-        request: unsigned(request),
-        status: i64::from(status),
-        ok: ok == JNI_TRUE,
-        url: text(&mut env, &url),
-        headers: text(&mut env, &headers),
-        body: text(&mut env, &body),
-        body_base64: optional_text(&mut env, &body_base64),
-        error: optional_text(&mut env, &error),
-    });
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_sheetEvent<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -504,116 +481,6 @@ pub extern "system" fn Java_app_astral_android_Native_hostCallClaimed<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_needsGatewayEvents<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jboolean {
-    flag(app::needs_gateway_events())
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_processGatewayMessage<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    message: JString<'local>,
-) -> jstring {
-    let processed = app::process_gateway_message(&text(&mut env, &message));
-    optional_java_text(&mut env, processed)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_processOutgoingGateway<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    message: JString<'local>,
-) -> jstring {
-    let processed = app::process_outgoing_gateway(&text(&mut env, &message));
-    optional_java_text(&mut env, processed)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_staffDevToolsEnabled<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jboolean {
-    flag(app::staff_dev_tools_enabled())
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_withStaffReady<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    message: JString<'local>,
-) -> jstring {
-    let transformed = app::with_staff_ready(&text(&mut env, &message));
-    optional_java_text(&mut env, transformed)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_withoutGatewayCompression<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    address: JString<'local>,
-) -> jstring {
-    let changed = astral_core::network::gateway_url::without_compression(&text(&mut env, &address));
-    optional_java_text(&mut env, changed)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_isCompressionParameter<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    name: JString<'local>,
-) -> jboolean {
-    jboolean::from(astral_core::network::gateway_url::is_compression_parameter(
-        &text(&mut env, &name),
-    ))
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_noteBlockedRequest<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    app::note_blocked_request();
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_answeredGetUrl<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    url: JString<'local>,
-) -> jstring {
-    let url = text(&mut env, &url);
-    match app::answered_get_url(&url) {
-        Some(answered) => java_text(&mut env, &answered),
-        None => std::ptr::null_mut(),
-    }
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_sinkUrl<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jstring {
-    java_text(&mut env, &app::sink_url())
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_anchoredClasses<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    apk: JString<'local>,
-    anchors: JString<'local>,
-) -> jstring {
-    let apk = text(&mut env, &apk);
-    let anchors: Vec<String> = serde_json::from_str(&text(&mut env, &anchors)).unwrap_or_default();
-    let anchors: Vec<&str> = anchors.iter().map(String::as_str).collect();
-    let found = astral_core::support::dex::anchored_classes(&apk, &anchors);
-    java_text(&mut env, &found.to_string())
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_iconPath<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -649,26 +516,6 @@ pub extern "system" fn Java_app_astral_android_Native_composerStyles<'local>(
         app::composer_styles(&text(&mut env, &value))
     };
     java_text(&mut env, &styles)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_networkPlan<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    method: JString<'local>,
-    url: JString<'local>,
-) -> jni::sys::jint {
-    let flags = app::exchange::plan_flags(&text(&mut env, &method), &text(&mut env, &url), false);
-    jni::sys::jint::try_from(flags).unwrap_or_default()
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_networkAbandon<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-    exchange: jni::sys::jlong,
-) {
-    app::exchange::abandon(u64::try_from(exchange).unwrap_or_default());
 }
 
 #[unsafe(no_mangle)]
@@ -972,4 +819,23 @@ pub extern "system" fn Java_app_astral_android_Native_keepSyncFolder<'local>(
 ) {
     let kept = sync_folder::chosen(&mut env, &context, &tree);
     java::log_failure(&mut env, "keep access to the sync folder", kept);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_installNetwork<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    source_directory: JString<'local>,
+    data_directory: JString<'local>,
+) {
+    let source_directory = text(&mut env, &source_directory);
+    let data_directory = text(&mut env, &data_directory);
+    let resolved = phoenix_classes::resolve(&mut env, &source_directory, &data_directory);
+    java::log_failure(&mut env, "find Phoenix's OkHttp classes", resolved);
+    let cronet = cronet_hooks::install(&mut env);
+    java::log_failure(&mut env, "hook Cronet for telemetry", cronet);
+    let okhttp = phoenix_okhttp::install(&mut env);
+    java::log_failure(&mut env, "hook Phoenix's OkHttp client", okhttp);
+    let sockets = gateway_session::install(&mut env);
+    java::log_failure(&mut env, "hook Phoenix's WebSockets", sockets);
 }

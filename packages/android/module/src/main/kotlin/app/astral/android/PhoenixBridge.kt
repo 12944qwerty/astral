@@ -500,22 +500,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun dispatchGateway(message: String) {
-        handler.post { GatewaySession.dispatchLocal(message) }
-    }
-
-    @JvmStatic
-    fun sendGateway(message: String) {
-        handler.post { GatewaySession.send(message) }
-    }
-
-    @JvmStatic
-    fun restartGatewaySession() = NetworkHooks.restartGatewaySession()
-
-    @JvmStatic
-    fun discordRequest(id: Long, method: String, path: String, body: String) = PhoenixOkHttp.sendDiscordRequest(id, method, path, body)
-
-    @JvmStatic
     fun deliver(ops: ByteArray) {
         handler.post { apply(ops) }
     }

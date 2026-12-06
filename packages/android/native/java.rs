@@ -30,6 +30,7 @@ struct Xposed {
     hook: GlobalRef,
     set_exception_mode: GlobalRef,
     protective: GlobalRef,
+    passthrough: GlobalRef,
     intercept: GlobalRef,
     hooker: GlobalRef,
 }
@@ -357,6 +358,21 @@ fn first_parameter<'local>(env: &mut JNIEnv<'local>, method: &JObject) -> Result
     env.get_object_array_element(&types, 0)
 }
 
+fn exception_mode<'local>(
+    env: &mut JNIEnv<'local>,
+    mode: &JObject,
+    name: &str,
+) -> Result<JObject<'local>> {
+    let name = env.new_string(name)?;
+    env.call_static_method(
+        "java/lang/Enum",
+        "valueOf",
+        "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+        &[JValue::Object(mode), JValue::Object(&name)],
+    )?
+    .l()
+}
+
 fn reflect_xposed(env: &mut JNIEnv) -> Result<Xposed> {
     let module = module(env)?;
     let module_class = env
@@ -368,21 +384,15 @@ fn reflect_xposed(env: &mut JNIEnv) -> Result<Xposed> {
         .l()?;
     let set_exception_mode = public_method(env, &builder, "setExceptionMode")?;
     let mode = first_parameter(env, &set_exception_mode)?;
-    let name = env.new_string("PROTECTIVE")?;
-    let protective = env
-        .call_static_method(
-            "java/lang/Enum",
-            "valueOf",
-            "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
-            &[JValue::Object(&mode), JValue::Object(&name)],
-        )?
-        .l()?;
+    let protective = exception_mode(env, &mode, "PROTECTIVE")?;
+    let passthrough = exception_mode(env, &mode, "PASSTHROUGH")?;
     let intercept = public_method(env, &builder, "intercept")?;
     let hooker = first_parameter(env, &intercept)?;
     Ok(Xposed {
         hook: env.new_global_ref(hook)?,
         set_exception_mode: env.new_global_ref(set_exception_mode)?,
         protective: env.new_global_ref(protective)?,
+        passthrough: env.new_global_ref(passthrough)?,
         intercept: env.new_global_ref(intercept)?,
         hooker: env.new_global_ref(hooker)?,
     })
@@ -423,15 +433,40 @@ where
         + Sync
         + 'static,
 {
+    hook_in_mode(env, executable, false, interceptor)
+}
+
+pub fn hook_passthrough<F>(env: &mut JNIEnv, executable: &JObject, interceptor: F) -> Result<()>
+where
+    F: for<'local> Fn(&mut JNIEnv<'local>, &JObject<'local>) -> Result<JObject<'local>>
+        + Send
+        + Sync
+        + 'static,
+{
+    hook_in_mode(env, executable, true, interceptor)
+}
+
+fn hook_in_mode<F>(
+    env: &mut JNIEnv,
+    executable: &JObject,
+    passthrough: bool,
+    interceptor: F,
+) -> Result<()>
+where
+    F: for<'local> Fn(&mut JNIEnv<'local>, &JObject<'local>) -> Result<JObject<'local>>
+        + Send
+        + Sync
+        + 'static,
+{
     let xposed = xposed(env)?;
     let module = module(env)?;
+    let mode = if passthrough {
+        xposed.passthrough.as_obj()
+    } else {
+        xposed.protective.as_obj()
+    };
     let builder = reflective_call(env, xposed.hook.as_obj(), &module, &[executable])?;
-    let builder = reflective_call(
-        env,
-        xposed.set_exception_mode.as_obj(),
-        &builder,
-        &[xposed.protective.as_obj()],
-    )?;
+    let builder = reflective_call(env, xposed.set_exception_mode.as_obj(), &builder, &[mode])?;
     let hooker_class = JClass::from(env.new_local_ref(xposed.hooker.as_obj())?);
     let callback: Arc<Callback> = Arc::new(move |env, invocation| {
         let chain = element(env, &invocation.arguments, 0)?;
