@@ -26,7 +26,7 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
+      - uses: ./.github/actions/wild
 
       - uses: jdx/mr-boxington-action@00e19edad7cad5629639829cac4076ef979148eb
         with:

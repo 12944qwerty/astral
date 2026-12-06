@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       native: ${{ steps.diff.outputs.native }}
+      extension: ${{ steps.diff.outputs.extension }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -33,12 +34,18 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           native=true
+          extension=true
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if ! grep -qvE '^(packages/(addons|catalog|sdk)/|docs/|[^/]*\.md$)' < <(git diff --name-only "$BASE" HEAD); then
+            changed=$(git diff --name-only "$BASE" HEAD)
+            if ! grep -qvE '^(packages/(addons|catalog|sdk)/|docs/|[^/]*\.md$)' <<<"$changed"; then
               native=false
+            fi
+            if ! grep -qE '^(packages/ios/extensions/|packages/tools/|packages/workspace-hack/|Cargo\.(toml|lock)$|\.github/)' <<<"$changed"; then
+              extension=false
             fi
           fi
           echo "native=$native" >> "$GITHUB_OUTPUT"
+          echo "extension=$extension" >> "$GITHUB_OUTPUT"
 
   check:
     name: Lint and test
@@ -51,14 +58,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rust, lua, native]
+        part: [lua, native]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           submodules: true
           persist-credentials: false
 
-      - uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038
+      - uses: ./.github/actions/wild
 
       - uses: jdx/mr-boxington-action@00e19edad7cad5629639829cac4076ef979148eb
         with:
@@ -132,17 +139,6 @@ jobs:
           path: target/astral-cache/wire
           key: wire-${{ hashFiles('packages/core/**', 'packages/workspace-hack/**', 'packages/ios/tests/phoenix-wire-test.c', 'packages/ios/tests/support/**', 'Cargo.lock') }}
 
-      - if: matrix.part == 'rust'
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a
-        with:
-          tool: cargo-hakari,cargo-nextest
-
-      - if: matrix.part == 'rust' && github.event_name == 'pull_request'
-        name: Fetch the base commit
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: git fetch --no-tags --depth=1 origin "$BASE"
-
       - run: astral lint --only "$PART"
         env:
           PART: ${{ matrix.part }}
@@ -152,6 +148,66 @@ jobs:
       - run: astral test --only "$PART"
         env:
           PART: ${{ matrix.part }}
+
+  rust:
+    name: Lint and test (rust)
+    needs: changes
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    env:
+      RUSTC_BOOTSTRAP: "1"
+      RUSTFLAGS: -Zthreads=4 -Zshare-generics=y
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: ./.github/actions/wild
+
+      - uses: jdx/mr-boxington-action@00e19edad7cad5629639829cac4076ef979148eb
+        with:
+          version: "1.31.0"
+          backend: github
+          cache-key: mbx-${{ github.job }}-${{ matrix.shard }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mbx-${{ github.job }}-${{ matrix.shard }}-
+
+      - name: Install Rust tools
+        run: |
+          rustup component add clippy rustfmt
+          rustup toolchain install nightly-2026-10-27 --profile minimal --component rustc-codegen-cranelift-preview
+          sudo apt-get -o Acquire::Retries=5 update -qq
+          sudo apt-get -o Acquire::Retries=5 install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev fonts-dejavu-core
+
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a
+        with:
+          tool: cargo-hakari,cargo-nextest
+
+      - if: github.event_name == 'pull_request' && matrix.shard == 1
+        name: Fetch the base commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE"
+
+      - name: Build the astral CLI
+        run: |
+          mbx build --quiet -p astral-tools
+          echo "$GITHUB_WORKSPACE/target/debug" >> "$GITHUB_PATH"
+
+      - if: matrix.shard == 1
+        run: astral lint --only rust
+        env:
+          ASTRAL_BASE: ${{ github.event.pull_request.base.sha }}
+          ASTRAL_FULL: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+
+      - run: astral test --only rust
+        env:
+          ASTRAL_TEST_PARTITION: ${{ matrix.shard }}/3
 
   blaze:
     name: Check with blaze
@@ -364,7 +420,7 @@ jobs:
   safari-extension:
     name: Build the Safari extension
     needs: [changes, cli]
-    if: needs.changes.outputs.native == 'true'
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2

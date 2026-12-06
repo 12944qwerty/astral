@@ -5,7 +5,9 @@ rules:
   self-repository:
     ignore:
       - artifacts.yml
+      - beta.yml
       - catalog.yml
       - ci-image.yml
       - ci.yml
+      - discord-compat.yml
       - release.yml

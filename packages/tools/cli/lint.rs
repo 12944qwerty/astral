@@ -177,7 +177,18 @@ pub fn test_rust() -> Result<(), String> {
         "--status-level",
         "fail",
     ]));
+    if let Some(partition) = test_partition() {
+        arguments.extend(["--partition".to_owned(), format!("hash:{partition}")]);
+    }
     repo::run_with_env(&root, &environment, "cargo", &arguments)
+}
+
+fn test_partition() -> Option<String> {
+    let partition = std::env::var("ASTRAL_TEST_PARTITION").ok()?;
+    let (shard, total) = partition.split_once('/')?;
+    let valid = shard.parse::<u32>().is_ok_and(|shard| shard > 0)
+        && total.parse::<u32>().is_ok_and(|total| total > 0);
+    valid.then_some(partition)
 }
 
 fn luals_fingerprint() -> Result<String, String> {

@@ -1,0 +1,31 @@
+name: Link with wild
+description: Installs the wild linker and sets it as cargo's x86_64 Linux linker through clang.
+
+inputs:
+  version:
+    description: The wild release to install
+    default: 0.11.0
+  sha256:
+    description: The release tarball's SHA-256
+    default: 25012a78de164686f552b7703b5d0223adab4829c79cd1fb351108221d61c7d8
+
+runs:
+  using: composite
+  steps:
+    - name: Install wild
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        SHA256: ${{ inputs.sha256 }}
+      run: |-
+        set -euo pipefail
+        name="wild-linker-${VERSION}-x86_64-unknown-linux-gnu"
+        directory="$RUNNER_TEMP/wild"
+        mkdir -p "$directory"
+        curl -fsSL -o "$directory/wild.tar.gz" "https://github.com/davidlattimore/wild/releases/download/${VERSION}/${name}.tar.gz"
+        echo "${SHA256}  $directory/wild.tar.gz" | sha256sum -c -
+        tar -xzf "$directory/wild.tar.gz" -C "$directory" --strip-components=1 "${name}/wild"
+        printf '#!/bin/sh\nexec clang --ld-path=%s "$@"\n' "$directory/wild" > "$directory/clang-wild"
+        chmod +x "$directory/clang-wild"
+        mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+        printf '[target.x86_64-unknown-linux-gnu]\nlinker = "%s"\n' "$directory/clang-wild" >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
