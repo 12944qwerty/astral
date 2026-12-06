@@ -6,7 +6,6 @@ object Native {
     @JvmStatic external fun applyBackup(contents: String?): String?
     @JvmStatic external fun assetImage(name: String?, pixels: Int, dark: Boolean): ByteArray?
     @JvmStatic external fun attachBridge(bridgeClass: Class<*>?)
-    @JvmStatic external fun back(): Boolean
     @JvmStatic external fun cachedImage(url: String?): ByteArray?
     @JvmStatic external fun captureBatch(batch: ByteArray?, length: Int)
     @JvmStatic external fun completeConfirm(request: Long, accepted: Boolean)
@@ -31,16 +30,12 @@ object Native {
     @JvmStatic external fun hostRequestWanted(frame: ByteArray?): Boolean
     @JvmStatic external fun iconPath(name: String?): String?
     @JvmStatic external fun initialize(names: Array<String>?, dataDirectory: String?, resourceDirectory: String?, languages: Array<String>?, discordVersion: String?, environment: String?): Int
-    @JvmStatic external fun installHostNames(tables: Array<String>?): Int
     @JvmStatic external fun installStartupHooks(dataDirectory: String?, propertyNames: Array<String>?): Boolean
     @JvmStatic external fun interceptHostRequest(frame: ByteArray?): ByteArray?
     @JvmStatic external fun invokeHandler(handle: Long, proxy: Any?, method: Any?, arguments: Any?): Any?
     @JvmStatic external fun isCompressionParameter(name: String?): Boolean
     @JvmStatic external fun isOwnAsset(name: String?): Boolean
     @JvmStatic external fun keepPhoenix(dataDirectory: String?)
-    @JvmStatic external fun markHidden()
-    @JvmStatic external fun markReady()
-    @JvmStatic external fun markVisible()
     @JvmStatic external fun needsGatewayEvents(): Boolean
     @JvmStatic external fun networkAbandon(exchange: Long)
     @JvmStatic external fun networkBegin(method: String?, url: String?, headers: Array<String>?, body: ByteArray?, stages: Int): NetworkExchange.Decision?
@@ -49,17 +44,18 @@ object Native {
     @JvmStatic external fun noteBlockedRequest()
     @JvmStatic external fun notificationReply(plugin: String?, channel: String?, message: String?, reply: String?)
     @JvmStatic external fun openPhoenixGate(nativeDirectory: String?, apks: Array<String>?)
-    @JvmStatic external fun pageOpen(): Boolean
     @JvmStatic external fun pendingUpdates(): ByteArray?
     @JvmStatic external fun pickedMediaFetched(entries: String?)
     @JvmStatic external fun plugins(): String?
     @JvmStatic external fun prepare(module: Any?, loader: Any?, handler: Class<*>?)
     @JvmStatic external fun processGatewayMessage(message: String?): String?
     @JvmStatic external fun processOutgoingGateway(message: String?): String?
-    @JvmStatic external fun recordExitReport(kind: String?, timestamp: Long, reason: Int, description: String?, trace: String?)
+    @JvmStatic external fun propertyNames(dataDirectory: String?, sourceDirectory: String?): Array<String>?
+    @JvmStatic external fun refreshBack()
     @JvmStatic external fun refreshDecorations()
     @JvmStatic external fun releaseHandler(handle: Long)
     @JvmStatic external fun renderSvg(svg: ByteArray?, width: Int, height: Int): ByteArray?
+    @JvmStatic external fun resolveHostNames(dataDirectory: String?, sourceDirectory: String?)
     @JvmStatic external fun rewrite(ops: ByteArray?, length: Int): ByteArray?
     @JvmStatic external fun rewriteHostCall(frame: ByteArray?): ByteArray?
     @JvmStatic external fun setEnabled(identifier: String?, enabled: Boolean)
@@ -67,7 +63,6 @@ object Native {
     @JvmStatic external fun sinkUrl(): String?
     @JvmStatic external fun staffDevToolsEnabled(): Boolean
     @JvmStatic external fun syncChosen()
-    @JvmStatic external fun takeJavaCrash(exitTimestamp: Long): String?
     @JvmStatic external fun tweenFrame(nowMs: Double): ByteArray?
     @JvmStatic external fun tweensActive(): Boolean
     @JvmStatic external fun webAuthInitialCookies(request: Long, header: String?)

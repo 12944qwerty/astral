@@ -568,3 +568,110 @@ pub fn log_failure(env: &mut JNIEnv, operation: &str, outcome: Result<()>) {
         crate::bridge::log(&format!("Failed to {operation}: {described}"));
     }
 }
+
+const STATIC: jint = 0x8;
+const ABSTRACT: jint = 0x400;
+
+pub struct StaticField<'local> {
+    pub field: JObject<'local>,
+    pub kind: JObject<'local>,
+    pub name: String,
+}
+
+pub fn discord_class<'local>(
+    env: &mut JNIEnv<'local>,
+    name: &str,
+    initialize: bool,
+) -> Result<Option<JClass<'local>>> {
+    let loader = env.new_local_ref(context()?.loader.as_obj())?;
+    match class_in(env, &loader, name, initialize) {
+        Ok(found) => Ok(Some(found)),
+        Err(Error::JavaException) => {
+            env.exception_clear()?;
+            Ok(None)
+        }
+        Err(other) => Err(other),
+    }
+}
+
+pub fn is_abstract(env: &mut JNIEnv, class: &JClass) -> Result<bool> {
+    let modifiers = env.call_method(class, "getModifiers", "()I", &[])?.i()?;
+    Ok(modifiers & ABSTRACT != 0)
+}
+
+pub fn static_fields<'local>(
+    env: &mut JNIEnv<'local>,
+    class: &JClass,
+) -> Result<Vec<StaticField<'local>>> {
+    let fields = match env.call_method(
+        class,
+        "getDeclaredFields",
+        "()[Ljava/lang/reflect/Field;",
+        &[],
+    ) {
+        Ok(fields) => JObjectArray::from(fields.l()?),
+        Err(Error::JavaException) => {
+            env.exception_clear()?;
+            return Ok(Vec::new());
+        }
+        Err(other) => return Err(other),
+    };
+    let mut found = Vec::new();
+    for index in 0..env.get_array_length(&fields)? {
+        let field = env.get_object_array_element(&fields, index)?;
+        if env.call_method(&field, "getModifiers", "()I", &[])?.i()? & STATIC == 0 {
+            continue;
+        }
+        let kind = env
+            .call_method(&field, "getType", "()Ljava/lang/Class;", &[])?
+            .l()?;
+        let name = env
+            .call_method(&field, "getName", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let name = text(env, &name)?;
+        found.push(StaticField { field, kind, name });
+    }
+    Ok(found)
+}
+
+pub fn static_texts(env: &mut JNIEnv, field: &JObject) -> Result<Option<Vec<String>>> {
+    env.call_method(field, "setAccessible", "(Z)V", &[JValue::Bool(1)])?;
+    let value = match env.call_method(
+        field,
+        "get",
+        "(Ljava/lang/Object;)Ljava/lang/Object;",
+        &[JValue::Object(&JObject::null())],
+    ) {
+        Ok(value) => value.l()?,
+        Err(Error::JavaException) => {
+            env.exception_clear()?;
+            return Ok(None);
+        }
+        Err(other) => return Err(other),
+    };
+    if value.is_null() || !env.is_instance_of(&value, "[Ljava/lang/String;")? {
+        return Ok(None);
+    }
+    let array = JObjectArray::from(value);
+    let length = env.get_array_length(&array)?;
+    let mut texts = Vec::with_capacity(usize::try_from(length).unwrap_or(0));
+    for index in 0..length {
+        let element = env.get_object_array_element(&array, index)?;
+        texts.push(text(env, &element)?);
+        env.delete_local_ref(element)?;
+    }
+    Ok(Some(texts))
+}
+
+pub fn sdk_level(env: &mut JNIEnv) -> Result<jint> {
+    env.get_static_field("android/os/Build$VERSION", "SDK_INT", "I")?
+        .i()
+}
+
+pub fn class_name(env: &mut JNIEnv, object: &JObject) -> Result<String> {
+    let class = env.get_object_class(object)?;
+    let name = env
+        .call_method(&class, "getName", "()Ljava/lang/String;", &[])?
+        .l()?;
+    text(env, &name)
+}

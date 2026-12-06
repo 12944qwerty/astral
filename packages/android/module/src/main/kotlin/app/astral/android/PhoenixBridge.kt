@@ -93,7 +93,7 @@ object PhoenixBridge {
                 val length = chain.getArg(1) as Int
                 if (capturing) Native.captureBatch(ops, length)
                 val rewritten = Native.rewrite(ops, length)
-                NavigationBack.refresh()
+                Native.refreshBack()
                 if (capturing && rewritten != null) Native.captureBatch(rewritten, rewritten.size)
                 val result = if (rewritten == null) chain.proceed() else chain.proceed(arrayOf<Any>(rewritten, rewritten.size))
                 scheduleTween()
@@ -1020,7 +1020,7 @@ object PhoenixBridge {
         delivering.set(true)
         try {
             method.invoke(host, ops, ops.size)
-            NavigationBack.refresh()
+            Native.refreshBack()
             scheduleTween()
         } catch (error: Throwable) {
             Log.error("Failed to deliver astral's ViewWire update", error)

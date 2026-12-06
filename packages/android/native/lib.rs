@@ -2,11 +2,16 @@ use workspace_hack as _;
 
 mod apk_signer;
 mod bridge;
+mod dex_classes;
 mod exchange;
+mod exit_diagnostics;
 mod facts;
 mod font_packs;
+mod host_names;
 mod java;
+mod navigation_back;
 mod phoenix_access;
+mod property_table;
 mod shapes;
 mod startup;
 mod tooltips;
@@ -23,7 +28,7 @@ use jni::JavaVM;
 use jni::objects::{JByteArray, JClass, JObject, JObjectArray, JString};
 use jni::sys::{
     JNI_FALSE, JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jdouble, jint, jlong, jobject,
-    jstring,
+    jobjectArray, jstring,
 };
 
 use self::bridge::JniBridge;
@@ -164,52 +169,6 @@ unsafe extern "C" fn invoke_host(frame: *const u8, length: usize) -> core::ffi::
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_installHostNames<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    tables: JObjectArray<'local>,
-) -> jint {
-    let lines = texts_up_to(&mut env, &tables, MAX_HOST_NAMES);
-    let entries = lines
-        .split(|line| line == HOST_TABLE_BREAK)
-        .flat_map(|table| {
-            table
-                .iter()
-                .zip(0..=u16::MAX)
-                .map(|(name, number)| (name.clone(), number))
-        })
-        .collect::<Vec<_>>();
-    jint::try_from(astral_core::wire::host_names::install(entries)).unwrap_or(jint::MAX)
-}
-
-const HOST_TABLE_BREAK: &str = "\u{0}";
-const MAX_HOST_NAMES: i32 = 32_768;
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_markVisible<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    app::mark_visible();
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_markHidden<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    app::mark_hidden();
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_markReady<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    app::mark_ready();
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_syncChosen<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,
@@ -342,27 +301,11 @@ pub extern "system" fn Java_app_astral_android_Native_tweenFrame<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_back<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jboolean {
-    flag(app::back())
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_refreshDecorations<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,
 ) {
     app::refresh_decorations();
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_pageOpen<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jboolean {
-    flag(app::page_open())
 }
 
 #[unsafe(no_mangle)]
@@ -544,25 +487,6 @@ pub extern "system" fn Java_app_astral_android_Native_emitEvent<'local>(
     event: JString<'local>,
 ) {
     app::emit_event(&text(&mut env, &event));
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_recordExitReport<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    kind: JString<'local>,
-    timestamp: jlong,
-    reason: jint,
-    description: JString<'local>,
-    trace: JString<'local>,
-) {
-    app::record_exit_report(
-        &text(&mut env, &kind),
-        timestamp,
-        i64::from(reason),
-        &text(&mut env, &description),
-        &text(&mut env, &trace),
-    );
 }
 
 #[unsafe(no_mangle)]
@@ -965,6 +889,8 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
     java::log_failure(&mut env, "watch for safe start", safe_start);
     let links = startup::route_incoming_links(&mut env);
     java::log_failure(&mut env, "route incoming astral links", links);
+    let back = navigation_back::install(&mut env);
+    java::log_failure(&mut env, "route system back", back);
     let touches = tooltips::watch_touches(&mut env);
     java::log_failure(&mut env, "watch touches for tooltips", touches);
     let fonts = font_packs::install(&mut env);
@@ -972,15 +898,6 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
     let web = web_scripts::install(&mut env);
     java::log_failure(&mut env, "install web scripts", web);
     flag(capturing)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_takeJavaCrash<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    exit_timestamp: jlong,
-) -> jstring {
-    java_text(&mut env, &startup::take_java_crash(exit_timestamp))
 }
 
 #[unsafe(no_mangle)]
@@ -993,4 +910,73 @@ pub extern "system" fn Java_app_astral_android_Native_captureBatch<'local>(
     let batch = bytes(&mut env, &batch);
     let length = usize::try_from(length).unwrap_or(0).min(batch.len());
     startup::capture_batch(&batch[..length]);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_propertyNames<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    data_directory: JString<'local>,
+    source_directory: JString<'local>,
+) -> jobjectArray {
+    let data_directory = text(&mut env, &data_directory);
+    let source_directory = text(&mut env, &source_directory);
+    let names = match property_table::names(&mut env, &data_directory, &source_directory) {
+        Ok(Some(names)) => names,
+        Ok(None) => {
+            bridge::log(
+                "Phoenix's property table was not found; astral uses its built-in property ids",
+            );
+            return core::ptr::null_mut();
+        }
+        Err(error) => {
+            let described = java::describe_failure(&mut env, &error);
+            bridge::log(&format!(
+                "Failed to read Phoenix's property table: {described}"
+            ));
+            return core::ptr::null_mut();
+        }
+    };
+    java_texts(&mut env, &names)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_resolveHostNames<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    data_directory: JString<'local>,
+    source_directory: JString<'local>,
+) {
+    let data_directory = text(&mut env, &data_directory);
+    let source_directory = text(&mut env, &source_directory);
+    let Ok(vm) = env.get_java_vm() else { return };
+    host_names::resolve_in_background(vm, data_directory, source_directory);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_refreshBack<'local>(
+    env: JNIEnv<'local>,
+    _: JClass<'local>,
+) {
+    if let Ok(vm) = env.get_java_vm() {
+        navigation_back::refresh_from(&vm);
+    }
+}
+
+fn java_texts(env: &mut JNIEnv, values: &[String]) -> jobjectArray {
+    let build = |env: &mut JNIEnv| -> jni::errors::Result<jobjectArray> {
+        let length = jint::try_from(values.len()).unwrap_or(jint::MAX);
+        let array = env.new_object_array(length, "java/lang/String", JObject::null())?;
+        for (index, value) in values.iter().enumerate() {
+            let value = env.new_string(value)?;
+            env.set_object_array_element(
+                &array,
+                jint::try_from(index).unwrap_or(jint::MAX),
+                &value,
+            )?;
+            env.delete_local_ref(value)?;
+        }
+        Ok(array.into_raw())
+    };
+    build(env).unwrap_or(core::ptr::null_mut())
 }

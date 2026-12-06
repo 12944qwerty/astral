@@ -34,10 +34,7 @@ class Astral : XposedModule() {
         Native.keepPhoenix(param.applicationInfo.dataDir)
         val apks = arrayOf(param.applicationInfo.sourceDir, *(param.applicationInfo.splitSourceDirs ?: emptyArray()))
         Native.openPhoenixGate(param.applicationInfo.nativeLibraryDir.orEmpty(), apks)
-        val names = runCatching { PropertyTable.names(param.applicationInfo, param.classLoader) }
-            .onFailure { Log.error("Failed to read Phoenix's property table", it) }
-            .getOrNull()
-        if (names == null) Log.warning("Phoenix's property table was not found; astral uses its built-in property ids")
+        val names = Native.propertyNames(param.applicationInfo.dataDir, param.applicationInfo.sourceDir)
         val resources = java.io.File(Native.extractResources(moduleApplicationInfo.sourceDir, param.applicationInfo.dataDir)!!)
         val languages = android.os.LocaleList.getDefault().let { list -> Array(list.size()) { list[it].toLanguageTag() } }
         val environment = JSONObject()
@@ -56,9 +53,8 @@ class Astral : XposedModule() {
         runCatching { ResourceImages.install(this, param.applicationInfo) }.onFailure { Log.error("Failed to install astral's images", it) }
         PhoenixBridge.capturing = Native.installStartupHooks(param.applicationInfo.dataDir, names)
         PhoenixBridge.install(this, param.classLoader)
-        Thread({ runCatching { HostNames.install(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to read Phoenix's host names", it) } }, "astral-host-names").start()
+        Native.resolveHostNames(param.applicationInfo.dataDir, param.applicationInfo.sourceDir)
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
-        runCatching { NavigationBack.install(this, param.classLoader) }.onFailure { Log.error("Failed to route system back", it) }
         runCatching { CutoutOverlay.install(this, resources) }.onFailure { Log.error("Failed to install the display cutout overlay", it) }
         runCatching { PictureInPicture.install(this, param.classLoader) }.onFailure { Log.error("Failed to install picture in picture", it) }
         runCatching { PhoenixClasses.resolve(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to find Phoenix's OkHttp classes", it) }
