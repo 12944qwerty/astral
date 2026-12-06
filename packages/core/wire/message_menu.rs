@@ -19,6 +19,7 @@ pub struct AstralMenuEntry {
     pub label: [c_char; 64],
     pub icon: [c_char; 160],
     pub danger: c_int,
+    pub before_delete: c_int,
 }
 
 pub type MenuProvider = unsafe extern "C" fn(*mut AstralMenuEntry, usize) -> usize;
@@ -467,6 +468,7 @@ fn empty_entries() -> Vec<AstralMenuEntry> {
             label: [0; 64],
             icon: [0; 160],
             danger: 0,
+            before_delete: 0,
         })
         .collect()
 }
@@ -755,6 +757,29 @@ pub unsafe extern "C" fn wire_channel_sheet(
     update.discard();
 }
 
+fn square_top_corners(out: &mut Out, batch: &Batch, node: i32) {
+    let properties = properties::current();
+    let uniform = batch
+        .creation(node)
+        .and_then(|(creation, data)| number_at(data, creation, properties.radius))
+        .filter(|radius| *radius > 0);
+    match uniform {
+        Some(radius) => {
+            out.update(node, 5);
+            out.prop_number(properties.radius, 0.0);
+            out.prop_number(properties.radius_top_left, 0.0);
+            out.prop_number(properties.radius_top_right, 0.0);
+            out.prop_number(properties.radius_bottom_left, radius as f64);
+            out.prop_number(properties.radius_bottom_right, radius as f64);
+        }
+        None => {
+            out.update(node, 2);
+            out.prop_number(properties.radius_top_left, 0.0);
+            out.prop_number(properties.radius_top_right, 0.0);
+        }
+    }
+}
+
 #[unsafe(export_name = "wireMessageMenu")]
 pub unsafe extern "C" fn wire_message_menu(
     bytes: *const u8,
@@ -775,7 +800,8 @@ pub unsafe extern "C" fn wire_message_menu(
         spans: spans_of(pointer, count),
     };
     let template = template_row(&batch);
-    let danger_template = action_row(&batch, b"message.actions.delete").unwrap_or(template);
+    let delete = action_row(&batch, b"message.actions.delete");
+    let danger_template = delete.unwrap_or(template);
     let group = batch
         .spans
         .iter()
@@ -785,45 +811,80 @@ pub unsafe extern "C" fn wire_message_menu(
     if template == 0 || group_children.is_empty() || group_children.len() > MAX_GROUP_CHILDREN as usize {
         return;
     }
-    let entries = menu_entries();
-    if entries.is_empty() {
+    let (lower, entries): (Vec<AstralMenuEntry>, Vec<AstralMenuEntry>) =
+        menu_entries().into_iter().partition(|entry| entry.before_delete != 0);
+    let (lower, entries) = match delete {
+        Some(_) => (lower, entries),
+        None => (Vec::new(), entries.into_iter().chain(lower).collect()),
+    };
+    if entries.is_empty() && lower.is_empty() {
         return;
     }
     let mut separator = separator_in(&batch, &group_children);
     if separator == 0 {
         separator = separator_in(&batch, &batch.children(batch.parent(template)));
     }
-    let mut children = Vec::new();
     let mut update = Out::default();
-    for (index, entry) in entries.iter().enumerate() {
-        let source = if entry.danger != 0 { danger_template } else { template };
-        let row = build_row(&mut update, &batch, source, entry, index == 0);
-        if row == 0 {
-            break;
+    let rows_for = |update: &mut Out, entries: &[AstralMenuEntry], rounded_first: bool| {
+        let mut rows = Vec::new();
+        for (index, entry) in entries.iter().enumerate() {
+            let source = if entry.danger != 0 { danger_template } else { template };
+            let row = build_row(update, &batch, source, entry, rounded_first && index == 0);
+            if row == 0 {
+                break;
+            }
+            rows.push(row);
+            let divider = if separator != 0 {
+                clone_tree(update, &batch, separator, 0)
+            } else {
+                0
+            };
+            if divider != 0 {
+                rows.push(divider);
+            }
         }
-        children.push(row);
-        let divider = if separator != 0 {
-            clone_tree(&mut update, &batch, separator, 0)
-        } else {
-            0
-        };
-        if divider != 0 {
-            children.push(divider);
-        }
-    }
-    if update.failed != 0 || children.is_empty() {
+        rows
+    };
+    let mut children = rows_for(&mut update, &entries, true);
+    let placement = delete.filter(|_| !lower.is_empty()).and_then(|delete| {
+        let parent = batch.parent(delete);
+        let siblings = batch.children(parent);
+        let position = siblings.iter().position(|id| *id == delete)?;
+        Some((parent, siblings, position))
+    });
+    let lower_rows = placement.as_ref().map_or_else(Vec::new, |(parent, _, position)| {
+        let opens_group = *position == 0 && !(*parent == group && !entries.is_empty());
+        rows_for(&mut update, &lower, opens_group)
+    });
+    if update.failed != 0 || (children.is_empty() && lower_rows.is_empty()) {
         update.discard();
         return;
     }
-    let first_original = group_children[0];
-    if batch.identifier(first_original).is_some_and(|identifier| !identifier.is_empty()) {
-        let properties = properties::current();
-        update.update(first_original, 2);
-        update.prop_number(properties.radius_top_left, 0.0);
-        update.prop_number(properties.radius_top_right, 0.0);
+    let mut squared = Vec::new();
+    if !children.is_empty() && batch.identifier(group_children[0]).is_some_and(|identifier| !identifier.is_empty()) {
+        squared.push(group_children[0]);
     }
-    children.extend(group_children);
-    put_children(&mut update, group, &children);
+    let mut group_order = group_children.clone();
+    if let (Some((parent, siblings, position)), false) = (&placement, lower_rows.is_empty()) {
+        if *position == 0 && !squared.contains(&siblings[0]) {
+            squared.push(siblings[0]);
+        }
+        let mut ordered = siblings[..*position].to_vec();
+        ordered.extend(&lower_rows);
+        ordered.extend_from_slice(&siblings[*position..]);
+        if *parent == group {
+            group_order = ordered;
+        } else {
+            put_children(&mut update, *parent, &ordered);
+        }
+    }
+    for node in squared {
+        square_top_corners(&mut update, &batch, node);
+    }
+    if !children.is_empty() || group_order != group_children {
+        children.extend(group_order);
+        put_children(&mut update, group, &children);
+    }
     if *changed == 0 {
         out.put(unsafe { core::slice::from_raw_parts(bytes, length) });
     }

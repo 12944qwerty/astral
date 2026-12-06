@@ -276,7 +276,7 @@ authors = [
 [[plugins]]
 id = "astral.unsuppress-embeds"
 name = "Unsuppress Embeds"
-version = "0.0.3"
+version = "0.0.4"
 description = "Adds a message long-press row that brings back suppressed link embeds."
 icon = "EmbedIcon"
 base = "plugins/astral.unsuppress-embeds/"

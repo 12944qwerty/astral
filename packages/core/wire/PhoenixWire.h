@@ -243,6 +243,7 @@ typedef struct {
     char label[64];
     char icon[160];
     int danger;
+    int before_delete;
 } AstralMenuEntry;
 
 typedef size_t (*AstralMessageMenuProvider)(AstralMenuEntry *entries, size_t capacity);

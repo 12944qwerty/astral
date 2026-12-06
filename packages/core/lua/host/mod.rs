@@ -189,6 +189,7 @@ pub struct MessageAction {
     pub icon: String,
     pub danger: bool,
     pub keep_menu: bool,
+    pub before_delete: bool,
     pub reference: c_int,
     pub when: c_int,
 }

@@ -1461,7 +1461,7 @@ pub unsafe extern "C" fn astral_lua_message_menu(entries: *mut AstralMenuEntry, 
     let entries = unsafe { core::slice::from_raw_parts_mut(entries, capacity) };
     let mut count = 0;
     for plugin in running_plugins() {
-        let actions: Vec<(String, String, String, bool, c_int)> = unsafe { &*plugin }
+        let actions: Vec<(String, String, String, bool, bool, c_int)> = unsafe { &*plugin }
             .message_actions
             .iter()
             .map(|action| {
@@ -1470,11 +1470,12 @@ pub unsafe extern "C" fn astral_lua_message_menu(entries: *mut AstralMenuEntry, 
                     action.label.clone(),
                     action.icon.clone(),
                     action.danger,
+                    action.before_delete,
                     action.when,
                 )
             })
             .collect();
-        for (identifier, label, icon, danger, when) in actions {
+        for (identifier, label, icon, danger, before_delete, when) in actions {
             if count >= capacity {
                 return count;
             }
@@ -1487,6 +1488,7 @@ pub unsafe extern "C" fn astral_lua_message_menu(entries: *mut AstralMenuEntry, 
             write_text(&mut entry.label, &relabelled.unwrap_or(label));
             write_text(&mut entry.icon, &icon);
             entry.danger = c_int::from(danger);
+            entry.before_delete = c_int::from(before_delete);
         }
     }
     count

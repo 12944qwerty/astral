@@ -1240,6 +1240,8 @@ function astral.ui.message_background(decorator) end
 ---@field icon? string
 ---@field danger? boolean draws the row in Discord's red destructive style, like Delete
 ---@field when? fun(node: astral.Node): boolean|string shows the action only for messages it returns true for; a string shows it under that label
+---@field keep_menu? boolean presents a plugin sheet over the menu and returns to it when the sheet closes
+---@field place? "top" | "before_delete" where the row goes: the top of the menu, or just above Delete Message when the menu has one, API 0.1.44
 ---@param label string
 ---@param callback fun(node: astral.Node)
 ---@param options? astral.MessageActionOptions

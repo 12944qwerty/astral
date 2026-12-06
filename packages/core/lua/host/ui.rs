@@ -1989,6 +1989,7 @@ unsafe fn register_action(
     let mut when = NOREF;
     let mut danger = false;
     let mut keep_menu = false;
+    let mut before_delete = false;
     if unsafe { lua::is_table(state, 3) } {
         if let Some(chosen) = unsafe { crate::lua::host::api::table_text(state, 3, c"icon") }
             .filter(|chosen| chosen.starts_with("res://") && chosen.len() < 120)
@@ -1997,6 +1998,11 @@ unsafe fn register_action(
         }
         danger = unsafe { crate::lua::host::api::table_flag(state, 3, c"danger") };
         keep_menu = unsafe { crate::lua::host::api::table_flag(state, 3, c"keep_menu") };
+        before_delete = match unsafe { crate::lua::host::api::table_text(state, 3, c"place") }.as_deref() {
+            None | Some("top") => false,
+            Some("before_delete") => true,
+            Some(_) => return Err(format!("{name}: place must be \"top\" or \"before_delete\"")),
+        };
         unsafe { lua::get_field(state, 3, "when") };
         if unsafe { lua::is_function(state, -1) } {
             when = unsafe { lua::reference(state) };
@@ -2015,6 +2021,7 @@ unsafe fn register_action(
         icon,
         danger,
         keep_menu,
+        before_delete,
         reference,
         when,
     });

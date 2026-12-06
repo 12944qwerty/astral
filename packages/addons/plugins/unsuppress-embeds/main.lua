@@ -57,6 +57,7 @@ end
 
 astral.ui.message_action(label, restore, {
 	icon = "res://ic_mana_eye",
+	place = "before_delete",
 	when = function(node)
 		local message = node:message()
 		return message != nil and suppressed(message) and may_change_flags(node, message)
