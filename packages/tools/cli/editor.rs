@@ -35,7 +35,10 @@ pub fn language_server_settings(sdk: &Path) -> Value {
         "runtime.version": "Lua 5.4",
         "runtime.plugin": repo::text(&sdk.join("pluto.lua")),
         "runtime.nonstandardSymbol": PLUTO_SYMBOLS,
-        "workspace.library": [repo::text(&sdk.join("library"))],
+        "workspace.library": [
+            repo::text(&sdk.join("library")),
+            repo::text(&crate::settings_schema::types_directory()),
+        ],
         "diagnostics.globals": ["astral", "arg"],
     })
 }
@@ -128,6 +131,13 @@ fn on_folder(command: &str, file: &str) -> Result<(), String> {
 }
 
 fn save(file: &str) -> Result<(), String> {
+    if Path::new(file)
+        .file_name()
+        .is_some_and(|name| name == "settings.toml")
+        && let Some(folder) = plugin_folder(Path::new(file))
+    {
+        crate::settings_schema::write_types(&folder)?;
+    }
     if !pushes_on_save(Path::new(file)) {
         return Ok(());
     }

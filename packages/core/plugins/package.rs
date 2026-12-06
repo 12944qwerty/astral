@@ -75,6 +75,7 @@ pub struct Package {
     pub permissions: Vec<String>,
     pub modules: BTreeMap<String, (Vec<u8>, Vec<u8>)>,
     pub shared_modules: Vec<String>,
+    pub settings_schema: Option<Value>,
     pub strings: BTreeMap<String, String>,
     pub fallback_strings: BTreeMap<String, String>,
     pub locale: String,
@@ -200,6 +201,13 @@ fn read_limited(path: &Path, limit: usize) -> Option<Vec<u8>> {
 fn read_table(path: &Path) -> Option<toml::Table> {
     let text = String::from_utf8(read_limited(path, TABLE_LIMIT)?).ok()?;
     text.parse::<toml::Table>().ok()
+}
+
+fn settings_schema(root: &Path, limit: usize) -> Option<Value> {
+    let text = String::from_utf8(read_limited(&root.join("settings.toml"), limit)?).ok()?;
+    let table = text.parse::<toml::Table>().ok()?;
+    let entries = table.get("setting")?.as_array()?;
+    serde_json::to_value(entries).ok()
 }
 
 fn string_at(table: &toml::Table, key: &str, fallback: &str) -> String {
@@ -362,6 +370,7 @@ pub fn load(directory: &str, preferred: &[String], limits: Limits) -> Option<Pac
         .and_then(toml::Value::as_array)
         .map(|list| list.iter().filter_map(|value| value.as_str().map(str::to_owned)).collect())
         .unwrap_or_default();
+    package.settings_schema = settings_schema(root, limits.source);
     load_translations(&mut package, preferred);
     if !load_modules(&mut package, limits.modules) {
         return None;

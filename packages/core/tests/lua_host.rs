@@ -861,6 +861,35 @@ fn stripped_bytecode_keeps_error_lines(work: &Path) {
     stop_host();
 }
 
+fn settings_schema_draws_the_page(work: &Path) {
+    let root = work.join("schema-host");
+    plugin(
+        &root,
+        "schema",
+        &manifest("astral.schema", &[]),
+        "astral.state.seen = tostring(astral.settings.values.replace) .. ':' .. tostring(astral.settings.get('style'))\n",
+    );
+    write(
+        &root.join("plugins/schema/settings.toml"),
+        "[[setting]]\nkey = 'replace'\ntype = 'switch'\ntitle = 'REPLACE'\ndefault = true\n\n[[setting]]\nkey = 'style'\ntype = 'choice'\ntitle = 'STYLE'\ndefault = 'R'\nchoices = [{ value = 'f', title = 'F' }, { value = 'R', title = 'R' }]\n",
+    );
+    write(
+        &root.join("plugins/schema/i18n/en-US.toml"),
+        "REPLACE = 'Replace times'\nSTYLE = 'Style'\nF = 'Full'\nR = 'Relative'\n",
+    );
+    start_host(&root, developer_settings(&root), None);
+    assert_eq!(eval("astral.schema", "return astral.state.seen"), "true:R");
+    let page = lua_host::plugins_json()
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|plugin| plugin["id"] == "astral.schema")
+        .map(ToString::to_string)
+        .unwrap_or_default();
+    assert!(page.contains("Replace times") && page.contains("Relative"), "{page}");
+    stop_host();
+}
+
 fn shared_modules(work: &Path) {
     let root = work.join("shared-host");
     plugin(
@@ -2203,6 +2232,7 @@ fn lua_host_scenarios() {
     node_insert(&work);
     bytecode_only_when_signed(&work);
     stripped_bytecode_keeps_error_lines(&work);
+    settings_schema_draws_the_page(&work);
     internal_plugins_stay_on(&work);
     shared_modules(&work);
     file_picker_and_dialogs(&work);

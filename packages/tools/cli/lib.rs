@@ -55,6 +55,7 @@ pub mod render;
 pub mod repo;
 pub mod rust_magic;
 pub mod sdk_files;
+pub mod settings_schema;
 pub mod sideload;
 pub mod signing;
 pub mod stage;

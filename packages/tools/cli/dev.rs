@@ -278,6 +278,10 @@ impl Dev {
                 modules.insert(path.clone(), repo::read(&folder.join(&path))?);
             }
         }
+        let settings_schema = folder.join("settings.toml");
+        if settings_schema.is_file() {
+            modules.insert("settings.toml".to_owned(), repo::read(&settings_schema)?);
+        }
         for translation in files::glob(&folder.join("i18n/*.toml")) {
             modules.insert(
                 format!(

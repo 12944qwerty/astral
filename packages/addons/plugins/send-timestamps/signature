@@ -1,9 +1,10 @@
-signature = "QRkVjt/A/oyQMWuC5vP6sQXlv/ozvFrADyspjdqCVGcmA6GfarVzJoDRIxHht/L+cT6iQaJzLdzazmuP3KTlCg=="
+signature = "kZCBh1ZzAltw7kLVIHY4g+i34W9IzRGwemVVMkXRt4xxbWGJgrPp6tlPlyxejWVvahnj19wqcYgvIbNtgC5bBg=="
 
 [files]
 "i18n/en-US.toml" = "735af442f4f5bd1690606b932b9ce0710f0fc9dd2bf30d9ea833925dda63a8d0"
 "lib/timestamps.lua" = "92305927bd932b9beaae919fde055662daa4926d162dff477b3944dba5292bd0"
 "lib/timestamps.luac" = "d5eab433bf494d3ef2fe15be993719eccae6b69104b869dad420831f8279c594"
-"main.lua" = "d1a85dc0a3175b71e578ed3ca60eb4e7fd403037979c0ffa45df7ca5bbc0daa8"
-"main.luac" = "1a5c458a3af232498131fabeea5f7b66d8e23fcc93260d6a648acf2449d5d5f8"
-"manifest.toml" = "c0b0126d049aad762818122ce28d09d8c4f2eeb8cdaadaada7e8e1a59ac93bb1"
+"main.lua" = "505f4aaefbb18eb131ed6b968016d14693af7e29e6ba7d5a281640083774b319"
+"main.luac" = "e4b765f1dcd5baa0bef06986ebee10ce9af3c8537e95749efd450ef2f113f1a8"
+"manifest.toml" = "03f0eaeb7f3dd00ba8cc09c318b41947dabbf9030d6b580c0c995a172e7f2b9b"
+"settings.toml" = "31dc214e4057f6d8ba2a13510bc15186e6ed293658e71fadc627aa4425bee58e"

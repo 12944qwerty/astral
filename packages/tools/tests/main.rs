@@ -30,6 +30,7 @@ mod pluto_hints;
 mod release_notes;
 mod render;
 mod rust_magic;
+mod settings_schema;
 mod signing;
 mod tools;
 mod version_bump;

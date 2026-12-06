@@ -14,8 +14,6 @@ local STYLE_NAMES = {
 }
 
 local settings = astral.settings
-settings.switch("replace", t("REPLACE"), true, { subtitle = t("REPLACE_SUBTITLE") })
-settings.switch("pickerButton", t("PICKER_SETTING"), true, { subtitle = t("PICKER_SETTING_SUBTITLE") })
 
 local styles_sheet
 local open_picker

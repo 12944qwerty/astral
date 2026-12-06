@@ -841,7 +841,7 @@ pub(crate) fn start_plugin(plugin: *mut Plugin) -> bool {
     }
     crate::lua::host::install::install_api(plugin);
     crate::lua::host::install::install_require(plugin);
-    if !run_prelude(plugin) {
+    if !run_prelude(plugin) || !apply_settings_schema(plugin) {
         fail_and_stop(plugin);
         return false;
     }
@@ -895,6 +895,22 @@ fn run_prelude(plugin: *mut Plugin) -> bool {
         return false;
     }
     call(plugin, 0, 0, "prelude")
+}
+
+fn apply_settings_schema(plugin: *mut Plugin) -> bool {
+    let Some(schema) = (unsafe { (*plugin).package.settings_schema.clone() }) else {
+        return true;
+    };
+    let state = unsafe { (*plugin).state() };
+    unsafe {
+        lua::lua_getglobal(state, c"astral".as_ptr());
+        lua::get_field(state, -1, "settings");
+        lua::get_field(state, -1, "apply_schema");
+        lua::insert(state, -3);
+        lua::pop(state, 2);
+        crate::lua::json::push_json(state, &schema, 0);
+    }
+    call(plugin, 1, 0, "settings schema")
 }
 
 fn load(directory: &str) -> Option<Box<Plugin>> {

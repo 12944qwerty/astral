@@ -8,8 +8,10 @@ use crate::{
 pub const USAGE: &str = "usage: astral-dev <command>
   create [--template decorator|sheet|command|interceptor] [--name <name>] [--author <name>] [--dir <directory>] <id like you.my-plugin>
   test [<plugin folder> ...]       run each plugin's tests/*.lua against astral's Pluto
-  lint [<plugin folder> ...]       compile every module and check permissions and res:// images
+  lint [<plugin folder> ...]       compile every module and check permissions, res:// images and settings.toml
   sdk                              install the LuaLS library and Pluto plugin for your editor
+  settings types <plugin folder> [--stdout]
+                                   LuaLS types for astral.settings.get from the plugin's settings.toml
   editor settings | folder <file> | save <file> | push|test|lint <file>
                                    what the VS Code extension runs: LuaLS settings as JSON, and plugin actions by file
   keygen [<repo dir>]              write repo-signing.pem and repo-signing.pub
@@ -66,6 +68,7 @@ fn lint_folder(
     let mut source = String::new();
     lua_permissions::plugin_sources(folder, &mut source)?;
     let mut problems = compile_problems(folder)?;
+    problems.extend(crate::settings_schema::folder_problems(folder)?);
     for (call, needed) in lua_permissions::missing_permissions(map, &declared, &source) {
         problems.push(format!(
             "{call} needs \"{needed}\" in manifest.toml permissions"
@@ -132,6 +135,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         "lint" => lint(rest),
         "sdk" => create::sdk(&["install".to_owned()]),
         "editor" => crate::editor::run(rest),
+        "settings" => crate::settings_schema::run(rest),
         "keygen" | "sign" | "link" => {
             let mut forwarded = vec![command.clone()];
             forwarded.extend_from_slice(rest);

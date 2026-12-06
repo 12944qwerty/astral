@@ -14,7 +14,6 @@ astral = {
 		t = |key, args| -> args and $"{key}:{args.time or args.style}" or key,
 	},
 	settings = {
-		switch = function() end,
 		get = function(key, fallback)
 			if values[key] == nil then
 				return fallback

@@ -662,7 +662,9 @@ function astral.settings.button(key, title, callback, options) end
 ---@param title string
 ---@param options? { subtitle: string?, section: string?, tone: "info"|"danger"? }
 function astral.settings.notice(key, title, options) end
+---The stored value of a setting, else the default its row or `settings.toml` declared, else `fallback`.
 ---@param key string
+---@param fallback? astral.SettingValue
 ---@return astral.SettingValue?
 function astral.settings.get(key, fallback) end
 ---@param key string
@@ -679,6 +681,21 @@ function astral.settings.option(value, title, subtitle) end
 ---@param key string
 ---@param listener fun(value: astral.SettingValue, key: string)
 function astral.settings.on_change(key, listener) end
+---@class astral.SettingSchemaEntry
+---@field key string
+---@field type "switch"|"choice"|"number"|"text"|"color"|"notice"
+---@field title string an i18n key
+---@field subtitle? string an i18n key
+---@field section? string an i18n key
+---@field default? boolean|number|string
+---@field choices? { value: string, title: string, subtitle?: string }[] titles are i18n keys
+---@field min? number
+---@field max? number
+---@field step? number
+---@field max_length? integer
+---Declares settings rows from schema entries, translating their i18n keys. astral calls it with the plugin's `settings.toml` before `main.lua` runs. API 0.1.45.
+---@param entries astral.SettingSchemaEntry[]
+function astral.settings.apply_schema(entries) end
 
 astral.i18n = {}
 ---@type string

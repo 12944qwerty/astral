@@ -900,8 +900,8 @@ authors = [{ name = "sadan", id = "521819891141967883" }, { name = "adrian", id 
 [[plugins]]
 id = "astral.send-timestamps"
 name = "Send Timestamps"
-version = "0.1.0"
-min_api_version = "0.1.21"
+version = "0.1.1"
+min_api_version = "0.1.45"
 description = "Turns times like `17:30` in your messages into timestamps everyone sees in their own time zone, with a picker for any date and time."
 icon = "HourglassIcon"
 base = "plugins/astral.send-timestamps/"

@@ -2,6 +2,7 @@ local astral = astral
 local native = {
 	switch = astral.settings.switch,
 	button = astral.settings.button,
+	get = astral.settings.get,
 	set = astral.settings.set,
 	choice = astral.settings.choice,
 	number = astral.settings.number,
@@ -515,6 +516,17 @@ local listeners = {}
 
 astral.settings.values = values
 
+function astral.settings.get(key, fallback)
+	local value = native.get(key)
+	if value == nil then
+		value = values[key]
+	end
+	if value == nil then
+		return fallback
+	end
+	return value
+end
+
 function astral.settings.switch(key, title, default, options)
 	values[key] = native.switch(key, title, default, options)
 	return values[key]
@@ -616,6 +628,49 @@ end
 
 function astral.settings.option(value, title, subtitle)
 	return { value = value, title = title, subtitle = subtitle }
+end
+
+local SCHEMA_OPTIONS = { "min", "max", "step", "max_length", "icon", "searchable", "tone" }
+
+local function schema_text(key)
+	return key and astral.i18n.t(key) or nil
+end
+
+local function schema_options(entry)
+	local options = { subtitle = schema_text(entry.subtitle), section = schema_text(entry.section) }
+	for _, name in ipairs(SCHEMA_OPTIONS) do
+		options[name] = entry[name]
+	end
+	return options
+end
+
+local function schema_choices(entry)
+	local choices = {}
+	for index, choice in ipairs(entry.choices or {}) do
+		choices[index] = astral.settings.option(choice.value, schema_text(choice.title), schema_text(choice.subtitle))
+	end
+	return choices
+end
+
+local SCHEMA_ROWS = {
+	switch = |entry, title, options| -> astral.settings.switch(entry.key, title, entry.default == true, options),
+	choice = |entry, title, options| -> astral.settings.choice(entry.key, title, schema_choices(entry), entry.default, options),
+	number = function(entry, title, options)
+		options.default = entry.default
+		return astral.settings.number(entry.key, title, options)
+	end,
+	text = |entry, title, options| -> astral.settings.text(entry.key, title, entry.default or "", options),
+	color = |entry, title, options| -> astral.settings.color(entry.key, title, entry.default, options),
+	notice = |entry, title, options| -> astral.settings.notice(entry.key, title, options),
+}
+
+function astral.settings.apply_schema(entries)
+	for _, entry in ipairs(entries) do
+		local row = SCHEMA_ROWS[entry.type]
+		if row then
+			row(entry, schema_text(entry.title), schema_options(entry))
+		end
+	end
 end
 
 astral.state = {}

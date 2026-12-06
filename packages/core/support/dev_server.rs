@@ -230,9 +230,10 @@ fn put_plugin(request: &Request) -> Response {
     write_source(&directory.join(&main), main_source);
     for (path, module) in body.get("modules").and_then(Value::as_object).into_iter().flatten() {
         let translation = path.starts_with("i18n/") && extension(path) == "toml";
+        let settings_schema = path == "settings.toml";
         if let Some(source) = module
             .as_str()
-            .filter(|_| (extension(path) == "lua" || translation) && safe_relative(path))
+            .filter(|_| (extension(path) == "lua" || translation || settings_schema) && safe_relative(path))
         {
             write_source(&directory.join(path), source);
         }

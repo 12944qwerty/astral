@@ -1,0 +1,13 @@
+[[setting]]
+key = "replace"
+type = "switch"
+title = "REPLACE"
+subtitle = "REPLACE_SUBTITLE"
+default = true
+
+[[setting]]
+key = "pickerButton"
+type = "switch"
+title = "PICKER_SETTING"
+subtitle = "PICKER_SETTING_SUBTITLE"
+default = true

@@ -68,7 +68,7 @@ pub fn manifest(id: &str, name: &str, author: &str, permissions: &[&str]) -> Str
     )
 }
 
-fn sdk_directory() -> PathBuf {
+pub fn sdk_directory() -> PathBuf {
     let data = environment("XDG_DATA_HOME");
     if data.is_empty() {
         PathBuf::from(environment("HOME")).join(".local/share/astral/sdk")
