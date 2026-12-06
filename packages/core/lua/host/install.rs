@@ -113,6 +113,7 @@ entries! {
     client_set_network_recording => client::set_network_recording,
     client_network_requests => client::network_requests,
     client_clear_network => client::clear_network,
+    client_storage => client::storage,
     phoenix_call => phoenix::call,
     phoenix_methods => phoenix::methods,
     protobuf_set_bool_path => api::protobuf_set_bool_path,
@@ -456,6 +457,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("set_network_recording", client_set_network_recording),
                 ("network_requests", client_network_requests),
                 ("clear_network", client_clear_network),
+                ("storage", client_storage),
             ],
         );
         group(state, plugin, "phoenix", &[("call", phoenix_call), ("methods", phoenix_methods)]);

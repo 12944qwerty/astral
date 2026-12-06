@@ -3,6 +3,8 @@ use serde_json::{Map, Value, json};
 use super::api::{Outcome, push_flag, require_internal};
 use crate::app::host::{self, Reply, Request};
 use crate::app::inspector;
+use crate::diagnostics::disk_full;
+use crate::support::image_cache;
 use crate::lua::api::{self as lua, LuaState};
 use crate::lua::json::push_json;
 
@@ -87,4 +89,22 @@ pub unsafe fn clear_network(state: *mut LuaState) -> Outcome {
     unsafe { require_internal(state, "astral.client.clear_network") }?;
     inspector::clear();
     Ok(0)
+}
+
+pub fn storage_state() -> Value {
+    let free = image_cache::directory().and_then(|directory| disk_full::free_bytes(directory));
+    let failure = disk_full::latest_failure();
+    json!({
+        "free": free,
+        "low": disk_full::is_low(free),
+        "threshold": disk_full::LOW_STORAGE_BYTES,
+        "failed_at": failure.as_ref().map(|(at, _)| *at),
+        "failed_file": failure.map(|(_, file)| file),
+    })
+}
+
+pub unsafe fn storage(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.client.storage") }?;
+    unsafe { push_json(state, &storage_state(), 0) };
+    Ok(1)
 }

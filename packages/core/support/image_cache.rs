@@ -2,6 +2,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
+use crate::diagnostics::disk_full;
+use crate::support::bridge::epoch_ms;
 use crate::support::crypto::{hex, sha256};
 use crate::support::files::{read_text, write_atomically};
 
@@ -21,7 +23,7 @@ pub fn configure(directory: &Path) {
     let _ = DIRECTORY.set(directory.to_path_buf());
 }
 
-fn directory() -> Option<&'static PathBuf> {
+pub fn directory() -> Option<&'static PathBuf> {
     DIRECTORY.get()
 }
 
@@ -147,6 +149,9 @@ fn trim(directory: &Path) {
 pub fn store(url: &str, bytes: &[u8]) -> bool {
     let Some(directory) = directory() else { return false };
     if !is_image(bytes) || bytes.len() as u64 > MAX_IMAGE_BYTES {
+        return false;
+    }
+    if !disk_full::has_room(directory, epoch_ms()) {
         return false;
     }
     if !write_atomically(&directory.join(key(url)), bytes) {

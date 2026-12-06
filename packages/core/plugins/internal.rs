@@ -68,6 +68,15 @@ const PLUGINS: &[InternalPlugin] = &[
             internal_file!("badges", "i18n/en-US.toml"),
         ],
     },
+    InternalPlugin {
+        identifier: "astral.storage-guard",
+        files: &[
+            internal_file!("storage-guard", "manifest.toml"),
+            internal_file!("storage-guard", "main.lua"),
+            internal_file!("storage-guard", "main.luac"),
+            internal_file!("storage-guard", "i18n/en-US.toml"),
+        ],
+    },
 ];
 
 pub fn root_beside(plugins: &str) -> Option<PathBuf> {

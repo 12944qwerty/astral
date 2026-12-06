@@ -1,0 +1,3 @@
+TITLE = "Storage almost full"
+LOW = "Only {free} left. astral paused its caches until you free up space."
+FAILED = "astral could not save {file} because the device is out of storage. Free up space to keep your settings."

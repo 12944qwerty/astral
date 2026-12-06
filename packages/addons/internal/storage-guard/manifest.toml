@@ -1,0 +1,10 @@
+id = "astral.storage-guard"
+name = "Storage Guard"
+description = "Warns when the device is nearly out of storage, while astral pauses its caches so Discord keeps working."
+version = "1.0.0"
+icon = "res://ic_mana_warning"
+main = "main.lua"
+permissions = ["internal", "events.lifecycle", "ui.toasts"]
+
+[[authors]]
+name = "astral"

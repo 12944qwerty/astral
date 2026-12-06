@@ -7,6 +7,7 @@ mod crash_capture;
 mod cutout;
 mod dex;
 mod discord_cache;
+mod disk_full;
 mod discord_identity;
 mod discord_settings_override;
 mod env_report;
