@@ -36,35 +36,6 @@ rows = [
 	{ key = "soft-restart", title = "ASTRAL_SOFT_RESTART", icon = "ic_mana_refresh", kind = "link", subtitle = "ASTRAL_RESTART_ASTRALS_RUNTIME_THEME_AND_ICONS" },
 ]
 
-[design]
-title = "ASTRAL_DESIGN"
-
-[[design.sections]]
-title = "ASTRAL_THEMES"
-rows = [{ insert = "themes" }]
-
-[[design.sections]]
-title = "ASTRAL_ICON_PACKS"
-rows = [{ insert = "icon-packs" }]
-
-[[design.sections]]
-title = "ASTRAL_EMOJI_PACKS"
-rows = [
-	{ insert = "emoji-packs" },
-	{ key = "emoji-animated", title = "ASTRAL_ANIMATED_EMOJI", icon = "ic_mana_sparkles", kind = "switch", on = "@emoji-animated", subtitle = "ASTRAL_USE_A_PACKS_ANIMATED_EMOJI_WHERE" },
-]
-
-[[design.sections]]
-title = "ASTRAL_FONTS"
-rows = [{ insert = "font-packs" }]
-
-[[design.sections]]
-title = "ASTRAL_GET_MORE"
-rows = [
-	{ key = "import-unbound-theme", title = "ASTRAL_IMPORT_UNBOUND_THEME", icon = "ic_mana_download", kind = "link", subtitle = "ASTRAL_CONVERT_AN_UNBOUND_THEME_FILE_INTO" },
-	{ key = "browse", title = "ASTRAL_BROWSE_THEMES", icon = "ic_mana_shop", kind = "link" },
-]
-
 [updates]
 title = "ASTRAL_UPDATES"
 

@@ -14,6 +14,7 @@ use crate::support::translations::{tr, tr_with};
 
 const PLUGIN_ROUTE: &str = "plugin:";
 const PLUGIN_SETTINGS_ROUTE: &str = "plugin-settings:";
+const DESIGN_PLUGIN: &str = "astral.design";
 const PLUGIN_COLOR_ROUTE: &str = "plugin-color:";
 const PLUGIN_CHOICE_ROUTE: &str = "plugin-choice:";
 const CATALOG_REFRESH_SECONDS: i64 = 6 * 60 * 60;
@@ -380,24 +381,19 @@ fn staff_subtitle() -> &'static str {
     }
 }
 
-pub const LAYOUT_VALUES: [&str; 10] = [
+pub const LAYOUT_VALUES: [&str; 9] = [
     "version",
     "discord-version",
     "developer-subtitle",
     "staff-subtitle",
-    "emoji-animated",
     "astral-status",
     "astral-installed",
     "discord-support",
     "auto-update",
     "update-notifications",
 ];
-pub const LAYOUT_ROWS: [&str; 7] = [
+pub const LAYOUT_ROWS: [&str; 3] = [
     "sync",
-    "themes",
-    "icon-packs",
-    "emoji-packs",
-    "font-packs",
     "addon-updates",
     "check-refresh",
 ];
@@ -414,7 +410,6 @@ impl layout::Source for PageSource {
             "discord-version" => json!(self.context.discord_version),
             "developer-subtitle" => json!(developer_subtitle()),
             "staff-subtitle" => json!(staff_subtitle()),
-            "emoji-animated" => json!(host("emojiAnimated", &json!([])).as_bool().unwrap_or(false)),
             "astral-status" => json!(astral_status()),
             "astral-installed" => json!(tr_with("ASTRAL_INSTALLED_DETAIL", &[("version", version())])),
             "discord-support" => json!(if self.context.compatibility == "ready" {
@@ -431,25 +426,6 @@ impl layout::Source for PageSource {
     fn rows(&self, name: &str) -> Vec<Value> {
         match name {
             "sync" => vec![sync_row()],
-            "themes" => choice_rows(
-                &host_list("themes"),
-                &host_text("activeTheme"),
-                "theme.",
-                "res://ic_mana_paint_palette",
-            ),
-            "icon-packs" => icon_pack_rows(),
-            "emoji-packs" => choice_rows(
-                &host_list("emojiPacks"),
-                &host_text("activeEmojiPack"),
-                "emoji-pack.",
-                "res://ic_mana_reaction",
-            ),
-            "font-packs" => choice_rows(
-                &host_list("fontPacks"),
-                &host_text("activeFontPack"),
-                "font-pack.",
-                "res://ic_mana_letters",
-            ),
             "addon-updates" => addon_update_rows(),
             "check-refresh" => vec![check_row("refresh", tr("ASTRAL_CHECK_FOR_UPDATES"))],
             _ => Vec::new(),
@@ -1085,6 +1061,12 @@ fn plugin_choice_action(target: &str, key: &str, changed: &Changed) -> Option<St
     Some("..".into())
 }
 
+fn design_page() -> Value {
+    let mut design = plugin_settings_page(DESIGN_PLUGIN);
+    design["title"] = json!(tr("ASTRAL_DESIGN"));
+    design
+}
+
 fn plugin_settings_page(identifier: &str) -> Value {
     let Some(plugin) = plugin_with_id(identifier) else {
         return plugin_page(identifier);
@@ -1138,47 +1120,40 @@ fn plugin_settings_page(identifier: &str) -> Value {
     page(&string(&plugin, "name"), sections)
 }
 
-fn choice_rows(items: &[Value], active: &str, prefix: &str, icon: &str) -> Vec<Value> {
-    items
-        .iter()
-        .map(|item| {
-            let id = string(item, "id");
-            let mut choice = row(
-                &format!("{prefix}{id}"),
-                &string(item, "name"),
-                icon,
-                if id == active { ROW_SELECTED } else { ROW_CHOICE },
-            );
-            if let Some(description) = item.get("description").filter(|description| description.is_string()) {
-                choice["subtitle"] = description.clone();
-            }
-            choice
-        })
-        .collect()
+pub fn pack_state() -> Value {
+    json!({
+        "themes": host_list("themes"),
+        "icon_packs": host_list("iconPacks"),
+        "emoji_packs": host_list("emojiPacks"),
+        "font_packs": host_list("fontPacks"),
+        "active": {
+            "theme": host_text("activeTheme"),
+            "icon_pack": host_text("activeIconPack"),
+            "emoji_pack": host_text("activeEmojiPack"),
+            "font_pack": host_text("activeFontPack"),
+        },
+        "emoji_animated": host("emojiAnimated", &json!([])).as_bool().unwrap_or(false),
+    })
 }
 
-fn icon_pack_rows() -> Vec<Value> {
-    let active_pack = host_text("activeIconPack");
-    host_list("iconPacks")
-        .iter()
-        .map(|pack| {
-            let id = string(pack, "id");
-            let mut choice = row(
-                &format!("icon-pack.{id}"),
-                &string(pack, "name"),
-                "res://ic_mana_image",
-                if id == active_pack { ROW_SELECTED } else { ROW_CHOICE },
-            );
-            let description = string(pack, "description");
-            let count = number(pack, "count") as i64;
-            choice["subtitle"] = json!(if count != 0 {
-                format!("{description} · {count} icons")
-            } else {
-                description
-            });
-            choice
-        })
-        .collect()
+pub fn select_pack(kind: &str, id: &str) -> bool {
+    let method = match kind {
+        "theme" => "applyTheme",
+        "icon_pack" => "selectIconPack",
+        "emoji_pack" => "selectEmojiPack",
+        "font_pack" => "selectFontPack",
+        _ => return false,
+    };
+    host(method, &json!([id]));
+    true
+}
+
+pub fn set_emoji_animated(animated: bool) {
+    host("setEmojiAnimated", &json!([animated]));
+}
+
+pub fn import_unbound_theme() {
+    host("importUnboundTheme", &json!([]));
 }
 
 fn installed_version(identifier: &str, kind: &str) -> Option<String> {
@@ -1659,6 +1634,7 @@ fn plugin_action(identifier: &str, key: &str, changed: &Changed) -> Option<Strin
         host("removeStorage", &json!([identifier]));
         host("remove", &json!([identifier]));
         host("rescan", &json!([]));
+        crate::lua::host::emit_event("addons.change");
         changed();
         return Some("..".into());
     }
@@ -1799,7 +1775,7 @@ pub fn model(route: &str) -> Value {
         return plugin_page(identifier);
     }
     match route {
-        "design" => declared_page("design", context),
+        "design" => design_page(),
         "marketplace" => marketplace_page(),
         "updates" => declared_page("updates", context),
         "crashes" => crashes_page(),
@@ -1824,6 +1800,9 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
     }
     if let Some(identifier) = route.strip_prefix(PLUGIN_ROUTE) {
         return plugin_action(identifier, key, &changed);
+    }
+    if route == "design" {
+        return plugin_action(DESIGN_PLUGIN, key, &changed);
     }
     if key == "browse" {
         return Some("marketplace".into());
@@ -1925,24 +1904,6 @@ pub fn action(route: &str, key: &str, changed: Changed) -> Option<String> {
     }
     if let Some(index) = key.strip_prefix("report.") {
         return simple("openReport", &json!([leading_integer(index).max(0)]));
-    }
-    if route == "design" {
-        if let Some(pack) = key.strip_prefix("emoji-pack.") {
-            return simple("selectEmojiPack", &json!([pack]));
-        }
-        if let Some(pack) = key.strip_prefix("font-pack.") {
-            return simple("selectFontPack", &json!([pack]));
-        }
-        if key == "switch.emoji-animated" {
-            let animated = host("emojiAnimated", &json!([])).as_bool().unwrap_or(false);
-            return simple("setEmojiAnimated", &json!([!animated]));
-        }
-        if let Some(pack) = key.strip_prefix("icon-pack.") {
-            return simple("selectIconPack", &json!([pack]));
-        }
-        if let Some(theme) = key.strip_prefix("theme.") {
-            return simple("applyTheme", &json!([theme]));
-        }
     }
     if route == "marketplace"
         && let Some(url) = key.strip_prefix("repository.")

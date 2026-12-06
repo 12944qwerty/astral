@@ -120,6 +120,7 @@ lua_enums! {
         ScreenChange = "screen.change",
         NetworkOnline = "network.online",
         NetworkOffline = "network.offline",
+        AddonsChange = "addons.change",
         MessageCreate = "message.create",
         MessageFilter = "message.filter",
         Gateway = "gateway",

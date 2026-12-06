@@ -1531,6 +1531,7 @@ pub fn emit_event(name: &str) {
         | Event::ScreenChange
         | Event::NetworkOnline
         | Event::NetworkOffline
+        | Event::AddonsChange
         | Event::PictureInPictureStart
         | Event::PictureInPictureStop),
     ) = Event::parse(name)

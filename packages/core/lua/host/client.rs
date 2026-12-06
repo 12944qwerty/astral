@@ -108,3 +108,28 @@ pub unsafe fn storage(state: *mut LuaState) -> Outcome {
     unsafe { push_json(state, &storage_state(), 0) };
     Ok(1)
 }
+
+pub unsafe fn packs(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.client.packs") }?;
+    unsafe { push_json(state, &crate::settings::pages::pack_state(), 0) };
+    Ok(1)
+}
+
+pub unsafe fn select_pack(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.client.select_pack") }?;
+    let kind = unsafe { super::api::check_text(state, 1) }?;
+    let id = unsafe { super::api::opt_text(state, 2, "") }?;
+    unsafe { push_flag(state, crate::settings::pages::select_pack(&kind, &id)) }
+}
+
+pub unsafe fn set_emoji_animated(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.client.set_emoji_animated") }?;
+    crate::settings::pages::set_emoji_animated(unsafe { lua::lua_toboolean(state, 1) } != 0);
+    Ok(0)
+}
+
+pub unsafe fn import_unbound_theme(state: *mut LuaState) -> Outcome {
+    unsafe { require_internal(state, "astral.client.import_unbound_theme") }?;
+    crate::settings::pages::import_unbound_theme();
+    Ok(0)
+}

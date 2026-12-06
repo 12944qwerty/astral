@@ -29,4 +29,4 @@ local function check()
 end
 
 check()
-astral.events.on("app.foreground", check)
+astral.events.on(astral.Event.AppForeground, check)

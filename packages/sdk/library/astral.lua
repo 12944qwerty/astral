@@ -119,6 +119,7 @@ local Event = {
 	ScreenChange = "screen.change",
 	NetworkOnline = "network.online",
 	NetworkOffline = "network.offline",
+	AddonsChange = "addons.change",
 	MessageCreate = "message.create",
 	MessageFilter = "message.filter",
 	Gateway = "gateway",
@@ -1453,6 +1454,19 @@ function astral.client.clear_network() end
 ---Free storage in bytes (`free`), whether it is below the 256 MiB mark at which astral pauses its caches (`low`, `threshold`), and the last write that failed for lack of space (`failed_at`, `failed_file`). Internal plugins only (`internal`).
 ---@return { free: integer?, low: boolean, threshold: integer, failed_at: integer?, failed_file: string? }
 function astral.client.storage() end
+---Installed themes, icon, emoji and font packs (`themes`, `icon_packs`, `emoji_packs`, `font_packs`), the active one of each (`active.theme`, `active.icon_pack`, `active.emoji_pack`, `active.font_pack`) and `emoji_animated`. Internal plugins only (`internal`).
+---@return table
+function astral.client.packs() end
+---Makes a pack active: `kind` is `theme`, `icon_pack`, `emoji_pack` or `font_pack`; an empty `id` goes back to Discord's own. Returns `false` for an unknown kind. Internal plugins only (`internal`).
+---@param kind string
+---@param id string?
+---@return boolean
+function astral.client.select_pack(kind, id) end
+---Turns a pack's animated emoji on or off. Internal plugins only (`internal`).
+---@param animated boolean
+function astral.client.set_emoji_animated(animated) end
+---Opens the file picker to convert an Unbound theme into an astral theme. Internal plugins only (`internal`).
+function astral.client.import_unbound_theme() end
 
 astral.phoenix = {}
 ---Sends `Module.method` to Phoenix's host bridge with JSON-like arguments and an optional body; returns false and a reason when it can't. Internal plugins only (`internal`), API 0.1.44.

@@ -742,6 +742,7 @@ fn install(package: Value, kind: c_int, notify: Notify) {
         });
         match result {
             Ok(installed) => {
+                crate::lua::host::emit_event("addons.change");
                 if let Some(callback) = config.installed {
                     unsafe {
                         callback(

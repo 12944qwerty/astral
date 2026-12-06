@@ -114,6 +114,10 @@ entries! {
     client_network_requests => client::network_requests,
     client_clear_network => client::clear_network,
     client_storage => client::storage,
+    client_packs => client::packs,
+    client_select_pack => client::select_pack,
+    client_set_emoji_animated => client::set_emoji_animated,
+    client_import_unbound_theme => client::import_unbound_theme,
     phoenix_call => phoenix::call,
     phoenix_methods => phoenix::methods,
     protobuf_set_bool_path => api::protobuf_set_bool_path,
@@ -458,6 +462,10 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("network_requests", client_network_requests),
                 ("clear_network", client_clear_network),
                 ("storage", client_storage),
+                ("packs", client_packs),
+                ("select_pack", client_select_pack),
+                ("set_emoji_animated", client_set_emoji_animated),
+                ("import_unbound_theme", client_import_unbound_theme),
             ],
         );
         group(state, plugin, "phoenix", &[("call", phoenix_call), ("methods", phoenix_methods)]);

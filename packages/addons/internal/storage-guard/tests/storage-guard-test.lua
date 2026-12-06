@@ -2,6 +2,7 @@ local storage = { free = 900 * 1024 * 1024, low = false }
 local toasts = {}
 local foreground
 astral = {
+	Event = { AddonsChange = "addons.change", AppForeground = "app.foreground" },
 	i18n = {
 		t = |key| -> key == "LOW" and "left {free}" or (key == "FAILED" and "lost {file}" or key),
 	},

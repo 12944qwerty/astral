@@ -352,7 +352,11 @@ pub unsafe fn settings_choice(state: *mut LuaState) -> Outcome {
     if key.is_empty() || key.len() > 48 || entry.options.is_empty() || plugin.switches.len() >= 32 {
         return Err("astral.settings.choice: invalid choice".into());
     }
-    if !plugin.switches.iter().any(|existing| existing.key == key) {
+    if let Some(existing) = plugin.switches.iter_mut().find(|existing| existing.key == key) {
+        existing.options = entry.options;
+        existing.title = entry.title;
+        existing.subtitle = entry.subtitle;
+    } else {
         entry.order = plugin.setting_count;
         plugin.setting_count += 1;
         plugin.switches.push(entry);
@@ -1533,7 +1537,8 @@ const fn event_permission(event: Event) -> Capability {
         | Event::AppScreenshot
         | Event::ScreenChange
         | Event::NetworkOnline
-        | Event::NetworkOffline => Capability::EventsLifecycle,
+        | Event::NetworkOffline
+        | Event::AddonsChange => Capability::EventsLifecycle,
         Event::MessageCreate => Capability::EventsMessages,
         Event::MessageFilter => Capability::EventsMessagesFilter,
         Event::Gateway => Capability::EventsGateway,
