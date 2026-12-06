@@ -106,6 +106,7 @@ astral.net.intercept({
 			catalog.badges[#catalog.badges + 1] = {
 				badge_id = CATALOG_ID_BASE + index,
 				name = badge.description,
+				description = t("CATALOG_DESCRIPTION"),
 				rarity = 1,
 				owned = true,
 				hidden = false,

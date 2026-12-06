@@ -57,4 +57,5 @@ assert(
 assert(intercept.request(request) == nil)
 local catalog = intercepts[2].response({ path = "/api/v9/users/@me/badges" }, { status = 200, body = "catalog" })
 assert(#catalog.body.badges == 3 and catalog.body.badges[2].owned and catalog.body.badges[2].badge_id > 22)
+assert(catalog.body.badges[2].description == "{mod}: {name}")
 print("cross-mod-badges ok")
