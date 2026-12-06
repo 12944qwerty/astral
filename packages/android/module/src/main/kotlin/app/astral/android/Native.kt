@@ -3,7 +3,6 @@ package app.astral.android
 object Native {
     @JvmStatic external fun assetImage(name: String?, pixels: Int, dark: Boolean): ByteArray?
     @JvmStatic external fun attachBridge(bridgeClass: Class<*>?)
-    @JvmStatic external fun cachedImage(url: String?): ByteArray?
     @JvmStatic external fun composerStyles(value: String?): String?
     @JvmStatic external fun cutoutShape(x: Double, y: Double, width: Double, height: Double): DoubleArray?
     @JvmStatic external fun emitEvent(event: String?)
@@ -31,5 +30,4 @@ object Native {
     @JvmStatic external fun renderSvg(svg: ByteArray?, width: Int, height: Int): ByteArray?
     @JvmStatic external fun resolveHostNames(dataDirectory: String?, sourceDirectory: String?)
     @JvmStatic external fun setEnabled(identifier: String?, enabled: Boolean)
-    @JvmStatic external fun sheetEvent(sheet: Long, action: String?, value: String?, closed: Boolean)
 }

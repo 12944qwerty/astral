@@ -106,7 +106,7 @@ fn once<T: Send + 'static>(
     })
 }
 
-fn listener<'local>(
+pub fn listener<'local>(
     env: &mut JNIEnv<'local>,
     interface: &'static str,
     action: impl for<'any> Fn(&mut JNIEnv<'any>, &JObjectArray<'any>) -> Result<()>

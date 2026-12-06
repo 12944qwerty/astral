@@ -31,6 +31,7 @@ mod phoenix_classes;
 mod phoenix_okhttp;
 mod picture_in_picture;
 mod plugin_secrets;
+mod plugin_sheet;
 mod property_table;
 mod reflection;
 mod resource_images;
@@ -107,10 +108,6 @@ fn java_bytes(env: &mut JNIEnv, value: Option<Vec<u8>>) -> jbyteArray {
         .filter(|value| !value.is_empty())
         .and_then(|value| env.byte_array_from_slice(&value).ok())
         .map_or(core::ptr::null_mut(), JByteArray::into_raw)
-}
-
-fn unsigned(value: jlong) -> u64 {
-    u64::try_from(value).unwrap_or(0)
 }
 
 #[unsafe(no_mangle)]
@@ -210,16 +207,6 @@ pub extern "system" fn Java_app_astral_android_Native_fetchHttps<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_cachedImage<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    url: JString<'local>,
-) -> jbyteArray {
-    let url = text(&mut env, &url);
-    java_bytes(&mut env, astral_core::support::image_cache::read(&url))
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_plugins<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -254,23 +241,6 @@ pub extern "system" fn Java_app_astral_android_Native_refreshDecorations<'local>
     _: JClass<'local>,
 ) {
     app::refresh_decorations();
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_sheetEvent<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    sheet: jlong,
-    action: JString<'local>,
-    value: JString<'local>,
-    closed: jboolean,
-) {
-    app::sheet_event(
-        unsigned(sheet),
-        text(&mut env, &action),
-        text(&mut env, &value),
-        closed == JNI_TRUE,
-    );
 }
 
 #[unsafe(no_mangle)]

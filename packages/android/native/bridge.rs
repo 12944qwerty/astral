@@ -3,9 +3,8 @@ use std::sync::Mutex;
 
 use astral_core::app::host::{Bridge, Reply, Request};
 use jni::JavaVM;
-use jni::objects::{GlobalRef, JClass, JObject, JStaticMethodID, JValue};
+use jni::objects::{GlobalRef, JClass, JStaticMethodID};
 use jni::signature::{Primitive, ReturnType};
-use jni::sys::jvalue;
 
 #[cfg(target_os = "android")]
 const LOG_INFO: core::ffi::c_int = 4;
@@ -37,32 +36,19 @@ pub fn log(line: &str) {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Method {
     RefreshEmoji,
-    OpenSheet,
-    UpdateSheet,
-    CloseSheet,
 }
 
 impl Method {
-    const ALL: [Method; 4] = [
-        Method::RefreshEmoji,
-        Method::OpenSheet,
-        Method::UpdateSheet,
-        Method::CloseSheet,
-    ];
+    const ALL: [Method; 1] = [Method::RefreshEmoji];
 
     const fn name(self) -> &'static str {
         match self {
             Method::RefreshEmoji => "refreshEmoji",
-            Method::OpenSheet => "openSheet",
-            Method::UpdateSheet => "updateSheet",
-            Method::CloseSheet => "closeSheet",
         }
     }
 
     const fn signature(self) -> &'static str {
         match self {
-            Method::OpenSheet | Method::UpdateSheet => "(JLjava/lang/String;)V",
-            Method::CloseSheet => "(J)V",
             Method::RefreshEmoji => "()V",
         }
     }
@@ -70,11 +56,6 @@ impl Method {
     const fn required(self) -> bool {
         matches!(self, Method::RefreshEmoji)
     }
-}
-
-pub enum Argument<'a> {
-    Text(&'a str),
-    Long(i64),
 }
 
 #[derive(Clone, Copy)]
@@ -125,7 +106,7 @@ impl JniBridge {
         Some(methods)
     }
 
-    fn call(&self, method: Method, arguments: &[Argument]) -> Returned {
+    fn call(&self, method: Method) -> Returned {
         let Some(id) = self.methods.get(&method).copied() else {
             return Returned::Failed;
         };
@@ -133,24 +114,9 @@ impl JniBridge {
             return Returned::Failed;
         };
         let outcome = env.with_local_frame(LOCAL_FRAME, |env| -> jni::errors::Result<Returned> {
-            let mut objects: Vec<JObject> = Vec::with_capacity(arguments.len());
-            for argument in arguments {
-                match argument {
-                    Argument::Text(text) => objects.push(JObject::from(env.new_string(text)?)),
-                    Argument::Long(_) => objects.push(JObject::null()),
-                }
-            }
-            let values: Vec<jvalue> = arguments
-                .iter()
-                .zip(&objects)
-                .map(|(argument, object)| match argument {
-                    Argument::Text(_) => JValue::Object(object).as_jni(),
-                    Argument::Long(value) => JValue::Long(*value).as_jni(),
-                })
-                .collect();
             let class = JClass::from(env.new_local_ref(self.class.as_obj())?);
             let kind = ReturnType::Primitive(Primitive::Void);
-            let result = unsafe { env.call_static_method_unchecked(&class, id, kind, &values) };
+            let result = unsafe { env.call_static_method_unchecked(&class, id, kind, &[]) };
             if env.exception_check().unwrap_or(false) {
                 let _ = env.exception_clear();
                 return Ok(Returned::Failed);
@@ -164,17 +130,13 @@ impl JniBridge {
         outcome.unwrap_or(Returned::Failed)
     }
 
-    fn locked(&self, method: Method, arguments: &[Argument]) -> Returned {
+    fn locked(&self, method: Method) -> Returned {
         let _held = self
             .calls
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        self.call(method, arguments)
+        self.call(method)
     }
-}
-
-fn succeeded(returned: &Returned) -> Reply {
-    Reply::Flag(!matches!(returned, Returned::Failed))
 }
 
 fn into_reply(returned: Returned) -> Reply {
@@ -314,16 +276,14 @@ impl Bridge for JniBridge {
             Request::Confirm { request, spec } => self.run(|env| {
                 crate::dialogs::confirm(env, request, crate::dialogs::ConfirmText::from_spec(spec))
             }),
-            Request::OpenSheet { sheet, spec } => succeeded(&self.locked(
-                Method::OpenSheet,
-                &[Argument::Long(signed(sheet)), Argument::Text(spec)],
-            )),
-            Request::UpdateSheet { sheet, spec } => into_reply(self.locked(
-                Method::UpdateSheet,
-                &[Argument::Long(signed(sheet)), Argument::Text(spec)],
-            )),
+            Request::OpenSheet { sheet, spec } => {
+                self.run(|env| crate::plugin_sheet::open(env, sheet, spec))
+            }
+            Request::UpdateSheet { sheet, spec } => {
+                self.done(|env| crate::plugin_sheet::update(env, sheet, spec))
+            }
             Request::CloseSheet { sheet } => {
-                into_reply(self.locked(Method::CloseSheet, &[Argument::Long(signed(sheet))]))
+                self.done(|env| crate::plugin_sheet::close(env, sheet))
             }
             Request::PickFile {
                 request,
@@ -367,7 +327,7 @@ impl Bridge for JniBridge {
                 })
             }
             Request::RefreshEmoji | Request::RefreshDecorations => {
-                let refreshed = into_reply(self.locked(Method::RefreshEmoji, &[]));
+                let refreshed = into_reply(self.locked(Method::RefreshEmoji));
                 self.run(crate::guest_host::post_pending_updates);
                 refreshed
             }
