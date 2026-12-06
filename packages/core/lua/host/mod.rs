@@ -161,6 +161,40 @@ pub struct SettingsButton {
     pub reference: c_int,
 }
 
+#[derive(Clone, Default)]
+pub struct SettingsNotice {
+    pub key: String,
+    pub title: String,
+    pub subtitle: String,
+    pub section: String,
+    pub tone: NoticeTone,
+    pub order: usize,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum NoticeTone {
+    #[default]
+    Info,
+    Danger,
+}
+
+impl NoticeTone {
+    pub fn parse(text: &str) -> Option<NoticeTone> {
+        match text {
+            "" | "info" => Some(NoticeTone::Info),
+            "danger" => Some(NoticeTone::Danger),
+            _ => None,
+        }
+    }
+
+    pub fn value(self) -> &'static str {
+        match self {
+            NoticeTone::Info => "info",
+            NoticeTone::Danger => "danger",
+        }
+    }
+}
+
 pub struct NodePatch {
     pub prefix: String,
     pub kind: String,
@@ -242,6 +276,7 @@ pub struct Plugin {
     pub state: Option<core::ptr::NonNull<LuaState>>,
     pub switches: Vec<Switch>,
     pub settings_buttons: Vec<SettingsButton>,
+    pub settings_notices: Vec<SettingsNotice>,
     pub text_settings: Vec<TextSetting>,
     pub setting_count: usize,
     pub decorators: Vec<Decorator>,
@@ -675,6 +710,7 @@ pub(crate) fn stop_plugin(plugin: *mut Plugin) {
     plugin_ref.switches.clear();
     plugin_ref.text_settings.clear();
     plugin_ref.settings_buttons.clear();
+    plugin_ref.settings_notices.clear();
     plugin_ref.setting_count = 0;
     plugin_ref.decorators.clear();
     nodes::forget_tags();
@@ -1079,6 +1115,16 @@ pub fn plugins_json() -> Value {
                 })
             })
             .collect();
+        let notices: Vec<Value> = plugin
+            .settings_notices
+            .iter()
+            .map(|entry| {
+                json!({
+                    "key": entry.key, "title": entry.title, "subtitle": entry.subtitle, "section": entry.section,
+                    "notice": entry.tone.value(), "order": entry.order,
+                })
+            })
+            .collect();
         let authors: Vec<Value> = plugin
             .package
             .authors
@@ -1099,6 +1145,7 @@ pub fn plugins_json() -> Value {
             "switches": switches,
             "textSettings": text_settings,
             "settingsButtons": buttons,
+            "settingsNotices": notices,
             "description": plugin.package.description,
             "icon": plugin.package.icon,
             "iconSvg": plugin.package.icon_svg,

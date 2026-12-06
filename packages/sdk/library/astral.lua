@@ -518,6 +518,10 @@ function Section:switch(key, title, default, options) end
 function Section:button(key, title, callback, options) end
 ---@param key string
 ---@param title string
+---@param options? { subtitle: string?, tone: "info"|"danger"? }
+function Section:notice(key, title, options) end
+---@param key string
+---@param title string
 ---@param default? string
 ---@param options? string|astral.SettingOptions
 ---@return string
@@ -653,6 +657,11 @@ function astral.settings.color(key, title, default, options) end
 ---@param callback fun()
 ---@param options? { subtitle: string?, section: string?, icon: string?, detail: string? }
 function astral.settings.button(key, title, callback, options) end
+---Adds a read-only notice row to the plugin's settings page, API 0.1.44.
+---@param key string
+---@param title string
+---@param options? { subtitle: string?, section: string?, tone: "info"|"danger"? }
+function astral.settings.notice(key, title, options) end
 ---@param key string
 ---@return astral.SettingValue?
 function astral.settings.get(key, fallback) end

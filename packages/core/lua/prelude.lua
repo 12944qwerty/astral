@@ -586,6 +586,10 @@ function Section:button(key, title, callback, options)
 	return astral.settings.button(key, title, callback, self:options(options))
 end
 
+function Section:notice(key, title, options)
+	return astral.settings.notice(key, title, self:options(options))
+end
+
 function Section:choice(key, title, choices, default, options)
 	return astral.settings.choice(key, title, choices, default, self:options(options))
 end

@@ -10,7 +10,7 @@ use crate::lua::api::{self as lua, LuaState, NOREF};
 use crate::lua::host::api::{
     Outcome, check_bytes, check_integer, check_text, check_type, has_permission, message_argument, opt_text, require_permission,
 };
-use crate::lua::host::{self as host, Platform, Plugin, SettingsButton, Switch, TextSetting};
+use crate::lua::host::{self as host, NoticeTone, Platform, Plugin, SettingsButton, SettingsNotice, Switch, TextSetting};
 use crate::lua::json::to_json;
 
 pub fn snowflake_text(value: &str) -> bool {
@@ -257,6 +257,49 @@ pub unsafe fn settings_button(state: *mut LuaState) -> Outcome {
         }
     }
     button.reference = unsafe { reference_at(state, 3) };
+    Ok(0)
+}
+
+pub unsafe fn settings_notice(state: *mut LuaState) -> Outcome {
+    let plugin = me(state);
+    let key = unsafe { check_text(state, 1) }?;
+    let title = unsafe { check_text(state, 2) }?;
+    if key.is_empty() || key.len() > 48 {
+        return Err("astral.settings.notice: invalid key".into());
+    }
+    let (subtitle, section, tone) = if unsafe { lua::is_table(state, 3) } {
+        unsafe {
+            (
+                field_string(state, 3, "subtitle"),
+                field_string(state, 3, "section"),
+                field_string(state, 3, "tone"),
+            )
+        }
+    } else {
+        Default::default()
+    };
+    let tone = NoticeTone::parse(&tone).ok_or("astral.settings.notice: tone is \"info\" or \"danger\"")?;
+    let position = match plugin.settings_notices.iter().position(|entry| entry.key == key) {
+        Some(position) => position,
+        None => {
+            if plugin.settings_notices.len() >= 8 {
+                return Err("astral.settings.notice: at most 8 notices per plugin".into());
+            }
+            let order = plugin.setting_count;
+            plugin.setting_count += 1;
+            plugin.settings_notices.push(SettingsNotice {
+                key,
+                order,
+                ..SettingsNotice::default()
+            });
+            plugin.settings_notices.len() - 1
+        }
+    };
+    let notice = &mut plugin.settings_notices[position];
+    notice.title = clip(&title, 160);
+    notice.subtitle = clip(&subtitle, 240);
+    notice.section = clip(&section, 48);
+    notice.tone = tone;
     Ok(0)
 }
 

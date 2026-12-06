@@ -86,6 +86,7 @@ Each plugin gets its own `lua_State` with `base`, `table`, `string`, `math`, `ut
 | `astral.settings.number(key, title, { min, max, step, default, subtitle, section })` | A number drawn as Phoenix's slider row; returns the current value |
 | `astral.settings.text(key, title, default, { max_length, subtitle, section })` | A multiline value edited in a native sheet; text length is limited to 16 KiB by default |
 | `astral.settings.button(key, title, fn, { subtitle, section, icon, detail })` | A tappable row on the plugin's settings page that calls `fn()`; sections created with `astral.settings.section` offer `:button` too |
+| `astral.settings.notice(key, title, { subtitle, section, tone })` | A read-only row with an info icon, or a warning icon when `tone = "danger"`; calling it again with the same key updates the text; sections offer `:notice` too; API 0.1.44 |
 | `astral.settings.values` | Live values of every declared setting, kept current by astral |
 | `astral.settings.on_change(key, fn)`, `astral.settings.get/set` | Change listeners and persisted values |
 | `astral.audio.speak(text, { language, rate })` | Reads up to 4 KiB of text aloud with the system voice; `language` is a BCP 47 tag and `rate` runs from 0 (slowest) to 1. Requires `audio` |

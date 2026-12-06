@@ -1065,6 +1065,25 @@ fn file_picker_and_dialogs(work: &Path) {
             .any(|button| button["key"] == "authorize" && button["section"] == "Account")
     });
     assert!(listed);
+    eval(
+        "astral.native-ui-test",
+        "astral.settings.section('Account'):notice('expired', 'Session expired', { tone = 'danger' })",
+    );
+    let notice = lua_host::plugins_json()
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|plugin| plugin["settingsNotices"].as_array().cloned().unwrap_or_default())
+        .find(|notice| notice["key"] == "expired");
+    assert_eq!(notice.as_ref().map(|notice| notice["notice"].clone()), Some(json!("danger")));
+    assert_eq!(notice.map(|notice| notice["section"].clone()), Some(json!("Account")));
+    assert!(
+        eval(
+            "astral.native-ui-test",
+            "return tostring(pcall(astral.settings.notice, 'bad', 'Bad', { tone = 'loud' }))"
+        )
+        .starts_with("false")
+    );
     ui::press_settings_button("astral.native-ui-test", "authorize");
     assert_eq!(eval("astral.native-ui-test", "return astral.storage.get('pressed')"), "yes");
     assert_eq!(eval("astral.native-ui-test", "return astral.storage.get('sheet_event')"), "closed:");

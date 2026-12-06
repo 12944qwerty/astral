@@ -550,7 +550,7 @@ fn author_avatars(plugin: &Value) -> Vec<Value> {
 }
 
 fn has_plugin_settings(plugin: &Value) -> bool {
-    ["switches", "textSettings", "settingsButtons"]
+    ["switches", "textSettings", "settingsButtons", "settingsNotices"]
         .iter()
         .any(|kind| !array(plugin, kind).is_empty())
 }
@@ -918,7 +918,10 @@ fn number_row(entry: &Value) -> Value {
 fn setting_row(entry: &Value, text_setting: bool) -> Value {
     let key = string(entry, "key");
     let title = string(entry, "title");
-    let mut result = if flag(entry, "button") {
+    let notice = string(entry, "notice");
+    let mut result = if !notice.is_empty() {
+        row(&format!("notice.{key}"), &title, notice_icon(&notice), ROW_INFO)
+    } else if flag(entry, "button") {
         with(
             row(&format!("button.{key}"), &title, &setting_icon(entry), ROW_LINK),
             json!({"detail": string(entry, "detail")}),
@@ -943,6 +946,13 @@ fn setting_row(entry: &Value, text_setting: bool) -> Value {
         result["subtitle"] = json!(subtitle);
     }
     result
+}
+
+fn notice_icon(tone: &str) -> &'static str {
+    match tone {
+        "danger" => "res://ic_mana_warning",
+        _ => "res://ic_mana_circle_information",
+    }
 }
 
 fn choice_setting_rows(entry: &Value) -> Vec<Value> {
@@ -1083,6 +1093,7 @@ fn plugin_settings_page(identifier: &str) -> Value {
     entries.extend(array(&plugin, "switches").into_iter().map(|entry| (entry, false)));
     entries.extend(array(&plugin, "textSettings").into_iter().map(|entry| (entry, true)));
     entries.extend(array(&plugin, "settingsButtons").into_iter().map(|entry| (entry, false)));
+    entries.extend(array(&plugin, "settingsNotices").into_iter().map(|entry| (entry, false)));
     entries.sort_by(|left, right| {
         number(&left.0, "order")
             .partial_cmp(&number(&right.0, "order"))

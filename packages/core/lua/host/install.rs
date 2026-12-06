@@ -121,6 +121,7 @@ entries! {
     translate => ui::translate,
     settings_switch => ui::settings_switch,
     settings_button => ui::settings_button,
+    settings_notice => ui::settings_notice,
     settings_choice => ui::settings_choice,
     settings_number => ui::settings_number,
     settings_text => ui::settings_text,
@@ -252,6 +253,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
             &[
                 ("switch", settings_switch),
                 ("button", settings_button),
+                ("notice", settings_notice),
                 ("choice", settings_choice),
                 ("number", settings_number),
                 ("text", settings_text),
