@@ -1,6 +1,6 @@
 use std::io::{Read, Write};
 
-use astral_tools::apk_signing::{debug_key_in, sign_v2};
+use astral_tools::apk_signing::{debug_key_in, sign_v2, verify};
 use zip::write::SimpleFileOptions;
 
 const BLOCK_MAGIC: &[u8; 16] = b"APK Sig Block 42";
@@ -68,6 +68,30 @@ fn debug_key_is_created_once_and_reused() {
         second
             .windows(certificate.len())
             .any(|window| window == certificate.as_slice())
+    );
+    let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn verify_accepts_a_signed_apk_and_names_its_certificate() {
+    let directory = key_directory("verify");
+    let signed = sign_v2(&unsigned_apk(), &debug_key_in(&directory).unwrap()).unwrap();
+    let certificate = std::fs::read(directory.join("android-debug-certificate.der")).unwrap();
+    let expected = format!("{:x}", <sha2::Sha256 as sha2::Digest>::digest(&certificate));
+    assert_eq!(verify(&signed).unwrap(), vec![expected]);
+    let _ = std::fs::remove_dir_all(directory);
+}
+
+#[test]
+fn verify_rejects_changed_contents_and_unsigned_apks() {
+    let directory = key_directory("tamper");
+    let mut signed = sign_v2(&unsigned_apk(), &debug_key_in(&directory).unwrap()).unwrap();
+    signed[100] ^= 1;
+    assert!(verify(&signed).unwrap_err().contains("do not match"));
+    assert!(
+        verify(&unsigned_apk())
+            .unwrap_err()
+            .contains("no v2 or v3 signature")
     );
     let _ = std::fs::remove_dir_all(directory);
 }

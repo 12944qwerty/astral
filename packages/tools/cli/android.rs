@@ -404,39 +404,16 @@ pub fn build_tool(name: &str) -> Result<String, String> {
     ))
 }
 
-const CERTIFICATE_DIGEST: &str = "certificate SHA-256 digest:";
-const SOURCE_STAMP: &str = "Source Stamp";
-
-fn verify_apk(signer: &str, apk: &Path) -> Result<(), String> {
+fn verify_apk(apk: &Path) -> Result<(), String> {
     let name = apk
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
-    let output = std::process::Command::new(signer)
-        .args(["verify", "--print-certs", &repo::text(apk)])
-        .output()
-        .map_err(|error| error.to_string())?;
-    let printed = format!(
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    if !output.status.success() {
-        return Err(format!("{name} does not verify: {printed}"));
-    }
-    let digests: Vec<&str> = printed
-        .lines()
-        .filter(|line| !line.starts_with(SOURCE_STAMP) && line.contains(CERTIFICATE_DIGEST))
-        .filter_map(|line| {
-            line.split_once(CERTIFICATE_DIGEST)
-                .map(|(_, digest)| digest.trim())
-        })
-        .collect();
-    if digests.is_empty() {
-        return Err(format!("{name} has no signer certificate: {printed}"));
-    }
-    if digests.contains(&DISCORD_CERTIFICATE) {
+    let bytes = std::fs::read(apk).map_err(|error| format!("{name}: {error}"))?;
+    let digests = crate::apk_signing::verify(&bytes)
+        .map_err(|error| format!("{name} does not verify: {error}"))?;
+    if digests.iter().any(|digest| digest == DISCORD_CERTIFICATE) {
         Ok(())
     } else {
         Err(format!(
@@ -452,11 +429,10 @@ pub fn download_apks(
     directory: &Path,
 ) -> Result<(i64, Vec<PathBuf>), String> {
     let code = version_code(channel)?;
-    let signer = build_tool("apksigner")?;
     let mut apks = Vec::new();
     for split in splits {
         let apk = download_split(code, split, directory)?;
-        verify_apk(&signer, &apk)?;
+        verify_apk(&apk)?;
         apks.push(apk);
     }
     Ok((code, apks))
