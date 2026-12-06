@@ -157,8 +157,9 @@ authors = [
 [[plugins]]
 id = "astral.gif-provider-switcher"
 name = "GIF Provider Switcher"
-version = "0.0.4"
-description = "Search GIFs from Tenor or Giphy instead of Klipy, and switch providers right from the GIF picker."
+version = "0.0.5"
+min_api_version = "0.1.41"
+description = "Search GIFs from Tenor or Giphy instead of Klipy, with their suggestions, categories and /gif, and switch providers right from the GIF picker."
 icon = "ReactionIcon"
 base = "plugins/astral.gif-provider-switcher/"
 authors = [
