@@ -60,9 +60,6 @@ class Astral : XposedModule() {
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
         runCatching { NavigationBack.install(this, param.classLoader) }.onFailure { Log.error("Failed to route system back", it) }
         runCatching { CutoutOverlay.install(this, resources) }.onFailure { Log.error("Failed to install the display cutout overlay", it) }
-        runCatching { Tooltips.install(this) }.onFailure { Log.error("Failed to install tooltips", it) }
-        runCatching { FontPacks.install(this) }.onFailure { Log.error("Failed to install font packs", it) }
-        runCatching { WebScripts.install(this) }.onFailure { Log.error("Failed to install web scripts", it) }
         runCatching { PictureInPicture.install(this, param.classLoader) }.onFailure { Log.error("Failed to install picture in picture", it) }
         runCatching { PhoenixClasses.resolve(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to find Phoenix's OkHttp classes", it) }
         runCatching { NetworkHooks.install(this, param.classLoader) }.onFailure { Log.error("Failed to hook Discord's network stack", it) }

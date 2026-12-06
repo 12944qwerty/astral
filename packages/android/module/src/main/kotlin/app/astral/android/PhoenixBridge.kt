@@ -444,11 +444,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun showTooltip(text: String) {
-        Tooltips.show(text)
-    }
-
-    @JvmStatic
     fun openWebAuth(request: Long, url: String, callbackURL: String) {
         mainHandler.post {
             val activity = activeActivity()

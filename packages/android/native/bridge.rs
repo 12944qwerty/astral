@@ -36,7 +36,6 @@ pub enum Method {
     OpenReport,
     RefreshEmoji,
     ShowAlert,
-    ShowTooltip,
     TriggerHaptic,
     CopyText,
     PickFile,
@@ -91,7 +90,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 52] = [
+    const ALL: [Method; 51] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -99,7 +98,6 @@ impl Method {
         Method::OpenReport,
         Method::RefreshEmoji,
         Method::ShowAlert,
-        Method::ShowTooltip,
         Method::TriggerHaptic,
         Method::CopyText,
         Method::PickFile,
@@ -155,7 +153,6 @@ impl Method {
             Method::OpenReport => "openReport",
             Method::RefreshEmoji => "refreshEmoji",
             Method::ShowAlert => "showAlert",
-            Method::ShowTooltip => "showTooltip",
             Method::TriggerHaptic => "triggerHaptic",
             Method::Announce => "announce",
             Method::ReadSecret => "readSecret",
@@ -229,7 +226,6 @@ impl Method {
             | Method::Announce
             | Method::CopyText
             | Method::OpenUrl
-            | Method::ShowTooltip
             | Method::DispatchGateway
             | Method::SendGateway => "(Ljava/lang/String;)V",
             Method::ShowAlert => "(Ljava/lang/String;Ljava/lang/String;)V",
@@ -484,7 +480,7 @@ impl Bridge for JniBridge {
                 &[Argument::Text(title), Argument::Text(message)],
             )),
             Request::ShowTooltip { text } => {
-                into_reply(self.locked(Method::ShowTooltip, &[Argument::Text(text)]))
+                Reply::Flag(crate::tooltips::show(&self.vm, text.to_owned()))
             }
             Request::Announce { text } => {
                 succeeded(&self.locked(Method::Announce, &[Argument::Text(text)]))

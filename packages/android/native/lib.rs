@@ -4,10 +4,13 @@ mod apk_signer;
 mod bridge;
 mod exchange;
 mod facts;
+mod font_packs;
 mod java;
 mod phoenix_access;
 mod shapes;
 mod startup;
+mod tooltips;
+mod web_scripts;
 
 use std::sync::{Arc, OnceLock};
 
@@ -19,7 +22,8 @@ use jni::JNIEnv;
 use jni::JavaVM;
 use jni::objects::{JByteArray, JClass, JObject, JObjectArray, JString};
 use jni::sys::{
-    JNI_FALSE, JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jdouble, jint, jlong, jobject, jstring,
+    JNI_FALSE, JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jdouble, jint, jlong, jobject,
+    jstring,
 };
 
 use self::bridge::JniBridge;
@@ -271,17 +275,6 @@ pub extern "system" fn Java_app_astral_android_Native_rewrite<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_webScript<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jstring {
-    java_text(
-        &mut env,
-        &astral_core::lua::host::web_scripts::running_document_script(),
-    )
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_plugins<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -412,31 +405,6 @@ pub extern "system" fn Java_app_astral_android_Native_sheetEvent<'local>(
         text(&mut env, &value),
         closed == JNI_TRUE,
     );
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_notePressedIdentifier<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    identifier: JString<'local>,
-) {
-    let identifier = text(&mut env, &identifier);
-    unsafe {
-        astral_core::wire::ids::astral_wire_note_pressed_identifier(
-            identifier.as_ptr(),
-            identifier.len(),
-        )
-    };
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_fontReplacement<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    requested: JString<'local>,
-) -> jstring {
-    let requested = text(&mut env, &requested);
-    java_text(&mut env, &app::fonts::replacement_line(&requested))
 }
 
 #[unsafe(no_mangle)]
@@ -884,14 +852,6 @@ pub extern "system" fn Java_app_astral_android_Native_webAuthNewCookies<'local>(
     java_text(&mut env, &cookies)
 }
 
-
-fn report_failure(env: &mut JNIEnv, what: &str, result: jni::errors::Result<()>) {
-    if let Err(error) = result {
-        let described = java::describe_failure(env, &error);
-        bridge::log(&format!("Failed to {what}: {described}"));
-    }
-}
-
 fn throw_state(env: &mut JNIEnv, message: &str) {
     let _ = env.throw_new("java/lang/IllegalStateException", message);
 }
@@ -905,7 +865,7 @@ pub extern "system" fn Java_app_astral_android_Native_prepare<'local>(
     handler: JClass<'local>,
 ) {
     let prepared = java::prepare(&mut env, &module, &loader, &handler);
-    report_failure(&mut env, "prepare astral's Java context", prepared);
+    java::log_failure(&mut env, "prepare astral's Java context", prepared);
 }
 
 #[unsafe(no_mangle)]
@@ -946,7 +906,9 @@ pub extern "system" fn Java_app_astral_android_Native_keepPhoenix<'local>(
     data_directory: JString<'local>,
 ) {
     if let Err(error) = startup::keep_phoenix(&text(&mut env, &data_directory)) {
-        bridge::log(&format!("Failed to keep Phoenix as Discord's client: {error}"));
+        bridge::log(&format!(
+            "Failed to keep Phoenix as Discord's client: {error}"
+        ));
     }
 }
 
@@ -976,7 +938,10 @@ pub extern "system" fn Java_app_astral_android_Native_extractResources<'local>(
     match startup::extract_resources(&module_apk, &data_directory) {
         Ok(folder) => java_text(&mut env, &folder),
         Err(error) => {
-            throw_state(&mut env, &format!("Failed to extract astral's resources: {error}"));
+            throw_state(
+                &mut env,
+                &format!("Failed to extract astral's resources: {error}"),
+            );
             core::ptr::null_mut()
         }
     }
@@ -991,15 +956,21 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
 ) -> jboolean {
     let data_directory = text(&mut env, &data_directory);
     let crashes = startup::record_java_crashes(&mut env, &data_directory);
-    report_failure(&mut env, "record Java crashes", crashes);
+    java::log_failure(&mut env, "record Java crashes", crashes);
     let names = texts(&mut env, &property_names);
     let capturing = startup::configure_capture(&data_directory, &names);
     let guest = startup::watch_guest_source(&mut env);
-    report_failure(&mut env, "watch where Phoenix loads its app code", guest);
+    java::log_failure(&mut env, "watch where Phoenix loads its app code", guest);
     let safe_start = startup::watch_safe_start(&mut env);
-    report_failure(&mut env, "watch for safe start", safe_start);
+    java::log_failure(&mut env, "watch for safe start", safe_start);
     let links = startup::route_incoming_links(&mut env);
-    report_failure(&mut env, "route incoming astral links", links);
+    java::log_failure(&mut env, "route incoming astral links", links);
+    let touches = tooltips::watch_touches(&mut env);
+    java::log_failure(&mut env, "watch touches for tooltips", touches);
+    let fonts = font_packs::install(&mut env);
+    java::log_failure(&mut env, "install font packs", fonts);
+    let web = web_scripts::install(&mut env);
+    java::log_failure(&mut env, "install web scripts", web);
     flag(capturing)
 }
 

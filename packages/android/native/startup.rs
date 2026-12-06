@@ -17,9 +17,17 @@ const LAUNCH_CLIENT: &str = "launch_client";
 const UNHEALTHY: &str = "unhealthy_phoenix_launches";
 const PREFERENCE_TYPES: [&str; 4] = ["string", "int", "boolean", "long"];
 const RESOURCE_PREFIX: &str = "assets/astral/";
-const BRIDGE_PACKAGES: [&str; 2] = ["com.discord.nativeapp.leyline.bridge", "com.discord.nativeapp.bridge"];
+const BRIDGE_PACKAGES: [&str; 2] = [
+    "com.discord.nativeapp.leyline.bridge",
+    "com.discord.nativeapp.bridge",
+];
 const LINKED_CREATOR: &str = "nativeCreateLinked";
-const GUEST_CREATORS: [&str; 4] = [LINKED_CREATOR, "nativeCreate", "nativeCreateMapped", "nativeCreatePrecompiled"];
+const GUEST_CREATORS: [&str; 4] = [
+    LINKED_CREATOR,
+    "nativeCreate",
+    "nativeCreateMapped",
+    "nativeCreatePrecompiled",
+];
 const SAFE_START_WINDOW: Duration = Duration::from_secs(10);
 const KEYCODE_VOLUME_DOWN: i32 = 25;
 const ACTION_DOWN: i32 = 0;
@@ -37,19 +45,26 @@ fn preference_entries(document: &str) -> Vec<(String, String)> {
     let mut rest = document;
     while let Some(start) = rest.find('<') {
         let tag = &rest[start + 1..];
-        let Some(kind) = PREFERENCE_TYPES.iter().find(|kind| tag.starts_with(&format!("{kind} name=\""))) else {
+        let Some(kind) = PREFERENCE_TYPES
+            .iter()
+            .find(|kind| tag.starts_with(&format!("{kind} name=\"")))
+        else {
             rest = &rest[start + 1..];
             continue;
         };
         let name_start = kind.len() + " name=\"".len();
-        let Some(name_length) = tag[name_start..].find('"') else { break };
+        let Some(name_length) = tag[name_start..].find('"') else {
+            break;
+        };
         let name = tag[name_start..name_start + name_length].to_owned();
         let Some(open_end) = tag.find('>') else { break };
         let length = if tag[..open_end].ends_with('/') {
             open_end + 1
         } else {
             let closing = format!("</{kind}>");
-            let Some(close) = tag.find(&closing) else { break };
+            let Some(close) = tag.find(&closing) else {
+                break;
+            };
             close + closing.len()
         };
         entries.push((name, format!("<{}", &tag[..length])));
@@ -64,7 +79,9 @@ fn phoenix_preferences(existing: &str) -> String {
         .filter(|(name, _)| name != LAUNCH_CLIENT && name != UNHEALTHY)
         .map(|(_, entry)| format!("\n    {}", entry.trim()))
         .collect();
-    format!("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"{LAUNCH_CLIENT}\">phoenix</string>{kept}\n</map>\n")
+    format!(
+        "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"{LAUNCH_CLIENT}\">phoenix</string>{kept}\n</map>\n"
+    )
 }
 
 pub fn keep_phoenix(data_directory: &str) -> std::result::Result<(), String> {
@@ -78,13 +95,18 @@ pub fn keep_phoenix(data_directory: &str) -> std::result::Result<(), String> {
     std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     let staging = parent.join("discord_fat_client.xml.astral");
     std::fs::write(&staging, document).map_err(|error| error.to_string())?;
-    std::fs::rename(&staging, &file).map_err(|error| format!("Failed to replace discord_fat_client.xml: {error}"))?;
+    std::fs::rename(&staging, &file)
+        .map_err(|error| format!("Failed to replace discord_fat_client.xml: {error}"))?;
     log("Kept Phoenix as Discord's client");
     Ok(())
 }
 
-fn resource_folder(module_apk: &Path, data_directory: &str) -> std::result::Result<PathBuf, String> {
-    let metadata = std::fs::metadata(module_apk).map_err(|error| format!("{}: {error}", module_apk.display()))?;
+fn resource_folder(
+    module_apk: &Path,
+    data_directory: &str,
+) -> std::result::Result<PathBuf, String> {
+    let metadata = std::fs::metadata(module_apk)
+        .map_err(|error| format!("{}: {error}", module_apk.display()))?;
     let modified = metadata
         .modified()
         .ok()
@@ -95,7 +117,10 @@ fn resource_folder(module_apk: &Path, data_directory: &str) -> std::result::Resu
         .join(format!("{modified}-{}", metadata.len())))
 }
 
-pub fn extract_resources(module_apk: &str, data_directory: &str) -> std::result::Result<String, String> {
+pub fn extract_resources(
+    module_apk: &str,
+    data_directory: &str,
+) -> std::result::Result<String, String> {
     let apk = Path::new(module_apk);
     let target = resource_folder(apk, data_directory)?;
     let complete = target.join(".complete");
@@ -110,8 +135,13 @@ pub fn extract_resources(module_apk: &str, data_directory: &str) -> std::result:
     let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
-        let name = entry.name().map(|name| name.to_string()).unwrap_or_default();
-        let Some(relative) = name.strip_prefix(RESOURCE_PREFIX) else { continue };
+        let name = entry
+            .name()
+            .map(|name| name.to_string())
+            .unwrap_or_default();
+        let Some(relative) = name.strip_prefix(RESOURCE_PREFIX) else {
+            continue;
+        };
         if entry.is_dir() || relative.contains("..") {
             continue;
         }
@@ -127,24 +157,40 @@ pub fn extract_resources(module_apk: &str, data_directory: &str) -> std::result:
 }
 
 fn bridge_class_names(name: &str) -> Vec<String> {
-    BRIDGE_PACKAGES.iter().map(|package| format!("{package}.{name}")).collect()
+    BRIDGE_PACKAGES
+        .iter()
+        .map(|package| format!("{package}.{name}"))
+        .collect()
 }
 
-pub fn bridge_class<'local>(env: &mut JNIEnv<'local>, name: &str, initialize: bool) -> Result<JClass<'local>> {
+pub fn bridge_class<'local>(
+    env: &mut JNIEnv<'local>,
+    name: &str,
+    initialize: bool,
+) -> Result<JClass<'local>> {
     let names = bridge_class_names(name);
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     java::first_discord_class(env, &names, initialize)
 }
 
-pub fn open_phoenix_access(env: &mut JNIEnv, native_directory: &str, apks: &[String]) -> std::result::Result<(), String> {
-    let prepared = crate::phoenix_access::prepare(native_directory, apks).unwrap_or_else(|error| error);
+pub fn open_phoenix_access(
+    env: &mut JNIEnv,
+    native_directory: &str,
+    apks: &[String],
+) -> std::result::Result<(), String> {
+    let prepared =
+        crate::phoenix_access::prepare(native_directory, apks).unwrap_or_else(|error| error);
     if prepared != "ready" {
         return Err(prepared);
     }
     bridge_class(env, "WasmRuntime", true).map_err(|error| java::describe_failure(env, &error))?;
     let opened = crate::phoenix_access::open().unwrap_or_else(|error| error);
     log(&format!("Phoenix access: {opened}"));
-    if opened == "opened" || opened == "already-open" { Ok(()) } else { Err(opened) }
+    if opened == "opened" || opened == "already-open" {
+        Ok(())
+    } else {
+        Err(opened)
+    }
 }
 
 fn guest_source(env: &mut JNIEnv, creator: &str, chain: &JObject) -> Result<String> {
@@ -153,7 +199,11 @@ fn guest_source(env: &mut JNIEnv, creator: &str, chain: &JObject) -> Result<Stri
     }
     let source = java::argument(env, chain, 1)?;
     let is_text = !source.is_null() && env.is_instance_of(&source, "java/lang/String")?;
-    let source = if is_text { java::text(env, &source)? } else { "bytes".to_owned() };
+    let source = if is_text {
+        java::text(env, &source)?
+    } else {
+        "bytes".to_owned()
+    };
     Ok(format!("{creator}:{source}"))
 }
 
@@ -188,7 +238,10 @@ pub fn watch_safe_start(env: &mut JNIEnv) -> Result<()> {
     let dispatch = java::declared_method(env, &activity, "dispatchKeyEvent", &[&key_event])?;
     java::hook(env, &dispatch, move |env, chain| {
         let event = java::argument(env, chain, 0)?;
-        if requested.load(Ordering::Relaxed) || launched.elapsed() > SAFE_START_WINDOW || !is_volume_down(env, &event)? {
+        if requested.load(Ordering::Relaxed)
+            || launched.elapsed() > SAFE_START_WINDOW
+            || !is_volume_down(env, &event)?
+        {
             return java::proceed(env, chain);
         }
         requested.store(true, Ordering::Relaxed);
@@ -202,11 +255,18 @@ fn claim_link(env: &mut JNIEnv, intent: &JObject) -> Result<()> {
     if intent.is_null() {
         return Ok(());
     }
-    let url = env.call_method(intent, "getDataString", "()Ljava/lang/String;", &[])?.l()?;
+    let url = env
+        .call_method(intent, "getDataString", "()Ljava/lang/String;", &[])?
+        .l()?;
     if url.is_null() || !app::links::open(&java::text(env, &url)?) {
         return Ok(());
     }
-    env.call_method(intent, "setData", "(Landroid/net/Uri;)Landroid/content/Intent;", &[JValue::Object(&JObject::null())])?;
+    env.call_method(
+        intent,
+        "setData",
+        "(Landroid/net/Uri;)Landroid/content/Intent;",
+        &[JValue::Object(&JObject::null())],
+    )?;
     Ok(())
 }
 
@@ -217,7 +277,9 @@ pub fn route_incoming_links(env: &mut JNIEnv) -> Result<()> {
     let create = java::declared_method(env, &activity, "onCreate", &[&bundle])?;
     java::hook(env, &create, |env, chain| {
         let activity = java::this_object(env, chain)?;
-        let intent = env.call_method(&activity, "getIntent", "()Landroid/content/Intent;", &[])?.l()?;
+        let intent = env
+            .call_method(&activity, "getIntent", "()Landroid/content/Intent;", &[])?
+            .l()?;
         claim_link(env, &intent)?;
         java::proceed(env, chain)
     })?;
@@ -232,12 +294,18 @@ pub fn route_incoming_links(env: &mut JNIEnv) -> Result<()> {
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| i64::try_from(since.as_millis()).unwrap_or(i64::MAX))
+        .map_or(0, |since| {
+            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+        })
 }
 
 fn record_crash(env: &mut JNIEnv, thread: &JObject, error: &JObject) -> Result<()> {
-    let Some(path) = CRASH_TRACE.get() else { return Ok(()) };
-    let name = env.call_method(thread, "getName", "()Ljava/lang/String;", &[])?.l()?;
+    let Some(path) = CRASH_TRACE.get() else {
+        return Ok(());
+    };
+    let name = env
+        .call_method(thread, "getName", "()Ljava/lang/String;", &[])?
+        .l()?;
     let name = java::text(env, &name)?;
     let trace = env
         .call_static_method(
@@ -247,7 +315,10 @@ fn record_crash(env: &mut JNIEnv, thread: &JObject, error: &JObject) -> Result<(
             &[JValue::Object(error)],
         )?
         .l()?;
-    let trace: String = format!("{name}: {}", java::text(env, &trace)?).chars().take(MAXIMUM_TRACE_CHARS).collect();
+    let trace: String = format!("{name}: {}", java::text(env, &trace)?)
+        .chars()
+        .take(MAXIMUM_TRACE_CHARS)
+        .collect();
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -265,7 +336,9 @@ pub fn record_java_crashes(env: &mut JNIEnv, data_directory: &str) -> Result<()>
             &[],
         )?
         .l()?;
-    let previous = (!previous.is_null()).then(|| env.new_global_ref(&previous)).transpose()?;
+    let previous = (!previous.is_null())
+        .then(|| env.new_global_ref(&previous))
+        .transpose()?;
     let interface = env.find_class("java/lang/Thread$UncaughtExceptionHandler")?;
     let handler = java::proxy(
         env,
@@ -297,10 +370,18 @@ pub fn record_java_crashes(env: &mut JNIEnv, data_directory: &str) -> Result<()>
 }
 
 pub fn take_java_crash(exit_timestamp_ms: i64) -> String {
-    let Some(path) = CRASH_TRACE.get() else { return String::new() };
-    let Ok(text) = std::fs::read_to_string(path) else { return String::new() };
-    let Some((written, trace)) = text.split_once('\n') else { return String::new() };
-    let Ok(written) = written.parse::<i64>() else { return String::new() };
+    let Some(path) = CRASH_TRACE.get() else {
+        return String::new();
+    };
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return String::new();
+    };
+    let Some((written, trace)) = text.split_once('\n') else {
+        return String::new();
+    };
+    let Ok(written) = written.parse::<i64>() else {
+        return String::new();
+    };
     if (written - exit_timestamp_ms).abs() > CRASH_MATCH_WINDOW_MS {
         return String::new();
     }
@@ -313,17 +394,29 @@ pub fn configure_capture(data_directory: &str, property_names: &[String]) -> boo
     if !folder.is_dir() {
         return false;
     }
-    log(&format!("Recording ViewWire batches to {}", folder.display()));
-    if let Err(error) = std::fs::write(folder.join("property-names.txt"), property_names.join("\n")) {
-        log(&format!("Failed to record Phoenix's property names: {error}"));
+    log(&format!(
+        "Recording ViewWire batches to {}",
+        folder.display()
+    ));
+    if let Err(error) = std::fs::write(folder.join("property-names.txt"), property_names.join("\n"))
+    {
+        log(&format!(
+            "Failed to record Phoenix's property names: {error}"
+        ));
     }
-    *CAPTURE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((folder, 0));
+    *CAPTURE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((folder, 0));
     true
 }
 
 pub fn capture_batch(batch: &[u8]) {
-    let mut capture = CAPTURE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let Some((folder, count)) = capture.as_mut() else { return };
+    let mut capture = CAPTURE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some((folder, count)) = capture.as_mut() else {
+        return;
+    };
     if *count >= MAXIMUM_CAPTURED_BATCHES {
         return;
     }

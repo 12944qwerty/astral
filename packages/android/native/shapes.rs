@@ -1,5 +1,5 @@
 use astral_core::render::cutout::{self, AstralCutoutFrame, Kind};
-use astral_core::render::{image_assets, tooltip};
+use astral_core::render::image_assets;
 use jni::JNIEnv;
 use jni::objects::{JClass, JDoubleArray, JString};
 use jni::sys::{JNI_FALSE, JNI_TRUE, jboolean, jbyteArray, jdouble, jdoubleArray, jint};
@@ -23,56 +23,6 @@ const fn kind_code(kind: Kind) -> jdouble {
         Kind::Notch => 1.0,
         Kind::Hole => 2.0,
     }
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_tooltipStyle<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jdoubleArray {
-    doubles(
-        &mut env,
-        &[
-            tooltip::MAX_TEXT_WIDTH,
-            tooltip::PADDING_X,
-            tooltip::PADDING_Y,
-            tooltip::ARROW_HEIGHT,
-            tooltip::RADIUS,
-            f64::from(tooltip::VISIBLE_MS),
-        ],
-    )
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_tooltipPlace<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    touch_x: jdouble,
-    touch_y: jdouble,
-    text_width: jdouble,
-    text_height: jdouble,
-    bounds_width: jdouble,
-    safe_top: jdouble,
-) -> jdoubleArray {
-    let (width, height) = tooltip::body_size(text_width, text_height);
-    let placed = tooltip::place(
-        tooltip::touch_anchor(touch_x, touch_y),
-        width,
-        height,
-        bounds_width,
-        safe_top,
-    );
-    doubles(
-        &mut env,
-        &[
-            placed.x,
-            placed.y,
-            placed.width,
-            placed.height,
-            placed.arrow_x,
-            if placed.below { 1.0 } else { 0.0 },
-        ],
-    )
 }
 
 #[unsafe(no_mangle)]

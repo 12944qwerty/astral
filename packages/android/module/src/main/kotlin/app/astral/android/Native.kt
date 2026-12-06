@@ -26,7 +26,6 @@ object Native {
     @JvmStatic external fun exportBackup(): String?
     @JvmStatic external fun extractResources(moduleApk: String?, dataDirectory: String?): String?
     @JvmStatic external fun fetchHttps(url: String?, limit: Int): ByteArray?
-    @JvmStatic external fun fontReplacement(requested: String?): String?
     @JvmStatic external fun guestEvent(event: ByteArray?): Int
     @JvmStatic external fun hostCallClaimed(frame: ByteArray?): Boolean
     @JvmStatic external fun hostRequestWanted(frame: ByteArray?): Boolean
@@ -48,7 +47,6 @@ object Native {
     @JvmStatic external fun networkFinish(exchange: Long, status: Int, headers: Array<String>?, body: ByteArray?): NetworkExchange.Plain?
     @JvmStatic external fun networkPlan(method: String?, url: String?): Int
     @JvmStatic external fun noteBlockedRequest()
-    @JvmStatic external fun notePressedIdentifier(identifier: String?)
     @JvmStatic external fun notificationReply(plugin: String?, channel: String?, message: String?, reply: String?)
     @JvmStatic external fun openPhoenixGate(nativeDirectory: String?, apks: Array<String>?)
     @JvmStatic external fun pageOpen(): Boolean
@@ -70,14 +68,11 @@ object Native {
     @JvmStatic external fun staffDevToolsEnabled(): Boolean
     @JvmStatic external fun syncChosen()
     @JvmStatic external fun takeJavaCrash(exitTimestamp: Long): String?
-    @JvmStatic external fun tooltipPlace(touchX: Double, touchY: Double, textWidth: Double, textHeight: Double, boundsWidth: Double, safeTop: Double): DoubleArray?
-    @JvmStatic external fun tooltipStyle(): DoubleArray?
     @JvmStatic external fun tweenFrame(nowMs: Double): ByteArray?
     @JvmStatic external fun tweensActive(): Boolean
     @JvmStatic external fun webAuthInitialCookies(request: Long, header: String?)
     @JvmStatic external fun webAuthIsCallback(request: Long, url: String?): Boolean
     @JvmStatic external fun webAuthNewCookies(request: Long, header: String?): String?
-    @JvmStatic external fun webScript(): String?
     @JvmStatic external fun withStaffReady(message: String?): String?
     @JvmStatic external fun withoutGatewayCompression(address: String?): String?
 }
