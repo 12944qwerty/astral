@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use astral_core::app::host::{Bridge, Reply, Request};
 use jni::JavaVM;
-use jni::objects::{GlobalRef, JClass, JObject, JStaticMethodID, JString, JValue, JValueOwned};
+use jni::objects::{GlobalRef, JClass, JObject, JStaticMethodID, JValue, JValueOwned};
 use jni::signature::{Primitive, ReturnType};
 use jni::sys::jvalue;
 
@@ -40,37 +40,18 @@ pub enum Method {
     DiscordRequest,
     ExportBackup,
     ImportBackup,
-    OpenReport,
     RefreshEmoji,
-    ShowAlert,
-    TriggerHaptic,
-    CopyText,
     PickFile,
     CancelFilePick,
     OpenWebAuth,
     CancelWebAuth,
-    EditText,
     RestartGatewaySession,
-    PasteText,
-    OpenUrl,
-    Notify,
-    Speak,
-    SetAudioRate,
-    ShareText,
-    PickDate,
-    EditMedia,
-    PlaySound,
-    StopAudio,
     DispatchGateway,
     SendGateway,
-    PressNode,
-    InsertComposerText,
-    ShowConfirm,
     OpenSheet,
     UpdateSheet,
     CloseSheet,
     SyncChooseFolder,
-    Announce,
     InvokeHost,
 }
 
@@ -78,46 +59,26 @@ pub enum Method {
 enum Returns {
     Nothing,
     Flag,
-    Text,
 }
 
 impl Method {
-    const ALL: [Method; 36] = [
+    const ALL: [Method; 17] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
         Method::ImportBackup,
-        Method::OpenReport,
         Method::RefreshEmoji,
-        Method::ShowAlert,
-        Method::TriggerHaptic,
-        Method::CopyText,
         Method::PickFile,
         Method::CancelFilePick,
         Method::OpenWebAuth,
         Method::CancelWebAuth,
-        Method::EditText,
         Method::RestartGatewaySession,
-        Method::PasteText,
-        Method::OpenUrl,
-        Method::Notify,
-        Method::Speak,
-        Method::SetAudioRate,
-        Method::ShareText,
-        Method::PickDate,
-        Method::EditMedia,
-        Method::PlaySound,
-        Method::StopAudio,
         Method::DispatchGateway,
         Method::SendGateway,
-        Method::PressNode,
-        Method::InsertComposerText,
-        Method::ShowConfirm,
         Method::OpenSheet,
         Method::UpdateSheet,
         Method::CloseSheet,
         Method::SyncChooseFolder,
-        Method::Announce,
         Method::InvokeHost,
     ];
 
@@ -127,34 +88,15 @@ impl Method {
             Method::DiscordRequest => "discordRequest",
             Method::ExportBackup => "exportBackup",
             Method::ImportBackup => "importBackup",
-            Method::OpenReport => "openReport",
             Method::RefreshEmoji => "refreshEmoji",
-            Method::ShowAlert => "showAlert",
-            Method::TriggerHaptic => "triggerHaptic",
-            Method::Announce => "announce",
             Method::InvokeHost => "invokeHost",
-            Method::CopyText => "copyText",
             Method::PickFile => "pickFile",
             Method::CancelFilePick => "cancelFilePick",
             Method::OpenWebAuth => "openWebAuth",
             Method::CancelWebAuth => "cancelWebAuth",
-            Method::EditText => "editText",
             Method::RestartGatewaySession => "restartGatewaySession",
-            Method::PasteText => "pasteText",
-            Method::OpenUrl => "openURL",
-            Method::Notify => "notify",
-            Method::Speak => "speak",
-            Method::SetAudioRate => "setAudioRate",
-            Method::ShareText => "shareText",
-            Method::PickDate => "pickDate",
-            Method::EditMedia => "editMedia",
-            Method::PlaySound => "playSound",
-            Method::StopAudio => "stopAudio",
             Method::DispatchGateway => "dispatchGateway",
             Method::SendGateway => "sendGateway",
-            Method::PressNode => "pressNode",
-            Method::InsertComposerText => "insertComposerText",
-            Method::ShowConfirm => "showConfirm",
             Method::OpenSheet => "openSheet",
             Method::UpdateSheet => "updateSheet",
             Method::CloseSheet => "closeSheet",
@@ -166,38 +108,16 @@ impl Method {
         match self {
             Method::Deliver => "([B)V",
             Method::DiscordRequest => "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
-            Method::ShowConfirm => {
-                "(JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
-            }
-            Method::PickFile | Method::OpenSheet | Method::UpdateSheet | Method::EditMedia => {
-                "(JLjava/lang/String;)V"
-            }
+            Method::PickFile | Method::OpenSheet | Method::UpdateSheet => "(JLjava/lang/String;)V",
             Method::CancelFilePick | Method::CancelWebAuth | Method::CloseSheet => "(J)V",
             Method::ExportBackup
             | Method::ImportBackup
             | Method::RefreshEmoji
             | Method::RestartGatewaySession
-            | Method::SyncChooseFolder
-            | Method::StopAudio => "()V",
-            Method::OpenReport
-            | Method::TriggerHaptic
-            | Method::Announce
-            | Method::CopyText
-            | Method::OpenUrl
-            | Method::DispatchGateway
-            | Method::SendGateway => "(Ljava/lang/String;)V",
-            Method::ShowAlert => "(Ljava/lang/String;Ljava/lang/String;)V",
-            Method::OpenWebAuth | Method::Notify | Method::Speak | Method::PlaySound => {
-                "(JLjava/lang/String;Ljava/lang/String;)V"
-            }
-            Method::EditText => "(JLjava/lang/String;Ljava/lang/String;I)V",
-            Method::PasteText => "()Ljava/lang/String;",
-            Method::SetAudioRate => "(J)Z",
-            Method::ShareText => "(Ljava/lang/String;)Z",
+            | Method::SyncChooseFolder => "()V",
+            Method::DispatchGateway | Method::SendGateway => "(Ljava/lang/String;)V",
+            Method::OpenWebAuth => "(JLjava/lang/String;Ljava/lang/String;)V",
             Method::InvokeHost => "([B)Z",
-            Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
-            Method::PressNode => "(Ljava/lang/String;ZJ)Z",
-            Method::InsertComposerText => "(Ljava/lang/String;Z)Z",
         }
     }
 
@@ -206,29 +126,17 @@ impl Method {
             self,
             Method::DispatchGateway
                 | Method::SendGateway
-                | Method::SetAudioRate
-                | Method::ShareText
-                | Method::PickDate
-                | Method::EditMedia
-                | Method::PressNode
-                | Method::InsertComposerText
-                | Method::ShowConfirm
                 | Method::OpenSheet
                 | Method::UpdateSheet
                 | Method::CloseSheet
                 | Method::SyncChooseFolder
-                | Method::Announce
                 | Method::InvokeHost
         )
     }
 
     const fn returns(self) -> Returns {
         match self {
-            Method::PressNode
-            | Method::InsertComposerText
-            | Method::ShareText
-            | Method::InvokeHost => Returns::Flag,
-            Method::PasteText => Returns::Text,
+            Method::InvokeHost => Returns::Flag,
             _ => Returns::Nothing,
         }
     }
@@ -237,16 +145,14 @@ impl Method {
 pub enum Argument<'a> {
     Text(&'a str),
     Long(i64),
-    Int(i32),
-    Flag(bool),
     Bytes(&'a [u8]),
 }
 
+#[derive(Clone, Copy)]
 enum Returned {
     Failed,
     Nothing,
     Flag(bool),
-    Text(Option<String>),
 }
 
 pub struct JniBridge {
@@ -315,8 +221,6 @@ impl JniBridge {
                 .map(|(argument, object)| match argument {
                     Argument::Text(_) | Argument::Bytes(_) => JValue::Object(object).as_jni(),
                     Argument::Long(value) => JValue::Long(*value).as_jni(),
-                    Argument::Int(value) => JValue::Int(*value).as_jni(),
-                    Argument::Flag(value) => JValue::Bool(u8::from(*value)).as_jni(),
                 })
                 .collect();
             let class = JClass::from(env.new_local_ref(self.class.as_obj())?);
@@ -324,7 +228,6 @@ impl JniBridge {
             let kind = match returns {
                 Returns::Nothing => ReturnType::Primitive(Primitive::Void),
                 Returns::Flag => ReturnType::Primitive(Primitive::Boolean),
-                Returns::Text => ReturnType::Object,
             };
             let result = unsafe { env.call_static_method_unchecked(&class, id, kind, &values) };
             if env.exception_check().unwrap_or(false) {
@@ -334,7 +237,7 @@ impl JniBridge {
             let Ok(result) = result else {
                 return Ok(Returned::Failed);
             };
-            Ok(convert(env, returns, result))
+            Ok(convert(returns, result))
         });
         outcome.unwrap_or(Returned::Failed)
     }
@@ -348,18 +251,10 @@ impl JniBridge {
     }
 }
 
-fn convert(env: &mut jni::JNIEnv, returns: Returns, result: JValueOwned) -> Returned {
+fn convert(returns: Returns, result: JValueOwned) -> Returned {
     match returns {
         Returns::Nothing => Returned::Nothing,
         Returns::Flag => Returned::Flag(result.z().unwrap_or(false)),
-        Returns::Text => {
-            let object = result.l().unwrap_or_else(|_| JObject::null());
-            if object.is_null() {
-                return Returned::Text(None);
-            }
-            let text = JString::from(object);
-            Returned::Text(env.get_string(&text).ok().map(String::from))
-        }
     }
 }
 
@@ -372,7 +267,6 @@ fn into_reply(returned: Returned) -> Reply {
         Returned::Failed => Reply::Flag(false),
         Returned::Nothing => Reply::Done,
         Returned::Flag(flag) => Reply::Flag(flag),
-        Returned::Text(text) => Reply::Text(text),
     }
 }
 
@@ -409,6 +303,10 @@ impl JniBridge {
         Reply::Flag(flag.flatten().unwrap_or(false))
     }
 
+    fn run(&self, work: impl FnOnce(&mut jni::JNIEnv) -> jni::errors::Result<()>) -> Reply {
+        self.flag_from(|env| work(env).map(|()| true))
+    }
+
     pub fn invoke_host(&self, frame: &[u8]) -> bool {
         matches!(
             self.call(Method::InvokeHost, &[Argument::Bytes(frame)]),
@@ -428,15 +326,14 @@ impl Bridge for JniBridge {
 
     fn request(&self, request: Request) -> Reply {
         match request {
-            Request::ShowAlert { title, message } => into_reply(self.locked(
-                Method::ShowAlert,
-                &[Argument::Text(title), Argument::Text(message)],
-            )),
+            Request::ShowAlert { title, message } => {
+                self.run(|env| crate::dialogs::alert(env, title.to_owned(), message.to_owned()))
+            }
             Request::ShowTooltip { text } => {
                 Reply::Flag(crate::tooltips::show(&self.vm, text.to_owned()))
             }
             Request::Announce { text } => {
-                succeeded(&self.locked(Method::Announce, &[Argument::Text(text)]))
+                self.run(|env| crate::system_actions::announce(env, text.to_owned()))
             }
             Request::ReadSecret { name } => Reply::Text(
                 self.with_env(|env| crate::plugin_secrets::read(env, name))
@@ -447,51 +344,43 @@ impl Bridge for JniBridge {
                     .unwrap_or(false),
             ),
             Request::TriggerHaptic { strength } => {
-                succeeded(&self.locked(Method::TriggerHaptic, &[Argument::Text(strength)]))
+                self.run(|env| crate::system_actions::trigger_haptic(env, strength))
             }
             Request::WriteClipboard { value } => {
-                succeeded(&self.locked(Method::CopyText, &[Argument::Text(value)]))
+                self.run(|env| crate::system_actions::copy_text(env, value.to_owned()))
             }
-            Request::ReadClipboard => into_reply(self.locked(Method::PasteText, &[])),
+            Request::ReadClipboard => Reply::Text(
+                self.with_env(|env| {
+                    let pasted = crate::system_actions::paste_text(env);
+                    java_value(env, "read the clipboard", pasted)
+                })
+                .flatten()
+                .flatten(),
+            ),
             Request::OpenUrl { url } => {
-                succeeded(&self.locked(Method::OpenUrl, &[Argument::Text(url)]))
+                self.run(|env| crate::system_actions::open_url(env, url.to_owned()))
             }
             Request::Notify {
                 delay_ms,
                 title,
                 payload,
-            } => succeeded(&self.locked(
-                Method::Notify,
-                &[
-                    Argument::Long(delay_ms),
-                    Argument::Text(title),
-                    Argument::Text(payload),
-                ],
-            )),
+            } => self
+                .run(|env| crate::notifications::notify(env, delay_ms, title.to_owned(), payload)),
             Request::Speak {
                 rate_permille,
                 text,
                 language,
-            } => succeeded(&self.locked(
-                Method::Speak,
-                &[
-                    Argument::Long(rate_permille),
-                    Argument::Text(text),
-                    Argument::Text(language),
-                ],
-            )),
+            } => self.run(|env| {
+                crate::audio::speak(env, rate_permille, text.to_owned(), language.to_owned())
+            }),
             Request::PlaySound {
                 volume_permille,
                 path,
-            } => succeeded(&self.locked(
-                Method::PlaySound,
-                &[
-                    Argument::Long(volume_permille),
-                    Argument::Text(path),
-                    Argument::Text(""),
-                ],
-            )),
-            Request::StopAudio => into_reply(self.locked(Method::StopAudio, &[])),
+            } => self.run(|env| crate::audio::play_sound(env, volume_permille, path.to_owned())),
+            Request::StopAudio => {
+                self.run(crate::audio::stop);
+                Reply::Done
+            }
             Request::WebAuth {
                 request,
                 url,
@@ -507,20 +396,9 @@ impl Bridge for JniBridge {
             Request::CancelWebAuth { request } => {
                 into_reply(self.locked(Method::CancelWebAuth, &[Argument::Long(signed(request))]))
             }
-            Request::Confirm { request, spec } => {
-                let confirm = ConfirmText::from_spec(spec);
-                succeeded(&self.locked(
-                    Method::ShowConfirm,
-                    &[
-                        Argument::Long(signed(request)),
-                        Argument::Text(&confirm.title),
-                        Argument::Text(&confirm.message),
-                        Argument::Text(&confirm.confirm),
-                        Argument::Text(&confirm.cancel),
-                        Argument::Text(&confirm.image),
-                    ],
-                ))
-            }
+            Request::Confirm { request, spec } => self.run(|env| {
+                crate::dialogs::confirm(env, request, crate::dialogs::ConfirmText::from_spec(spec))
+            }),
             Request::OpenSheet { sheet, spec } => succeeded(&self.locked(
                 Method::OpenSheet,
                 &[Argument::Long(signed(sheet)), Argument::Text(spec)],
@@ -552,18 +430,12 @@ impl Bridge for JniBridge {
                 identifier,
                 prefix,
                 after,
-            } => into_reply(self.call(
-                Method::PressNode,
-                &[
-                    Argument::Text(identifier),
-                    Argument::Flag(prefix),
-                    Argument::Long(after),
-                ],
-            )),
-            Request::InsertComposerText { text, replace } => into_reply(self.call(
-                Method::InsertComposerText,
-                &[Argument::Text(text), Argument::Flag(replace)],
-            )),
+            } => self.flag_from(|env| {
+                crate::system_actions::press_node(env, identifier.to_owned(), prefix, after)
+            }),
+            Request::InsertComposerText { text, replace } => self.flag_from(|env| {
+                crate::system_actions::insert_composer_text(env, text.to_owned(), replace)
+            }),
             Request::DispatchGateway { message } | Request::InjectGateway { message } => {
                 succeeded(&self.locked(Method::DispatchGateway, &[Argument::Text(message)]))
             }
@@ -574,7 +446,8 @@ impl Bridge for JniBridge {
                 into_reply(self.locked(Method::RefreshEmoji, &[]))
             }
             Request::OpenReport { text, .. } => {
-                into_reply(self.locked(Method::OpenReport, &[Argument::Text(text)]))
+                self.run(|env| crate::system_actions::open_report(env, text.to_owned()));
+                Reply::Done
             }
             Request::ExportBackup => into_reply(self.locked(Method::ExportBackup, &[])),
             Request::ImportBackup => into_reply(self.locked(Method::ImportBackup, &[])),
@@ -586,15 +459,9 @@ impl Bridge for JniBridge {
                 title,
                 value,
                 maximum,
-            } => succeeded(&self.locked(
-                Method::EditText,
-                &[
-                    Argument::Long(signed(request)),
-                    Argument::Text(title),
-                    Argument::Text(value),
-                    Argument::Int(maximum),
-                ],
-            )),
+            } => self.run(|env| {
+                crate::dialogs::edit_text(env, request, title.to_owned(), value.to_owned(), maximum)
+            }),
             Request::EnvironmentFacts => {
                 let platform = self.with_env(crate::environment_facts::collect);
                 Reply::Text(Some(crate::facts::merge(
@@ -629,24 +496,16 @@ impl Bridge for JniBridge {
                 self.with_env(|env| crate::sync_folder::write(env, contents))
                     .unwrap_or(false),
             ),
-            Request::EditMedia { request, url } => succeeded(&self.locked(
-                Method::EditMedia,
-                &[Argument::Long(signed(request)), Argument::Text(url)],
-            )),
-            Request::PickDate { request, spec } => {
-                let date = DateSpec::from_spec(spec);
-                succeeded(&self.locked(
-                    Method::PickDate,
-                    &[
-                        Argument::Long(signed(request)),
-                        Argument::Text(&date.title),
-                        Argument::Text(&date.mode),
-                        Argument::Long(date.initial),
-                        Argument::Long(date.minimum),
-                        Argument::Long(date.maximum),
-                    ],
-                ))
-            }
+            Request::EditMedia { request, url } => match self.vm_handle() {
+                Some(vm) => {
+                    crate::media_editor::edit(vm, request, url.to_owned());
+                    Reply::Flag(true)
+                }
+                None => Reply::Flag(false),
+            },
+            Request::PickDate { request, spec } => self.run(|env| {
+                crate::dialogs::pick_date(env, request, crate::dialogs::DateSpec::from_spec(spec))
+            }),
             Request::KeepAwake { on } => {
                 self.flag_from(|env| crate::window_controls::keep_awake(env, on))
             }
@@ -655,7 +514,7 @@ impl Bridge for JniBridge {
                 self.flag_from(|env| crate::cutout_overlay::set_enabled(env, visible))
             }
             Request::ShareText { text } => {
-                into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))
+                self.flag_from(|env| crate::system_actions::share_text(env, text))
             }
             Request::FileSavedMedia { album, since_ms } => {
                 let filed = self.vm_handle().is_some_and(|vm| {
@@ -675,9 +534,7 @@ impl Bridge for JniBridge {
                 })
                 .flatten(),
             ),
-            Request::SetAudioRate { rate_permille } => {
-                into_reply(self.locked(Method::SetAudioRate, &[Argument::Long(rate_permille)]))
-            }
+            Request::SetAudioRate { .. } => Reply::Flag(false),
             Request::PictureInPicture { width, height } => self.flag_from(|env| {
                 crate::picture_in_picture::enter(env, signed(width), signed(height))
             }),
@@ -693,75 +550,4 @@ impl Bridge for JniBridge {
 
 fn signed(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
-}
-
-const NO_DATE: i64 = i64::MIN;
-
-struct ConfirmText {
-    title: String,
-    message: String,
-    confirm: String,
-    cancel: String,
-    image: String,
-}
-
-fn spec_text(spec: &serde_json::Value, field: &str, fallback: &str) -> String {
-    spec[field]
-        .as_str()
-        .filter(|text| !text.is_empty())
-        .unwrap_or(fallback)
-        .to_owned()
-}
-
-impl ConfirmText {
-    fn from_spec(spec: &str) -> ConfirmText {
-        let spec: serde_json::Value = serde_json::from_str(spec).unwrap_or_default();
-        let details = spec["details"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|detail| detail["text"].as_str())
-            .filter(|text| !text.is_empty())
-            .map(|text| format!("\u{2022} {text}"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let message = [
-            spec_text(&spec, "subtitle", ""),
-            spec_text(&spec, "message", ""),
-            details,
-        ]
-        .into_iter()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n\n");
-        ConfirmText {
-            title: spec_text(&spec, "title", ""),
-            message,
-            confirm: spec_text(&spec, "confirm", "OK"),
-            cancel: spec_text(&spec, "cancel", "Cancel"),
-            image: spec_text(&spec, "image", ""),
-        }
-    }
-}
-
-struct DateSpec {
-    title: String,
-    mode: String,
-    initial: i64,
-    minimum: i64,
-    maximum: i64,
-}
-
-impl DateSpec {
-    fn from_spec(spec: &str) -> DateSpec {
-        let spec: serde_json::Value = serde_json::from_str(spec).unwrap_or_default();
-        let moment = |field: &str| spec[field].as_i64().unwrap_or(NO_DATE);
-        DateSpec {
-            title: spec_text(&spec, "title", ""),
-            mode: spec_text(&spec, "mode", "date"),
-            initial: moment("initial"),
-            minimum: moment("minimum"),
-            maximum: moment("maximum"),
-        }
-    }
 }

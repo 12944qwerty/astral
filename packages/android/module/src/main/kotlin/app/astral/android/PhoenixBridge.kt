@@ -2,28 +2,12 @@ package app.astral.android
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
-import java.util.Locale
-import android.speech.tts.TextToSpeech
-import android.media.MediaPlayer
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
-import android.view.HapticFeedbackConstants
-import android.text.InputFilter
-import android.text.InputType
-import android.graphics.BitmapFactory
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.Toast
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
@@ -41,16 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object PhoenixBridge {
     @Volatile var capturing = false
     private const val RETRY_INTERVAL_MS = 1000L
-    private const val NO_DATE = Long.MIN_VALUE
     private const val TWEEN_FRAME_MS = 16L
-    private const val NOTIFICATION_CHANNEL = "astral"
-    private const val FILE_SCHEME = "file://"
-    private var speech: TextToSpeech? = null
-    private var speechReady = false
-    private val speechQueue = mutableListOf<(TextToSpeech) -> Unit>()
-    private val speechIds = java.util.concurrent.atomic.AtomicInteger(0)
-    private var player: MediaPlayer? = null
-    private val notificationIds = java.util.concurrent.atomic.AtomicInteger(0x7a57)
     private val tweening = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private const val GUEST_EVENT_PASS = 0
@@ -351,15 +326,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun showAlert(title: String, message: String) {
-        mainHandler.post {
-            val activity = activeActivity() ?: return@post
-            if (activity.isFinishing || activity.isDestroyed) return@post
-            AlertDialog.Builder(activity).setTitle(title).setMessage(message).setPositiveButton("OK", null).show()
-        }
-    }
-
-    @JvmStatic
     fun openSheet(sheet: Long, spec: String) {
         val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
         mainHandler.post {
@@ -381,50 +347,6 @@ object PhoenixBridge {
     @JvmStatic
     fun closeSheet(sheet: Long) {
         mainHandler.post { PluginSheet.close(sheet) }
-    }
-
-    @JvmStatic
-    fun showConfirm(request: Long, title: String, message: String, confirm: String, cancel: String, image: String) {
-        mainHandler.post {
-            val activity = activeActivity()
-            if (activity == null || activity.isFinishing || activity.isDestroyed) {
-                Native.completeConfirm(request, false)
-                return@post
-            }
-            var answered = false
-            fun answer(accepted: Boolean) {
-                if (answered) return
-                answered = true
-                Native.completeConfirm(request, accepted)
-            }
-            val builder = AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setPositiveButton(confirm) { _, _ -> answer(true) }
-                .setNegativeButton(cancel) { _, _ -> answer(false) }
-                .setOnDismissListener { answer(false) }
-            if (message.isNotEmpty()) builder.setMessage(message)
-            if (image.isNotEmpty()) builder.setView(confirmImage(activity, image))
-            builder.show()
-        }
-    }
-
-    private fun confirmImage(activity: Activity, address: String): LinearLayout {
-        val side = (160 * activity.resources.displayMetrics.density).toInt()
-        val view = ImageView(activity).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(side, side)
-        }
-        Thread {
-            val bitmap = runCatching {
-                java.net.URL(address).openStream().use { BitmapFactory.decodeStream(it) }
-            }.getOrNull() ?: return@Thread
-            mainHandler.post { view.setImageBitmap(bitmap) }
-        }.start()
-        return LinearLayout(activity).apply {
-            gravity = android.view.Gravity.CENTER
-            setPadding(0, side / 8, 0, 0)
-            addView(view)
-        }
     }
 
     @JvmStatic
@@ -485,40 +407,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun triggerHaptic(strength: String) {
-        mainHandler.post {
-            val activity = activeActivity() ?: return@post
-            if (activity.isFinishing || activity.isDestroyed) return@post
-            val feedback = when (strength) {
-                "light" -> if (android.os.Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.KEYBOARD_TAP else HapticFeedbackConstants.VIRTUAL_KEY
-                "medium" -> HapticFeedbackConstants.VIRTUAL_KEY
-                "heavy" -> HapticFeedbackConstants.LONG_PRESS
-                else -> return@post
-            }
-            activity.window.decorView.performHapticFeedback(feedback)
-        }
-    }
-
-    @JvmStatic
-    fun announce(text: String) {
-        mainHandler.post {
-            val activity = activeActivity() ?: return@post
-            if (activity.isFinishing || activity.isDestroyed) return@post
-            activity.window.decorView.announceForAccessibility(text)
-        }
-    }
-
-    @JvmStatic
-    fun copyText(value: String) {
-        mainHandler.post {
-            val activity = activeActivity() ?: return@post
-            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
-            clipboard.setPrimaryClip(ClipData.newPlainText("astral", value))
-            Toast.makeText(activity, "Copied", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    @JvmStatic
     fun pickFile(request: Long, extensions: String) {
         mainHandler.post {
             if (pendingFilePick != null) {
@@ -550,38 +438,6 @@ object PhoenixBridge {
             if (pendingFilePick != request) return@post
             pendingFilePick = null
             activeActivity()?.let { activity -> runCatching { activity.finishActivity(PICK_FILE_REQUEST) } }
-        }
-    }
-
-    @JvmStatic
-    fun editText(request: Long, title: String, value: String, maximumLength: Int) {
-        mainHandler.post {
-            val activity = activeActivity()
-            if (activity == null || activity.isFinishing || activity.isDestroyed) {
-                Native.completeTextEdit(request, null)
-                return@post
-            }
-            val editor = EditText(activity)
-            editor.setText(value)
-            editor.setSelection(editor.text.length)
-            editor.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            editor.minLines = 5
-            editor.maxLines = 12
-            editor.filters = arrayOf(InputFilter { source, start, end, destination, replaceStart, replaceEnd ->
-                val next = buildString {
-                    append(destination, 0, replaceStart)
-                    append(source, start, end)
-                    append(destination, replaceEnd, destination.length)
-                }
-                if (next.toByteArray(Charsets.UTF_8).size <= maximumLength) null else ""
-            })
-            AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setView(editor)
-                .setNegativeButton("Cancel") { _, _ -> Native.completeTextEdit(request, null) }
-                .setPositiveButton("Save") { _, _ -> Native.completeTextEdit(request, editor.text.toString()) }
-                .setOnCancelListener { Native.completeTextEdit(request, null) }
-                .show()
         }
     }
 
@@ -638,264 +494,9 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun openReport(report: String) {
-        mainHandler.post {
-            val activity = activeActivity() ?: return@post
-            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return@post
-            clipboard.setPrimaryClip(ClipData.newPlainText("astral report", report))
-            Toast.makeText(activity, "Report copied", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    @JvmStatic
     fun refreshEmoji() {
         EmojiComposer.refresh()
         handler.post { if (guestHost != null) Native.pendingUpdates()?.let(::apply) }
-    }
-
-    @JvmStatic
-    fun pasteText(): String? {
-        val activity = activeActivity() ?: return null
-        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
-        return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString()
-    }
-
-    @JvmStatic
-    fun editMedia(request: Long, url: String) {
-        val activity = activeActivity()
-        if (activity == null) {
-            Native.completeMediaEdit(request, false)
-            return
-        }
-        requests.execute {
-            val saved = MediaEditor.saveAndEdit(activity, url)
-            Native.completeMediaEdit(request, saved)
-        }
-    }
-
-    @JvmStatic
-    fun pickDate(request: Long, title: String, mode: String, initial: Long, minimum: Long, maximum: Long) {
-        mainHandler.post {
-            val activity = activeActivity()
-            if (activity == null || activity.isFinishing || activity.isDestroyed) {
-                Native.completeDate(request, 0, false)
-                return@post
-            }
-            var answered = false
-            fun answer(picked: java.util.Calendar?) {
-                if (answered) return
-                answered = true
-                Native.completeDate(request, picked?.timeInMillis ?: 0, picked != null)
-            }
-            val calendar = java.util.Calendar.getInstance()
-            if (initial != NO_DATE) calendar.timeInMillis = initial
-            fun pickTime() {
-                val dialog = android.app.TimePickerDialog(activity, { _, hour, minute ->
-                    calendar.set(java.util.Calendar.HOUR_OF_DAY, hour)
-                    calendar.set(java.util.Calendar.MINUTE, minute)
-                    answer(calendar)
-                }, calendar.get(java.util.Calendar.HOUR_OF_DAY), calendar.get(java.util.Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(activity))
-                dialog.setOnCancelListener { answer(null) }
-                dialog.show()
-            }
-            if (mode == "time") {
-                pickTime()
-                return@post
-            }
-            val dialog = android.app.DatePickerDialog(activity, { _, year, month, day ->
-                calendar.set(year, month, day)
-                if (mode == "datetime") pickTime() else answer(calendar)
-            }, calendar.get(java.util.Calendar.YEAR), calendar.get(java.util.Calendar.MONTH), calendar.get(java.util.Calendar.DAY_OF_MONTH))
-            if (minimum != NO_DATE) dialog.datePicker.minDate = minimum
-            if (maximum != NO_DATE) dialog.datePicker.maxDate = maximum
-            if (title.isNotEmpty()) dialog.setTitle(title)
-            dialog.setOnCancelListener { answer(null) }
-            dialog.show()
-        }
-    }
-
-    private fun saveToDownloads(context: Context, file: java.io.File): Boolean {
-        if (!file.isFile || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
-        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)) ?: "application/octet-stream"
-        val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, type)
-            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
-        }
-        return runCatching {
-            val resolver = context.contentResolver
-            val target = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
-            resolver.openOutputStream(target)?.use { output -> file.inputStream().use { it.copyTo(output) } } ?: return false
-            file.delete()
-            true
-        }.getOrDefault(false)
-    }
-
-    @JvmStatic
-    fun shareText(text: String): Boolean {
-        val activity = activeActivity() ?: return false
-        if (text.isEmpty()) return false
-        if (text.startsWith(FILE_SCHEME)) return saveToDownloads(activity, java.io.File(text.removePrefix(FILE_SCHEME)))
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        mainHandler.post { runCatching { activity.startActivity(Intent.createChooser(send, null)) } }
-        return true
-    }
-
-    @JvmStatic
-    fun notify(delayMs: Long, title: String, payload: String) {
-        val options = runCatching { org.json.JSONObject(payload) }.getOrNull() ?: return
-        val body = options.optString("body")
-        val link = options.optString("link")
-        val post = Runnable {
-            val context = activeActivity()?.applicationContext ?: return@Runnable
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return@Runnable
-            manager.createNotificationChannel(NotificationChannel(NOTIFICATION_CHANNEL, "astral", NotificationManager.IMPORTANCE_DEFAULT))
-            val id = notificationIds.incrementAndGet()
-            val builder = Notification.Builder(context, NOTIFICATION_CHANNEL)
-                .setSmallIcon(context.applicationInfo.icon)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(Notification.BigTextStyle().bigText(body))
-                .setAutoCancel(true)
-            if (link.isNotEmpty()) {
-                val open = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(context.packageName)
-                val flags = android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
-                builder.setContentIntent(android.app.PendingIntent.getActivity(context, id, open, flags))
-            }
-            options.optJSONObject("reply")?.let { NotificationReplies.attach(context, builder, id, it) }
-            val notification = builder.build()
-            runCatching { manager.notify(id, notification) }
-                .onFailure { Log.warning("Failed to post notification $title: ${it.javaClass.simpleName}") }
-        }
-        if (delayMs > 0) mainHandler.postDelayed(post, delayMs) else mainHandler.post(post)
-    }
-
-    @JvmStatic
-    fun speak(rateMillis: Long, text: String, language: String) {
-        mainHandler.post {
-            val context = activeActivity()?.applicationContext ?: return@post
-            val pending: (TextToSpeech) -> Unit = { engine ->
-                if (language.isNotEmpty()) engine.language = Locale.forLanguageTag(language)
-                engine.setSpeechRate(0.5f + rateMillis / 1000f * 1.5f)
-                engine.speak(text, TextToSpeech.QUEUE_ADD, null, "astral.${speechIds.incrementAndGet()}")
-            }
-            val ready = speech
-            if (ready != null && speechReady) {
-                pending(ready)
-                return@post
-            }
-            speechQueue.add(pending)
-            if (ready == null) {
-                speech = TextToSpeech(context) { status ->
-                    mainHandler.post {
-                        speechReady = status == TextToSpeech.SUCCESS
-                        val engine = speech
-                        if (!speechReady || engine == null) {
-                            Log.warning("Failed to start text to speech: status $status")
-                            speechQueue.clear()
-                            return@post
-                        }
-                        speechQueue.forEach { it(engine) }
-                        speechQueue.clear()
-                    }
-                }
-            }
-        }
-    }
-
-    @JvmStatic
-    fun playSound(volumeMillis: Long, path: String, unused: String) {
-        mainHandler.post {
-            player?.release()
-            player = runCatching {
-                MediaPlayer().apply {
-                    setDataSource(path)
-                    setVolume(volumeMillis / 1000f, volumeMillis / 1000f)
-                    setOnCompletionListener { it.release(); if (player === it) player = null }
-                    prepare()
-                    start()
-                }
-            }.onFailure { Log.warning("Failed to play $path: ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
-        }
-    }
-
-    @JvmStatic
-    fun stopAudio() {
-        mainHandler.post {
-            speech?.stop()
-            player?.release()
-            player = null
-        }
-    }
-
-    @JvmStatic
-    fun openURL(url: String) {
-        mainHandler.post {
-            val activity = activeActivity() ?: return@post
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            if (isDiscordLink(url)) intent.setPackage(activity.packageName)
-            runCatching { activity.startActivity(intent) }
-                .onFailure { Log.warning("Failed to open $url: ${it.javaClass.simpleName}") }
-        }
-    }
-
-    private fun isDiscordLink(url: String) = url.startsWith("https://discord.com/channels/")
-
-    @JvmStatic
-    fun insertComposerText(text: String, replace: Boolean): Boolean {
-        mainHandler.post {
-            runCatching {
-                val activity = activeActivity() ?: return@runCatching
-                val field = (activity.currentFocus as? EditText) ?: findComposer(activity.window.decorView) ?: return@runCatching
-                field.requestFocus()
-                if (replace) field.text.replace(0, field.text.length, text) else field.text.insert(field.selectionStart.coerceAtLeast(0), text)
-            }.onFailure { Log.error("Failed to type into the chat input", it) }
-        }
-        return true
-    }
-
-    private fun findComposer(view: android.view.View): EditText? {
-        if (view is EditText && view.isShown) return view
-        val group = view as? android.view.ViewGroup ?: return null
-        for (index in 0 until group.childCount) findComposer(group.getChildAt(index))?.let { return it }
-        return null
-    }
-
-    @JvmStatic
-    fun pressNode(identifier: String, prefix: Boolean, after: Long): Boolean {
-        val pressed = java.util.concurrent.CompletableFuture<Boolean>()
-        mainHandler.post {
-            pressed.complete(runCatching {
-                val root = activeActivity()?.window?.decorView ?: return@runCatching false
-                val view = identifiedView(root, identifier, prefix) ?: return@runCatching false
-                val target = if (after > 0) clickableAfter(root, view, after.toInt()) ?: return@runCatching false else view
-                target.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null) || target.performClick()
-            }.getOrDefault(false))
-        }
-        return runCatching { pressed.get(2, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false)
-    }
-
-    private fun clickableAfter(root: android.view.View, anchor: android.view.View, after: Int): android.view.View? {
-        val clickable = mutableListOf<android.view.View>()
-        collectClickable(root, anchor, clickable)
-        val index = clickable.indexOf(anchor)
-        return if (index < 0) null else clickable.getOrNull(index + after)
-    }
-
-    private fun collectClickable(view: android.view.View, anchor: android.view.View, out: MutableList<android.view.View>) {
-        if (!view.isShown) return
-        if (view.isClickable || view === anchor) out.add(view)
-        val group = view as? android.view.ViewGroup ?: return
-        for (index in 0 until group.childCount) collectClickable(group.getChildAt(index), anchor, out)
-    }
-
-    private fun identifiedView(view: android.view.View, identifier: String, prefix: Boolean): android.view.View? {
-        if (!view.isShown) return null
-        val own = runCatching { view.createAccessibilityNodeInfo().viewIdResourceName }.getOrNull()
-        if (own != null && (if (prefix) own.startsWith(identifier) else own == identifier)) return view
-        val group = view as? android.view.ViewGroup ?: return null
-        for (index in group.childCount - 1 downTo 0) identifiedView(group.getChildAt(index), identifier, prefix)?.let { return it }
-        return null
     }
 
     @JvmStatic

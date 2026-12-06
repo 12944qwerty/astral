@@ -35,6 +35,15 @@ pub fn main<'local>(env: &mut JNIEnv<'local>) -> Result<Option<JObject<'local>>>
     MAIN.get(env)
 }
 
+pub fn usable_main<'local>(env: &mut JNIEnv<'local>) -> Result<Option<JObject<'local>>> {
+    let Some(activity) = main(env)? else {
+        return Ok(None);
+    };
+    let finishing = env.call_method(&activity, "isFinishing", "()Z", &[])?.z()?;
+    let destroyed = env.call_method(&activity, "isDestroyed", "()Z", &[])?.z()?;
+    Ok((!finishing && !destroyed).then_some(activity))
+}
+
 fn on_resume(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
     RESUMED.set(env, Some(activity))?;
     let is_main = is_main_activity(env, activity)?;

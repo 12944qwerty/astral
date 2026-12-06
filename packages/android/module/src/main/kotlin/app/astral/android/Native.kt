@@ -8,13 +8,9 @@ object Native {
     @JvmStatic external fun attachBridge(bridgeClass: Class<*>?)
     @JvmStatic external fun cachedImage(url: String?): ByteArray?
     @JvmStatic external fun captureBatch(batch: ByteArray?, length: Int)
-    @JvmStatic external fun completeConfirm(request: Long, accepted: Boolean)
-    @JvmStatic external fun completeDate(request: Long, picked: Long, chosen: Boolean)
     @JvmStatic external fun completeFilePick(request: Long, name: String?, data: ByteArray?, error: String?)
     @JvmStatic external fun completeFilePickDescriptor(request: Long, name: String?, descriptor: Int)
-    @JvmStatic external fun completeMediaEdit(request: Long, saved: Boolean)
     @JvmStatic external fun completeRequest(request: Long, status: Int, ok: Boolean, url: String?, headers: String?, body: String?, bodyBase64: String?, error: String?)
-    @JvmStatic external fun completeTextEdit(request: Long, value: String?)
     @JvmStatic external fun completeWebAuth(request: Long, url: String?, cookies: String?, error: String?)
     @JvmStatic external fun composerEvent(event: ByteArray?): ByteArray?
     @JvmStatic external fun composerStyles(value: String?): String?
@@ -45,7 +41,6 @@ object Native {
     @JvmStatic external fun networkFinish(exchange: Long, status: Int, headers: Array<String>?, body: ByteArray?): NetworkExchange.Plain?
     @JvmStatic external fun networkPlan(method: String?, url: String?): Int
     @JvmStatic external fun noteBlockedRequest()
-    @JvmStatic external fun notificationReply(plugin: String?, channel: String?, message: String?, reply: String?)
     @JvmStatic external fun openPhoenixGate(nativeDirectory: String?, apks: Array<String>?)
     @JvmStatic external fun pendingUpdates(): ByteArray?
     @JvmStatic external fun plugins(): String?

@@ -2,11 +2,13 @@ use workspace_hack as _;
 
 mod activities;
 mod apk_signer;
+mod audio;
 mod bitmaps;
 mod bridge;
 mod content;
 mod cutout_overlay;
 mod dex_classes;
+mod dialogs;
 mod environment_facts;
 mod exchange;
 mod exit_diagnostics;
@@ -15,9 +17,12 @@ mod font_packs;
 mod fps_overlay;
 mod host_events;
 mod host_names;
+mod intents;
 mod java;
+mod media_editor;
 mod media_store;
 mod navigation_back;
+mod notifications;
 mod phoenix_access;
 mod picture_in_picture;
 mod plugin_secrets;
@@ -27,6 +32,7 @@ mod screen_geometry;
 mod shapes;
 mod startup;
 mod sync_folder;
+mod system_actions;
 mod tooltips;
 mod web_scripts;
 mod window_controls;
@@ -357,54 +363,6 @@ pub extern "system" fn Java_app_astral_android_Native_sheetEvent<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_notificationReply<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    plugin: JString<'local>,
-    channel: JString<'local>,
-    message: JString<'local>,
-    reply: JString<'local>,
-) {
-    app::notification_reply(
-        text(&mut env, &plugin),
-        text(&mut env, &channel),
-        text(&mut env, &message),
-        text(&mut env, &reply),
-    );
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeMediaEdit<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    saved: jboolean,
-) {
-    app::complete_media_edit(unsigned(request), saved == JNI_TRUE);
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeDate<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    picked: jlong,
-    chosen: jboolean,
-) {
-    app::complete_date(unsigned(request), (chosen == JNI_TRUE).then_some(picked));
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeConfirm<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    accepted: jboolean,
-) {
-    app::complete_confirm(unsigned(request), accepted == JNI_TRUE);
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_completeWebAuth<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -474,16 +432,6 @@ pub extern "system" fn Java_app_astral_android_Native_completeFilePickDescriptor
     }
     let file = unsafe { <std::fs::File as std::os::fd::FromRawFd>::from_raw_fd(descriptor) };
     app::complete_file_pick_from(unsigned(request), &file_name, file);
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeTextEdit<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    value: JString<'local>,
-) {
-    app::complete_text_edit(unsigned(request), optional_text(&mut env, &value));
 }
 
 #[unsafe(no_mangle)]
