@@ -200,6 +200,13 @@ fn extension(path: &str) -> &str {
         .unwrap_or_default()
 }
 
+fn write_source(path: &Path, source: &str) {
+    write_file(path, source.as_bytes());
+    if path.extension().is_some_and(|extension| extension == "lua") {
+        let _ = std::fs::remove_file(path.with_extension("luac"));
+    }
+}
+
 fn put_plugin(request: &Request) -> Response {
     let body = &request.json;
     let (Some(manifest_text), Some(main_source)) = (
@@ -220,14 +227,14 @@ fn put_plugin(request: &Request) -> Response {
         .join("plugins")
         .join(&identifier);
     write_file(&directory.join("manifest.toml"), manifest_text.as_bytes());
-    write_file(&directory.join(&main), main_source.as_bytes());
+    write_source(&directory.join(&main), main_source);
     for (path, module) in body.get("modules").and_then(Value::as_object).into_iter().flatten() {
         let translation = path.starts_with("i18n/") && extension(path) == "toml";
         if let Some(source) = module
             .as_str()
             .filter(|_| (extension(path) == "lua" || translation) && safe_relative(path))
         {
-            write_file(&directory.join(path), source.as_bytes());
+            write_source(&directory.join(path), source);
         }
     }
     for (path, asset) in body.get("assets").and_then(Value::as_object).into_iter().flatten() {
