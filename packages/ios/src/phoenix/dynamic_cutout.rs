@@ -10,6 +10,7 @@ use objc2_core_foundation::{CGFloat, CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSArray, NSString};
 use objc2_ui_kit::UIImageRenderingMode;
 
+use astral_core::lua::enums::Event;
 use astral_core::render::cutout::{self, AstralCutoutFrame, Kind};
 
 use crate::runtime::core_graphics::path_of;
@@ -22,6 +23,7 @@ const ALL_CORNERS: usize = usize::MAX;
 const FADE_SECONDS: f64 = 0.2;
 const FIRST_LAYOUT_DELAY: Duration = Duration::from_secs(1);
 const SHOW_DELAY: Duration = Duration::from_millis(500);
+const SCREEN_CHANGE_SETTLE: Duration = Duration::from_millis(500);
 const ASPECT_FIT: isize = 1;
 
 unsafe extern "C" {
@@ -41,6 +43,7 @@ thread_local! {
     static UNDER_DISPLAY_CAMERA_SCREENS: RefCell<Vec<CGSize>> = const { RefCell::new(Vec::new()) };
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
     static ENABLED: Cell<bool> = const { Cell::new(false) };
+    static SCREEN_CHANGES: Cell<u64> = const { Cell::new(0) };
 }
 
 fn same(first: Option<&AnyObject>, second: &AnyObject) -> bool {
@@ -74,27 +77,36 @@ fn occlusion_kind() -> Option<Retained<AnyObject>> {
     unsafe { msg_send![kinds, occlusionRegionKind] }
 }
 
+fn occlusion_regions(window: &AnyObject) -> Option<Vec<Option<CGRect>>> {
+    if !responds(window, sel!(reservedRegionsOfKind:options:)) {
+        return None;
+    }
+    let kind = occlusion_kind()?;
+    let regions: Option<Retained<NSArray<AnyObject>>> =
+        unsafe { msg_send![window, reservedRegionsOfKind: &*kind, options: OCCLUSION_OPTIONS] };
+    let frames = regions
+        .iter()
+        .flat_map(|regions| regions.iter())
+        .map(|region| {
+            let readable = responds(&region, sel!(frame)) && responds(&region, sel!(isActive));
+            let active: bool = readable && unsafe { msg_send![&*region, isActive] };
+            active.then(|| -> CGRect { unsafe { msg_send![&*region, frame] } })
+        });
+    Some(frames.collect())
+}
+
 fn overlay_allowed(window: &AnyObject, frame: CGRect) -> bool {
     if !responds(window, sel!(reservedRegionsOfKind:options:)) {
         return true;
     }
-    let Some(kind) = occlusion_kind() else {
+    let Some(regions) = occlusion_regions(window) else {
         return false;
     };
-    let regions: Option<Retained<NSArray<AnyObject>>> =
-        unsafe { msg_send![window, reservedRegionsOfKind: &*kind, options: OCCLUSION_OPTIONS] };
-    let mut has_active = false;
-    let mut has_inactive = false;
-    for region in regions.iter().flat_map(|regions| regions.iter()) {
-        let readable = responds(&region, sel!(frame)) && responds(&region, sel!(isActive));
-        let active: bool = readable && unsafe { msg_send![&*region, isActive] };
-        if !active {
-            has_inactive = true;
-            continue;
-        }
-        let region_frame: CGRect = unsafe { msg_send![&*region, frame] };
-        has_active |= unsafe { CGRectIntersectsRect(frame, region_frame) };
-    }
+    let has_active = regions
+        .iter()
+        .flatten()
+        .any(|region| unsafe { CGRectIntersectsRect(frame, *region) });
+    let has_inactive = regions.iter().any(Option::is_none);
     let screen = screen_size(window);
     let previously_inactive = UNDER_DISPLAY_CAMERA_SCREENS.with_borrow_mut(|screens| {
         if has_inactive && !screens.contains(&screen) {
@@ -122,6 +134,18 @@ fn update_for_reserved_regions() {
     });
 }
 
+fn emit_screen_change_when_settled() {
+    DispatchQueue::main().exec_async(|| {
+        let change = SCREEN_CHANGES.get() + 1;
+        SCREEN_CHANGES.set(change);
+        after(SCREEN_CHANGE_SETTLE, move || {
+            if SCREEN_CHANGES.get() == change {
+                crate::launch::bootstrap::emit_host_event(Event::ScreenChange);
+            }
+        });
+    });
+}
+
 fn observe_hinge(window: Option<&AnyObject>) {
     let Some(window) = window else {
         return;
@@ -144,8 +168,10 @@ fn observe_hinge(window: Option<&AnyObject>) {
     if !available {
         return;
     }
-    let handler =
-        RcBlock::new(|_: *mut AnyObject, _: *mut AnyObject| update_for_reserved_regions());
+    let handler = RcBlock::new(|_: *mut AnyObject, _: *mut AnyObject| {
+        update_for_reserved_regions();
+        emit_screen_change_when_settled();
+    });
     let allocated: objc2::rc::Allocated<AnyObject> = unsafe { msg_send![hinge, alloc] };
     let interaction: Option<Retained<AnyObject>> =
         unsafe { msg_send![allocated, initWithUpdateHandler: &*handler] };
@@ -170,6 +196,24 @@ fn system_cutout(window: &AnyObject) -> Option<CGRect> {
     let rect: CGRect = unsafe { msg_send![&*shape, rect] };
     let missing = unsafe { CGRectIsNull(rect) };
     (!missing).then_some(rect)
+}
+
+pub fn screen_regions(window: &AnyObject) -> Vec<CGRect> {
+    let screen: Retained<AnyObject> = unsafe { msg_send![window, screen] };
+    let space: Retained<AnyObject> = unsafe { msg_send![&*screen, coordinateSpace] };
+    let in_window = |frame: CGRect| -> CGRect {
+        unsafe { msg_send![window, convertRect: frame, fromCoordinateSpace: &*space] }
+    };
+    let regions = occlusion_regions(window).unwrap_or_default();
+    let mut frames: Vec<CGRect> = regions.into_iter().flatten().map(in_window).collect();
+    if let Some(cutout) = system_cutout(window).map(in_window)
+        && !frames
+            .iter()
+            .any(|region| unsafe { CGRectContainsRect(*region, cutout) })
+    {
+        frames.push(cutout);
+    }
+    frames
 }
 
 fn key_window() -> Option<Retained<AnyObject>> {
@@ -324,7 +368,7 @@ fn observe(center: &AnyObject, name: &NSString, action: fn()) {
     };
 }
 
-fn after(delay: Duration, action: fn()) {
+fn after(delay: Duration, action: impl FnOnce() + Send + 'static) {
     let later = DispatchTime::try_from(delay).unwrap_or(DispatchTime::NOW);
     let _ = DispatchQueue::main().after(later, action);
 }

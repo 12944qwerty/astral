@@ -1466,6 +1466,7 @@ const fn event_permission(event: Event) -> Capability {
         | Event::AppBackground
         | Event::AppMemoryWarning
         | Event::AppScreenshot
+        | Event::ScreenChange
         | Event::NetworkOnline
         | Event::NetworkOffline => Capability::EventsLifecycle,
         Event::MessageCreate => Capability::EventsMessages,

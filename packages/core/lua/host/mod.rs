@@ -1452,6 +1452,7 @@ pub fn emit_event(name: &str) {
         | Event::AppBackground
         | Event::AppMemoryWarning
         | Event::AppScreenshot
+        | Event::ScreenChange
         | Event::NetworkOnline
         | Event::NetworkOffline
         | Event::PictureInPictureStart

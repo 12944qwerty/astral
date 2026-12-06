@@ -1853,7 +1853,6 @@ pub unsafe extern "C" fn wire_rewrite_pages(
                 }
                 let ids = state.category_ids.clone();
                 put_removal(out, &ids);
-                remove_all_pages(out, state);
                 state.category_active = false;
                 *changed = 1;
             }

@@ -113,6 +113,7 @@ local Event = {
 	AppBackground = "app.background",
 	AppMemoryWarning = "app.memory_warning",
 	AppScreenshot = "app.screenshot",
+	ScreenChange = "screen.change",
 	NetworkOnline = "network.online",
 	NetworkOffline = "network.offline",
 	MessageCreate = "message.create",
@@ -1259,6 +1260,9 @@ function astral.ui.menu_action(label, callback, options) end
 ---Discord's current app background gradient, or the active theme's, as ARGB colours.
 ---@return { angle: number, colors: integer[] }?
 function astral.ui.app_background() end
+---The window's size, its safe-area insets and the regions the system draws over it, such as a camera cutout or a foldable's status area, in points. API 0.1.43.
+---@return { width: number, height: number, insets: { top: number, left: number, bottom: number, right: number }, regions: { x: number, y: number, width: number, height: number }[] }?
+function astral.ui.screen() end
 
 astral.files = {}
 function astral.files.pick(extensions, callback) end
@@ -1296,6 +1300,7 @@ astral.events = {}
 ---`astral.Event.GatewaySend` (needs `gateway.send`, API 0.1.37) gets each frame Discord sends as an `astral.GatewayFrame`, or only the opcodes in `types` ("3");
 ---identify reaches it only as its presence (op 3), never with the token. Return `false` to drop the frame or a table to replace its data.
 ---`astral.Event.AudioPlayback` (needs `audio`, API 0.1.33) gets `{ state = "start"|"pause"|"stop"|"finish", id, url, title }` for Discord's voice message player.
+---`astral.Event.ScreenChange` (needs `events.lifecycle`, API 0.1.43) fires when the device folds or unfolds, and on Android when the window resizes. It can fire more than once for one change.
 ---@param event astral.Event
 ---@param callback fun(event: any): any
 ---@param types? string[] gateway event types to receive

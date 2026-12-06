@@ -858,6 +858,14 @@ unsafe fn ui_text_width(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+unsafe fn ui_screen(state: *mut LuaState) -> Outcome {
+    match platform_call("screen", &serde_json::json!([])) {
+        Platform::Value(screen @ Value::Object(_)) => unsafe { push_json(state, &screen, 0) },
+        _ => unsafe { lua::lua_pushnil(state) },
+    }
+    Ok(1)
+}
+
 unsafe fn background_keep_alive(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::Background) }?;
     let on = unsafe { lua::lua_toboolean(state, 1) } != 0;
@@ -1235,6 +1243,7 @@ lua_function!(astral_lua_background_keep_alive, background_keep_alive);
 lua_function!(astral_lua_ui_keep_awake, ui_keep_awake);
 lua_function!(astral_lua_ui_share, ui_share);
 lua_function!(astral_lua_ui_text_width, ui_text_width);
+lua_function!(astral_lua_ui_screen, ui_screen);
 lua_function!(astral_lua_background_push_registered, background_push_registered);
 lua_function!(astral_lua_audio_speak, audio_speak);
 lua_function!(astral_lua_audio_play, audio_play);

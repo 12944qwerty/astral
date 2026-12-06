@@ -818,6 +818,17 @@ object PhoenixBridge {
     }
 
     @JvmStatic
+    fun screen(): String? = geometry(ScreenGeometry::screen)
+
+    private fun geometry(read: (Activity) -> String): String? {
+        val activity = activeActivity() ?: return null
+        if (Looper.myLooper() == Looper.getMainLooper()) return runCatching { read(activity) }.getOrNull()
+        val result = java.util.concurrent.CompletableFuture<String?>()
+        mainHandler.post { result.complete(runCatching { read(activity) }.getOrNull()) }
+        return runCatching { result.get(2, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
+    }
+
+    @JvmStatic
     fun notify(delayMs: Long, title: String, payload: String) {
         val options = runCatching { org.json.JSONObject(payload) }.getOrNull() ?: return
         val body = options.optString("body")

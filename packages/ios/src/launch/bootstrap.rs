@@ -338,7 +338,7 @@ fn backgrounded() {
     app::mark_hidden();
 }
 
-fn emit_host_event(event: Event) {
+pub fn emit_host_event(event: Event) {
     if app::launch::started() {
         emit(event);
     }

@@ -15,8 +15,9 @@ use dispatch2::{DispatchQoS, DispatchQueue, DispatchTime, GlobalQueueIdentifier}
 use objc2::rc::{Retained, autoreleasepool};
 use objc2::runtime::{AnyClass, AnyObject, Bool, Sel};
 use objc2::{Message, class, msg_send, sel};
-use objc2_core_foundation::{CGFloat, CGSize};
+use objc2_core_foundation::{CGFloat, CGRect, CGSize};
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSString, NSURL};
+use objc2_ui_kit::UIEdgeInsets;
 use serde_json::{Map, Value, json};
 
 use crate::runtime::bridging::json_object;
@@ -1249,6 +1250,39 @@ fn keep_awake(on: bool) -> Reply {
     Reply::Flag(true)
 }
 
+fn frame_of(frame: CGRect) -> Value {
+    json!({
+        "x": frame.origin.x,
+        "y": frame.origin.y,
+        "width": frame.size.width,
+        "height": frame.size.height,
+    })
+}
+
+fn screen() -> Reply {
+    let screen = on_main_within(|| {
+        let window = crate::phoenix::image::window()?;
+        let bounds: CGRect = unsafe { msg_send![&*window, bounds] };
+        let insets: UIEdgeInsets = unsafe { msg_send![&*window, safeAreaInsets] };
+        let regions = crate::phoenix::dynamic_cutout::screen_regions(&window);
+        Some(
+            json!({
+                "width": bounds.size.width,
+                "height": bounds.size.height,
+                "insets": {
+                    "top": insets.top,
+                    "left": insets.left,
+                    "bottom": insets.bottom,
+                    "right": insets.right,
+                },
+                "regions": regions.into_iter().map(frame_of).collect::<Vec<_>>(),
+            })
+            .to_string(),
+        )
+    });
+    Reply::Text(screen.flatten())
+}
+
 fn text_reply(text: *mut NSString) -> Reply {
     Reply::Text(optional_text(text))
 }
@@ -1409,6 +1443,7 @@ fn answer(request: &Request) -> Reply {
         Request::Announce { text } => announce(text),
         Request::ReadSecret { name } => read_secret(name),
         Request::WriteSecret { name, value } => write_secret(name, value),
+        Request::Screen => screen(),
         Request::InjectGateway { message } => {
             Reply::Flag(network::AstralInjectGatewayMessage(&ns(message)).as_bool())
         }

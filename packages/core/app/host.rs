@@ -167,6 +167,7 @@ pub enum Request<'a> {
         name: &'a str,
         value: &'a str,
     },
+    Screen,
     InjectGateway {
         message: &'a str,
     },

@@ -365,6 +365,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("share", api::astral_lua_ui_share),
                 ("share_file", share_file),
                 ("text_width", api::astral_lua_ui_text_width),
+                ("screen", api::astral_lua_ui_screen),
                 ("web_auth", web_auth),
                 ("cancel_web_auth", cancel_web_auth),
                 ("app_background", app_background),

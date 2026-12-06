@@ -78,6 +78,7 @@ pub enum Method {
     Announce,
     ReadSecret,
     WriteSecret,
+    Screen,
     InvokeHost,
     FileSavedMedia,
 }
@@ -90,7 +91,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 51] = [
+    const ALL: [Method; 52] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -140,6 +141,7 @@ impl Method {
         Method::Announce,
         Method::ReadSecret,
         Method::WriteSecret,
+        Method::Screen,
         Method::InvokeHost,
         Method::FileSavedMedia,
     ];
@@ -158,6 +160,7 @@ impl Method {
             Method::Announce => "announce",
             Method::ReadSecret => "readSecret",
             Method::WriteSecret => "writeSecret",
+            Method::Screen => "screen",
             Method::InvokeHost => "invokeHost",
             Method::FileSavedMedia => "fileSavedMedia",
             Method::CopyText => "copyText",
@@ -237,7 +240,8 @@ impl Method {
             Method::PasteText
             | Method::EnvironmentFacts
             | Method::SyncFolderName
-            | Method::SyncRead => "()Ljava/lang/String;",
+            | Method::SyncRead
+            | Method::Screen => "()Ljava/lang/String;",
             Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
             Method::KeepAwake | Method::FpsOverlay | Method::SetCutout => "(Z)Z",
@@ -282,6 +286,7 @@ impl Method {
                 | Method::Announce
                 | Method::ReadSecret
                 | Method::WriteSecret
+                | Method::Screen
                 | Method::InvokeHost
                 | Method::FileSavedMedia
         )
@@ -305,7 +310,8 @@ impl Method {
             | Method::EnvironmentFacts
             | Method::SyncFolderName
             | Method::SyncRead
-            | Method::ReadSecret => Returns::Text,
+            | Method::ReadSecret
+            | Method::Screen => Returns::Text,
             _ => Returns::Nothing,
         }
     }
@@ -661,6 +667,7 @@ impl Bridge for JniBridge {
             Request::SyncChooseFolder => into_reply(self.locked(Method::SyncChooseFolder, &[])),
             Request::SyncForgetFolder => into_reply(self.call(Method::SyncForgetFolder, &[])),
             Request::SyncRead => into_reply(self.call(Method::SyncRead, &[])),
+            Request::Screen => into_reply(self.call(Method::Screen, &[])),
             Request::SyncWrite { contents } => {
                 into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
             }

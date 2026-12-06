@@ -117,6 +117,7 @@ lua_enums! {
         AppBackground = "app.background",
         AppMemoryWarning = "app.memory_warning",
         AppScreenshot = "app.screenshot",
+        ScreenChange = "screen.change",
         NetworkOnline = "network.online",
         NetworkOffline = "network.offline",
         MessageCreate = "message.create",

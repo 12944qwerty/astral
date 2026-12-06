@@ -33,7 +33,7 @@ use crate::runtime::swizzle::{self, Kind};
 const OPS_ARRIVED_NEEDLE: &CStr = c"ops batch dropped";
 const PHOENIX_FRAMEWORK: &str = "/PhoenixFatClient.framework/PhoenixFatClient";
 const EDGE_SWIPE_DISTANCE: CGFloat = 60.0;
-const EDGE_SWIPE_START: CGFloat = 24.0;
+const LEFT_EDGE: usize = 1 << 1;
 const NO_ANSWER: isize = -1;
 const HOST_CALL_SLOT: usize = 3;
 const HOST_VTABLE_WORDS: usize = 16;
@@ -1001,12 +1001,7 @@ fn should_begin(recognizer: &AnyObject) -> bool {
             .unwrap_or_default();
         return astral_core::lua::host::events::pick_expression(&identifier);
     }
-    if page_depth() == 0 || !is_kind(recognizer, Some(class!(UIPanGestureRecognizer))) {
-        return false;
-    }
-    let touch = location(recognizer);
-    let moved = translation(recognizer);
-    touch.x - moved.x <= EDGE_SWIPE_START && moved.x > moved.y.abs()
+    page_depth() > 0 && is_kind(recognizer, Some(class!(UIScreenEdgePanGestureRecognizer)))
 }
 
 fn is_expression_tap(view: &AnyObject, recognizer: &AnyObject) -> bool {
@@ -1384,8 +1379,9 @@ fn attach_edge_swipe(host: &AnyObject) {
         return;
     }
     let swipe: Retained<AnyObject> = unsafe {
-        msg_send![msg_send![class!(UIPanGestureRecognizer), alloc], initWithTarget: target(), action: sel!(edgeSwiped:)]
+        msg_send![msg_send![class!(UIScreenEdgePanGestureRecognizer), alloc], initWithTarget: target(), action: sel!(edgeSwiped:)]
     };
+    let _: () = unsafe { msg_send![&*swipe, setEdges: LEFT_EDGE] };
     let _: () = unsafe { msg_send![&*swipe, setDelegate: target()] };
     let _: () = unsafe { msg_send![host, addGestureRecognizer: &*swipe] };
     associate(host, &EDGE_SWIPE_KEY, &swipe, RETAIN_NONATOMIC);
