@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       android_channel:
-        description: Discord for Android to patch (Phoenix ships in alpha first)
+        description: Discord APK channel to patch (Phoenix ships in alpha first)
         type: choice
         options: [alpha, beta, stable]
         default: alpha
@@ -209,7 +209,7 @@ jobs:
       - name: Use the image's LSPatch
         run: cp "$LSPATCH_PATH" "$LSPATCH_JAR"
 
-      - name: Find Discord for Android's version
+      - name: Look up the newest Discord APK version
         id: discord-android
         run: echo "code=$(astral android version --channel "$CHANNEL")" >> "$GITHUB_OUTPUT"
 
@@ -219,7 +219,7 @@ jobs:
           path: discord
           key: discord-android-${{ steps.discord-android.outputs.code }}
 
-      - name: Download Discord for Android
+      - name: Download the Discord APKs
         if: steps.discord-android-cache.outputs.cache-hit != 'true'
         run: astral android download --channel "$CHANNEL" --output discord
 
