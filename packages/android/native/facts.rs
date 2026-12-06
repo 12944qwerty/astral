@@ -61,8 +61,14 @@ const EMULATOR_FILES: [(&str, &str); 11] = [
 
 type Skin<'a> = (&'a str, &'a dyn Fn(&str) -> String);
 
+#[cfg(target_os = "android")]
 unsafe extern "C" {
     fn __system_property_get(name: *const c_char, value: *mut c_char) -> i32;
+}
+
+#[cfg(not(target_os = "android"))]
+unsafe fn __system_property_get(_name: *const c_char, _value: *mut c_char) -> i32 {
+    0
 }
 
 fn property(key: &str) -> Option<String> {
