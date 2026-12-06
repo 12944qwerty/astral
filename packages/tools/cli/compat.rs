@@ -1,14 +1,11 @@
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
 use crate::flags::Flags;
-use crate::fuzz;
 use crate::ipa_archive::{self as archive, Ipa};
 use crate::macho;
-use crate::repo::{self, strings};
 
 const USAGE: &str = "usage: astral compat --ipa <decrypted Discord.ipa> [--channel stable] [--baseline compat.toml] [--results compat.toml] [--report report.md]";
 const NO_PHOENIX: &str = "this Discord build ships no Phoenix engine";
@@ -116,46 +113,6 @@ pub fn image_uuid(data: &[u8]) -> Result<String, String> {
         &text[16..20],
         &text[20..32]
     ))
-}
-
-fn build_probe(work: &Path) -> Result<String, String> {
-    let binary = repo::text(&work.join("compat-probe"));
-    let library = fuzz::core_library(false)?;
-    repo::run(
-        &repo::path(&["packages", "ios"]),
-        "cc",
-        &strings(&[
-            "-O1",
-            "-Wall",
-            "-Werror",
-            "-o",
-            &binary,
-            "tests/support/compat-probe.c",
-            &format!(
-                "-I{}",
-                repo::text(&repo::path(&["packages", "core", "wire"]))
-            ),
-            &library,
-            "-lm",
-            fuzz::cxx_runtime(),
-        ]),
-    )?;
-    Ok(binary)
-}
-
-fn run_probe(probe: &str, phoenix: &Path) -> Result<Probe, String> {
-    let output = Command::new(probe)
-        .arg(phoenix)
-        .stderr(Stdio::inherit())
-        .output()
-        .map_err(|error| format!("Failed to run the compat probe: {error}"))?;
-    if output.stdout.is_empty() {
-        return Err(format!(
-            "compat probe produced no output: {}",
-            output.status
-        ));
-    }
-    serde_json::from_slice(&output.stdout).map_err(|error| error.to_string())
 }
 
 fn read_baseline(path: &str) -> Option<CompatResult> {
@@ -340,12 +297,9 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         )?;
         return Err(NO_PHOENIX.into());
     };
-    let work = repo::scratch()?;
-    let phoenix_path = work.0.join("PhoenixFatClient");
-    std::fs::write(&phoenix_path, &phoenix).map_err(|error| error.to_string())?;
     result.phoenix = true;
     result.phoenix_uuid = image_uuid(&phoenix)?;
-    result.probe = run_probe(&build_probe(&work.0)?, &phoenix_path)?;
+    result.probe = crate::wire_probe::probe(&phoenix);
     result.access_gate = crate::phoenix::access_gate_evaluators(&phoenix);
     result.patterns = pattern_matches(&phoenix);
     result.supported = result.probe.ops_arrived != 0

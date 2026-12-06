@@ -192,21 +192,9 @@ pub fn test_signatures() -> Result<(), String> {
     signing::verify_catalog(&key)
 }
 
-fn test_locator(work: &Path, phoenix: &str) -> Result<(), String> {
-    let binary = repo::text(&work.join("locate-test"));
-    let sources = repo::path(&["packages", "ios"]);
-    let mut arguments = strings(&["-Wall", "-Wextra", "-Werror", "-O1", "tests/locate-test.c"]);
-    arguments.push(format!(
-        "-I{}",
-        repo::text(&repo::path(&["packages", "core", "wire"]))
-    ));
-    arguments.extend([
-        crate::fuzz::core_library(false)?,
-        "-o".into(),
-        binary.clone(),
-    ]);
-    repo::run(&sources, "clang", &arguments)?;
-    repo::run(&sources, &binary, &[phoenix.to_owned()])
+fn test_locator(phoenix: &str) -> Result<(), String> {
+    let image = std::fs::read(phoenix).map_err(|error| format!("{phoenix}: {error}"))?;
+    crate::wire_probe::test_locator(&image)
 }
 
 pub fn run(arguments: &[String]) -> Result<(), String> {
@@ -222,7 +210,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     if parts.contains(&"native") {
         let phoenix = flags.get("phoenix");
         if !phoenix.is_empty() {
-            test_locator(&work.0, &phoenix)?;
+            test_locator(&phoenix)?;
         }
     }
     if parts.contains(&"lua") {

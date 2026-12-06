@@ -196,7 +196,6 @@ pub fn wire_dump(arguments: &[String]) -> Result<(), String> {
     let destination = PathBuf::from(destination);
     let pilot = Pilot::new(&flags.get("device"))?;
     std::fs::create_dir_all(&destination).map_err(|error| error.to_string())?;
-    let tool = crate::vphone::wire_dump_tool(&destination)?;
     let state = pilot.state_directory()?;
     let mut batches = Vec::new();
     for name in pilot.shell(&format!("ls {state}/wire"))?.split_whitespace() {
@@ -210,7 +209,7 @@ pub fn wire_dump(arguments: &[String]) -> Result<(), String> {
                 .into(),
         );
     }
-    let dump = repo::output(&repo::path(&[]), &repo::text(&tool), &batches)?;
+    let dump = crate::vphone::summarise_batches(&batches)?;
     let jsonl = destination.join("wire.jsonl");
     std::fs::write(&jsonl, &dump).map_err(|error| error.to_string())?;
     println!(

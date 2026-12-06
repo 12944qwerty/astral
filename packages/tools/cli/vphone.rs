@@ -888,21 +888,14 @@ fn screenshot(client: &Client, arguments: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-pub fn wire_dump_tool(destination: &Path) -> Result<PathBuf, String> {
-    let tool = destination.join(".wire-dump");
-    let support = repo::path(&["packages", "ios", "tests", "support"]);
-    repo::run(
-        &repo::path(&[]),
-        "clang",
-        &strings(&[
-            "-O1",
-            "-o",
-            &repo::text(&tool),
-            &repo::text(&support.join("wire-dump.c")),
-            &repo::text(&support.join("wire-parser.c")),
-        ]),
-    )?;
-    Ok(tool)
+pub fn summarise_batches(batches: &[String]) -> Result<String, String> {
+    let mut dump = String::new();
+    for batch in batches {
+        let bytes = std::fs::read(batch).map_err(|error| format!("{batch}: {error}"))?;
+        dump.push_str(&astral_core::wire::summary::summarise(&bytes).1);
+        dump.push('\n');
+    }
+    Ok(dump)
 }
 
 fn capture(client: &Client, arguments: &[String]) -> Result<(), String> {
@@ -948,8 +941,7 @@ fn capture(client: &Client, arguments: &[String]) -> Result<(), String> {
         if batches.is_empty() {
             return Err("no batches were captured; is astral deployed on the vphone?".to_owned());
         }
-        let tool = wire_dump_tool(&destination)?;
-        let dump = repo::output(&repo::path(&[]), &repo::text(&tool), &batches)?;
+        let dump = summarise_batches(&batches)?;
         let jsonl = destination.join("wire.jsonl");
         std::fs::write(&jsonl, dump).map_err(|error| error.to_string())?;
         println!("{} batches in {}", batches.len(), jsonl.display());

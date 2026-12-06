@@ -4,27 +4,6 @@ use crate::files;
 use crate::flags::Flags;
 use crate::repo::{self, strings};
 
-pub fn core_library(release: bool) -> Result<String, String> {
-    let mut arguments = strings(&["build", "--quiet", "-p", "astral-core"]);
-    if release {
-        arguments.push("--release".into());
-    }
-    repo::run(&repo::path(&[]), "cargo", &arguments)?;
-    Ok(repo::text(&repo::path(&[
-        "target",
-        if release { "release" } else { "debug" },
-        "libastral_core.a",
-    ])))
-}
-
-pub fn cxx_runtime() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "-lc++"
-    } else {
-        "-lstdc++"
-    }
-}
-
 const FUZZ_TOOLCHAIN: &str = "+nightly-2026-10-27";
 
 pub fn fuzz(arguments: &[String]) -> Result<(), String> {
