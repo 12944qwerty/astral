@@ -1,10 +1,10 @@
 id = "astral.network-inspector"
 name = "Network Inspector"
 description = "Records Discord's API requests with credentials masked and lists them for debugging."
-version = "1.0.0"
+version = "1.0.1"
 icon = "res://ic_mana_globe_earth"
 main = "main.lua"
-permissions = ["internal"]
+permissions = ["internal", "ui.dialogs"]
 
 [[authors]]
 name = "astral"
