@@ -116,6 +116,15 @@ fn give(previous: Option<Previous>, into: *mut AstralPreviousSession) -> c_int {
     1
 }
 
+fn reserve(descriptor: libc::c_int, size: usize) -> bool {
+    let mut existing = vec![0u8; size];
+    let read = unsafe { libc::pread(descriptor, existing.as_mut_ptr().cast(), size, 0) };
+    let kept = usize::try_from(read).unwrap_or(0);
+    existing[kept..].fill(0);
+    let written = unsafe { libc::pwrite(descriptor, existing.as_ptr().cast(), size, 0) };
+    usize::try_from(written).is_ok_and(|written| written == size) && unsafe { libc::ftruncate(descriptor, size as libc::off_t) } == 0
+}
+
 fn map(directory: &std::path::Path) -> Option<*mut Record> {
     let file = CString::new(directory.join(FILE).as_os_str().as_bytes()).ok()?;
     let descriptor = unsafe { libc::open(file.as_ptr(), libc::O_RDWR | libc::O_CREAT | libc::O_CLOEXEC, 0o600) };
@@ -123,7 +132,7 @@ fn map(directory: &std::path::Path) -> Option<*mut Record> {
         return None;
     }
     let size = core::mem::size_of::<Record>();
-    if unsafe { libc::ftruncate(descriptor, size as libc::off_t) } != 0 {
+    if !reserve(descriptor, size) {
         unsafe { libc::close(descriptor) };
         return None;
     }

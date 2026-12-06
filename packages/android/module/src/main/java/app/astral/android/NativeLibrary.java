@@ -2,6 +2,7 @@ package app.astral.android;
 
 import android.content.pm.ApplicationInfo;
 import android.os.Build;
+import android.os.Process;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -41,7 +42,7 @@ final class NativeLibrary {
                 if (entry != null) break;
             }
             if (entry == null) throw new IOException("astral's APK has no " + NAME + " for this device");
-            File staging = new File(target.getParentFile(), NAME + ".partial");
+            File staging = new File(target.getParentFile(), NAME + "." + Process.myPid() + ".partial");
             try (InputStream input = zip.getInputStream(entry); FileOutputStream output = new FileOutputStream(staging)) {
                 byte[] buffer = new byte[65536];
                 for (int read; (read = input.read(buffer)) > 0; ) output.write(buffer, 0, read);
@@ -50,7 +51,10 @@ final class NativeLibrary {
             if (entry.getSize() >= 0 && staging.length() != entry.getSize()) {
                 throw new IOException("Extracted " + NAME + " is " + staging.length() + " bytes, expected " + entry.getSize());
             }
-            if (!staging.renameTo(target)) throw new IOException("Failed to move the extracted " + NAME + " into place");
+            if (!staging.renameTo(target)) {
+                staging.delete();
+                if (!target.isFile()) throw new IOException("Failed to move the extracted " + NAME + " into place");
+            }
         }
     }
 
