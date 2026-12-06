@@ -44,6 +44,7 @@ const TEXT_CENTER: isize = 1;
 const TEXT_RIGHT: isize = 2;
 const TEXT_NATURAL: isize = 4;
 const ASPECT_FIT: isize = 1;
+const ALWAYS_TEMPLATE: isize = 2;
 const ASPECT_FILL: isize = 2;
 const CONTENT_CENTER: isize = 4;
 const DISMISS_INTERACTIVE: isize = 2;
@@ -278,6 +279,25 @@ fn shape_of(value: &Value) -> Value {
                 .filter(|(key, _)| !(label && (*key == "text" || *key == "color")))
                 .filter(|(key, _)| !(kind == "input" && *key == "value"))
                 .map(|(key, child)| (key.clone(), shape_of(child)))
+                .collect::<Map<String, Value>>()
+                .into()
+        }
+        other => other.clone(),
+    }
+}
+
+/// The header's spec without what was typed into its keyed inputs, which
+/// keep their text across updates, to tell whether an update changed it.
+fn header_identity(value: &Value) -> Value {
+    match value {
+        Value::Array(children) => children.iter().map(header_identity).collect(),
+        Value::Object(object) => {
+            let keyed_input =
+                text_value(value, "type") == "input" && !text_value(value, "key").is_empty();
+            object
+                .iter()
+                .filter(|(key, _)| !(keyed_input && *key == "value"))
+                .map(|(key, child)| (key.clone(), header_identity(child)))
                 .collect::<Map<String, Value>>()
                 .into()
         }
@@ -612,6 +632,7 @@ struct SheetState {
     rendered_shape: RefCell<Option<Value>>,
     kept_texts: RefCell<Option<HashMap<String, String>>>,
     observers: RefCell<Vec<Retained<AnyObject>>>,
+    header: RefCell<Option<HeaderViews>>,
     finished: Cell<bool>,
     compact_height: Cell<CGFloat>,
     resizing: Cell<bool>,
@@ -631,6 +652,7 @@ impl SheetState {
             rendered_shape: RefCell::new(None),
             kept_texts: RefCell::new(None),
             observers: RefCell::default(),
+            header: RefCell::new(None),
             finished: Cell::new(false),
             compact_height: Cell::new(0.0),
             resizing: Cell::new(false),
@@ -649,7 +671,23 @@ fn remove_observers(observers: Vec<Retained<AnyObject>>) {
 impl Drop for SheetState {
     fn drop(&mut self) {
         remove_observers(self.observers.take());
+        if let Some(header) = self.header.take() {
+            remove_observers(header.observers);
+        }
     }
+}
+
+/// The pinned header as last drawn, with what it registered. An update with
+/// the same header keeps these views, so a search field there keeps its
+/// focus and the keyboard while the items under it change.
+struct HeaderViews {
+    spec: Value,
+    actions: HashMap<usize, String>,
+    long_actions: HashMap<usize, String>,
+    inputs: HashMap<usize, Retained<AnyObject>>,
+    keyed_inputs: HashMap<String, Retained<AnyObject>>,
+    item_labels: Vec<Retained<AnyObject>>,
+    observers: Vec<Retained<AnyObject>>,
 }
 
 #[derive(Default)]
@@ -1076,6 +1114,13 @@ impl PluginSheet {
             return;
         }
         let state = self.ivars();
+        let spec = self.spec();
+        let header_spec = header_identity(&spec["header"]);
+        let keep_header = state
+            .header
+            .borrow()
+            .as_ref()
+            .is_some_and(|header| header.spec == header_spec);
         state.item_labels.borrow_mut().clear();
         state.actions.borrow_mut().clear();
         state.inputs.borrow_mut().clear();
@@ -1084,6 +1129,15 @@ impl PluginSheet {
         let mut kept = HashMap::new();
         let mut focused: Option<(String, NSRange)> = None;
         for (key, existing) in state.keyed_inputs.take() {
+            let in_kept_header = keep_header
+                && state
+                    .header
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|header| header.keyed_inputs.contains_key(&key));
+            if in_kept_header {
+                continue;
+            }
             kept.insert(key.clone(), text_of(&existing));
             let responder: bool = unsafe { msg_send![&*existing, isFirstResponder] };
             if responder {
@@ -1092,7 +1146,6 @@ impl PluginSheet {
             }
         }
         state.kept_texts.replace(Some(kept));
-        let spec = self.spec();
         self.set_titles(&spec);
         let Some((header_stack, header_gap, footer_stack, footer_gap, stack, fill_height)) =
             state.views.borrow().as_ref().map(|views| {
@@ -1108,16 +1161,47 @@ impl PluginSheet {
         else {
             return;
         };
-        clear_arranged(&header_stack);
-        self.fill(&header_stack, &spec["header"]);
-        set_constant(
-            &header_gap,
-            if arranged_count(&header_stack) > 0 {
-                14.0
-            } else {
-                0.0
-            },
-        );
+        if keep_header {
+            if let Some(header) = state.header.borrow().as_ref() {
+                state.actions.borrow_mut().extend(header.actions.clone());
+                state
+                    .long_actions
+                    .borrow_mut()
+                    .extend(header.long_actions.clone());
+                state.inputs.borrow_mut().extend(header.inputs.clone());
+                state
+                    .keyed_inputs
+                    .borrow_mut()
+                    .extend(header.keyed_inputs.clone());
+                state
+                    .item_labels
+                    .borrow_mut()
+                    .extend(header.item_labels.clone());
+            }
+        } else {
+            if let Some(old) = state.header.take() {
+                remove_observers(old.observers);
+            }
+            clear_arranged(&header_stack);
+            self.fill(&header_stack, &spec["header"]);
+            set_constant(
+                &header_gap,
+                if arranged_count(&header_stack) > 0 {
+                    14.0
+                } else {
+                    0.0
+                },
+            );
+            state.header.replace(Some(HeaderViews {
+                spec: header_spec,
+                actions: state.actions.borrow().clone(),
+                long_actions: state.long_actions.borrow().clone(),
+                inputs: state.inputs.borrow().clone(),
+                keyed_inputs: state.keyed_inputs.borrow().clone(),
+                item_labels: state.item_labels.borrow().clone(),
+                observers: state.observers.take(),
+            }));
+        }
         clear_arranged(&footer_stack);
         self.fill(&footer_stack, &spec["footer"]);
         set_constant(
@@ -1973,9 +2057,30 @@ fn web(item: &Value) -> Retained<AnyObject> {
     view
 }
 
+/// Discord's own `ic_mana_<name>` icon as a template image. Like Android's
+/// sheet, an icon name draws Discord's icon first and a system symbol only
+/// when Discord has none.
+fn discord_sheet_icon(name: &str) -> Option<Retained<AnyObject>> {
+    if name.is_empty() {
+        return None;
+    }
+    crate::assets::image_assets::discord_icon(&format!("ic_mana_{name}"))
+        .map(|image| unsafe { msg_send![&*image, imageWithRenderingMode: ALWAYS_TEMPLATE] })
+}
+
 fn icon(item: &Value) -> Retained<AnyObject> {
     let size = number(item, "size", 16.0);
     let name = text_value(item, "name");
+    if let Some(image) = discord_sheet_icon(&name) {
+        let view: Retained<AnyObject> =
+            unsafe { msg_send![msg_send![class!(UIImageView), alloc], initWithImage: &*image] };
+        let _: () =
+            unsafe { msg_send![&*view, setTintColor: &*color_value(&item["color"], muted_text())] };
+        let _: () = unsafe { msg_send![&*view, setContentMode: ASPECT_FIT] };
+        set_active(&fixed(&anchor(&view, sel!(widthAnchor)), size + 4.0), true);
+        set_active(&fixed(&anchor(&view, sel!(heightAnchor)), size + 4.0), true);
+        return view;
+    }
     let symbol = SYMBOLS
         .iter()
         .find(|(key, _)| *key == name)

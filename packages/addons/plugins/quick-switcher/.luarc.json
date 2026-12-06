@@ -1,0 +1,9 @@
+{
+	"$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+	"runtime.version": "Lua 5.4",
+	"runtime.plugin": "/home/kfish/.local/share/astral/sdk/pluto.lua",
+	"runtime.nonstandardSymbol": ["!=", "+=", "-=", "*=", "/=", "%=", "//=", "^=", "|=", "&=", "<<=", ">>=", "continue"],
+	"workspace.library": ["/home/kfish/.local/share/astral/sdk/library"],
+	"workspace.ignoreDir": ["tests"],
+	"diagnostics.globals": ["astral", "arg"]
+}

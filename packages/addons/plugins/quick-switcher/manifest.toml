@@ -1,0 +1,22 @@
+id = "astral.quick-switcher"
+name = "Quick Switcher"
+description = "Brings back the quick switcher"
+version = "0.1.0"
+min_api_version = "0.1.45"
+icon = "ArrowsLeftRightIcon"
+main = "main.lua"
+permissions = [
+	"ui.insert",
+	"ui.patch",
+	"ui.dialogs",
+	"ui.navigate",
+	"storage",
+	"events.gateway",
+	"events.messages",
+	"discord.guilds",
+	"discord.users",
+]
+
+[[authors]]
+name = "King Fish"
+id = "499400512559382538"

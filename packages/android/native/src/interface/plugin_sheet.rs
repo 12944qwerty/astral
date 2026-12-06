@@ -47,6 +47,16 @@ struct State {
     keyed_inputs: HashMap<String, GlobalRef>,
     item_labels: Vec<GlobalRef>,
     rendered_shape: Option<String>,
+    header: Option<Header>,
+}
+
+/// The pinned header as last drawn. An update with the same header keeps
+/// these views, so a search field there keeps its focus and the keyboard
+/// while the items under it change.
+struct Header {
+    spec: String,
+    keyed_inputs: HashMap<String, GlobalRef>,
+    item_labels: Vec<GlobalRef>,
 }
 
 impl Sheet {
@@ -429,22 +439,48 @@ fn render(env: &mut JNIEnv, sheet: u64, held: &Sheet, spec: &Item) -> Result<()>
     };
     set_heading(env, held.title.as_obj(), &spec::text(spec, "title"))?;
     set_heading(env, held.subtitle.as_obj(), &spec::text(spec, "subtitle"))?;
-    fill_stack(env, &mut build, held.header.as_obj(), spec, "header", false)?;
-    show_if_filled(env, held.header.as_obj())?;
+    let header_spec = spec::header(spec);
+    let kept_header = held
+        .state()
+        .header
+        .as_ref()
+        .filter(|header| header.spec == header_spec)
+        .map(|header| (header.keyed_inputs.clone(), header.item_labels.clone()));
+    let header = if let Some((keyed_inputs, item_labels)) = kept_header {
+        build.keyed_inputs = keyed_inputs.clone();
+        build.item_labels = item_labels.clone();
+        Header {
+            spec: header_spec,
+            keyed_inputs,
+            item_labels,
+        }
+    } else {
+        fill_stack(env, &mut build, held.header.as_obj(), spec, "header", false)?;
+        show_if_filled(env, held.header.as_obj())?;
+        Header {
+            spec: header_spec,
+            keyed_inputs: build.keyed_inputs.clone(),
+            item_labels: build.item_labels.clone(),
+        }
+    };
+    let header_keys: Vec<String> = header.keyed_inputs.keys().cloned().collect();
     fill_stack(env, &mut build, held.content.as_obj(), spec, "items", true)?;
     fill_stack(env, &mut build, held.footer.as_obj(), spec, "footer", false)?;
     show_if_filled(env, held.footer.as_obj())?;
-    let focused = focus.and_then(|focus| {
-        build
-            .keyed_inputs
-            .get(&focus.key)
-            .cloned()
-            .map(|field| (field, focus.selection))
-    });
+    let focused = focus
+        .filter(|focus| !header_keys.contains(&focus.key))
+        .and_then(|focus| {
+            build
+                .keyed_inputs
+                .get(&focus.key)
+                .cloned()
+                .map(|field| (field, focus.selection))
+        });
     {
         let mut state = held.state();
         state.keyed_inputs = build.keyed_inputs;
         state.item_labels = build.item_labels;
+        state.header = Some(header);
     }
     match focused {
         Some((field, selection)) => refocus(env, field.as_obj(), selection),

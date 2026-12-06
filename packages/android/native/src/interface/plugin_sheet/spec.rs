@@ -84,6 +84,26 @@ pub fn shape(spec: &Item) -> String {
     .to_string()
 }
 
+/// The header's spec as text, to tell whether an update changed it. A keyed
+/// input keeps what was typed in it, so its `value` doesn't count.
+pub fn header(spec: &Item) -> String {
+    fn without_kept_values(value: &mut Value) {
+        match value {
+            Value::Array(entries) => entries.iter_mut().for_each(without_kept_values),
+            Value::Object(item) => {
+                if kind(item) == "input" && !text(item, "key").is_empty() {
+                    item.remove("value");
+                }
+                item.values_mut().for_each(without_kept_values);
+            }
+            _ => {}
+        }
+    }
+    let mut header = spec.get("header").cloned().unwrap_or(Value::Null);
+    without_kept_values(&mut header);
+    header.to_string()
+}
+
 fn collect_labels<'a>(value: Option<&'a Value>, into: &mut Vec<&'a Item>) {
     for item in items(value) {
         if is_label(&kind(item)) {
@@ -105,7 +125,7 @@ pub fn labels(spec: &Item) -> Vec<&Item> {
 mod tests {
     use serde_json::json;
 
-    use super::{Item, labels, shape};
+    use super::{Item, header, labels, shape};
 
     fn spec(value: &serde_json::Value) -> Item {
         value.as_object().cloned().unwrap_or_default()
@@ -139,5 +159,23 @@ mod tests {
             .map(|item| super::text(item, "text"))
             .collect();
         assert_eq!(found, ["h", "t"]);
+    }
+
+    #[test]
+    fn header_ignores_what_was_typed_into_keyed_inputs() {
+        let typed = |text: &str| {
+            spec(&json!({
+                "header": [{ "type": "input", "key": "query", "value": text, "placeholder": "Search" }],
+                "items": [{ "type": "text", "text": text }],
+            }))
+        };
+        assert_eq!(header(&typed("a")), header(&typed("ab")));
+        let unkeyed = spec(&json!({ "header": [{ "type": "input", "value": "a" }] }));
+        let changed = spec(&json!({ "header": [{ "type": "input", "value": "b" }] }));
+        assert_ne!(header(&unkeyed), header(&changed));
+        let placeholder = spec(&json!({
+            "header": [{ "type": "input", "key": "query", "value": "a", "placeholder": "Other" }],
+        }));
+        assert_ne!(header(&typed("a")), header(&placeholder));
     }
 }

@@ -1026,3 +1026,13 @@ authors = [
 	{ name = "archer_uwu", id = "160068695383736320" },
 	{ name = "adrian", id = "224617799434108928" },
 ]
+
+[[plugins]]
+id = "astral.quick-switcher"
+name = "Quick Switcher"
+version = "0.1.0"
+min_api_version = "0.1.45"
+description = "Brings back the quick switcher"
+icon = "ArrowsLeftRightIcon"
+base = "plugins/astral.quick-switcher/"
+authors = [{ name = "King Fish", id = "499400512559382538" }]

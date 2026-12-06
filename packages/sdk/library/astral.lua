@@ -858,7 +858,7 @@ function astral.ui.pick_date(spec, callback) end
 ---@field direction? astral.Direction how `buttons` are laid out
 ---@field align? astral.SheetAlign where text sits, or `astral.SheetAlign.Top` to top-align a row's children
 ---@field color? astral.SheetColor|astral.Argb|string text or icon colour
----@field name? string Discord icon name for `icon`
+---@field name? string Discord icon name for `icon`, drawn from Discord's `ic_mana_<name>` assets (such as `text_lock` or `announcements`), with a few system symbols (`star`, `info`, `trash`…) where Discord has none
 ---@field size? number font, icon, image or spacer size
 ---@field width? number fixed width for `image` or `video`
 ---@field fit? "cover" | "contain" image or video scaling mode
