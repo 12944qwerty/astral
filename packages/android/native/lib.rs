@@ -10,12 +10,14 @@ mod cronet_hooks;
 mod cutout_overlay;
 mod dex_classes;
 mod dialogs;
+mod documents;
 mod environment_facts;
 mod exit_diagnostics;
 mod facts;
 mod font_packs;
 mod fps_overlay;
 mod gateway_session;
+mod guest_host;
 mod host_events;
 mod host_names;
 mod intents;
@@ -38,19 +40,19 @@ mod startup;
 mod sync_folder;
 mod system_actions;
 mod tooltips;
+mod web_auth;
 mod web_scripts;
 mod window_controls;
 
 use std::sync::{Arc, OnceLock};
 
 use astral_core::app::state::Platform;
-use astral_core::app::{self, FILE_PICK_LIMIT, FILE_TOO_LARGE, FILE_UNREADABLE, Launch};
+use astral_core::app::{self, Launch};
 use jni::JNIEnv;
 use jni::JavaVM;
 use jni::objects::{JByteArray, JClass, JObject, JObjectArray, JString};
 use jni::sys::{
-    JNI_FALSE, JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jdouble, jint, jlong, jobject,
-    jobjectArray, jstring,
+    JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jint, jlong, jobject, jobjectArray, jstring,
 };
 
 use self::bridge::JniBridge;
@@ -64,10 +66,6 @@ fn text(env: &mut JNIEnv, value: &JString) -> String {
         return String::new();
     }
     env.get_string(value).map(String::from).unwrap_or_default()
-}
-
-fn optional_text(env: &mut JNIEnv, value: &JString) -> Option<String> {
-    (!value.is_null()).then(|| text(env, value))
 }
 
 fn texts(env: &mut JNIEnv, array: &JObjectArray) -> Vec<String> {
@@ -104,19 +102,11 @@ fn java_text(env: &mut JNIEnv, value: &str) -> jstring {
         .map_or(core::ptr::null_mut(), JString::into_raw)
 }
 
-fn optional_java_text(env: &mut JNIEnv, value: Option<String>) -> jstring {
-    value.map_or(core::ptr::null_mut(), |value| java_text(env, &value))
-}
-
 fn java_bytes(env: &mut JNIEnv, value: Option<Vec<u8>>) -> jbyteArray {
     value
         .filter(|value| !value.is_empty())
         .and_then(|value| env.byte_array_from_slice(&value).ok())
         .map_or(core::ptr::null_mut(), JByteArray::into_raw)
-}
-
-const fn flag(value: bool) -> jboolean {
-    if value { JNI_TRUE } else { JNI_FALSE }
 }
 
 fn unsigned(value: jlong) -> u64 {
@@ -230,24 +220,6 @@ pub extern "system" fn Java_app_astral_android_Native_cachedImage<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_rewrite<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    ops: JByteArray<'local>,
-    length: jint,
-) -> jbyteArray {
-    let all = bytes(&mut env, &ops);
-    let Some(length) = usize::try_from(length)
-        .ok()
-        .filter(|length| *length > 0 && *length <= all.len())
-    else {
-        return core::ptr::null_mut();
-    };
-    let rewritten = app::rewrite(&all[..length]);
-    java_bytes(&mut env, rewritten)
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_plugins<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -277,44 +249,6 @@ pub extern "system" fn Java_app_astral_android_Native_eval<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_composerEvent<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    event: JByteArray<'local>,
-) -> jbyteArray {
-    let event = bytes(&mut env, &event);
-    let before = app::composer_event(&event);
-    java_bytes(&mut env, before)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_pendingUpdates<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jbyteArray {
-    let updates = app::pending_updates();
-    java_bytes(&mut env, Some(updates))
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_tweensActive<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jboolean {
-    flag(app::tweens_active())
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_tweenFrame<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    now_ms: jdouble,
-) -> jbyteArray {
-    let frame = app::tween_frame(now_ms);
-    java_bytes(&mut env, Some(frame))
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_refreshDecorations<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,
@@ -340,144 +274,12 @@ pub extern "system" fn Java_app_astral_android_Native_sheetEvent<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeWebAuth<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    url: JString<'local>,
-    cookies: JString<'local>,
-    error: JString<'local>,
-) {
-    app::complete_web_auth(
-        unsigned(request),
-        optional_text(&mut env, &url),
-        optional_text(&mut env, &cookies),
-        optional_text(&mut env, &error),
-    );
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeFilePick<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    name: JString<'local>,
-    data: JByteArray<'local>,
-    error: JString<'local>,
-) {
-    let file_name = optional_text(&mut env, &name);
-    let mut failure = optional_text(&mut env, &error);
-    let mut contents = None;
-    if !data.is_null() {
-        let length = env
-            .get_array_length(&data)
-            .ok()
-            .and_then(|length| usize::try_from(length).ok())
-            .unwrap_or(0);
-        if length > FILE_PICK_LIMIT {
-            failure.get_or_insert_with(|| FILE_TOO_LARGE.to_owned());
-        } else {
-            match env.convert_byte_array(&data) {
-                Ok(bytes) => contents = Some(bytes),
-                Err(_) => {
-                    let _ = env.exception_clear();
-                    failure.get_or_insert_with(|| FILE_UNREADABLE.to_owned());
-                }
-            }
-        }
-    }
-    app::complete_file_pick(
-        unsigned(request),
-        file_name.as_deref().map(str::as_bytes),
-        contents.as_deref(),
-        failure.as_deref(),
-    );
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_completeFilePickDescriptor<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jlong,
-    name: JString<'local>,
-    descriptor: jint,
-) {
-    let file_name = optional_text(&mut env, &name).unwrap_or_else(|| "file".to_owned());
-    if descriptor < 0 {
-        app::complete_file_pick(unsigned(request), None, None, Some(FILE_UNREADABLE));
-        return;
-    }
-    let file = unsafe { <std::fs::File as std::os::fd::FromRawFd>::from_raw_fd(descriptor) };
-    app::complete_file_pick_from(unsigned(request), &file_name, file);
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_emitEvent<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
     event: JString<'local>,
 ) {
     app::emit_event(&text(&mut env, &event));
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_exportBackup<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-) -> jstring {
-    java_text(&mut env, &app::export_backup())
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_applyBackup<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    contents: JString<'local>,
-) -> jstring {
-    let failure = app::apply_backup(&text(&mut env, &contents));
-    optional_java_text(&mut env, failure)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_hostRequestWanted<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    frame: JByteArray<'local>,
-) -> jboolean {
-    let frame = bytes(&mut env, &frame);
-    flag(app::host_request_wanted(&frame))
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_interceptHostRequest<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    frame: JByteArray<'local>,
-) -> jbyteArray {
-    let frame = bytes(&mut env, &frame);
-    let rewritten = app::intercept_host_request(&frame);
-    java_bytes(&mut env, rewritten)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_rewriteHostCall<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    frame: JByteArray<'local>,
-) -> jbyteArray {
-    let frame = bytes(&mut env, &frame);
-    let rewritten = app::rewrite_host_call(&frame);
-    java_bytes(&mut env, rewritten)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_hostCallClaimed<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    frame: JByteArray<'local>,
-) -> jboolean {
-    let frame = bytes(&mut env, &frame);
-    jboolean::from(astral_core::wire::host_calls::claimed(&frame))
 }
 
 #[unsafe(no_mangle)]
@@ -516,56 +318,6 @@ pub extern "system" fn Java_app_astral_android_Native_composerStyles<'local>(
         app::composer_styles(&text(&mut env, &value))
     };
     java_text(&mut env, &styles)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_guestEvent<'local>(
-    env: JNIEnv<'local>,
-    _: JClass<'local>,
-    event: JByteArray<'local>,
-) -> jni::sys::jint {
-    let bytes = env.convert_byte_array(&event).unwrap_or_default();
-    app::guest_event::handle(&bytes)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_webAuthInitialCookies<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jni::sys::jlong,
-    header: JString<'local>,
-) {
-    app::web_auth::note_initial_cookies(
-        u64::try_from(request).unwrap_or_default(),
-        &text(&mut env, &header),
-    );
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_webAuthIsCallback<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jni::sys::jlong,
-    url: JString<'local>,
-) -> jboolean {
-    flag(app::web_auth::is_callback(
-        u64::try_from(request).unwrap_or_default(),
-        &text(&mut env, &url),
-    ))
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_webAuthNewCookies<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    request: jni::sys::jlong,
-    header: JString<'local>,
-) -> jstring {
-    let cookies = app::web_auth::new_cookies(
-        u64::try_from(request).unwrap_or_default(),
-        &text(&mut env, &header),
-    );
-    java_text(&mut env, &cookies)
 }
 
 fn throw_state(env: &mut JNIEnv, message: &str) {
@@ -672,12 +424,12 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
     _: JClass<'local>,
     data_directory: JString<'local>,
     property_names: JObjectArray<'local>,
-) -> jboolean {
+) {
     let data_directory = text(&mut env, &data_directory);
     let crashes = startup::record_java_crashes(&mut env, &data_directory);
     java::log_failure(&mut env, "record Java crashes", crashes);
     let names = texts(&mut env, &property_names);
-    let capturing = startup::configure_capture(&data_directory, &names);
+    guest_host::set_capturing(startup::configure_capture(&data_directory, &names));
     let guest = startup::watch_guest_source(&mut env);
     java::log_failure(&mut env, "watch where Phoenix loads its app code", guest);
     let safe_start = startup::watch_safe_start(&mut env);
@@ -696,19 +448,6 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
     java::log_failure(&mut env, "install font packs", fonts);
     let web = web_scripts::install(&mut env);
     java::log_failure(&mut env, "install web scripts", web);
-    flag(capturing)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_captureBatch<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    batch: JByteArray<'local>,
-    length: jint,
-) {
-    let batch = bytes(&mut env, &batch);
-    let length = usize::try_from(length).unwrap_or(0).min(batch.len());
-    startup::capture_batch(&batch[..length]);
 }
 
 #[unsafe(no_mangle)]
@@ -750,16 +489,6 @@ pub extern "system" fn Java_app_astral_android_Native_resolveHostNames<'local>(
     let source_directory = text(&mut env, &source_directory);
     let Ok(vm) = env.get_java_vm() else { return };
     host_names::resolve_in_background(vm, data_directory, source_directory);
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_refreshBack<'local>(
-    env: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    if let Ok(vm) = env.get_java_vm() {
-        navigation_back::refresh_from(&vm);
-    }
 }
 
 fn java_texts(env: &mut JNIEnv, values: &[String]) -> jobjectArray {
@@ -811,17 +540,6 @@ pub extern "system" fn Java_app_astral_android_Native_installResourceImages<'loc
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_keepSyncFolder<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    context: JObject<'local>,
-    tree: JObject<'local>,
-) {
-    let kept = sync_folder::chosen(&mut env, &context, &tree);
-    java::log_failure(&mut env, "keep access to the sync folder", kept);
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_installNetwork<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -838,4 +556,31 @@ pub extern "system" fn Java_app_astral_android_Native_installNetwork<'local>(
     java::log_failure(&mut env, "hook Phoenix's OkHttp client", okhttp);
     let sockets = gateway_session::install(&mut env);
     java::log_failure(&mut env, "hook Phoenix's WebSockets", sockets);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_installGuestHost<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+) {
+    let host = guest_host::install(&mut env);
+    java::log_failure(&mut env, "hook Phoenix's GuestHost", host);
+    let documents = documents::install(&mut env);
+    java::log_failure(&mut env, "hook Phoenix's document results", documents);
+    let sign_in = web_auth::install(&mut env);
+    java::log_failure(&mut env, "follow destroyed sign-in activities", sign_in);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_mainActivity<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+) -> jobject {
+    match activities::usable_main(&mut env) {
+        Ok(Some(activity)) => activity.into_raw(),
+        _ => {
+            let _ = env.exception_clear();
+            core::ptr::null_mut()
+        }
+    }
 }

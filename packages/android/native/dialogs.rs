@@ -125,7 +125,7 @@ fn listener<'local>(
     )
 }
 
-fn simple_listener<'local>(
+pub fn simple_listener<'local>(
     env: &mut JNIEnv<'local>,
     interface: &'static str,
     action: impl Fn() + Send + Sync + 'static,
@@ -198,7 +198,7 @@ fn on_builder(
     Ok(())
 }
 
-fn on_dialog(
+pub fn on_dialog(
     env: &mut JNIEnv,
     dialog: &JObject,
     setter: &str,

@@ -7,6 +7,13 @@ use crate::content;
 pub const ACTION_VIEW: &str = "android.intent.action.VIEW";
 pub const ACTION_SEND: &str = "android.intent.action.SEND";
 pub const ACTION_EDIT: &str = "android.intent.action.EDIT";
+pub const ACTION_OPEN_DOCUMENT: &str = "android.intent.action.OPEN_DOCUMENT";
+pub const ACTION_CREATE_DOCUMENT: &str = "android.intent.action.CREATE_DOCUMENT";
+pub const ACTION_OPEN_DOCUMENT_TREE: &str = "android.intent.action.OPEN_DOCUMENT_TREE";
+pub const EXTRA_TITLE: &str = "android.intent.extra.TITLE";
+pub const EXTRA_MIME_TYPES: &str = "android.intent.extra.MIME_TYPES";
+const CATEGORY_OPENABLE: &str = "android.intent.category.OPENABLE";
+const GRANT_PERSISTABLE_URI: i32 = 0x40;
 const GRANT_READ_URI: i32 = 0x1;
 const GRANT_WRITE_URI: i32 = 0x2;
 
@@ -91,12 +98,84 @@ pub fn int_extra(env: &mut JNIEnv, intent: &JObject, key: &str) -> Result<i32> {
     .i()
 }
 
-pub fn grant_uri_access(env: &mut JNIEnv, intent: &JObject) -> Result<()> {
+pub fn add_flags(env: &mut JNIEnv, intent: &JObject, flags: i32) -> Result<()> {
     env.call_method(
         intent,
         "addFlags",
         "(I)Landroid/content/Intent;",
-        &[JValue::Int(GRANT_READ_URI | GRANT_WRITE_URI)],
+        &[JValue::Int(flags)],
+    )?;
+    Ok(())
+}
+
+pub fn grant_uri_access(env: &mut JNIEnv, intent: &JObject) -> Result<()> {
+    add_flags(env, intent, GRANT_READ_URI | GRANT_WRITE_URI)
+}
+
+pub fn grant_persistable_tree_access(env: &mut JNIEnv, intent: &JObject) -> Result<()> {
+    add_flags(
+        env,
+        intent,
+        GRANT_PERSISTABLE_URI | GRANT_READ_URI | GRANT_WRITE_URI,
+    )
+}
+
+pub fn openable_document<'local>(
+    env: &mut JNIEnv<'local>,
+    action: &str,
+    kind: &str,
+) -> Result<JObject<'local>> {
+    let intent = new(env, action)?;
+    let category = env.new_string(CATEGORY_OPENABLE)?;
+    env.call_method(
+        &intent,
+        "addCategory",
+        "(Ljava/lang/String;)Landroid/content/Intent;",
+        &[JValue::Object(&category)],
+    )?;
+    let kind = env.new_string(kind)?;
+    env.call_method(
+        &intent,
+        "setType",
+        "(Ljava/lang/String;)Landroid/content/Intent;",
+        &[JValue::Object(&kind)],
+    )?;
+    Ok(intent)
+}
+
+pub fn put_texts(env: &mut JNIEnv, intent: &JObject, key: &str, values: &[&str]) -> Result<()> {
+    let key = env.new_string(key)?;
+    let values = content::strings(env, values)?;
+    env.call_method(
+        intent,
+        "putExtra",
+        "(Ljava/lang/String;[Ljava/lang/String;)Landroid/content/Intent;",
+        &[JValue::Object(&key), JValue::Object(&values)],
+    )?;
+    Ok(())
+}
+
+pub fn data<'local>(env: &mut JNIEnv<'local>, intent: &JObject) -> Result<Option<JObject<'local>>> {
+    if intent.is_null() {
+        return Ok(None);
+    }
+    let uri = env
+        .call_method(intent, "getData", "()Landroid/net/Uri;", &[])?
+        .l()?;
+    Ok((!uri.is_null()).then_some(uri))
+}
+
+pub fn start_for_result(
+    env: &mut JNIEnv,
+    activity: &JObject,
+    intent: &JObject,
+    request: i32,
+) -> Result<()> {
+    env.call_method(
+        activity,
+        "startActivityForResult",
+        "(Landroid/content/Intent;I)V",
+        &[JValue::Object(intent), JValue::Int(request)],
     )?;
     Ok(())
 }

@@ -483,3 +483,18 @@ pub fn proceed_replacing<'local>(
     )?
     .l()
 }
+
+pub fn proceed_with<'local>(
+    env: &mut JNIEnv<'local>,
+    chain: &JObject,
+    values: &[&JObject],
+) -> Result<JObject<'local>> {
+    let arguments = object_array(env, values)?;
+    env.call_method(
+        chain,
+        "proceed",
+        "([Ljava/lang/Object;)Ljava/lang/Object;",
+        &[JValue::Object(&arguments)],
+    )?
+    .l()
+}

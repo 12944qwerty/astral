@@ -1,54 +1,35 @@
 package app.astral.android
 
 object Native {
-    @JvmStatic external fun applyBackup(contents: String?): String?
     @JvmStatic external fun assetImage(name: String?, pixels: Int, dark: Boolean): ByteArray?
     @JvmStatic external fun attachBridge(bridgeClass: Class<*>?)
     @JvmStatic external fun cachedImage(url: String?): ByteArray?
-    @JvmStatic external fun captureBatch(batch: ByteArray?, length: Int)
-    @JvmStatic external fun completeFilePick(request: Long, name: String?, data: ByteArray?, error: String?)
-    @JvmStatic external fun completeFilePickDescriptor(request: Long, name: String?, descriptor: Int)
-    @JvmStatic external fun completeWebAuth(request: Long, url: String?, cookies: String?, error: String?)
-    @JvmStatic external fun composerEvent(event: ByteArray?): ByteArray?
     @JvmStatic external fun composerStyles(value: String?): String?
     @JvmStatic external fun cutoutShape(x: Double, y: Double, width: Double, height: Double): DoubleArray?
     @JvmStatic external fun emitEvent(event: String?)
     @JvmStatic external fun emojiURL(codepoints: String?): String?
     @JvmStatic external fun eval(identifier: String?, code: String?): String?
-    @JvmStatic external fun exportBackup(): String?
     @JvmStatic external fun extractResources(moduleApk: String?, dataDirectory: String?): String?
     @JvmStatic external fun fetchHttps(url: String?, limit: Int): ByteArray?
-    @JvmStatic external fun guestEvent(event: ByteArray?): Int
-    @JvmStatic external fun hostCallClaimed(frame: ByteArray?): Boolean
-    @JvmStatic external fun hostRequestWanted(frame: ByteArray?): Boolean
     @JvmStatic external fun iconPath(name: String?): String?
     @JvmStatic external fun initialize(names: Array<String>?, dataDirectory: String?, resourceDirectory: String?, languages: Array<String>?, discordVersion: String?, environment: String?): Int
+    @JvmStatic external fun installGuestHost()
     @JvmStatic external fun installNetwork(sourceDirectory: String?, dataDirectory: String?)
     @JvmStatic external fun installResourceImages(sourceDirectory: String?, packageName: String?)
-    @JvmStatic external fun installStartupHooks(dataDirectory: String?, propertyNames: Array<String>?): Boolean
-    @JvmStatic external fun interceptHostRequest(frame: ByteArray?): ByteArray?
+    @JvmStatic external fun installStartupHooks(dataDirectory: String?, propertyNames: Array<String>?)
     @JvmStatic external fun invokeHandler(handle: Long, proxy: Any?, method: Any?, arguments: Any?): Any?
     @JvmStatic external fun invokeNamed(handle: Long, receiver: Any?, method: String?, arguments: Any?): Any?
     @JvmStatic external fun isOwnAsset(name: String?): Boolean
     @JvmStatic external fun keepPhoenix(dataDirectory: String?)
-    @JvmStatic external fun keepSyncFolder(context: Any?, tree: Any?)
+    @JvmStatic external fun mainActivity(): Any?
     @JvmStatic external fun openPhoenixGate(nativeDirectory: String?, apks: Array<String>?)
-    @JvmStatic external fun pendingUpdates(): ByteArray?
     @JvmStatic external fun plugins(): String?
     @JvmStatic external fun prepare(module: Any?, loader: Any?, handler: Class<*>?)
     @JvmStatic external fun propertyNames(dataDirectory: String?, sourceDirectory: String?): Array<String>?
-    @JvmStatic external fun refreshBack()
     @JvmStatic external fun refreshDecorations()
     @JvmStatic external fun releaseHandler(handle: Long)
     @JvmStatic external fun renderSvg(svg: ByteArray?, width: Int, height: Int): ByteArray?
     @JvmStatic external fun resolveHostNames(dataDirectory: String?, sourceDirectory: String?)
-    @JvmStatic external fun rewrite(ops: ByteArray?, length: Int): ByteArray?
-    @JvmStatic external fun rewriteHostCall(frame: ByteArray?): ByteArray?
     @JvmStatic external fun setEnabled(identifier: String?, enabled: Boolean)
     @JvmStatic external fun sheetEvent(sheet: Long, action: String?, value: String?, closed: Boolean)
-    @JvmStatic external fun tweenFrame(nowMs: Double): ByteArray?
-    @JvmStatic external fun tweensActive(): Boolean
-    @JvmStatic external fun webAuthInitialCookies(request: Long, header: String?)
-    @JvmStatic external fun webAuthIsCallback(request: Long, url: String?): Boolean
-    @JvmStatic external fun webAuthNewCookies(request: Long, header: String?): String?
 }

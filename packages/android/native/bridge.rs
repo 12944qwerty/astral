@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use astral_core::app::host::{Bridge, Reply, Request};
 use jni::JavaVM;
-use jni::objects::{GlobalRef, JClass, JObject, JStaticMethodID, JValue, JValueOwned};
+use jni::objects::{GlobalRef, JClass, JObject, JStaticMethodID, JValue};
 use jni::signature::{Primitive, ReturnType};
 use jni::sys::jvalue;
 
@@ -36,106 +36,51 @@ pub fn log(line: &str) {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Method {
-    Deliver,
-    ExportBackup,
-    ImportBackup,
     RefreshEmoji,
-    PickFile,
-    CancelFilePick,
-    OpenWebAuth,
-    CancelWebAuth,
     OpenSheet,
     UpdateSheet,
     CloseSheet,
-    SyncChooseFolder,
-    InvokeHost,
-}
-
-#[derive(Clone, Copy)]
-enum Returns {
-    Nothing,
-    Flag,
 }
 
 impl Method {
-    const ALL: [Method; 13] = [
-        Method::Deliver,
-        Method::ExportBackup,
-        Method::ImportBackup,
+    const ALL: [Method; 4] = [
         Method::RefreshEmoji,
-        Method::PickFile,
-        Method::CancelFilePick,
-        Method::OpenWebAuth,
-        Method::CancelWebAuth,
         Method::OpenSheet,
         Method::UpdateSheet,
         Method::CloseSheet,
-        Method::SyncChooseFolder,
-        Method::InvokeHost,
     ];
 
     const fn name(self) -> &'static str {
         match self {
-            Method::Deliver => "deliver",
-            Method::ExportBackup => "exportBackup",
-            Method::ImportBackup => "importBackup",
             Method::RefreshEmoji => "refreshEmoji",
-            Method::InvokeHost => "invokeHost",
-            Method::PickFile => "pickFile",
-            Method::CancelFilePick => "cancelFilePick",
-            Method::OpenWebAuth => "openWebAuth",
-            Method::CancelWebAuth => "cancelWebAuth",
             Method::OpenSheet => "openSheet",
             Method::UpdateSheet => "updateSheet",
             Method::CloseSheet => "closeSheet",
-            Method::SyncChooseFolder => "syncChooseFolder",
         }
     }
 
     const fn signature(self) -> &'static str {
         match self {
-            Method::Deliver => "([B)V",
-            Method::PickFile | Method::OpenSheet | Method::UpdateSheet => "(JLjava/lang/String;)V",
-            Method::CancelFilePick | Method::CancelWebAuth | Method::CloseSheet => "(J)V",
-            Method::ExportBackup
-            | Method::ImportBackup
-            | Method::RefreshEmoji
-            | Method::SyncChooseFolder => "()V",
-            Method::OpenWebAuth => "(JLjava/lang/String;Ljava/lang/String;)V",
-            Method::InvokeHost => "([B)Z",
+            Method::OpenSheet | Method::UpdateSheet => "(JLjava/lang/String;)V",
+            Method::CloseSheet => "(J)V",
+            Method::RefreshEmoji => "()V",
         }
     }
 
     const fn required(self) -> bool {
-        !matches!(
-            self,
-            Method::OpenSheet
-                | Method::UpdateSheet
-                | Method::CloseSheet
-                | Method::SyncChooseFolder
-                | Method::InvokeHost
-        )
-    }
-
-    const fn returns(self) -> Returns {
-        match self {
-            Method::InvokeHost => Returns::Flag,
-            _ => Returns::Nothing,
-        }
+        matches!(self, Method::RefreshEmoji)
     }
 }
 
 pub enum Argument<'a> {
     Text(&'a str),
     Long(i64),
-    Bytes(&'a [u8]),
 }
 
 #[derive(Clone, Copy)]
 enum Returned {
     Failed,
     Nothing,
-    Flag(bool),
 }
 
 pub struct JniBridge {
@@ -192,35 +137,29 @@ impl JniBridge {
             for argument in arguments {
                 match argument {
                     Argument::Text(text) => objects.push(JObject::from(env.new_string(text)?)),
-                    Argument::Bytes(bytes) => {
-                        objects.push(JObject::from(env.byte_array_from_slice(bytes)?))
-                    }
-                    _ => objects.push(JObject::null()),
+                    Argument::Long(_) => objects.push(JObject::null()),
                 }
             }
             let values: Vec<jvalue> = arguments
                 .iter()
                 .zip(&objects)
                 .map(|(argument, object)| match argument {
-                    Argument::Text(_) | Argument::Bytes(_) => JValue::Object(object).as_jni(),
+                    Argument::Text(_) => JValue::Object(object).as_jni(),
                     Argument::Long(value) => JValue::Long(*value).as_jni(),
                 })
                 .collect();
             let class = JClass::from(env.new_local_ref(self.class.as_obj())?);
-            let returns = method.returns();
-            let kind = match returns {
-                Returns::Nothing => ReturnType::Primitive(Primitive::Void),
-                Returns::Flag => ReturnType::Primitive(Primitive::Boolean),
-            };
+            let kind = ReturnType::Primitive(Primitive::Void);
             let result = unsafe { env.call_static_method_unchecked(&class, id, kind, &values) };
             if env.exception_check().unwrap_or(false) {
                 let _ = env.exception_clear();
                 return Ok(Returned::Failed);
             }
-            let Ok(result) = result else {
-                return Ok(Returned::Failed);
-            };
-            Ok(convert(returns, result))
+            Ok(if result.is_ok() {
+                Returned::Nothing
+            } else {
+                Returned::Failed
+            })
         });
         outcome.unwrap_or(Returned::Failed)
     }
@@ -234,13 +173,6 @@ impl JniBridge {
     }
 }
 
-fn convert(returns: Returns, result: JValueOwned) -> Returned {
-    match returns {
-        Returns::Nothing => Returned::Nothing,
-        Returns::Flag => Returned::Flag(result.z().unwrap_or(false)),
-    }
-}
-
 fn succeeded(returned: &Returned) -> Reply {
     Reply::Flag(!matches!(returned, Returned::Failed))
 }
@@ -249,7 +181,6 @@ fn into_reply(returned: Returned) -> Reply {
     match returned {
         Returned::Failed => Reply::Flag(false),
         Returned::Nothing => Reply::Done,
-        Returned::Flag(flag) => Reply::Flag(flag),
     }
 }
 
@@ -291,16 +222,22 @@ impl JniBridge {
     }
 
     pub fn invoke_host(&self, frame: &[u8]) -> bool {
-        matches!(
-            self.call(Method::InvokeHost, &[Argument::Bytes(frame)]),
-            Returned::Flag(true)
-        )
+        self.with_env(|env| crate::guest_host::invoke_host(env, frame))
+            .unwrap_or(false)
+    }
+
+    fn done(&self, work: impl FnOnce(&mut jni::JNIEnv) -> jni::errors::Result<()>) -> Reply {
+        match self.run(work) {
+            Reply::Flag(false) => Reply::Flag(false),
+            _ => Reply::Done,
+        }
     }
 }
 
 impl Bridge for JniBridge {
     fn deliver(&self, bytes: &[u8]) {
-        self.call(Method::Deliver, &[Argument::Bytes(bytes)]);
+        let ops = bytes.to_vec();
+        self.run(|env| crate::guest_host::deliver(env, ops));
     }
 
     fn log(&self, line: &str) {
@@ -368,16 +305,11 @@ impl Bridge for JniBridge {
                 request,
                 url,
                 callback_url,
-            } => succeeded(&self.locked(
-                Method::OpenWebAuth,
-                &[
-                    Argument::Long(signed(request)),
-                    Argument::Text(url),
-                    Argument::Text(callback_url),
-                ],
-            )),
+            } => self.run(|env| {
+                crate::web_auth::open(env, request, url.to_owned(), callback_url.to_owned())
+            }),
             Request::CancelWebAuth { request } => {
-                into_reply(self.locked(Method::CancelWebAuth, &[Argument::Long(signed(request))]))
+                self.done(|env| crate::web_auth::cancel(env, request))
             }
             Request::Confirm { request, spec } => self.run(|env| {
                 crate::dialogs::confirm(env, request, crate::dialogs::ConfirmText::from_spec(spec))
@@ -396,12 +328,9 @@ impl Bridge for JniBridge {
             Request::PickFile {
                 request,
                 extensions,
-            } => succeeded(&self.locked(
-                Method::PickFile,
-                &[Argument::Long(signed(request)), Argument::Text(extensions)],
-            )),
+            } => self.run(|env| crate::documents::pick_file(env, request, extensions.to_owned())),
             Request::CancelFilePick { request } => {
-                into_reply(self.locked(Method::CancelFilePick, &[Argument::Long(signed(request))]))
+                self.done(|env| crate::documents::cancel_file_pick(env, request))
             }
             Request::FetchPickedMedia { limit } => {
                 if let Some(vm) = self.vm_handle() {
@@ -438,14 +367,16 @@ impl Bridge for JniBridge {
                 })
             }
             Request::RefreshEmoji | Request::RefreshDecorations => {
-                into_reply(self.locked(Method::RefreshEmoji, &[]))
+                let refreshed = into_reply(self.locked(Method::RefreshEmoji, &[]));
+                self.run(crate::guest_host::post_pending_updates);
+                refreshed
             }
             Request::OpenReport { text, .. } => {
                 self.run(|env| crate::system_actions::open_report(env, text.to_owned()));
                 Reply::Done
             }
-            Request::ExportBackup => into_reply(self.locked(Method::ExportBackup, &[])),
-            Request::ImportBackup => into_reply(self.locked(Method::ImportBackup, &[])),
+            Request::ExportBackup => self.done(crate::documents::export_backup),
+            Request::ImportBackup => self.done(crate::documents::import_backup),
             Request::RestartGatewaySession => {
                 self.with_env(crate::gateway_session::restart);
                 Reply::Done
@@ -485,7 +416,7 @@ impl Bridge for JniBridge {
             Request::SyncFolderName => {
                 Reply::Text(self.with_env(crate::sync_folder::name).flatten())
             }
-            Request::SyncChooseFolder => into_reply(self.locked(Method::SyncChooseFolder, &[])),
+            Request::SyncChooseFolder => self.done(crate::documents::choose_sync_folder),
             Request::SyncForgetFolder => {
                 self.with_env(crate::sync_folder::forget);
                 Reply::Done
