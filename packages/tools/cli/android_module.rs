@@ -13,8 +13,9 @@ const PACKAGE: &str = "app.astral.android";
 const MIN_SDK: &str = "28";
 const TARGET_SDK: &str = "36";
 const PLATFORM: &str = "android-37";
-const JVM_TARGET: &str = "17";
-const KOTLIN_VERSION: &str = "2.4.21";
+const JAVA_RELEASE: &str = "11";
+const STUB_DEX: [&str; 4] = ["packages", "android", "module", "classes.dex"];
+const STUB_DIGEST: [&str; 4] = ["packages", "android", "module", "classes.dex.sha256"];
 const NATIVE_LIBRARY: &str = "libastral.so";
 const ARSC_ALIGNMENT: u16 = 4;
 
@@ -23,12 +24,6 @@ struct Download {
     url: &'static str,
     sha256: &'static str,
 }
-
-const KOTLIN: Download = Download {
-    file: "kotlin-compiler-2.4.21.zip",
-    url: "https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip",
-    sha256: "7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd",
-};
 
 const R8: Download = Download {
     file: "r8-9.5.34.jar",
@@ -42,13 +37,11 @@ const XPOSED_API: Download = Download {
     sha256: "423484a6e1807e7a423c4b88fcd8176d104318259d91791877fed88fe91479d0",
 };
 
-pub struct Toolchain {
-    java: Option<PathBuf>,
-    kotlin_home: PathBuf,
+struct Toolchain {
+    java_home: PathBuf,
     r8: PathBuf,
     xposed_api: PathBuf,
     android_jar: PathBuf,
-    tools: PathBuf,
 }
 
 pub fn tools_cache() -> PathBuf {
@@ -98,22 +91,6 @@ fn fetched(download: &Download, tools: &Path) -> Result<PathBuf, String> {
     Ok(target)
 }
 
-fn kotlin_home(tools: &Path) -> Result<PathBuf, String> {
-    let home = tools
-        .join(format!("kotlinc-{KOTLIN_VERSION}"))
-        .join("kotlinc");
-    if home.join("lib/kotlin-compiler.jar").is_file() {
-        return Ok(home);
-    }
-    let archive = fetched(&KOTLIN, tools)?;
-    let extracted = tools.join(format!("kotlinc-{KOTLIN_VERSION}"));
-    if extracted.exists() {
-        std::fs::remove_dir_all(&extracted).map_err(|error| error.to_string())?;
-    }
-    files::unzip(&archive, &extracted)?;
-    Ok(home)
-}
-
 fn xposed_classes(tools: &Path) -> Result<PathBuf, String> {
     let target = tools.join("libxposed-api-102.0.0.jar");
     if target.is_file() {
@@ -156,40 +133,34 @@ fn android_jar() -> Result<PathBuf, String> {
 }
 
 pub fn prefetch(tools: &Path) -> Result<(), String> {
-    kotlin_home(tools)?;
     fetched(&R8, tools)?;
     xposed_classes(tools)?;
     Ok(())
 }
 
-pub fn toolchain(java: Option<&Path>) -> Result<Toolchain, String> {
+fn toolchain(java_home: &Path) -> Result<Toolchain, String> {
     let tools = tools_cache();
     Ok(Toolchain {
-        java: java.map(|home| home.join("bin/java")),
-        kotlin_home: kotlin_home(&tools)?,
+        java_home: java_home.to_path_buf(),
         r8: fetched(&R8, &tools)?,
         xposed_api: xposed_classes(&tools)?,
         android_jar: android_jar()?,
-        tools,
     })
 }
 
 impl Toolchain {
-    fn java(&self) -> Result<String, String> {
-        self.java.as_deref().map(repo::text).ok_or_else(|| {
-            "the Kotlin sources changed and no Java runtime was found; pass --java-home or set JAVA_HOME to a JDK 21 installation".to_owned()
-        })
+    fn tool(&self, name: &str) -> String {
+        repo::text(&self.java_home.join("bin").join(name))
     }
 }
 
-fn stdlib(toolchain: &Toolchain) -> PathBuf {
-    toolchain.kotlin_home.join("lib/kotlin-stdlib.jar")
-}
-
-fn kotlin_sources(module: &Path) -> Vec<PathBuf> {
+fn java_sources(module: &Path) -> Vec<PathBuf> {
     let mut sources = Vec::new();
-    files::walk(&module.join("src/main/kotlin"), &|_| false, &mut |path| {
-        if path.extension().is_some_and(|extension| extension == "kt") {
+    files::walk(&module.join("src/main/java"), &|_| false, &mut |path| {
+        if path
+            .extension()
+            .is_some_and(|extension| extension == "java")
+        {
             sources.push(path.to_path_buf());
         }
     });
@@ -197,95 +168,116 @@ fn kotlin_sources(module: &Path) -> Vec<PathBuf> {
     sources
 }
 
-fn sources_digest(sources: &[PathBuf]) -> Result<String, String> {
+fn sources_digest(module: &Path) -> Result<String, String> {
     let mut hasher = Sha256::new();
-    hasher.update(KOTLIN_VERSION);
+    hasher.update(R8.sha256);
     hasher.update(XPOSED_API.sha256);
-    for source in sources {
-        hasher.update(source.to_string_lossy().as_bytes());
-        hasher.update(std::fs::read(source).map_err(|error| error.to_string())?);
+    hasher.update(JAVA_RELEASE);
+    for source in java_sources(module) {
+        let relative = source.strip_prefix(module).unwrap_or(&source);
+        hasher.update(relative.to_string_lossy().replace('\\', "/").as_bytes());
+        hasher.update(std::fs::read(&source).map_err(|error| error.to_string())?);
     }
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-fn compile_kotlin(
+fn module_directory() -> PathBuf {
+    repo::path(&["packages", "android", "module"])
+}
+
+pub fn check_stub() -> Result<(), String> {
+    let saved = std::fs::read_to_string(repo::path(&STUB_DIGEST)).unwrap_or_default();
+    if repo::path(&STUB_DEX).is_file() && saved.trim() == sources_digest(&module_directory())? {
+        return Ok(());
+    }
+    Err(
+        "packages/android/module/classes.dex is stale: run cargo astral android stub (needs a JDK)"
+            .into(),
+    )
+}
+
+fn compile_java(
     toolchain: &Toolchain,
     sources: &[PathBuf],
     work: &Path,
 ) -> Result<PathBuf, String> {
-    let classes = work.join("classes.jar");
-    let home = repo::text(&toolchain.kotlin_home);
+    let classes = work.join("classes");
+    if classes.exists() {
+        std::fs::remove_dir_all(&classes).map_err(|error| error.to_string())?;
+    }
     let classpath = [
         repo::text(&toolchain.android_jar),
         repo::text(&toolchain.xposed_api),
-        repo::text(&stdlib(toolchain)),
     ]
     .join(":");
     let mut arguments = strings(&[
-        "-Xmx2g",
-        &format!("-Dkotlin.home={home}"),
-        "-cp",
-        &format!("{home}/lib/kotlin-preloader.jar"),
-        "org.jetbrains.kotlin.preloading.Preloader",
-        "-cp",
-        &format!("{home}/lib/kotlin-compiler.jar"),
-        "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
-        "-jvm-target",
-        JVM_TARGET,
-        "-no-stdlib",
-        "-no-reflect",
+        "--release",
+        JAVA_RELEASE,
         "-nowarn",
+        "-encoding",
+        "UTF-8",
         "-cp",
         &classpath,
         "-d",
         &repo::text(&classes),
     ]);
     arguments.extend(sources.iter().map(|source| repo::text(source)));
-    repo::run(work, &toolchain.java()?, &arguments)?;
-    Ok(classes)
+    repo::run(work, &toolchain.tool("javac"), &arguments)?;
+    let mut compiled = Vec::new();
+    files::walk(&classes, &|_| false, &mut |path| {
+        if path
+            .extension()
+            .is_some_and(|extension| extension == "class")
+        {
+            compiled.push(path.to_path_buf());
+        }
+    });
+    compiled.sort();
+    let list = work.join("classes.list");
+    let lines: Vec<String> = compiled.iter().map(|path| repo::text(path)).collect();
+    std::fs::write(&list, lines.join("\n")).map_err(|error| error.to_string())?;
+    Ok(list)
 }
 
-fn dex(
-    toolchain: &Toolchain,
-    inputs: &[PathBuf],
-    classpath: &[PathBuf],
-    output: &Path,
-    release: bool,
-) -> Result<PathBuf, String> {
+fn dex(toolchain: &Toolchain, list: &Path, output: &Path) -> Result<PathBuf, String> {
     if output.exists() {
         std::fs::remove_dir_all(output).map_err(|error| error.to_string())?;
     }
     std::fs::create_dir_all(output).map_err(|error| error.to_string())?;
-    let mut arguments = strings(&[
+    let arguments = strings(&[
         "-cp",
         &repo::text(&toolchain.r8),
         "com.android.tools.r8.D8",
-        if release { "--release" } else { "--debug" },
+        "--release",
         "--min-api",
         MIN_SDK,
         "--lib",
         &repo::text(&toolchain.android_jar),
+        "--classpath",
+        &repo::text(&toolchain.xposed_api),
         "--output",
         &repo::text(output),
+        &format!("@{}", repo::text(list)),
     ]);
-    for path in classpath {
-        arguments.push("--classpath".into());
-        arguments.push(repo::text(path));
-    }
-    arguments.extend(inputs.iter().map(|input| repo::text(input)));
-    repo::run(output, &toolchain.java()?, &arguments)?;
+    repo::run(output, &toolchain.tool("java"), &arguments)?;
     Ok(output.join("classes.dex"))
 }
 
-fn stdlib_dex(toolchain: &Toolchain) -> Result<PathBuf, String> {
-    let directory = toolchain
-        .tools
-        .join(format!("kotlin-stdlib-{KOTLIN_VERSION}-dex"));
-    let dexed = directory.join("classes.dex");
-    if dexed.is_file() {
-        return Ok(dexed);
-    }
-    dex(toolchain, &[stdlib(toolchain)], &[], &directory, true)
+pub fn build_stub(java_home: &Path) -> Result<PathBuf, String> {
+    let toolchain = toolchain(java_home)?;
+    let module = module_directory();
+    let work = repo::path(&["packages", "android", "build", "stub"]);
+    std::fs::create_dir_all(&work).map_err(|error| error.to_string())?;
+    let list = compile_java(&toolchain, &java_sources(&module), &work)?;
+    let dexed = dex(&toolchain, &list, &work.join("dex"))?;
+    let target = repo::path(&STUB_DEX);
+    std::fs::copy(&dexed, &target).map_err(|error| format!("{}: {error}", target.display()))?;
+    std::fs::write(
+        repo::path(&STUB_DIGEST),
+        format!("{}\n", sources_digest(&module)?),
+    )
+    .map_err(|error| error.to_string())?;
+    Ok(target)
 }
 
 fn link_manifest(module: &Path, work: &Path, android_jar: &Path) -> Result<PathBuf, String> {
@@ -425,31 +417,6 @@ fn sign(unsigned: &Path, signed: &Path, work: &Path) -> Result<(), String> {
         .map_err(|error| format!("{}: {error}", signed.display()))
 }
 
-fn app_dex(toolchain: &Toolchain, module: &Path, work: &Path) -> Result<PathBuf, String> {
-    let sources = kotlin_sources(module);
-    let digest = sources_digest(&sources)?;
-    let output = work.join("dex");
-    let dexed = output.join("classes.dex");
-    let stamp = work.join("dex.sha256");
-    if dexed.is_file() && std::fs::read_to_string(&stamp).is_ok_and(|saved| saved == digest) {
-        return Ok(dexed);
-    }
-    let classes = compile_kotlin(toolchain, &sources, work)?;
-    let dexed = dex(
-        toolchain,
-        &[classes],
-        &[stdlib(toolchain), toolchain.xposed_api.clone()],
-        &output,
-        false,
-    )?;
-    std::fs::write(&stamp, digest).map_err(|error| error.to_string())?;
-    Ok(dexed)
-}
-
-fn stdlib_resource(name: &str) -> Option<Option<u16>> {
-    (name.starts_with("kotlin/") && name.ends_with(".kotlin_builtins")).then_some(None)
-}
-
 fn linked_entry(name: &str) -> Option<Option<u16>> {
     match name {
         "AndroidManifest.xml" => Some(None),
@@ -458,27 +425,19 @@ fn linked_entry(name: &str) -> Option<Option<u16>> {
     }
 }
 
-pub fn build(
-    java: Option<&Path>,
-    natives: &[(String, PathBuf)],
-    output: &Path,
-) -> Result<PathBuf, String> {
-    let toolchain = toolchain(java)?;
-    let module = repo::path(&["packages", "android", "module"]);
+pub fn build(natives: &[(String, PathBuf)], output: &Path) -> Result<PathBuf, String> {
+    check_stub()?;
+    let module = module_directory();
     let work = repo::path(&["packages", "android", "build", "module"]);
     std::fs::create_dir_all(&work).map_err(|error| error.to_string())?;
-    let app_dex = app_dex(&toolchain, &module, &work)?;
-    let library_dex = stdlib_dex(&toolchain)?;
-    let linked = link_manifest(&module, &work, &toolchain.android_jar)?;
+    let linked = link_manifest(&module, &work, &android_jar()?)?;
     let assets = work.join("assets/astral");
     crate::stage::stage_resources(&assets)?;
     let unsigned = work.join("unsigned.apk");
     let mut package = Package::create(&unsigned)?;
     package.add_archive_entries(&linked, &linked_entry)?;
-    package.add_file("classes.dex", &app_dex, None)?;
-    package.add_file("classes2.dex", &library_dex, None)?;
+    package.add_file("classes.dex", &repo::path(&STUB_DEX), None)?;
     package.add_tree("", &module.join("src/main/resources"))?;
-    package.add_archive_entries(&stdlib(&toolchain), &stdlib_resource)?;
     for (abi, library) in natives {
         package.add_file(&format!("lib/{abi}/{NATIVE_LIBRARY}"), library, None)?;
     }

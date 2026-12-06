@@ -2,41 +2,59 @@ use crate::flags::Flags;
 use crate::repo;
 
 const NATIVE_SOURCES: &str = "packages/android/native";
-const NATIVE_KOTLIN: &str = "packages/android/module/src/main/kotlin/app/astral/android/Native.kt";
+const NATIVE_JAVA: &str = "packages/android/module/src/main/java/app/astral/android/Native.java";
 const EXPORT_PREFIX: &str = "pub extern \"system\" fn Java_app_astral_android_Native_";
-const KOTLIN_KEYWORDS: [&str; 28] = [
-    "as",
+const JAVA_KEYWORDS: [&str; 50] = [
+    "abstract",
+    "assert",
+    "boolean",
     "break",
+    "byte",
+    "case",
+    "catch",
+    "char",
     "class",
+    "const",
     "continue",
+    "default",
     "do",
+    "double",
     "else",
-    "false",
+    "enum",
+    "extends",
+    "final",
+    "finally",
+    "float",
     "for",
-    "fun",
+    "goto",
     "if",
-    "in",
+    "implements",
+    "import",
+    "instanceof",
+    "int",
     "interface",
-    "is",
-    "null",
-    "object",
+    "long",
+    "native",
+    "new",
     "package",
+    "private",
+    "protected",
+    "public",
     "return",
+    "short",
+    "static",
+    "strictfp",
     "super",
+    "switch",
+    "synchronized",
     "this",
     "throw",
-    "true",
+    "throws",
+    "transient",
     "try",
-    "typealias",
-    "typeof",
-    "val",
-    "var",
-    "when",
+    "void",
+    "volatile",
     "while",
-];
-const OBJECT_RETURNS: [(&str, &str); 2] = [
-    ("networkBegin", "NetworkExchange.Decision?"),
-    ("networkFinish", "NetworkExchange.Plain?"),
 ];
 
 #[derive(Debug)]
@@ -54,39 +72,35 @@ fn base_type(rust: &str) -> &str {
 
 pub fn parameter_type(rust: &str) -> Result<&'static str, String> {
     Ok(match base_type(rust) {
-        "JString" => "String?",
-        "JObjectArray" => "Array<String>?",
-        "JByteArray" => "ByteArray?",
-        "JDoubleArray" => "DoubleArray?",
-        "JClass" => "Class<*>?",
-        "JObject" => "Any?",
-        "jint" => "Int",
-        "jlong" => "Long",
-        "jboolean" => "Boolean",
-        "jdouble" => "Double",
-        "jfloat" => "Float",
-        other => return Err(format!("no Kotlin type for the JNI parameter type {other}")),
+        "JString" => "String",
+        "JObjectArray" => "String[]",
+        "JByteArray" => "byte[]",
+        "JDoubleArray" => "double[]",
+        "JClass" => "Class<?>",
+        "JObject" => "Object",
+        "jint" => "int",
+        "jlong" => "long",
+        "jboolean" => "boolean",
+        "jdouble" => "double",
+        "jfloat" => "float",
+        other => return Err(format!("no Java type for the JNI parameter type {other}")),
     })
 }
 
-pub fn return_type(name: &str, rust: &str) -> Result<String, String> {
-    if let Some((_, kotlin)) = OBJECT_RETURNS.iter().find(|(export, _)| *export == name) {
-        return Ok((*kotlin).to_owned());
-    }
+pub fn return_type(name: &str, rust: &str) -> Result<&'static str, String> {
     Ok(match base_type(rust) {
-        "jstring" => "String?",
-        "jbyteArray" => "ByteArray?",
-        "jdoubleArray" => "DoubleArray?",
-        "jobjectArray" => "Array<String>?",
-        "jobject" => "Any?",
-        "jint" => "Int",
-        "jlong" => "Long",
-        "jboolean" => "Boolean",
-        "jdouble" => "Double",
-        "jfloat" => "Float",
-        other => return Err(format!("{name} returns {other}, which has no Kotlin type")),
-    }
-    .to_owned())
+        "jstring" => "String",
+        "jbyteArray" => "byte[]",
+        "jdoubleArray" => "double[]",
+        "jobjectArray" => "String[]",
+        "jobject" => "Object",
+        "jint" => "int",
+        "jlong" => "long",
+        "jboolean" => "boolean",
+        "jdouble" => "double",
+        "jfloat" => "float",
+        other => return Err(format!("{name} returns {other}, which has no Java type")),
+    })
 }
 
 pub fn camel_case(name: &str) -> String {
@@ -157,31 +171,30 @@ fn export_at(source: &str) -> Result<Export, String> {
         return Err(format!("{name} does not take JNIEnv first"));
     }
     parameters.next_if(|(_, rust)| base_type(rust) == "JClass");
-    let mut kotlin = Vec::new();
+    let mut java = Vec::new();
     for (index, (pattern, rust)) in parameters.enumerate() {
         let label = if pattern.trim_start_matches('_').is_empty() {
             format!("unused{index}")
         } else {
             camel_case(&pattern)
         };
-        if KOTLIN_KEYWORDS.contains(&label.as_str()) {
+        if JAVA_KEYWORDS.contains(&label.as_str()) {
             return Err(format!(
-                "{name} names a parameter {label}, a Kotlin keyword; rename it"
+                "{name} names a parameter {label}, a Java keyword; rename it"
             ));
         }
-        kotlin.push((label, parameter_type(&rust)?.to_owned()));
+        java.push((label, parameter_type(&rust)?.to_owned()));
     }
     let tail = source[close + 1..].trim_start();
     let returns = match tail.strip_prefix("->") {
-        Some(rest) => Some(return_type(
-            &name,
-            rest.split('{').next().unwrap_or_default(),
-        )?),
+        Some(rest) => {
+            Some(return_type(&name, rest.split('{').next().unwrap_or_default())?.to_owned())
+        }
         None => None,
     };
     Ok(Export {
         name,
-        parameters: kotlin,
+        parameters: java,
         returns,
     })
 }
@@ -195,30 +208,31 @@ pub fn exports(source: &str) -> Result<Vec<Export>, String> {
 
 pub fn render(exports: &[Export]) -> String {
     let mut lines = vec![
-        "package app.astral.android".to_owned(),
+        "package app.astral.android;".to_owned(),
         String::new(),
-        "object Native {".to_owned(),
+        "final class Native {".to_owned(),
+        "    private Native() {}".to_owned(),
+        String::new(),
     ];
     for export in exports {
         let parameters: Vec<String> = export
             .parameters
             .iter()
-            .map(|(name, kotlin)| format!("{name}: {kotlin}"))
+            .map(|(name, java)| format!("{java} {name}"))
             .collect();
-        let returns = export
-            .returns
-            .as_ref()
-            .map(|kotlin| format!(": {kotlin}"))
-            .unwrap_or_default();
         lines.push(format!(
-            "    @JvmStatic external fun {}({}){returns}",
+            "    static native {} {}({});",
+            export.returns.as_deref().unwrap_or("void"),
             export.name,
             parameters.join(", ")
         ));
     }
     lines.push("}".to_owned());
     lines.push(String::new());
-    lines.join("\n")
+    lines.join(
+        "
+",
+    )
 }
 
 pub fn generated() -> Result<String, String> {
@@ -241,11 +255,11 @@ pub fn generated() -> Result<String, String> {
 }
 
 pub fn check() -> Result<(), String> {
-    let current = std::fs::read_to_string(repo::path(&[NATIVE_KOTLIN])).unwrap_or_default();
+    let current = std::fs::read_to_string(repo::path(&[NATIVE_JAVA])).unwrap_or_default();
     if current == generated()? {
         return Ok(());
     }
-    Err(format!("{NATIVE_KOTLIN} is stale: run cargo astral jni"))
+    Err(format!("{NATIVE_JAVA} is stale: run cargo astral jni"))
 }
 
 pub fn run(arguments: &[String]) -> Result<(), String> {
@@ -253,6 +267,6 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     if flags.flag("check") {
         return check();
     }
-    let path = repo::path(&[NATIVE_KOTLIN]);
+    let path = repo::path(&[NATIVE_JAVA]);
     std::fs::write(&path, generated()?).map_err(|error| format!("{}: {error}", path.display()))
 }

@@ -18,6 +18,7 @@ const USAGE: &str = "usage: astral android <command>
   build [--java-home <JDK>] [--abi <abi>] [--native <directory>] [--output <directory>] [--patcher <LSPatch.jar> <Discord APK>...]
   deploy --device <adb serial> --mode <module|sideload> <APK>...
   download [--channel alpha] [--output <directory>]
+  stub [--java-home <JDK>]
   tools [--output <directory>]
   version [--channel alpha]";
 const TRACKER: &str = "https://tracker.vendetta.rocks/tracker";
@@ -216,11 +217,10 @@ fn build(arguments: &[String]) -> Result<(), String> {
     if flags.get("patcher").is_empty() != inputs.is_empty() {
         return Err("pass --patcher and the Discord base APK with its splits together".into());
     }
-    let java = java_home(&flags.get("java-home")).ok();
     let natives = native_libraries(&flags.get("native"), &flags.get("abi"))?;
     std::fs::create_dir_all(flags.get("output")).map_err(|error| error.to_string())?;
     let output = std::fs::canonicalize(flags.get("output")).map_err(|error| error.to_string())?;
-    let module = crate::android_module::build(java.as_deref(), &natives, &output)?;
+    let module = crate::android_module::build(&natives, &output)?;
     if inputs.is_empty() {
         println!("{}", output.join("astral-module.apk").display());
         return Ok(());
@@ -238,7 +238,7 @@ fn build(arguments: &[String]) -> Result<(), String> {
         "-o",
         &repo::text(&patched),
     ]));
-    let java = java.ok_or("the patcher needs a Java runtime; pass --java-home or set JAVA_HOME to a JDK 21 installation")?;
+    let java = java_home(&flags.get("java-home"))?;
     repo::run(&work.0, &repo::text(&java.join("bin/java")), &patch)?;
     let outputs = files::glob(&patched.join("*.apk"));
     if outputs.len() != inputs.len() {
@@ -489,6 +489,16 @@ fn version(arguments: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn stub(arguments: &[String]) -> Result<(), String> {
+    let flags = Flags::new("android stub")
+        .string("java-home", "")
+        .parse(arguments)?;
+    let java = java_home(&flags.get("java-home"))?;
+    let dex = crate::android_module::build_stub(&java)?;
+    println!("{}", dex.display());
+    Ok(())
+}
+
 fn tools(arguments: &[String]) -> Result<(), String> {
     let default = repo::text(&crate::android_module::tools_cache());
     let flags = Flags::new("android tools")
@@ -503,6 +513,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         Some("build") => build(&arguments[1..]),
         Some("deploy") => deploy(&arguments[1..]),
         Some("download") => download(&arguments[1..]),
+        Some("stub") => stub(&arguments[1..]),
         Some("tools") => tools(&arguments[1..]),
         _ => Err(USAGE.into()),
     }
