@@ -7,6 +7,7 @@ use crate::lua::host::client;
 use crate::lua::host::graphemes;
 use crate::lua::host::http;
 use crate::lua::host::images;
+use crate::lua::host::phoenix;
 use crate::lua::host::regex;
 use crate::lua::host::ui;
 use crate::lua::host::{self as host, Plugin};
@@ -112,6 +113,8 @@ entries! {
     client_set_network_recording => client::set_network_recording,
     client_network_requests => client::network_requests,
     client_clear_network => client::clear_network,
+    phoenix_call => phoenix::call,
+    phoenix_methods => phoenix::methods,
     protobuf_set_bool_path => api::protobuf_set_bool_path,
     images_prefetch => images::prefetch,
     images_pin => images::pin,
@@ -452,6 +455,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("clear_network", client_clear_network),
             ],
         );
+        group(state, plugin, "phoenix", &[("call", phoenix_call), ("methods", phoenix_methods)]);
         group(state, plugin, "code", &[("highlight", api::astral_lua_code_highlight)]);
         group(
             state,

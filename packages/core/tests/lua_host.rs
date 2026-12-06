@@ -749,6 +749,15 @@ fn internal_plugins_stay_on(work: &Path) {
             .contains("only available to astral's internal plugins")
     );
     assert!(eval("astral.outsider", "return select(2, pcall(astral.diagnostics.archive))").contains("permission 'internal'"));
+    assert!(eval("astral.debug", "return select(2, astral.phoenix.call('Clipboard', 'setString'))").contains("not resolved"));
+    assert_eq!(eval("astral.debug", "return type(astral.phoenix.methods('Clipboard'))"), "table");
+    assert!(
+        eval(
+            "astral.pretender",
+            "return select(2, pcall(astral.phoenix.call, 'Clipboard', 'setString'))"
+        )
+        .contains("only available to astral's internal plugins")
+    );
     assert!(
         eval(
             "astral.outsider",

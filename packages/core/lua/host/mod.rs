@@ -10,6 +10,7 @@ pub mod images;
 pub mod install;
 pub mod nodes;
 pub mod outgoing;
+pub mod phoenix;
 pub mod regex;
 pub mod spans;
 pub mod text_style;

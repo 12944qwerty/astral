@@ -1413,6 +1413,20 @@ function astral.client.network_requests() end
 ---Drops every recorded request. Internal plugins only (`internal`).
 function astral.client.clear_network() end
 
+astral.phoenix = {}
+---Sends `Module.method` to Phoenix's host bridge with JSON-like arguments and an optional body; returns false and a reason when it can't. Internal plugins only (`internal`), API 0.1.44.
+---@param module string
+---@param method string
+---@param arguments? table|string|number|boolean
+---@param body? string
+---@return boolean sent
+---@return string? reason
+function astral.phoenix.call(module, method, arguments, body) end
+---Returns every resolved Phoenix host name containing `filter` with its number. Internal plugins only (`internal`), API 0.1.44.
+---@param filter? string
+---@return table<string, integer>
+function astral.phoenix.methods(filter) end
+
 astral.diagnostics = {}
 ---Returns astral's sanitized environment: versions, platform, install mode, device, report count and every plugin's state.
 ---@return table
