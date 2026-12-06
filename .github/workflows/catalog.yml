@@ -17,7 +17,7 @@ permissions:
 jobs:
   publish:
     name: Publish the marketplace catalog
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -48,7 +48,7 @@ jobs:
   pages:
     name: Deploy the site
     needs: publish
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     concurrency:
       group: pages-deploy
       cancel-in-progress: false

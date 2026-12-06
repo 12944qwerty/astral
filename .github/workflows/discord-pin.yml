@@ -19,7 +19,7 @@ env:
 jobs:
   resolve:
     name: Find the newest TestFlight build
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     timeout-minutes: 10
     permissions:
       contents: read
@@ -66,7 +66,7 @@ jobs:
     name: Scan and pin it for releases
     needs: resolve
     if: needs.resolve.outputs.due == 'true'
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     timeout-minutes: 75
     permissions:
       actions: read

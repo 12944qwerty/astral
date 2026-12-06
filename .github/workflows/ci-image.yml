@@ -22,7 +22,7 @@ concurrency:
 jobs:
   image:
     name: Build and push the CI image
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     permissions:
       contents: read
       packages: write
