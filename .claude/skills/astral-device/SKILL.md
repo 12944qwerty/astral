@@ -16,6 +16,7 @@ description: Prove an astral change on the iOS vphone or the Android emulator. U
 ## Android (AVD)
 
 - `cargo astral avd boot`, `cargo astral avd deploy`, `cargo astral avd launch`, `cargo astral avd screenshot`, `cargo astral avd tap <x> <y>`, `cargo astral avd logs`.
+- `avd deploy` builds only the AVD's ABI and signs the module in Rust; it needs a JDK only when a Kotlin file changed (the dex is cached by source hash), so a Rust-only change deploys in about 20 seconds.
 - Discord drops back to React Native after three unhealthy launches; wait about 20 seconds after a launch before checking.
 
 ## Plugins on either device

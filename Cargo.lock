@@ -110,6 +110,7 @@ dependencies = [
  "plist",
  "regex",
  "resvg",
+ "ring",
  "serde",
  "serde_json",
  "sha1",

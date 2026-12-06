@@ -364,6 +364,15 @@ fn open(link: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn install_module(module: &str) -> Result<(), String> {
+    if shell(&["install", "-r", module]).is_ok() {
+        return Ok(());
+    }
+    eprintln!("Reinstalling {MODULE}: the installed copy has another signing key.");
+    shell(&["uninstall", MODULE])?;
+    shell(&["install", module])
+}
+
 fn deploy(arguments: &[String]) -> Result<(), String> {
     let mut build = strings(&["build"]);
     if !arguments
@@ -390,7 +399,7 @@ fn deploy(arguments: &[String]) -> Result<(), String> {
         "astral",
         "astral-module.apk",
     ]));
-    shell(&["install", "-r", &module])?;
+    install_module(&module)?;
     for command in [
         format!("{VECTOR} modules enable {MODULE}"),
         format!("{VECTOR} scope set {MODULE} {DISCORD}/0"),

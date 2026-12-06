@@ -16,8 +16,6 @@ const PLATFORM: &str = "android-37";
 const JVM_TARGET: &str = "17";
 const KOTLIN_VERSION: &str = "2.4.21";
 const NATIVE_LIBRARY: &str = "libastral.so";
-const DEBUG_KEY_ALIAS: &str = "androiddebugkey";
-const DEBUG_KEY_PASSWORD: &str = "android";
 const ARSC_ALIGNMENT: u16 = 4;
 
 struct Download {
@@ -45,7 +43,7 @@ const XPOSED_API: Download = Download {
 };
 
 pub struct Toolchain {
-    java: PathBuf,
+    java: Option<PathBuf>,
     kotlin_home: PathBuf,
     r8: PathBuf,
     xposed_api: PathBuf,
@@ -164,16 +162,24 @@ pub fn prefetch(tools: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub fn toolchain(java: &Path) -> Result<Toolchain, String> {
+pub fn toolchain(java: Option<&Path>) -> Result<Toolchain, String> {
     let tools = tools_cache();
     Ok(Toolchain {
-        java: java.join("bin/java"),
+        java: java.map(|home| home.join("bin/java")),
         kotlin_home: kotlin_home(&tools)?,
         r8: fetched(&R8, &tools)?,
         xposed_api: xposed_classes(&tools)?,
         android_jar: android_jar()?,
         tools,
     })
+}
+
+impl Toolchain {
+    fn java(&self) -> Result<String, String> {
+        self.java.as_deref().map(repo::text).ok_or_else(|| {
+            "the Kotlin sources changed and no Java runtime was found; pass --java-home or set JAVA_HOME to a JDK 21 installation".to_owned()
+        })
+    }
 }
 
 fn stdlib(toolchain: &Toolchain) -> PathBuf {
@@ -202,14 +208,8 @@ fn sources_digest(sources: &[PathBuf]) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-fn compile_kotlin(toolchain: &Toolchain, module: &Path, work: &Path) -> Result<PathBuf, String> {
-    let sources = kotlin_sources(module);
+fn compile_kotlin(toolchain: &Toolchain, sources: &[PathBuf], work: &Path) -> Result<PathBuf, String> {
     let classes = work.join("classes.jar");
-    let stamp = work.join("classes.sha256");
-    let digest = sources_digest(&sources)?;
-    if classes.is_file() && std::fs::read_to_string(&stamp).is_ok_and(|saved| saved == digest) {
-        return Ok(classes);
-    }
     let home = repo::text(&toolchain.kotlin_home);
     let classpath = [
         repo::text(&toolchain.android_jar),
@@ -237,8 +237,7 @@ fn compile_kotlin(toolchain: &Toolchain, module: &Path, work: &Path) -> Result<P
         &repo::text(&classes),
     ]);
     arguments.extend(sources.iter().map(|source| repo::text(source)));
-    repo::run(work, &repo::text(&toolchain.java), &arguments)?;
-    std::fs::write(&stamp, digest).map_err(|error| error.to_string())?;
+    repo::run(work, &toolchain.java()?, &arguments)?;
     Ok(classes)
 }
 
@@ -270,7 +269,7 @@ fn dex(
         arguments.push(repo::text(path));
     }
     arguments.extend(inputs.iter().map(|input| repo::text(input)));
-    repo::run(output, &repo::text(&toolchain.java), &arguments)?;
+    repo::run(output, &toolchain.java()?, &arguments)?;
     Ok(output.join("classes.dex"))
 }
 
@@ -401,40 +400,7 @@ impl Package {
     }
 }
 
-fn debug_keystore(java: &Path) -> Result<PathBuf, String> {
-    let directory = PathBuf::from(environment("HOME")).join(".android");
-    let keystore = directory.join("debug.keystore");
-    if keystore.is_file() {
-        return Ok(keystore);
-    }
-    std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    repo::run(
-        &directory,
-        &repo::text(&java.join("bin/keytool")),
-        &strings(&[
-            "-genkeypair",
-            "-keystore",
-            &repo::text(&keystore),
-            "-storepass",
-            DEBUG_KEY_PASSWORD,
-            "-alias",
-            DEBUG_KEY_ALIAS,
-            "-keypass",
-            DEBUG_KEY_PASSWORD,
-            "-keyalg",
-            "RSA",
-            "-keysize",
-            "2048",
-            "-validity",
-            "10000",
-            "-dname",
-            "CN=Android Debug,O=Android,C=US",
-        ]),
-    )?;
-    Ok(keystore)
-}
-
-fn sign(java: &Path, unsigned: &Path, signed: &Path, work: &Path) -> Result<(), String> {
+fn sign(unsigned: &Path, signed: &Path, work: &Path) -> Result<(), String> {
     let aligned = work.join("aligned.apk");
     repo::run(
         work,
@@ -448,27 +414,31 @@ fn sign(java: &Path, unsigned: &Path, signed: &Path, work: &Path) -> Result<(), 
             &repo::text(&aligned),
         ]),
     )?;
-    let password = format!("pass:{DEBUG_KEY_PASSWORD}");
-    let java_home = repo::text(java);
-    repo::run_with_env(
-        work,
-        &[("JAVA_HOME", java_home.as_str())],
-        &crate::android::build_tool("apksigner")?,
-        &strings(&[
-            "sign",
-            "--ks",
-            &repo::text(&debug_keystore(java)?),
-            "--ks-pass",
-            &password,
-            "--ks-key-alias",
-            DEBUG_KEY_ALIAS,
-            "--key-pass",
-            &password,
-            "--out",
-            &repo::text(signed),
-            &repo::text(&aligned),
-        ]),
-    )
+    let bytes = std::fs::read(&aligned).map_err(|error| format!("{}: {error}", aligned.display()))?;
+    let key = crate::apk_signing::debug_key()?;
+    std::fs::write(signed, crate::apk_signing::sign_v2(&bytes, &key)?)
+        .map_err(|error| format!("{}: {error}", signed.display()))
+}
+
+fn app_dex(toolchain: &Toolchain, module: &Path, work: &Path) -> Result<PathBuf, String> {
+    let sources = kotlin_sources(module);
+    let digest = sources_digest(&sources)?;
+    let output = work.join("dex");
+    let dexed = output.join("classes.dex");
+    let stamp = work.join("dex.sha256");
+    if dexed.is_file() && std::fs::read_to_string(&stamp).is_ok_and(|saved| saved == digest) {
+        return Ok(dexed);
+    }
+    let classes = compile_kotlin(toolchain, &sources, work)?;
+    let dexed = dex(
+        toolchain,
+        &[classes],
+        &[stdlib(toolchain), toolchain.xposed_api.clone()],
+        &output,
+        false,
+    )?;
+    std::fs::write(&stamp, digest).map_err(|error| error.to_string())?;
+    Ok(dexed)
 }
 
 fn stdlib_resource(name: &str) -> Option<Option<u16>> {
@@ -483,19 +453,12 @@ fn linked_entry(name: &str) -> Option<Option<u16>> {
     }
 }
 
-pub fn build(java: &Path, natives: &[(String, PathBuf)], output: &Path) -> Result<PathBuf, String> {
+pub fn build(java: Option<&Path>, natives: &[(String, PathBuf)], output: &Path) -> Result<PathBuf, String> {
     let toolchain = toolchain(java)?;
     let module = repo::path(&["packages", "android", "module"]);
     let work = repo::path(&["packages", "android", "build", "module"]);
     std::fs::create_dir_all(&work).map_err(|error| error.to_string())?;
-    let classes = compile_kotlin(&toolchain, &module, &work)?;
-    let app_dex = dex(
-        &toolchain,
-        &[classes],
-        &[stdlib(&toolchain), toolchain.xposed_api.clone()],
-        &work.join("dex"),
-        false,
-    )?;
+    let app_dex = app_dex(&toolchain, &module, &work)?;
     let library_dex = stdlib_dex(&toolchain)?;
     let linked = link_manifest(&module, &work, &toolchain.android_jar)?;
     let assets = work.join("assets/astral");
@@ -514,6 +477,6 @@ pub fn build(java: &Path, natives: &[(String, PathBuf)], output: &Path) -> Resul
     package.finish()?;
     std::fs::create_dir_all(output).map_err(|error| error.to_string())?;
     let signed = output.join("astral-module.apk");
-    sign(java, &unsigned, &signed, &work)?;
+    sign(&unsigned, &signed, &work)?;
     Ok(signed)
 }

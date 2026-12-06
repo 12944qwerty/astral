@@ -216,11 +216,11 @@ fn build(arguments: &[String]) -> Result<(), String> {
     if flags.get("patcher").is_empty() != inputs.is_empty() {
         return Err("pass --patcher and the Discord base APK with its splits together".into());
     }
-    let java = java_home(&flags.get("java-home"))?;
+    let java = java_home(&flags.get("java-home")).ok();
     let natives = native_libraries(&flags.get("native"), &flags.get("abi"))?;
     std::fs::create_dir_all(flags.get("output")).map_err(|error| error.to_string())?;
     let output = std::fs::canonicalize(flags.get("output")).map_err(|error| error.to_string())?;
-    let module = crate::android_module::build(&java, &natives, &output)?;
+    let module = crate::android_module::build(java.as_deref(), &natives, &output)?;
     if inputs.is_empty() {
         println!("{}", output.join("astral-module.apk").display());
         return Ok(());
@@ -238,6 +238,7 @@ fn build(arguments: &[String]) -> Result<(), String> {
         "-o",
         &repo::text(&patched),
     ]));
+    let java = java.ok_or("the patcher needs a Java runtime; pass --java-home or set JAVA_HOME to a JDK 21 installation")?;
     repo::run(&work.0, &repo::text(&java.join("bin/java")), &patch)?;
     let outputs = files::glob(&patched.join("*.apk"));
     if outputs.len() != inputs.len() {

@@ -3,6 +3,7 @@ use workspace_hack as _;
 pub mod android;
 pub mod android_compat;
 pub mod android_module;
+pub mod apk_signing;
 pub mod api_diff;
 pub mod apt_repo;
 pub mod author;

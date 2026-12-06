@@ -3,6 +3,7 @@ mod support;
 mod android;
 mod android_compat;
 mod api_diff;
+mod apk_signing;
 mod apt_repo;
 mod axml;
 mod changes;

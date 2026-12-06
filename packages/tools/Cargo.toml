@@ -30,6 +30,7 @@ flate2 = "1"
 glob = "0.3"
 plist = "1"
 regex = "1"
+ring = "0.17"
 resvg = { version = "0.45", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
