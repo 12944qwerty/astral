@@ -148,26 +148,27 @@ astral.events.on(astral.Event.Gateway, function(event)
 	return color_mobile(event, data) and data or nil
 end, { "READY", "READY_SUPPLEMENTAL", "PRESENCE_UPDATE", "SESSIONS_REPLACE" })
 
-local function label(entry)
-	return t("ONLINE_ON", { platforms = t(LABELS[entry.platform]) })
-end
-
 local function icon_path(platform)
 	return $"assets/{platform}.png"
+end
+
+local function platform_names(entries)
+	local names = {}
+	for _, entry in ipairs(entries) do
+		names[#names + 1] = t(LABELS[entry.platform])
+	end
+	return table.concat(names, t("LIST_SEPARATOR"))
 end
 
 astral.ui.decorate(astral.Target.MessageAuthor, function(node)
 	if astral.settings.values.messages == false or not node.user_id then
 		return nil
 	end
-	local pills = {}
-	for _, entry in ipairs(presences[node.user_id] or {}) do
-		pills[#pills + 1] = Pill(label(entry), {
-			icon = icon_path(entry.platform),
-			tint = STATUS_COLORS[entry.status] or STATUS_COLORS.offline,
-		}):trailing()
+	local entries = presences[node.user_id] or {}
+	if #entries == 0 then
+		return nil
 	end
-	return pills
+	return Pill("• " .. platform_names(entries)):shaped(astral.Shape.Text)
 end)
 
 local function member_icons(node)
