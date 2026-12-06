@@ -16,6 +16,7 @@
 ---@field id astral.Snowflake
 ---@field name string
 ---@field owner_id astral.Snowflake
+---@field icon string the icon hash, empty without one; API 0.1.44
 ---@field roles table<astral.Snowflake, astral.Role>
 ---@field emojis { id: astral.Snowflake, name: string, animated: boolean, available: boolean }[]
 ---@field stickers { id: astral.Snowflake, name: string, available: boolean }[] API 0.1.20

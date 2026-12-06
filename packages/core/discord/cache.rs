@@ -300,6 +300,7 @@ impl State {
             "id": guild_id,
             "name": string_or(properties, "name", ""),
             "owner_id": string_or(properties, "owner_id", ""),
+            "icon": string_or(properties, "icon", ""),
             "roles": roles,
             "emojis": guild_emojis(record),
             "stickers": guild_stickers(record),
