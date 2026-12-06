@@ -29,14 +29,16 @@ class Astral : XposedModule() {
 
     private fun start(param: PackageReadyParam) {
         EnvironmentFacts.framework = runCatching { "$frameworkName $frameworkVersion".trim() }.getOrDefault("")
-        runCatching { ForcePhoenix.apply(param.applicationInfo.dataDir) }.onFailure { Log.error("Failed to keep Phoenix as Discord's client", it) }
         NativeLibrary.load(moduleApplicationInfo, param.applicationInfo)
-        runCatching { PhoenixAccessGate.install(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to prepare Phoenix access", it) }
+        Native.prepare(this, param.classLoader, NativeHandler::class.java)
+        Native.keepPhoenix(param.applicationInfo.dataDir)
+        val apks = arrayOf(param.applicationInfo.sourceDir, *(param.applicationInfo.splitSourceDirs ?: emptyArray()))
+        Native.openPhoenixGate(param.applicationInfo.nativeLibraryDir.orEmpty(), apks)
         val names = runCatching { PropertyTable.names(param.applicationInfo, param.classLoader) }
             .onFailure { Log.error("Failed to read Phoenix's property table", it) }
             .getOrNull()
         if (names == null) Log.warning("Phoenix's property table was not found; astral uses its built-in property ids")
-        val resources = Resources.extract(moduleApplicationInfo, param.applicationInfo)
+        val resources = java.io.File(Native.extractResources(moduleApplicationInfo.sourceDir, param.applicationInfo.dataDir)!!)
         val languages = android.os.LocaleList.getDefault().let { list -> Array(list.size()) { list[it].toLanguageTag() } }
         val environment = JSONObject()
             .put("schema", 2)
@@ -52,16 +54,11 @@ class Astral : XposedModule() {
         Native.attachBridge(PhoenixBridge::class.java)
         Native.initialize(names, param.applicationInfo.dataDir, resources.absolutePath, languages, discordVersion(), environment)
         runCatching { ResourceImages.install(this, param.applicationInfo) }.onFailure { Log.error("Failed to install astral's images", it) }
-        JavaCrashTrace.install(param.applicationInfo.dataDir)
-        Capture.configure(param.applicationInfo.dataDir)
-        Capture.recordPropertyNames(names)
+        PhoenixBridge.capturing = Native.installStartupHooks(param.applicationInfo.dataDir, names)
         PhoenixBridge.install(this, param.classLoader)
         Thread({ runCatching { HostNames.install(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to read Phoenix's host names", it) } }, "astral-host-names").start()
-        runCatching { GuestSource.install(this, param.classLoader) }.onFailure { Log.error("Failed to watch where Phoenix loads its app code", it) }
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
-        runCatching { SafeStart.install(this) }.onFailure { Log.error("Failed to watch for safe start", it) }
         runCatching { NavigationBack.install(this, param.classLoader) }.onFailure { Log.error("Failed to route system back", it) }
-        runCatching { IncomingLinks.install(this) }.onFailure { Log.error("Failed to route incoming astral links", it) }
         runCatching { CutoutOverlay.install(this, resources) }.onFailure { Log.error("Failed to install the display cutout overlay", it) }
         runCatching { Tooltips.install(this) }.onFailure { Log.error("Failed to install tooltips", it) }
         runCatching { FontPacks.install(this) }.onFailure { Log.error("Failed to install font packs", it) }

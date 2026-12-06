@@ -39,7 +39,7 @@ object ExitDiagnostics {
     private fun trace(exit: ApplicationExitInfo): String = when (exit.reason) {
         ApplicationExitInfo.REASON_ANR -> anrTrace(exit)
         ApplicationExitInfo.REASON_CRASH_NATIVE -> tombstoneText(exit)
-        else -> JavaCrashTrace.take(exit.timestamp)
+        else -> Native.takeJavaCrash(exit.timestamp).orEmpty()
     }
 
     fun record(context: Context) {

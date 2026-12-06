@@ -8,6 +8,7 @@ object Native {
     @JvmStatic external fun attachBridge(bridgeClass: Class<*>?)
     @JvmStatic external fun back(): Boolean
     @JvmStatic external fun cachedImage(url: String?): ByteArray?
+    @JvmStatic external fun captureBatch(batch: ByteArray?, length: Int)
     @JvmStatic external fun completeConfirm(request: Long, accepted: Boolean)
     @JvmStatic external fun completeDate(request: Long, picked: Long, chosen: Boolean)
     @JvmStatic external fun completeFilePick(request: Long, name: String?, data: ByteArray?, error: String?)
@@ -23,6 +24,7 @@ object Native {
     @JvmStatic external fun emojiURL(codepoints: String?): String?
     @JvmStatic external fun eval(identifier: String?, code: String?): String?
     @JvmStatic external fun exportBackup(): String?
+    @JvmStatic external fun extractResources(moduleApk: String?, dataDirectory: String?): String?
     @JvmStatic external fun fetchHttps(url: String?, limit: Int): ByteArray?
     @JvmStatic external fun fontReplacement(requested: String?): String?
     @JvmStatic external fun guestEvent(event: ByteArray?): Int
@@ -31,9 +33,12 @@ object Native {
     @JvmStatic external fun iconPath(name: String?): String?
     @JvmStatic external fun initialize(names: Array<String>?, dataDirectory: String?, resourceDirectory: String?, languages: Array<String>?, discordVersion: String?, environment: String?): Int
     @JvmStatic external fun installHostNames(tables: Array<String>?): Int
+    @JvmStatic external fun installStartupHooks(dataDirectory: String?, propertyNames: Array<String>?): Boolean
     @JvmStatic external fun interceptHostRequest(frame: ByteArray?): ByteArray?
+    @JvmStatic external fun invokeHandler(handle: Long, proxy: Any?, method: Any?, arguments: Any?): Any?
     @JvmStatic external fun isCompressionParameter(name: String?): Boolean
     @JvmStatic external fun isOwnAsset(name: String?): Boolean
+    @JvmStatic external fun keepPhoenix(dataDirectory: String?)
     @JvmStatic external fun markHidden()
     @JvmStatic external fun markReady()
     @JvmStatic external fun markVisible()
@@ -43,29 +48,28 @@ object Native {
     @JvmStatic external fun networkFinish(exchange: Long, status: Int, headers: Array<String>?, body: ByteArray?): NetworkExchange.Plain?
     @JvmStatic external fun networkPlan(method: String?, url: String?): Int
     @JvmStatic external fun noteBlockedRequest()
-    @JvmStatic external fun noteGuestSource(bundled: Boolean, source: String?)
     @JvmStatic external fun notePressedIdentifier(identifier: String?)
     @JvmStatic external fun notificationReply(plugin: String?, channel: String?, message: String?, reply: String?)
-    @JvmStatic external fun openLink(url: String?): Boolean
-    @JvmStatic external fun openPhoenixAccess(): String?
+    @JvmStatic external fun openPhoenixGate(nativeDirectory: String?, apks: Array<String>?)
     @JvmStatic external fun pageOpen(): Boolean
     @JvmStatic external fun pendingUpdates(): ByteArray?
     @JvmStatic external fun pickedMediaFetched(entries: String?)
     @JvmStatic external fun plugins(): String?
-    @JvmStatic external fun preparePhoenixAccess(directory: String?, apks: Array<String>?): String?
+    @JvmStatic external fun prepare(module: Any?, loader: Any?, handler: Class<*>?)
     @JvmStatic external fun processGatewayMessage(message: String?): String?
     @JvmStatic external fun processOutgoingGateway(message: String?): String?
     @JvmStatic external fun recordExitReport(kind: String?, timestamp: Long, reason: Int, description: String?, trace: String?)
     @JvmStatic external fun refreshDecorations()
+    @JvmStatic external fun releaseHandler(handle: Long)
     @JvmStatic external fun renderSvg(svg: ByteArray?, width: Int, height: Int): ByteArray?
     @JvmStatic external fun rewrite(ops: ByteArray?, length: Int): ByteArray?
     @JvmStatic external fun rewriteHostCall(frame: ByteArray?): ByteArray?
-    @JvmStatic external fun safeStart()
     @JvmStatic external fun setEnabled(identifier: String?, enabled: Boolean)
     @JvmStatic external fun sheetEvent(sheet: Long, action: String?, value: String?, closed: Boolean)
     @JvmStatic external fun sinkUrl(): String?
     @JvmStatic external fun staffDevToolsEnabled(): Boolean
     @JvmStatic external fun syncChosen()
+    @JvmStatic external fun takeJavaCrash(exitTimestamp: Long): String?
     @JvmStatic external fun tooltipPlace(touchX: Double, touchY: Double, textWidth: Double, textHeight: Double, boundsWidth: Double, safeTop: Double): DoubleArray?
     @JvmStatic external fun tooltipStyle(): DoubleArray?
     @JvmStatic external fun tweenFrame(nowMs: Double): ByteArray?

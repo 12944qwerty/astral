@@ -4,8 +4,10 @@ mod apk_signer;
 mod bridge;
 mod exchange;
 mod facts;
+mod java;
 mod phoenix_access;
 mod shapes;
+mod startup;
 
 use std::sync::{Arc, OnceLock};
 
@@ -15,9 +17,9 @@ use astral_core::app::{
 };
 use jni::JNIEnv;
 use jni::JavaVM;
-use jni::objects::{JByteArray, JClass, JObjectArray, JString};
+use jni::objects::{JByteArray, JClass, JObject, JObjectArray, JString};
 use jni::sys::{
-    JNI_FALSE, JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jdouble, jint, jlong, jstring,
+    JNI_FALSE, JNI_TRUE, JNI_VERSION_1_6, jboolean, jbyteArray, jdouble, jint, jlong, jobject, jstring,
 };
 
 use self::bridge::JniBridge;
@@ -204,25 +206,6 @@ pub extern "system" fn Java_app_astral_android_Native_markReady<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_openLink<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    url: JString<'local>,
-) -> jboolean {
-    flag(app::links::open(&text(&mut env, &url)))
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_noteGuestSource<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    bundled: jboolean,
-    source: JString<'local>,
-) {
-    app::guest_source::note(bundled != JNI_FALSE, &text(&mut env, &source));
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_syncChosen<'local>(
     _: JNIEnv<'local>,
     _: JClass<'local>,
@@ -379,14 +362,6 @@ pub extern "system" fn Java_app_astral_android_Native_refreshDecorations<'local>
     _: JClass<'local>,
 ) {
     app::refresh_decorations();
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_safeStart<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    app::recovery::request_safe_start();
 }
 
 #[unsafe(no_mangle)]
@@ -909,24 +884,142 @@ pub extern "system" fn Java_app_astral_android_Native_webAuthNewCookies<'local>(
     java_text(&mut env, &cookies)
 }
 
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_preparePhoenixAccess<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    directory: JString<'local>,
-    apks: JObjectArray<'local>,
-) -> jstring {
-    let result = phoenix_access::prepare(&text(&mut env, &directory), &texts(&mut env, &apks));
-    java_text(&mut env, &result.unwrap_or_else(|error| error))
+
+fn report_failure(env: &mut JNIEnv, what: &str, result: jni::errors::Result<()>) {
+    if let Err(error) = result {
+        let described = java::describe_failure(env, &error);
+        bridge::log(&format!("Failed to {what}: {described}"));
+    }
+}
+
+fn throw_state(env: &mut JNIEnv, message: &str) {
+    let _ = env.throw_new("java/lang/IllegalStateException", message);
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_openPhoenixAccess<'local>(
+pub extern "system" fn Java_app_astral_android_Native_prepare<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
+    module: JObject<'local>,
+    loader: JObject<'local>,
+    handler: JClass<'local>,
+) {
+    let prepared = java::prepare(&mut env, &module, &loader, &handler);
+    report_failure(&mut env, "prepare astral's Java context", prepared);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_invokeHandler<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    handle: jlong,
+    proxy: JObject<'local>,
+    method: JObject<'local>,
+    arguments: JObject<'local>,
+) -> jobject {
+    let name = env
+        .call_method(&method, "getName", "()Ljava/lang/String;", &[])
+        .and_then(|name| name.l())
+        .and_then(|name| java::text(&mut env, &name))
+        .unwrap_or_default();
+    let invocation = java::Invocation {
+        proxy,
+        method: name,
+        arguments: JObjectArray::from(arguments),
+    };
+    java::invoke(&mut env, handle, &invocation).into_raw()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_releaseHandler<'local>(
+    _: JNIEnv<'local>,
+    _: JClass<'local>,
+    handle: jlong,
+) {
+    java::release(handle);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_keepPhoenix<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    data_directory: JString<'local>,
+) {
+    if let Err(error) = startup::keep_phoenix(&text(&mut env, &data_directory)) {
+        bridge::log(&format!("Failed to keep Phoenix as Discord's client: {error}"));
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_openPhoenixGate<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    native_directory: JString<'local>,
+    apks: JObjectArray<'local>,
+) {
+    let directory = text(&mut env, &native_directory);
+    let apks = texts(&mut env, &apks);
+    if let Err(error) = startup::open_phoenix_access(&mut env, &directory, &apks) {
+        bridge::log(&format!("Failed to prepare Phoenix access: {error}"));
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_extractResources<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    module_apk: JString<'local>,
+    data_directory: JString<'local>,
 ) -> jstring {
-    java_text(
-        &mut env,
-        &phoenix_access::open().unwrap_or_else(|error| error),
-    )
+    let module_apk = text(&mut env, &module_apk);
+    let data_directory = text(&mut env, &data_directory);
+    match startup::extract_resources(&module_apk, &data_directory) {
+        Ok(folder) => java_text(&mut env, &folder),
+        Err(error) => {
+            throw_state(&mut env, &format!("Failed to extract astral's resources: {error}"));
+            core::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    data_directory: JString<'local>,
+    property_names: JObjectArray<'local>,
+) -> jboolean {
+    let data_directory = text(&mut env, &data_directory);
+    let crashes = startup::record_java_crashes(&mut env, &data_directory);
+    report_failure(&mut env, "record Java crashes", crashes);
+    let names = texts(&mut env, &property_names);
+    let capturing = startup::configure_capture(&data_directory, &names);
+    let guest = startup::watch_guest_source(&mut env);
+    report_failure(&mut env, "watch where Phoenix loads its app code", guest);
+    let safe_start = startup::watch_safe_start(&mut env);
+    report_failure(&mut env, "watch for safe start", safe_start);
+    let links = startup::route_incoming_links(&mut env);
+    report_failure(&mut env, "route incoming astral links", links);
+    flag(capturing)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_takeJavaCrash<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    exit_timestamp: jlong,
+) -> jstring {
+    java_text(&mut env, &startup::take_java_crash(exit_timestamp))
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_captureBatch<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    batch: JByteArray<'local>,
+    length: jint,
+) {
+    let batch = bytes(&mut env, &batch);
+    let length = usize::try_from(length).unwrap_or(0).min(batch.len());
+    startup::capture_batch(&batch[..length]);
 }

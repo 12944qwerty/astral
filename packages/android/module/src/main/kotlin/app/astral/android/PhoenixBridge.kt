@@ -39,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 object PhoenixBridge {
+    @Volatile var capturing = false
     private const val RETRY_INTERVAL_MS = 1000L
     private const val NO_DATE = Long.MIN_VALUE
     private const val TWEEN_FRAME_MS = 16L
@@ -85,15 +86,15 @@ object PhoenixBridge {
             .intercept { chain ->
                 guestHost = chain.thisObject
                 if (delivering.get() == true) {
-                    Capture.record(chain.getArg(0) as ByteArray, chain.getArg(1) as Int)
+                    if (capturing) Native.captureBatch(chain.getArg(0) as ByteArray, chain.getArg(1) as Int)
                     return@intercept chain.proceed()
                 }
                 val ops = chain.getArg(0) as ByteArray
                 val length = chain.getArg(1) as Int
-                Capture.record(ops, length)
+                if (capturing) Native.captureBatch(ops, length)
                 val rewritten = Native.rewrite(ops, length)
                 NavigationBack.refresh()
-                if (rewritten != null) Capture.record(rewritten, rewritten.size)
+                if (capturing && rewritten != null) Native.captureBatch(rewritten, rewritten.size)
                 val result = if (rewritten == null) chain.proceed() else chain.proceed(arrayOf<Any>(rewritten, rewritten.size))
                 scheduleTween()
                 result
