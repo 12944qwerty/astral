@@ -80,11 +80,10 @@ ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \
     ANDROID_NDK_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
     ANDROID_NDK_LATEST_HOME=/opt/android-sdk/ndk/${ANDROID_NDK} \
     LSPATCH_PATH=/opt/lspatch/lspatch.jar \
-    ASTRAL_TOOLS_CACHE=/opt/astral-tools \
     PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${PATH}
 
 RUN apt-get update -qq \
-    && apt-get install -y --no-install-recommends openjdk-21-jdk-headless \
+    && apt-get install -y --no-install-recommends openjdk-21-jre-headless \
     && rm -rf /var/lib/apt/lists/* \
     && rustup target add aarch64-linux-android x86_64-linux-android \
     && chmod -R a+rwX /opt/rustup
@@ -107,8 +106,6 @@ RUN mkdir -p /opt/lspatch \
         "https://github.com/JingMatrix/LSPatch/releases/download/${LSPATCH_VERSION}/${LSPATCH_JAR}" -o "${LSPATCH_PATH}" \
     && echo "${LSPATCH_SHA256}  ${LSPATCH_PATH}" | sha256sum -c -
 
-COPY astral-tools /opt/astral-tools
-RUN chmod -R a+rwX /opt/astral-tools
 
 FROM base AS lint
 

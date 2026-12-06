@@ -7,7 +7,6 @@ on:
       - ".github/ci-image/**"
       - ".github/workflows/ci-image.yml"
       - "packages/tools/cli/ios_sdk.rs"
-      - "packages/tools/cli/android_module.rs"
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -48,9 +47,6 @@ jobs:
 
       - name: Prepare the iOS SDK and toolchain
         run: astral prepare-ios --directory "$GITHUB_WORKSPACE/.github/ci-image/ios-toolchain"
-
-      - name: Fetch the Android build tools
-        run: astral android tools --output "$GITHUB_WORKSPACE/.github/ci-image/astral-tools"
 
       - name: Log in to the registry
         env:

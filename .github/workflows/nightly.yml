@@ -1,4 +1,4 @@
-name: Fuzz
+name: Nightly
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fuzz
+  group: nightly
   cancel-in-progress: true
 
 jobs:
@@ -49,3 +49,39 @@ jobs:
             astral bench
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  pgo:
+    name: Train the PGO profile for releases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: ./.github/actions/wild
+
+      - uses: jdx/mr-boxington-action@00e19edad7cad5629639829cac4076ef979148eb
+        with:
+          version: "1.31.0"
+          backend: local
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libclang-rt-dev libsqlite3-dev libssl-dev
+          rustup component add llvm-tools
+
+      - uses: ./.github/actions/astral-cli
+        with:
+          token: ${{ github.token }}
+
+      - name: Train
+        run: astral pgo
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: astral-pgo-profile
+          path: target/pgo/astral-core.profdata
+          if-no-files-found: error
+          retention-days: 14

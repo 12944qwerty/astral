@@ -70,11 +70,15 @@ jobs:
         with:
           token: ${{ github.token }}
 
-      - name: Train the PGO profile
+      - name: Fetch the nightly PGO profile
         if: inputs.pgo
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          astral pgo
-          echo "ASTRAL_PGO_PROFILE=$GITHUB_WORKSPACE/target/pgo/astral-core.profdata" >> "$GITHUB_ENV"
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ] || ! gh run download "$run" --repo "$GITHUB_REPOSITORY" --name astral-pgo-profile --dir target/pgo; then
+            echo "::warning title=No PGO profile::no nightly profile was found; this build is not profile-guided"
+          fi
 
       - name: Build
         env:
@@ -215,9 +219,15 @@ jobs:
         if: steps.discord-android-cache.outputs.cache-hit != 'true'
         run: astral android download --channel "$CHANNEL" --output discord
 
-      - name: Train the PGO profile
+      - name: Fetch the nightly PGO profile
         if: inputs.pgo
-        run: astral pgo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ] || ! gh run download "$run" --repo "$GITHUB_REPOSITORY" --name astral-pgo-profile --dir target/pgo; then
+            echo "::warning title=No PGO profile::no nightly profile was found; this build is not profile-guided"
+          fi
 
       - name: Build
         run: astral android build --output astral-android --patcher "$LSPATCH_JAR" discord/base.apk discord/config.arm64_v8a.apk discord/config.xxhdpi.apk discord/config.en.apk
