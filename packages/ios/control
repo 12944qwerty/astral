@@ -1,6 +1,6 @@
 Package: app.astral.ios
 Name: astral
-Version: 0.6.1
+Version: 0.7.0
 Architecture: iphoneos-arm64
 Description: Native Phoenix client mod with Lua plugins
 Maintainer: astral
