@@ -1,9 +1,9 @@
 local declared, changes, values, events, buttons = {}, {}, {}, {}, {}
 local selected, animated, imported
 local state = {
-	themes = { { id = "midnight", name = "Midnight" } },
+	themes = {},
 	icon_packs = { { id = "pastel", name = "Pastel", description = "Soft", count = 12 } },
-	emoji_packs = {},
+	emoji_packs = { { id = "fluent", name = "Fluent" } },
 	font_packs = {},
 	active = { theme = "midnight", icon_pack = "", emoji_pack = "", font_pack = "" },
 	emoji_animated = true,
@@ -56,15 +56,19 @@ astral = {
 	},
 }
 dofile(arg[1])
-assert(declared.theme.default == "midnight" and #declared.theme.options == 2)
-assert(declared.icon_pack.default == "none")
-assert(declared.icon_pack.options[2].subtitle == "Soft · 12 icons")
+assert(next(declared) == nil and next(buttons) == nil)
+state.themes = { { id = "midnight", name = "Midnight" } }
+events["app.foreground"]()
+assert(declared.theme.default == "midnight" and #declared.theme.options == 1 and declared.theme.title == "THEMES")
+assert(declared.icon_pack.default == "pastel")
+assert(declared.icon_pack.options[1].subtitle == "Soft · 12 icons")
+assert(declared.font_pack == nil)
 assert(declared.emoji_animated.default == true)
 assert(selected == nil)
 changes.icon_pack("pastel")
 assert(selected.kind == "icon_pack" and selected.id == "pastel")
-changes.theme("none")
-assert(selected.kind == "theme" and selected.id == "")
+changes.theme("midnight")
+assert(selected.kind == "theme" and selected.id == "midnight")
 changes.emoji_animated(false)
 assert(animated == false)
 buttons.import_unbound_theme()
@@ -72,5 +76,5 @@ assert(imported)
 state.font_packs = { { id = "inter", name = "Inter" } }
 selected = nil
 events["addons.change"]()
-assert(#declared.font_pack.options == 2 and selected == nil)
+assert(#declared.font_pack.options == 1 and selected == nil)
 assert(events["app.foreground"])

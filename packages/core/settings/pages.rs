@@ -1096,7 +1096,8 @@ fn plugin_settings_page(identifier: &str) -> Value {
             grouped.entry(name).or_default().push(searchable_choice_row(entry));
             continue;
         }
-        if !text_setting && !array(entry, "options").is_empty() {
+        let titled_by_section = string(entry, "section") == string(entry, "title");
+        if !text_setting && !array(entry, "options").is_empty() && !titled_by_section {
             let choice = format!("choice:{}", string(entry, "key"));
             grouped.insert(choice.clone(), choice_setting_rows(entry));
             titles.insert(choice.clone(), string(entry, "title"));
@@ -1110,7 +1111,12 @@ fn plugin_settings_page(identifier: &str) -> Value {
             grouped.insert(name.clone(), Vec::new());
             order.push(name.clone());
         }
-        grouped.entry(name).or_default().push(setting_row(entry, *text_setting));
+        let rows = if !text_setting && !array(entry, "options").is_empty() {
+            choice_setting_rows(entry)
+        } else {
+            vec![setting_row(entry, *text_setting)]
+        };
+        grouped.entry(name).or_default().extend(rows);
     }
     let mut sections: Vec<Value> = order
         .iter()
