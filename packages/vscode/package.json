@@ -2,7 +2,7 @@
 	"name": "astral",
 	"displayName": "astral",
 	"description": "Pluto syntax, astral API completion and push-on-save for astral plugins",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"publisher": "astral-app",
 	"license": "AGPL-3.0-only",
 	"repository": {
@@ -34,6 +34,10 @@
 			}
 		],
 		"commands": [
+			{
+				"command": "astral.runSelection",
+				"title": "astral: Run selection on the device"
+			},
 			{
 				"command": "astral.push",
 				"title": "astral: Push plugin to the device"
@@ -70,7 +74,15 @@
 					"description": "DEVICE for push: an IP address, android, or empty for the vphone."
 				}
 			}
-		}
+		},
+		"keybindings": [
+			{
+				"command": "astral.runSelection",
+				"key": "ctrl+alt+enter",
+				"mac": "cmd+alt+enter",
+				"when": "editorLangId == lua"
+			}
+		]
 	},
 	"icon": "icon.png",
 	"scripts": {

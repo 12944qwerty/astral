@@ -1,13 +1,15 @@
 import { spawn } from 'node:child_process'
 import * as vscode from 'vscode'
-import { DEVICE_COMMANDS, commandLine, mergedList } from './command-line'
+import { DEVICE_COMMANDS, commandLine, deviceErrors, mergedList } from './command-line'
 
 const PUSH_DELAY_MS = 300
+const ERROR_CHECK_DELAY_MS = 1500
 
 type Outcome = { code: number; stdout: string }
 
 let output: vscode.OutputChannel
 let status: vscode.StatusBarItem
+let diagnostics: vscode.DiagnosticCollection
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>()
 
 function settings() {
@@ -24,9 +26,9 @@ function environmentFor(action: string) {
 	return device && DEVICE_COMMANDS.has(action) ? { ...process.env, DEVICE: device } : process.env
 }
 
-function runEditor(action: string, file: string | undefined, root: string | undefined): Promise<Outcome> {
+function runEditor(action: string, file: string | undefined, root: string | undefined, extra: string[] = []): Promise<Outcome> {
 	const [program, ...prefix] = commandLine(settings().get<string>('cli', ''), root)
-	const argumentList = [...prefix, 'editor', action, ...(file ? [file] : [])]
+	const argumentList = [...prefix, 'editor', action, ...(file ? [file] : []), ...extra]
 	output.appendLine(`$ ${program} ${argumentList.join(' ')}`)
 	return new Promise(resolve => {
 		let stdout = ''
@@ -62,6 +64,30 @@ function fileCommand(action: string, label: string) {
 	}
 }
 
+async function showDeviceErrors(file: string, root: string | undefined) {
+	const { code, stdout } = await runEditor('errors', file, root)
+	if (code !== 0) return
+	diagnostics.clear()
+	const byFile = new Map<string, vscode.Diagnostic[]>()
+	for (const error of deviceErrors(stdout)) {
+		const line = Math.max(error.line - 1, 0)
+		const diagnostic = new vscode.Diagnostic(new vscode.Range(line, 0, line, Number.MAX_SAFE_INTEGER), error.message, vscode.DiagnosticSeverity.Error)
+		diagnostic.source = 'astral device'
+		byFile.set(error.file, [...(byFile.get(error.file) ?? []), diagnostic])
+	}
+	for (const [path, list] of byFile) diagnostics.set(vscode.Uri.file(path), list)
+}
+
+async function runSelection() {
+	const editor = vscode.window.activeTextEditor
+	if (!editor) return
+	const selected = editor.document.getText(editor.selection) || editor.document.lineAt(editor.selection.active.line).text
+	const { code, stdout } = await runEditor('eval', editor.document.uri.fsPath, workspaceRoot(editor.document.uri), [selected])
+	const result = stdout.trim().split('\n').at(-1) ?? ''
+	if (code === 0) vscode.window.showInformationMessage(result ? `astral: ${result}` : 'astral: ran on the device')
+	else showResult('run', code)
+}
+
 function scheduleSave(document: vscode.TextDocument) {
 	if (!settings().get<boolean>('pushOnSave', true)) return
 	const file = document.uri.fsPath
@@ -70,8 +96,10 @@ function scheduleSave(document: vscode.TextDocument) {
 		file,
 		setTimeout(async () => {
 			pendingSaves.delete(file)
-			const { code, stdout } = await runEditor('save', file, workspaceRoot(document.uri))
+			const root = workspaceRoot(document.uri)
+			const { code, stdout } = await runEditor('save', file, root)
 			if (code !== 0 || stdout.trim()) showResult('pushed', code)
+			if (code === 0 && stdout.trim()) setTimeout(() => showDeviceErrors(file, root), ERROR_CHECK_DELAY_MS)
 		}, PUSH_DELAY_MS),
 	)
 }
@@ -98,9 +126,12 @@ export function activate(context: vscode.ExtensionContext) {
 	output = vscode.window.createOutputChannel('astral')
 	status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left)
 	status.command = 'workbench.action.output.toggleOutput'
+	diagnostics = vscode.languages.createDiagnosticCollection('astral')
 	context.subscriptions.push(
 		output,
 		status,
+		diagnostics,
+		vscode.commands.registerCommand('astral.runSelection', runSelection),
 		vscode.commands.registerCommand('astral.push', fileCommand('push', 'pushed')),
 		vscode.commands.registerCommand('astral.test', fileCommand('test', 'tests passed')),
 		vscode.commands.registerCommand('astral.lint', fileCommand('lint', 'lint clean')),

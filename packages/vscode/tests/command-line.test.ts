@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { commandLine, insideAstralRepository, mergedList } from '../src/command-line'
+import { commandLine, deviceErrors, insideAstralRepository, mergedList } from '../src/command-line'
 
 const repository = join(import.meta.dir, '..', '..', '..')
 
@@ -24,5 +24,13 @@ describe('mergedList', () => {
 	test('keeps existing entries and appends missing ones once', () => {
 		expect(mergedList(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'c'])
 		expect(mergedList(undefined, ['x'])).toEqual(['x'])
+	})
+})
+
+describe('deviceErrors', () => {
+	test('reads the last JSON line and drops malformed entries', () => {
+		const stdout = 'mbx noise\n[{"file":"/p/main.lua","line":3,"message":"boom"},{"file":1}]\n'
+		expect(deviceErrors(stdout)).toEqual([{ file: '/p/main.lua', line: 3, message: 'boom' }])
+		expect(deviceErrors('')).toEqual([])
 	})
 })

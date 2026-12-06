@@ -1,11 +1,12 @@
 use std::path::{Path, PathBuf};
 
+use regex::Regex;
 use serde_json::{Value, json};
 
-use crate::{create, dev, plugin_tests, repo};
+use crate::{create, dev, plugin_tests, repo, signing};
 
-const USAGE: &str =
-    "usage: astral-dev editor <settings | folder <file> | save <file> | push|test|lint <file>>";
+const USAGE: &str = "usage: astral-dev editor <settings | folder <file> | save <file> | push|test|lint|errors <file> | eval <file> <lua>>";
+const ERROR_LOCATION: &str = r"([\w./-]+):(\d+): ([^\n]*)";
 const PUSHED_EXTENSIONS: [&str; 4] = ["lua", "toml", "png", "json"];
 const PLUTO_SYMBOLS: [&str; 13] = [
     "!=", "+=", "-=", "*=", "/=", "%=", "//=", "^=", "|=", "&=", "<<=", ">>=", "continue",
@@ -37,6 +38,70 @@ pub fn language_server_settings(sdk: &Path) -> Value {
         "workspace.library": [repo::text(&sdk.join("library"))],
         "diagnostics.globals": ["astral", "arg"],
     })
+}
+
+fn module_of<'a>(chunk: &'a str, id: &str, main: &'a str) -> &'a str {
+    if chunk == id {
+        return main;
+    }
+    chunk
+        .strip_prefix(id)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .unwrap_or(chunk)
+}
+
+pub fn error_locations(error: &str, folder: &Path, id: &str, main: &str) -> Vec<Value> {
+    let pattern = Regex::new(ERROR_LOCATION).expect("pattern");
+    pattern
+        .captures_iter(error)
+        .filter_map(|found| {
+            let file = folder.join(module_of(&found[1], id, main));
+            file.is_file().then(|| {
+                json!({
+                    "file": repo::text(&file),
+                    "line": found[2].parse::<u64>().unwrap_or(1),
+                    "message": found[3].trim(),
+                })
+            })
+        })
+        .collect()
+}
+
+fn device_error(id: &str) -> Result<String, String> {
+    let mut device = dev::Dev::new();
+    device.forward()?;
+    let status: Value = serde_json::from_str(&device.request("GET", "/status", None)?)
+        .map_err(|error| format!("Failed to read the device status: {error}"))?;
+    Ok(status["plugins"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|plugin| plugin["id"] == id)
+        .and_then(|plugin| plugin["error"].as_str())
+        .unwrap_or_default()
+        .to_owned())
+}
+
+fn errors(file: &str) -> Result<(), String> {
+    let folder = folder_of(file)?;
+    let manifest = signing::read_manifest(&folder)?;
+    let error = device_error(&manifest.id)?;
+    println!(
+        "{}",
+        Value::from(error_locations(
+            &error,
+            &folder,
+            &manifest.id,
+            &manifest.main
+        ))
+    );
+    Ok(())
+}
+
+fn eval(file: &str, code: &str) -> Result<(), String> {
+    let folder = folder_of(file)?;
+    let id = signing::read_manifest(&folder)?.id;
+    dev::run(&["eval".to_owned(), id, code.to_owned()])
 }
 
 fn settings() -> Result<(), String> {
@@ -85,6 +150,8 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
             Ok(())
         }
         ["save", file] => save(file),
+        ["errors", file] => errors(file),
+        ["eval", file, code] => eval(file, code),
         [command @ ("push" | "test" | "lint"), file] => on_folder(command, file),
         _ => Err(USAGE.into()),
     }
