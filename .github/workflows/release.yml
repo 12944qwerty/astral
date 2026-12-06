@@ -98,7 +98,7 @@ jobs:
           cp "$(find artifacts/astral-deb -name '*_iphoneos-arm64e.deb' | head -1)" "assets/${release}-roothide.deb"
           cp artifacts/astral-ipa/astral.ipa "assets/${release}.ipa"
           cp artifacts/astral-android/astral-module.apk assets/
-          (cd artifacts/astral-android/sideload && zip -q "$GITHUB_WORKSPACE/assets/astral.apks" ./*.apk)
+          (cd artifacts/astral-android/sideload && zip -q -X "$GITHUB_WORKSPACE/assets/astral.apks" ./*.apk)
           if [ -n "$PREVIOUS" ]; then
             changes="$(astral release-notes --since "$PREVIOUS")"
           else
