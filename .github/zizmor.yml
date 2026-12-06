@@ -10,4 +10,5 @@ rules:
       - ci-image.yml
       - ci.yml
       - discord-compat.yml
+      - nightly.yml
       - release.yml
