@@ -8,7 +8,10 @@ fn repository() -> &'static Path {
 #[test]
 fn finds_the_plugin_folder_above_a_module() {
     let plugin = repository().join("packages/addons/plugins/declutter");
-    assert_eq!(plugin_folder(&plugin.join("lib/preferences.lua")), Some(plugin));
+    assert_eq!(
+        plugin_folder(&plugin.join("lib/preferences.lua")),
+        Some(plugin)
+    );
     assert_eq!(plugin_folder(&repository().join("README.md")), None);
 }
 

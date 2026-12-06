@@ -29,14 +29,18 @@ fn reads_functions_enum_members_and_permissions() {
 
 #[test]
 fn reads_the_api_version() {
-    let source = "pub const API_VERSION: ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 45);";
+    let source =
+        "pub const API_VERSION: ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 45);";
     assert_eq!(api_version(source).as_deref(), Some("0.1.45"));
 }
 
 #[test]
 fn fails_a_removal_without_a_bump() {
     let base = surface(LIBRARY, PERMISSIONS);
-    let head = surface(&LIBRARY.replace("\tSquare = \"square\",\n", ""), PERMISSIONS);
+    let head = surface(
+        &LIBRARY.replace("\tSquare = \"square\",\n", ""),
+        PERMISSIONS,
+    );
     let found = changes(&base, &head);
     assert_eq!(found.removed, ["enum astral.Shape.Square"]);
     let error = verdict(&found, "0.1.45", "0.1.45").unwrap_err();

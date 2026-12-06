@@ -66,12 +66,13 @@ fn compat_seam_diff_lists_added_removed_and_gate_changes() {
 
 #[test]
 fn scaffold_manifest_is_valid_toml() {
-    let manifest: toml::Table = create::manifest("astral.sample", "Sample", "adrian")
-        .parse()
-        .expect("toml");
+    let manifest: toml::Table =
+        create::manifest("astral.sample", "Sample", "adrian", &["commands"])
+            .parse()
+            .expect("toml");
     assert_eq!(manifest["id"].as_str(), Some("astral.sample"));
     assert_eq!(manifest["main"].as_str(), Some("main.lua"));
-    assert!(manifest.contains_key("permissions"));
+    assert_eq!(manifest["permissions"].as_array().map(Vec::len), Some(1));
 }
 
 fn profile(expiration: SystemTime, groups: &[&str]) -> Profile {

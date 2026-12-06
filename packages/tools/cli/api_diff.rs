@@ -112,7 +112,14 @@ fn latest_release() -> Result<String, String> {
 }
 
 fn ensure_available(reference: &str) -> Result<(), String> {
-    if git(&["rev-parse", "--verify", "--quiet", &format!("{reference}^{{commit}}")]).is_ok() {
+    if git(&[
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        &format!("{reference}^{{commit}}"),
+    ])
+    .is_ok()
+    {
         return Ok(());
     }
     git(&["fetch", "--quiet", "--depth=1", "origin", "tag", reference]).map(|_| ())

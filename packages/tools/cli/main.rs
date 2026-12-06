@@ -1,9 +1,9 @@
 use std::process::ExitCode;
 
 use astral_tools::{
-    android, android_compat, api_diff, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
-    docs_site, doctor, feed, fuzz, i18n, ios_package, ios_sdk, ipa, jni_bindings, lint, mcp,
-    palette, pgo, pluto, readme, release, release_notes, render, sideload, signing, stage,
+    android, android_compat, api_diff, apt_repo, avd, bench_lua, bump, check, compat, create, dev,
+    device, docs_site, doctor, feed, fuzz, i18n, ios_package, ios_sdk, ipa, jni_bindings, lint,
+    mcp, palette, pgo, pluto, readme, release, release_notes, render, sideload, signing, stage,
     stand_in, test, third_party, toml_get, vphone,
 };
 
@@ -72,7 +72,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
     ),
     (
         "create",
-        "create [--name <name>] [--author <name>] [--dir <directory>] <id>",
+        "create [--template decorator|sheet|command|interceptor] [--name <name>] [--author <name>] [--dir <directory>] <id>",
         create::run,
     ),
     ("deploy", "deploy [--device <udid>]", device::deploy),

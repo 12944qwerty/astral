@@ -5,75 +5,66 @@ use regex::Regex;
 use crate::flags::{Flags, environment};
 use crate::repo;
 
-const MAIN: &str = r##"local Pill, Shape = astral.Pill, astral.Shape
-local settings = astral.settings.values
-local t = astral.i18n.t
+const TEST_STRINGS: &str = include_str!("../templates/strings.lua");
 
-local general = astral.settings.section(t("GENERAL"))
-general:switch("showPill", t("SHOW_PILL"), true, t("SHOW_PILL_SUBTITLE"))
-
-astral.ui.decorate(astral.Target.MessageAuthor, function(node)
-	if not settings.showPill or not node.user_id then
-		return nil
-	end
-	return Pill(t("PILL")):color("#5865F2"):shaped(Shape.Pill)
-end)
-"##;
-
-const TEST: &str = r#"local function englishStrings()
-	local strings = {}
-	local folder = arg[1]:match("(.*/)") or "./"
-	local file = io.open(folder .. "i18n/en-US.toml")
-	if file then
-		for line in file:lines() do
-			local key, value = line:match('^([%w_]+) = "(.*)"$')
-			if key then
-				strings[key] = value
-			end
-		end
-		file:close()
-	end
-	return strings
-end
-
-local english = englishStrings()
-local decorator
-astral = {
-	log = function() end,
-	i18n = {
-		t = function(key)
-			return english[key] or key
-		end,
-	},
-	settings = {
-		switch = function(_, _, default)
-			return default
-		end,
-		choice = function(_, _, _, default)
-			return default
-		end,
-	},
-	ui = {
-		decorate = function(_, fn)
-			decorator = fn
-		end,
-		relabel = function() end,
-	},
-	discord = { permission = {} },
+pub struct Template {
+    pub name: &'static str,
+    main: &'static str,
+    test: &'static str,
+    strings: &'static str,
+    permissions: &'static [&'static str],
 }
-dofile(arg[2])
-dofile(arg[1])
 
-local pills = decorator({ user_id = "1" })
-assert(#pills == 1 and pills[1].text == english.PILL, "one pill for an author")
-astral.on_setting("showPill", false)
-assert(decorator({ user_id = "1" }) == nil, "no pill when switched off")
-print("SLUG ok")
-"#;
+macro_rules! template {
+    ($name:literal, $permissions:expr) => {
+        Template {
+            name: $name,
+            main: include_str!(concat!("../templates/", $name, "/main.lua")),
+            test: include_str!(concat!("../templates/", $name, "/test.lua")),
+            strings: include_str!(concat!("../templates/", $name, "/en-US.toml")),
+            permissions: $permissions,
+        }
+    };
+}
 
-pub fn manifest(id: &str, name: &str, author: &str) -> String {
+pub const TEMPLATES: [Template; 4] = [
+    template!("decorator", &[]),
+    template!("sheet", &["ui.dialogs"]),
+    template!("command", &["commands"]),
+    template!("interceptor", &["net.discord"]),
+];
+
+const USAGE: &str = "usage: astral create [--template decorator|sheet|command|interceptor] [--name <name>] [--author <name>] [--dir <directory>] <id like astral.my-plugin>";
+
+pub fn template(name: &str) -> Option<&'static Template> {
+    TEMPLATES.iter().find(|template| template.name == name)
+}
+
+pub fn files(
+    template: &Template,
+    id: &str,
+    slug: &str,
+    name: &str,
+    author: &str,
+) -> Vec<(String, String)> {
+    let fill = |text: &str| text.replace("SLUG", slug).replace("NAME", name);
+    vec![
+        (
+            "manifest.toml".to_owned(),
+            manifest(id, name, author, template.permissions),
+        ),
+        ("main.lua".to_owned(), fill(template.main)),
+        ("i18n/en-US.toml".to_owned(), fill(template.strings)),
+        (
+            format!("tests/{slug}-test.lua"),
+            format!("{TEST_STRINGS}{}", fill(template.test)),
+        ),
+    ]
+}
+
+pub fn manifest(id: &str, name: &str, author: &str, permissions: &[&str]) -> String {
     format!(
-        "id = {id:?}\nname = {name:?}\ndescription = \"Describe what {name} does in one sentence.\"\nversion = \"0.0.1\"\nmin_api_version = \"0.0.0\"\nicon = \"IconPuzzle\"\nmain = \"main.lua\"\npermissions = []\n\n[[authors]]\nname = {author:?}\n"
+        "id = {id:?}\nname = {name:?}\ndescription = \"Describe what {name} does in one sentence.\"\nversion = \"0.0.1\"\nmin_api_version = \"0.0.0\"\nicon = \"IconPuzzle\"\nmain = \"main.lua\"\npermissions = {permissions:?}\n\n[[authors]]\nname = {author:?}\n"
     )
 }
 
@@ -139,13 +130,15 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         .string("name", "")
         .string("author", "adrian")
         .string("dir", "")
+        .string("template", "decorator")
         .parse(arguments)?;
+    let chosen = template(&flags.get("template")).ok_or(USAGE)?;
     let pattern = Regex::new(r"^[a-z0-9]+(\.[a-z0-9-]+)+$").expect("pattern");
     let [id] = flags.rest.as_slice() else {
-        return Err("usage: astral create [--name <name>] [--author <name>] [--dir <directory>] <id like astral.my-plugin>".into());
+        return Err(USAGE.into());
     };
     if !pattern.is_match(id) {
-        return Err("usage: astral create [--name <name>] [--author <name>] [--dir <directory>] <id like astral.my-plugin>".into());
+        return Err(USAGE.into());
     }
     let slug = id.rsplit('.').next().unwrap_or(id);
     let mut name = flags.get("name");
@@ -171,20 +164,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     if folder.exists() {
         return Err(format!("{} already exists", folder.display()));
     }
-    let mut created = vec![
-        (
-            "manifest.toml".to_owned(),
-            manifest(id, &name, &flags.get("author")),
-        ),
-        ("main.lua".to_owned(), MAIN.to_owned()),
-        (
-            "i18n/en-US.toml".to_owned(),
-            format!(
-                "GENERAL = \"General\"\nSHOW_PILL = \"Show the pill\"\nSHOW_PILL_SUBTITLE = \"Draw a pill after every message author\"\nPILL = \"{name}\"\n"
-            ),
-        ),
-        (format!("tests/{slug}-test.lua"), TEST.replace("SLUG", slug)),
-    ];
+    let mut created = files(chosen, id, slug, &name, &flags.get("author"));
     if !in_repository {
         let sdk = install_sdk()?;
         created.push((

@@ -2,15 +2,16 @@ mod support;
 
 mod android;
 mod android_compat;
+mod api_diff;
 mod apt_repo;
 mod axml;
 mod changes;
 mod check;
-mod api_diff;
+mod create_templates;
 mod deb_writer;
 mod discord_types;
-mod editor;
 mod docs_site;
+mod editor;
 mod feed;
 mod ipa;
 mod jni_bindings;

@@ -1,0 +1,4 @@
+GENERAL = "General"
+SHOW_PILL = "Show the pill"
+SHOW_PILL_SUBTITLE = "Draw a pill after every message author"
+PILL = "NAME"

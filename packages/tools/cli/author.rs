@@ -6,7 +6,7 @@ use crate::{
 };
 
 pub const USAGE: &str = "usage: astral-dev <command>
-  create [--name <name>] [--author <name>] [--dir <directory>] <id like you.my-plugin>
+  create [--template decorator|sheet|command|interceptor] [--name <name>] [--author <name>] [--dir <directory>] <id like you.my-plugin>
   test [<plugin folder> ...]       run each plugin's tests/*.lua against astral's Pluto
   lint [<plugin folder> ...]       compile every module and check permissions and res:// images
   sdk                              install the LuaLS library and Pluto plugin for your editor

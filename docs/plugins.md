@@ -262,7 +262,7 @@ Authors outside this repository use `astral-dev`, which needs no checkout:
 cargo install --locked --git https://github.com/astral-app/astral astral-tools --bin astral-dev
 ```
 
-- `astral-dev create <id>` scaffolds a plugin with a test and a `.luarc.json` for LuaLS; `astral-dev sdk` reinstalls the editor library.
+- `astral-dev create [--template decorator|sheet|command|interceptor] <id>` scaffolds a plugin from a working example with its test and a `.luarc.json` for LuaLS; `astral-dev sdk` reinstalls the editor library.
 - `astral-dev test [<folder> ...]` runs each plugin's `tests/*.lua` against astral's own Pluto, with the same harness the repository's plugins use.
 - `astral-dev lint [<folder> ...]` compiles every module and checks permissions and `res://` images.
 - `astral-dev keygen <dir>` writes `repo-signing.pem` (keep it secret) and `repo-signing.pub`.

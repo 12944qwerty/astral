@@ -1,0 +1,6 @@
+TITLE = "NAME"
+COUNT = "Tapped %d times"
+ADD = "Add one"
+RESET = "Reset"
+OPEN = "Open NAME"
+OPEN_SUBTITLE = "Show the counter sheet"
