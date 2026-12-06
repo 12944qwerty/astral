@@ -4,6 +4,7 @@ mod activities;
 mod apk_signer;
 mod bitmaps;
 mod bridge;
+mod content;
 mod cutout_overlay;
 mod dex_classes;
 mod environment_facts;
@@ -15,14 +16,17 @@ mod fps_overlay;
 mod host_events;
 mod host_names;
 mod java;
+mod media_store;
 mod navigation_back;
 mod phoenix_access;
 mod picture_in_picture;
+mod plugin_secrets;
 mod property_table;
 mod resource_images;
 mod screen_geometry;
 mod shapes;
 mod startup;
+mod sync_folder;
 mod tooltips;
 mod web_scripts;
 mod window_controls;
@@ -176,14 +180,6 @@ unsafe extern "C" fn invoke_host(frame: *const u8, length: usize) -> core::ffi::
     }
     let frame = unsafe { core::slice::from_raw_parts(frame, length) };
     core::ffi::c_int::from(bridge.invoke_host(frame))
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_syncChosen<'local>(
-    _: JNIEnv<'local>,
-    _: JClass<'local>,
-) {
-    app::sync::chosen();
 }
 
 #[unsafe(no_mangle)]
@@ -738,15 +734,6 @@ pub extern "system" fn Java_app_astral_android_Native_guestEvent<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_pickedMediaFetched<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    entries: JString<'local>,
-) {
-    app::picked_media_fetched(&text(&mut env, &entries));
-}
-
-#[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_webAuthInitialCookies<'local>(
     mut env: JNIEnv<'local>,
     _: JClass<'local>,
@@ -1026,4 +1013,15 @@ pub extern "system" fn Java_app_astral_android_Native_installResourceImages<'loc
     let package_name = text(&mut env, &package_name);
     let installed = resource_images::install(&mut env, &source_directory, &package_name);
     java::log_failure(&mut env, "install astral's images", installed);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_keepSyncFolder<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    context: JObject<'local>,
+    tree: JObject<'local>,
+) {
+    let kept = sync_folder::chosen(&mut env, &context, &tree);
+    java::log_failure(&mut env, "keep access to the sync folder", kept);
 }

@@ -254,7 +254,7 @@ object PhoenixBridge {
                 val data = chain.getArg(2) as? Intent
                 if (request == SYNC_FOLDER_REQUEST) {
                     val tree = if (result == Activity.RESULT_OK) data?.data else null
-                    if (tree != null) runCatching { SyncFolder.chosen(activity, tree) }.onFailure { Log.error("Failed to keep access to the sync folder", it) }
+                    if (tree != null) Native.keepSyncFolder(activity, tree)
                     return@intercept resultValue
                 }
                 if (request == PICK_FILE_REQUEST) {
@@ -606,29 +606,11 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun syncFolderName(): String? = SyncFolder.name()
-
-    @JvmStatic
     fun syncChooseFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
             .addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         startDocumentPicker(intent, SYNC_FOLDER_REQUEST)
     }
-
-    @JvmStatic
-    fun syncForgetFolder() = SyncFolder.forget()
-
-    @JvmStatic
-    fun syncRead(): String? = SyncFolder.read()
-
-    @JvmStatic
-    fun syncWrite(contents: String): Boolean = SyncFolder.write(contents)
-
-    @JvmStatic
-    fun readSecret(name: String): String? = PluginSecrets.read(name)
-
-    @JvmStatic
-    fun writeSecret(name: String, value: String): Boolean = PluginSecrets.write(name, value)
 
     @JvmStatic
     fun invokeHost(frame: ByteArray): Boolean {
@@ -670,9 +652,6 @@ object PhoenixBridge {
         EmojiComposer.refresh()
         handler.post { if (guestHost != null) Native.pendingUpdates()?.let(::apply) }
     }
-
-    @JvmStatic
-    fun fetchPickedMedia(limit: Long) = PickedMedia.fetch(limit.toInt())
 
     @JvmStatic
     fun pasteText(): String? {
@@ -761,16 +740,6 @@ object PhoenixBridge {
         mainHandler.post { runCatching { activity.startActivity(Intent.createChooser(send, null)) } }
         return true
     }
-
-    @JvmStatic
-    fun fileSavedMedia(album: String, sinceMs: Long): Boolean {
-        val context = activeActivity()?.applicationContext ?: return false
-        if (album.isEmpty()) return false
-        requests.execute { SavedMediaAlbum.file(context, album, sinceMs) }
-        return true
-    }
-
-
 
     @JvmStatic
     fun notify(delayMs: Long, title: String, payload: String) {

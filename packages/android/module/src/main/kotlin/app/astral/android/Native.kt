@@ -38,6 +38,7 @@ object Native {
     @JvmStatic external fun isCompressionParameter(name: String?): Boolean
     @JvmStatic external fun isOwnAsset(name: String?): Boolean
     @JvmStatic external fun keepPhoenix(dataDirectory: String?)
+    @JvmStatic external fun keepSyncFolder(context: Any?, tree: Any?)
     @JvmStatic external fun needsGatewayEvents(): Boolean
     @JvmStatic external fun networkAbandon(exchange: Long)
     @JvmStatic external fun networkBegin(method: String?, url: String?, headers: Array<String>?, body: ByteArray?, stages: Int): NetworkExchange.Decision?
@@ -47,7 +48,6 @@ object Native {
     @JvmStatic external fun notificationReply(plugin: String?, channel: String?, message: String?, reply: String?)
     @JvmStatic external fun openPhoenixGate(nativeDirectory: String?, apks: Array<String>?)
     @JvmStatic external fun pendingUpdates(): ByteArray?
-    @JvmStatic external fun pickedMediaFetched(entries: String?)
     @JvmStatic external fun plugins(): String?
     @JvmStatic external fun prepare(module: Any?, loader: Any?, handler: Class<*>?)
     @JvmStatic external fun processGatewayMessage(message: String?): String?
@@ -64,7 +64,6 @@ object Native {
     @JvmStatic external fun sheetEvent(sheet: Long, action: String?, value: String?, closed: Boolean)
     @JvmStatic external fun sinkUrl(): String?
     @JvmStatic external fun staffDevToolsEnabled(): Boolean
-    @JvmStatic external fun syncChosen()
     @JvmStatic external fun tweenFrame(nowMs: Double): ByteArray?
     @JvmStatic external fun tweensActive(): Boolean
     @JvmStatic external fun webAuthInitialCookies(request: Long, header: String?)

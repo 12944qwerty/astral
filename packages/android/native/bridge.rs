@@ -54,7 +54,6 @@ pub enum Method {
     EditMedia,
     PlaySound,
     StopAudio,
-    FetchPickedMedia,
     DispatchGateway,
     SendGateway,
     PressNode,
@@ -63,16 +62,9 @@ pub enum Method {
     OpenSheet,
     UpdateSheet,
     CloseSheet,
-    SyncFolderName,
     SyncChooseFolder,
-    SyncForgetFolder,
-    SyncRead,
-    SyncWrite,
     Announce,
-    ReadSecret,
-    WriteSecret,
     InvokeHost,
-    FileSavedMedia,
 }
 
 #[derive(Clone, Copy)]
@@ -83,7 +75,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 44] = [
+    const ALL: [Method; 36] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -109,7 +101,6 @@ impl Method {
         Method::EditMedia,
         Method::PlaySound,
         Method::StopAudio,
-        Method::FetchPickedMedia,
         Method::DispatchGateway,
         Method::SendGateway,
         Method::PressNode,
@@ -118,16 +109,9 @@ impl Method {
         Method::OpenSheet,
         Method::UpdateSheet,
         Method::CloseSheet,
-        Method::SyncFolderName,
         Method::SyncChooseFolder,
-        Method::SyncForgetFolder,
-        Method::SyncRead,
-        Method::SyncWrite,
         Method::Announce,
-        Method::ReadSecret,
-        Method::WriteSecret,
         Method::InvokeHost,
-        Method::FileSavedMedia,
     ];
 
     const fn name(self) -> &'static str {
@@ -141,10 +125,7 @@ impl Method {
             Method::ShowAlert => "showAlert",
             Method::TriggerHaptic => "triggerHaptic",
             Method::Announce => "announce",
-            Method::ReadSecret => "readSecret",
-            Method::WriteSecret => "writeSecret",
             Method::InvokeHost => "invokeHost",
-            Method::FileSavedMedia => "fileSavedMedia",
             Method::CopyText => "copyText",
             Method::PickFile => "pickFile",
             Method::CancelFilePick => "cancelFilePick",
@@ -162,7 +143,6 @@ impl Method {
             Method::EditMedia => "editMedia",
             Method::PlaySound => "playSound",
             Method::StopAudio => "stopAudio",
-            Method::FetchPickedMedia => "fetchPickedMedia",
             Method::DispatchGateway => "dispatchGateway",
             Method::SendGateway => "sendGateway",
             Method::PressNode => "pressNode",
@@ -171,11 +151,7 @@ impl Method {
             Method::OpenSheet => "openSheet",
             Method::UpdateSheet => "updateSheet",
             Method::CloseSheet => "closeSheet",
-            Method::SyncFolderName => "syncFolderName",
             Method::SyncChooseFolder => "syncChooseFolder",
-            Method::SyncForgetFolder => "syncForgetFolder",
-            Method::SyncRead => "syncRead",
-            Method::SyncWrite => "syncWrite",
         }
     }
 
@@ -189,16 +165,12 @@ impl Method {
             Method::PickFile | Method::OpenSheet | Method::UpdateSheet | Method::EditMedia => {
                 "(JLjava/lang/String;)V"
             }
-            Method::CancelFilePick
-            | Method::CancelWebAuth
-            | Method::CloseSheet
-            | Method::FetchPickedMedia => "(J)V",
+            Method::CancelFilePick | Method::CancelWebAuth | Method::CloseSheet => "(J)V",
             Method::ExportBackup
             | Method::ImportBackup
             | Method::RefreshEmoji
             | Method::RestartGatewaySession
             | Method::SyncChooseFolder
-            | Method::SyncForgetFolder
             | Method::StopAudio => "()V",
             Method::OpenReport
             | Method::TriggerHaptic
@@ -212,12 +184,9 @@ impl Method {
                 "(JLjava/lang/String;Ljava/lang/String;)V"
             }
             Method::EditText => "(JLjava/lang/String;Ljava/lang/String;I)V",
-            Method::PasteText | Method::SyncFolderName | Method::SyncRead => "()Ljava/lang/String;",
+            Method::PasteText => "()Ljava/lang/String;",
             Method::SetAudioRate => "(J)Z",
-            Method::SyncWrite | Method::ShareText => "(Ljava/lang/String;)Z",
-            Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
-            Method::WriteSecret => "(Ljava/lang/String;Ljava/lang/String;)Z",
-            Method::FileSavedMedia => "(Ljava/lang/String;J)Z",
+            Method::ShareText => "(Ljava/lang/String;)Z",
             Method::InvokeHost => "([B)Z",
             Method::PickDate => "(JLjava/lang/String;Ljava/lang/String;JJJ)V",
             Method::PressNode => "(Ljava/lang/String;ZJ)Z",
@@ -240,16 +209,9 @@ impl Method {
                 | Method::OpenSheet
                 | Method::UpdateSheet
                 | Method::CloseSheet
-                | Method::SyncFolderName
                 | Method::SyncChooseFolder
-                | Method::SyncForgetFolder
-                | Method::SyncRead
-                | Method::SyncWrite
                 | Method::Announce
-                | Method::ReadSecret
-                | Method::WriteSecret
                 | Method::InvokeHost
-                | Method::FileSavedMedia
         )
     }
 
@@ -257,14 +219,9 @@ impl Method {
         match self {
             Method::PressNode
             | Method::InsertComposerText
-            | Method::SyncWrite
             | Method::ShareText
-            | Method::WriteSecret
-            | Method::InvokeHost
-            | Method::FileSavedMedia => Returns::Flag,
-            Method::PasteText | Method::SyncFolderName | Method::SyncRead | Method::ReadSecret => {
-                Returns::Text
-            }
+            | Method::InvokeHost => Returns::Flag,
+            Method::PasteText => Returns::Text,
             _ => Returns::Nothing,
         }
     }
@@ -428,6 +385,10 @@ fn java_value<T>(
 }
 
 impl JniBridge {
+    fn vm_handle(&self) -> Option<JavaVM> {
+        unsafe { JavaVM::from_raw(self.vm.get_java_vm_pointer()) }.ok()
+    }
+
     fn with_env<T>(&self, work: impl FnOnce(&mut jni::JNIEnv) -> T) -> Option<T> {
         let mut env = self.vm.attach_current_thread().ok()?;
         Some(work(&mut env))
@@ -470,13 +431,14 @@ impl Bridge for JniBridge {
             Request::Announce { text } => {
                 succeeded(&self.locked(Method::Announce, &[Argument::Text(text)]))
             }
-            Request::ReadSecret { name } => {
-                into_reply(self.call(Method::ReadSecret, &[Argument::Text(name)]))
-            }
-            Request::WriteSecret { name, value } => into_reply(self.call(
-                Method::WriteSecret,
-                &[Argument::Text(name), Argument::Text(value)],
-            )),
+            Request::ReadSecret { name } => Reply::Text(
+                self.with_env(|env| crate::plugin_secrets::read(env, name))
+                    .flatten(),
+            ),
+            Request::WriteSecret { name, value } => Reply::Flag(
+                self.with_env(|env| crate::plugin_secrets::write(env, name, value))
+                    .unwrap_or(false),
+            ),
             Request::TriggerHaptic { strength } => {
                 succeeded(&self.locked(Method::TriggerHaptic, &[Argument::Text(strength)]))
             }
@@ -574,7 +536,10 @@ impl Bridge for JniBridge {
                 into_reply(self.locked(Method::CancelFilePick, &[Argument::Long(signed(request))]))
             }
             Request::FetchPickedMedia { limit } => {
-                into_reply(self.locked(Method::FetchPickedMedia, &[Argument::Long(signed(limit))]))
+                if let Some(vm) = self.vm_handle() {
+                    crate::media_store::fetch_picked(vm, signed(limit));
+                }
+                Reply::Done
             }
             Request::PressNode {
                 identifier,
@@ -643,14 +608,20 @@ impl Bridge for JniBridge {
                     Argument::Text(body),
                 ],
             )),
-            Request::SyncFolderName => into_reply(self.call(Method::SyncFolderName, &[])),
-            Request::SyncChooseFolder => into_reply(self.locked(Method::SyncChooseFolder, &[])),
-            Request::SyncForgetFolder => into_reply(self.call(Method::SyncForgetFolder, &[])),
-            Request::SyncRead => into_reply(self.call(Method::SyncRead, &[])),
-            Request::Screen => Reply::Text(self.with_env(crate::screen_geometry::screen).flatten()),
-            Request::SyncWrite { contents } => {
-                into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
+            Request::SyncFolderName => {
+                Reply::Text(self.with_env(crate::sync_folder::name).flatten())
             }
+            Request::SyncChooseFolder => into_reply(self.locked(Method::SyncChooseFolder, &[])),
+            Request::SyncForgetFolder => {
+                self.with_env(crate::sync_folder::forget);
+                Reply::Done
+            }
+            Request::SyncRead => Reply::Text(self.with_env(crate::sync_folder::read).flatten()),
+            Request::Screen => Reply::Text(self.with_env(crate::screen_geometry::screen).flatten()),
+            Request::SyncWrite { contents } => Reply::Flag(
+                self.with_env(|env| crate::sync_folder::write(env, contents))
+                    .unwrap_or(false),
+            ),
             Request::EditMedia { request, url } => succeeded(&self.locked(
                 Method::EditMedia,
                 &[Argument::Long(signed(request)), Argument::Text(url)],
@@ -679,10 +650,12 @@ impl Bridge for JniBridge {
             Request::ShareText { text } => {
                 into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))
             }
-            Request::FileSavedMedia { album, since_ms } => into_reply(self.locked(
-                Method::FileSavedMedia,
-                &[Argument::Text(album), Argument::Long(since_ms)],
-            )),
+            Request::FileSavedMedia { album, since_ms } => {
+                let filed = self.vm_handle().is_some_and(|vm| {
+                    crate::media_store::file_saved(vm, album.to_owned(), since_ms)
+                });
+                Reply::Flag(filed)
+            }
             Request::MeasureText {
                 text,
                 size_permille,
