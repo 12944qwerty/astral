@@ -28,3 +28,4 @@ SYSTEM_NOTIFICATIONS_SUBTITLE = "Posts a notification when Discord isn't open. I
 UNKNOWN_GROUP = "a group DM"
 UNKNOWN_SERVER = "a server"
 UNKNOWN_USER = "Someone"
+VIEW_PROFILE = "View Profile"

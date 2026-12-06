@@ -209,6 +209,52 @@ end
 
 -- Reporting ------------------------------------------------------------------
 
+local CDN = "https://cdn.discordapp.com"
+local DEFAULT_AVATARS = 6
+local USER_KINDS = { [Kind.Friend] = true, [Kind.Cancelled] = true, [Kind.Declined] = true }
+
+local function user_picture(id)
+	local user = astral.discord.user(id)
+	if user and type(user.avatar) == "string" and user.avatar != "" then
+		return $"{CDN}/avatars/{id}/{user.avatar}.png?size=64"
+	end
+	local number = math.tointeger(tonumber(id)) or 0
+	return $"{CDN}/embed/avatars/{(number >> 22) % DEFAULT_AVATARS}.png"
+end
+
+local function guild_picture(id)
+	local guild = astral.discord.guild(id)
+	if guild and type(guild.icon) == "string" and guild.icon != "" then
+		return $"{CDN}/icons/{id}/{guild.icon}.png?size=64"
+	end
+	return nil
+end
+
+local function picture(kind, id)
+	if USER_KINDS[kind] then
+		return user_picture(id)
+	elseif kind == Kind.Guild then
+		return guild_picture(id)
+	end
+	return nil
+end
+
+local function profile_buttons(kind, id)
+	if not USER_KINDS[kind] then
+		return nil
+	end
+	return {
+		{
+			content = t("VIEW_PROFILE"),
+			variant = "secondary",
+			on_press = function(toast)
+				toast:close()
+				astral.ui.open($"discord://-/users/{id}")
+			end,
+		},
+	}
+end
+
 local function report(kind, id, name, offline)
 	if not setting(KIND_SETTING[kind], true) then
 		return
@@ -226,7 +272,15 @@ local function report(kind, id, name, offline)
 	if in_background and setting("system", true) then
 		astral.ui.notify(title, body)
 	else
-		astral.toasts.show({ title = title, content = body, duration = 8000 })
+		local icon = picture(kind, id)
+		astral.toasts.show({
+			title = title,
+			content = body,
+			duration = 8000,
+			icon = icon,
+			tinted_icon = icon == nil,
+			buttons = profile_buttons(kind, id),
+		})
 	end
 end
 

@@ -2,6 +2,7 @@ local handlers, gateway_types, intercepts, timers
 local values = {}
 local stored = {}
 local toasts = {}
+local opened
 local notifications = {}
 local requests = {}
 local sheet_spec, sheet_handler, sheet_closed
@@ -101,7 +102,7 @@ astral = {
 	discord = {
 		me = || -> current_me,
 		guilds = || -> deep_copy(guild_list),
-		user = |id| -> ({ u5 = { username = "cached5" } })[id],
+		user = |id| -> ({ u5 = { username = "cached5" }, u1 = { username = "alice", avatar = "hash1" } })[id],
 		guild = |id| -> ({ g9 = { name = "Cached Guild" } })[id],
 		relationship = || -> nil,
 		request = function(options, callback)
@@ -120,6 +121,9 @@ astral = {
 		end,
 	},
 	ui = {
+		open = function(url)
+			opened = url
+		end,
 		notify = function(title, body)
 			notifications[#notifications + 1] = { title = title, body = body }
 			return true
@@ -242,6 +246,11 @@ assert(snapshot.guilds.g1 == "Guild One" and snapshot.guilds.g2 == "Guild Two")
 -- A friend removing you.
 gateway("RELATIONSHIP_REMOVE", { id = "u1", type = 1 })
 assert(last_toast() == "Alice removed you as a friend")
+local removal = toasts[#toasts]
+assert(removal.icon == "https://cdn.discordapp.com/avatars/u1/hash1.png?size=64" and removal.tinted_icon == false)
+local closed = false
+removal.buttons[1].on_press({ close = function() closed = true end })
+assert(closed and opened == "discord://-/users/u1")
 
 -- Unfriending someone yourself stays quiet.
 request("DELETE", "/api/v9/users/@me/relationships/u2")
