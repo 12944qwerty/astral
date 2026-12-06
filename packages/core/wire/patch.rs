@@ -1197,8 +1197,14 @@ fn reply_preview_of(bytes: *const u8, spans: &[Span], content: i32) -> i32 {
     0
 }
 
-fn collect_texts(scaled: &mut HashMap<i32, ScaledText>, bytes: *const u8, spans: &[Span], owner: i32) {
+fn collect_owned_texts(scaled: &mut HashMap<i32, ScaledText>, bytes: *const u8, spans: &[Span], owner: i32, identifier: &[u8]) {
     collect_texts_under(scaled, bytes, spans, owner, owner);
+    if identifier.starts_with(MESSAGE_CONTENT) {
+        let preview = reply_preview_of(bytes, spans, owner);
+        if preview > 0 {
+            collect_texts_under(scaled, bytes, spans, preview, owner);
+        }
+    }
 }
 
 fn collect_texts_under(scaled: &mut HashMap<i32, ScaledText>, bytes: *const u8, spans: &[Span], root: i32, owner: i32) {
@@ -1464,6 +1470,9 @@ fn retarget(state: &mut State, bytes: *const u8, spans: &[Span], span: &Span, da
     }
     known.identifier = identifier;
     known.written = None;
+    state.scaled.retain(|_, text| text.owner != span.id);
+    let identifier = known.identifier.clone();
+    collect_owned_texts(&mut state.scaled, bytes, spans, span.id, &identifier);
     retry_later(state, span.id);
 }
 
@@ -1599,13 +1608,7 @@ pub unsafe extern "C" fn wire_patch_nodes(
             {
                 collect_see_through(bytes, spans, span.id, patched.background, 1, &mut patched.see_through);
             }
-            collect_texts(&mut state.scaled, bytes, spans, span.id);
-            if identifier.starts_with(MESSAGE_CONTENT) {
-                let preview = reply_preview_of(bytes, spans, span.id);
-                if preview > 0 {
-                    collect_texts_under(&mut state.scaled, bytes, spans, preview, span.id);
-                }
-            }
+            collect_owned_texts(&mut state.scaled, bytes, spans, span.id, identifier);
             collect_labels(&mut state.labeled, bytes, spans, span.id);
             let wrappers = collect_wrappers(&mut state.known_wrappers, bytes, spans, span.id, &properties);
             restore_orphans(state, &wrappers, out, changed, bytes, length);
