@@ -37,6 +37,7 @@ astral = {
 		muted = |channel| -> channel == "muted",
 		user = |id| -> { id = id, username = id, avatar = id == "a" and "hash" or nil },
 		member = |guild, id| -> (guild == "g" and id == "b") and { nick = "bee" } or nil,
+		channel_guild = |channel| -> channel == "c1" and "g" or nil,
 	},
 	ui = {
 		insert = function(_, fn, on_press)
@@ -89,7 +90,7 @@ assert(
 )
 assert(both.children[2].icon:find("/embed/avatars/") and joined(both) == "•••")
 local dots = both.children[3]
-assert(dots.action == "typing" and dots.label == "a and b are typing...")
+assert(dots.action == "typing" and dots.label == "a and bee are typing...")
 assert(dots.children[1].pulse and dots.children[2].pulse_delay == 200)
 assert(insert({ key = "c2" }) == nil and insert({ key = "c3" }) == nil and insert({ key = "c4" }) == nil)
 assert(insert({ key = "muted" }) == nil)
@@ -104,7 +105,7 @@ assert(insert({ key = "c3" }) and insert({ key = "c4" }) and insert({ key = "mut
 values.current = false
 assert(insert({ key = "c1", channel_id = "c1" }) == nil)
 
-press({ key = "c1", guild_id = "g" }, "typing")
+press({ key = "c1" }, "typing")
 assert(tooltip == "a and bee are typing...")
 press({ key = "c1" }, "profile2")
 assert(opened == "discord://-/users/b")

@@ -188,14 +188,14 @@ astral.ui.insert({ id = "navigation.channel:", path = ">>" }, function(node)
 	if #users == 0 then
 		return nil
 	end
-	return indicator(users, typing_text(users, node.guild_id))
+	return indicator(users, typing_text(users, astral.discord.channel_guild(node.key)))
 end, function(node, action)
 	local users = typers(node.key, astral.time.now_ms())
 	local avatar = math.tointeger(tonumber(action:sub(#PROFILE_ACTION + 1)))
 	if action:sub(1, #PROFILE_ACTION) == PROFILE_ACTION and avatar and users[avatar] then
 		astral.ui.open("discord://-/users/" .. users[avatar])
 	elseif #users > 0 then
-		astral.ui.tooltip(typing_text(users, node.guild_id))
+		astral.ui.tooltip(typing_text(users, astral.discord.channel_guild(node.key)))
 	end
 end)
 
