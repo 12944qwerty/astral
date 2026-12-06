@@ -1092,7 +1092,9 @@ local function insert_spec(spec)
 	end
 	local converted = {}
 	for field, value in spec do
-		if field == "color" or field == "background" then
+		if field == "color" and value == "text" then
+			converted.color = value
+		elseif field == "color" or field == "background" then
 			converted[field] = astral.Color.from(value).value
 		elseif field == "runs" then
 			local runs = {}

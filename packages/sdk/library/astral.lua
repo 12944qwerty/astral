@@ -1185,7 +1185,7 @@ function astral.ui.patch(selector, patcher) end
 ---@field fixed? boolean never shrink to make room for siblings
 ---@field text? string
 ---@field icon? string a Discord icon name, res:// URI, https URL or a png in the plugin folder
----@field color? astral.Color|integer|string text colour, or the tint of an image
+---@field color? astral.Color|integer|string text colour or the tint of an image, or "text" for the colour of Discord's own text near the target (API 0.1.44)
 ---@field background? astral.Color|integer|string
 ---@field radius? number
 ---@field padding? number|number[]

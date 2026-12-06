@@ -428,6 +428,18 @@ fn with_tracked<T>(work: impl FnOnce(&mut HashMap<(i32, u16), TrackedValue>) -> 
     Some(work(tracked.get_or_insert_with(HashMap::default)))
 }
 
+pub(crate) fn tracked_color(id: i32, property: u16) -> Option<u32> {
+    with_tracked(|tracked| match tracked.get(&(id, property)) {
+        Some(TrackedValue::Color { color, .. }) => Some(*color),
+        _ => None,
+    })
+    .flatten()
+}
+
+pub(crate) fn shown_color(color: u32) -> u32 {
+    theme(|theme| themed_color(theme, color)).flatten().unwrap_or(color)
+}
+
 fn tracked_property(properties: &AstralWireProperties, property: u16, tag: u8) -> bool {
     match Tag::parse(tag) {
         Some(Tag::Int | Tag::Long) => color_property(properties, property),

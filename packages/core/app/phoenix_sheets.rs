@@ -41,6 +41,11 @@ const CODE_SIZE: f64 = 13.0;
 const ICON_SIZE: f64 = 20.0;
 const VIDEO_HEIGHT: f64 = 200.0;
 const AVATAR_SIZE: f64 = 40.0;
+const ICON_IMAGES: [(&str, &str); 3] = [
+    ("info", "circle_information"),
+    ("chevron_right", "chevron_small_right"),
+    ("file", "attachment"),
+];
 
 #[derive(Clone, Default, PartialEq)]
 struct RunStyle {
@@ -267,11 +272,13 @@ impl Renderer<'_> {
 
     fn icon(&self, item: &Value) -> Node {
         let size = item["size"].as_f64().unwrap_or(ICON_SIZE);
+        let name = text_field(item, "name");
+        let image = ICON_IMAGES
+            .iter()
+            .find(|(alias, _)| *alias == name)
+            .map_or(name, |(_, image)| image);
         Node::new(b"image")
-            .with(
-                self.properties.uri,
-                Prop::Text(format!("res://ic_mana_{}", text_field(item, "name")).into_bytes()),
-            )
+            .with(self.properties.uri, Prop::Text(format!("res://ic_mana_{image}").into_bytes()))
             .with(self.properties.width, Prop::Number(size))
             .with(self.properties.height, Prop::Number(size))
             .with(self.properties.tint, Prop::Long(color_value(&item["color"], MUTED_TEXT)))
@@ -518,7 +525,10 @@ impl Renderer<'_> {
             }
         }
         for child in item["items"].as_array().into_iter().flatten() {
-            if let Some(rendered) = self.item(child) {
+            if let Some(mut rendered) = self.item(child) {
+                if horizontal && text_field(child, "type") == "column" && child["grow"].as_bool() != Some(true) {
+                    rendered = rendered.with(self.properties.flex, Prop::Number(1.0));
+                }
                 node = node.child(rendered);
             }
         }
@@ -530,19 +540,15 @@ impl Renderer<'_> {
         if url.is_empty() {
             return None;
         }
-        let width = item["width"].as_f64();
-        let height = item["height"].as_f64().or(width);
-        let sized = |mut node: Node| {
-            if let Some(width) = width {
-                node = node.with(self.properties.width, Prop::Number(width));
-            }
-            if let Some(height) = height {
-                node = node.with(self.properties.height, Prop::Number(height));
-            }
-            node
+        let size = item["size"].as_f64().unwrap_or(AVATAR_SIZE);
+        let width = item["width"].as_f64().unwrap_or(size);
+        let height = item["height"].as_f64().or(item["width"].as_f64()).unwrap_or(size);
+        let sized = |node: Node| {
+            node.with(self.properties.width, Prop::Number(width))
+                .with(self.properties.height, Prop::Number(height))
         };
         let radius = if item["round"].as_bool() == Some(true) {
-            width.map_or(CARD_RADIUS, |width| width / 2.0)
+            width.min(height) / 2.0
         } else {
             item["radius"].as_f64().unwrap_or(0.0)
         };

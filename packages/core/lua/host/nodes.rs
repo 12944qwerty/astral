@@ -23,7 +23,8 @@ use crate::wire::decorate::{
     MEDIA_CORNERS_CONCENTRIC, MEDIA_CORNERS_FLUSH, MEDIA_CORNERS_REROUND, MEDIA_CORNERS_UNCHANGED,
 };
 use crate::wire::insert::{
-    AstralInsertNode, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_NATIVE, INSERT_PLAYER, INSERT_SLIDER, INSERT_TEXT, INSERT_VIEW,
+    AstralInsertNode, INSERT_FOLLOW_TEXT, INSERT_HSCROLL, INSERT_IMAGE, INSERT_LOTTIE, INSERT_NATIVE, INSERT_PLAYER, INSERT_SLIDER,
+    INSERT_TEXT, INSERT_VIEW,
 };
 use crate::wire::message_menu::AstralMenuEntry;
 
@@ -256,6 +257,8 @@ unsafe fn read_insert_style(state: *mut LuaState, node: &mut AstralInsertNode) {
         if let Some(color) = patch_color(state, "color") {
             node.color = color;
             node.fields |= if node.kind == INSERT_IMAGE { INSERT_TINT } else { INSERT_COLOR };
+        } else if field_text(state, "color").as_deref() == Some("text") {
+            node.fields |= INSERT_FOLLOW_TEXT;
         }
         if let Some(background) = patch_color(state, "background") {
             node.background = background;

@@ -1,8 +1,8 @@
 id = "astral.view-raw"
 name = "View Raw"
 description = "View and copy raw data for messages, channels, guilds, and user profiles."
-version = "0.0.6"
-min_api_version = "0.1.3"
+version = "0.0.7"
+min_api_version = "0.1.44"
 icon = "TextIcon"
 main = "main.lua"
 permissions = [

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::abi::{AstralPatchTarget, Callback, current_channel, wire_message_author};
-use super::children::{wire_discord_children, wire_discord_parent};
+use super::children::{discord_children, discord_parent, node_record, wire_discord_children, wire_discord_parent};
 use super::decorate::{TRACK_AVATAR_IMAGE, tracked_value, wire_allocate_node, wire_row_message, wire_write_host_layout};
 use super::format::{Span, batch_of, child, find_flag, find_string, spans_of, type_is, wire_child_list, wire_creation, wire_parent_of};
 use super::out::{AstralWireBuffer, Out};
@@ -72,6 +72,9 @@ const MAX_NATIVE_PROPS: usize = 24;
 const MAX_NATIVE_DEPTH: u32 = 4;
 const DEFAULT_SLIDER_STEPS: i32 = 100;
 pub const INSERT_CAPACITY: usize = 32;
+pub const INSERT_FOLLOW_TEXT: u32 = 1 << 21;
+const FOLLOW_SEARCH_NODES: usize = 256;
+const FOLLOW_ANCESTORS: usize = 3;
 
 const COLOR: u32 = 1 << 0;
 const BACKGROUND: u32 = 1 << 1;
@@ -420,7 +423,7 @@ fn known_children(id: i32) -> Vec<i32> {
 }
 
 fn property_count(node: &AstralInsertNode) -> u16 {
-    let mut count = (node.fields & !PULSE).count_ones() as u16;
+    let mut count = (node.fields & !(PULSE | INSERT_FOLLOW_TEXT)).count_ones() as u16;
     count += u16::from(node.fields & ROW != 0);
     count -= u16::from(node.fields & ROW != 0 && node.fields & ALIGN != 0);
     count += u16::from(node.kind == INSERT_TEXT && !text_of(&node.text).is_empty());
@@ -851,6 +854,46 @@ fn put_target_children(out: &mut Out, id: i32, target: &Target) {
     put_children(out, id, &children);
 }
 
+fn discord_text_color(target: i32) -> Option<u32> {
+    let color = properties::current().color;
+    let mut root = Some(target);
+    for _ in 0..FOLLOW_ANCESTORS {
+        let top = root?;
+        let mut pending = VecDeque::from([top]);
+        let mut visited = 0;
+        while let Some(node) = pending.pop_front()
+            && visited < FOLLOW_SEARCH_NODES
+        {
+            visited += 1;
+            if node_record(node).is_some_and(|record| record.kind == "text")
+                && let Some(found) = super::theme::tracked_color(node, color)
+            {
+                return Some(super::theme::shown_color(found));
+            }
+            pending.extend(discord_children(node));
+        }
+        root = discord_parent(top);
+    }
+    None
+}
+
+fn followed(nodes: &[AstralInsertNode], color: Option<u32>) -> Vec<AstralInsertNode> {
+    nodes
+        .iter()
+        .map(|node| {
+            let mut node = *node;
+            if node.fields & INSERT_FOLLOW_TEXT != 0
+                && let Some(color) = color
+            {
+                node.color = color;
+                node.fields |= if node.kind == INSERT_IMAGE { TINT } else { COLOR };
+            }
+            node.fields &= !INSERT_FOLLOW_TEXT;
+            node
+        })
+        .collect()
+}
+
 fn build_nodes(out: &mut Out, target: &mut Target, nodes: &[AstralInsertNode]) {
     let ids: Vec<i32> = nodes.iter().map(|_| wire_allocate_node()).collect();
     for (id, node) in ids.iter().zip(nodes) {
@@ -966,6 +1009,13 @@ fn evaluate(out: &mut Out, prefixes: &[Vec<u8>], id: i32, target: &mut Target, k
     remove_inserted(out, target);
     target.at_start = at_start != 0;
     if count > 0 {
+        let followed_nodes;
+        let built = if built.iter().any(|node| node.fields & INSERT_FOLLOW_TEXT != 0) {
+            followed_nodes = followed(built, discord_text_color(id));
+            &followed_nodes[..]
+        } else {
+            built
+        };
         build_nodes(out, target, built);
         if appearing {
             enter_with_springs(out, id, &target.inserted[..target.top_level]);
@@ -1611,5 +1661,64 @@ mod gif_tap_tests {
         created.discard();
         attached.discard();
         output.discard();
+    }
+}
+
+#[cfg(test)]
+mod follow_text_tests {
+    use super::*;
+    use crate::wire::format::scan;
+
+    fn observe(batch: &Out) {
+        let original = unsafe { core::slice::from_raw_parts(batch.bytes, batch.length) };
+        let mut spans = [Span::default(); 16];
+        let mut count = scan(original, &mut spans).expect("profile fixture");
+        let mut length = 0;
+        let expanded = unsafe {
+            super::super::children::wire_expand_child_edits(batch.bytes, batch.length, spans.as_mut_ptr(), &mut count, &mut length)
+        };
+        assert!(expanded.is_null());
+        unsafe { super::super::theme::wire_track_colors(batch.bytes, spans.as_ptr(), count) };
+    }
+
+    #[test]
+    fn follows_the_colour_of_discord_text_near_the_target() {
+        let properties = properties::current();
+        let mut batch = Out::batch();
+        batch.create(7_001, b"view", 0);
+        batch.create(7_002, b"view", 1);
+        batch.prop_long(properties.color, 0xFF00_00FF);
+        batch.create(7_003, b"text", 2);
+        batch.prop_string(properties.text, b"Bio");
+        batch.prop_long(properties.color, 0xFF11_2C01);
+        batch.create(7_004, b"view", 0);
+        batch.put_children(7_002, &[7_003]);
+        batch.put_children(7_001, &[7_002, 7_004]);
+        observe(&batch);
+        assert_eq!(discord_text_color(7_001), Some(0xFF11_2C01));
+        assert_eq!(discord_text_color(7_004), Some(0xFF11_2C01));
+        assert_eq!(discord_text_color(7_999), None);
+        batch.discard();
+    }
+
+    #[test]
+    fn colours_followers_and_clears_the_flag() {
+        let mut text = AstralInsertNode::empty();
+        text.kind = INSERT_TEXT;
+        text.fields = INSERT_FOLLOW_TEXT | BOLD;
+        let mut icon = AstralInsertNode::empty();
+        icon.kind = INSERT_IMAGE;
+        icon.fields = INSERT_FOLLOW_TEXT;
+        let mut fixed = AstralInsertNode::empty();
+        fixed.kind = INSERT_TEXT;
+        fixed.fields = COLOR;
+        fixed.color = 0xFFFF_FFFF;
+        let resolved = followed(&[text, icon, fixed], Some(0xFF11_2C01));
+        assert_eq!((resolved[0].fields, resolved[0].color), (COLOR | BOLD, 0xFF11_2C01));
+        assert_eq!((resolved[1].fields, resolved[1].color), (TINT, 0xFF11_2C01));
+        assert_eq!((resolved[2].fields, resolved[2].color), (COLOR, 0xFFFF_FFFF));
+        let unresolved = followed(&[text, icon], None);
+        assert_eq!((unresolved[0].fields, unresolved[1].fields), (BOLD, 0));
+        assert_eq!(property_count(&text), property_count(&unresolved[0]));
     }
 }

@@ -44,6 +44,7 @@ mod network_policy;
 mod pattern_locate;
 mod permissions;
 mod phoenix_gate;
+mod phoenix_sheets;
 mod platform_codec;
 mod playback;
 mod plugin_package;

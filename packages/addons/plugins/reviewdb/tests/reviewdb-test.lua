@@ -1,7 +1,7 @@
 local menu
 local buttons, switches, inserter, presser, gateway = {}, {}, nil, nil, nil
 local requests, stored, toasts, sheets, auth = {}, {}, {}, {}, nil
-local discord_requests = {}
+local discord_requests, toast_calls = {}, {}
 local strings = {
 	REVIEWDB = "ReviewDB",
 	REVIEW_COUNT = "{count, plural, one {# review} other {# reviews}}",
@@ -76,7 +76,8 @@ astral = {
 		encode = |value| -> $"comment={tostring(value.comment)};vote={tostring(value.isUpvote)}",
 	},
 	ui = {
-		toast = function(_, text)
+		toast = function(title, text)
+			toast_calls[#toast_calls + 1] = { title = title, text = text }
 			toasts[#toasts + 1] = text
 		end,
 		sheet = sheet_handle,
@@ -102,6 +103,7 @@ astral = {
 			discord_requests[#discord_requests + 1] = { options = options, callback = callback }
 		end,
 		user = |id| -> id == "42" and { username = "friend" } or nil,
+		me = || -> "7",
 	},
 	events = {
 		on = function(_, fn)
@@ -120,12 +122,17 @@ assert(#sheets == before + 1)
 
 assert(buttons.authorize.title == "Authorize with ReviewDB" and buttons.view_my_reviews and buttons.website)
 assert(switches.notify_reviews == true and switches.hide_blocked_users == true and switches.hide_timestamps == false)
+local before_ready = #sheets
+buttons.view_my_reviews.callback()
+assert(#sheets == before_ready + 1)
 gateway({ type = "READY", data = { user = { id = "7" } } })
 
 assert(inserter.selector.id == "Note^>")
 assert(inserter.build({}) == nil)
 local section = inserter.build({ author_id = "42" })
 assert(section.children[1].text == "Reviews" and section.children[2].action == "open_42")
+assert(section.margin == nil and section.children[1].color == "text")
+assert(section.children[2].children[1].color == "text" and section.children[2].children[2].color == "text")
 
 presser({}, "open_42")
 local sheet = sheets[#sheets]
@@ -146,7 +153,15 @@ load.callback({
 				comment = "great",
 				score = 2,
 				timestamp = 1764028800,
-				sender = { username = "pal", discordID = "5" },
+				sender = {
+					username = "pal",
+					discordID = "5",
+					badges = {
+						{ name = "Admin", icon = "https://cdn.discordapp.com/emojis/1.gif", description = "An admin." },
+						{ name = "Pal", icon = "https://cdn.discordapp.com/emojis/2.png", description = "" },
+						{ name = "Broken", icon = "javascript:alert(1)" },
+					},
+				},
 			},
 		},
 	},
@@ -157,7 +172,14 @@ local items = sheet.spec.items
 assert(items[1].background and items[1].items[2].items[2].text == "Be nice")
 local review = items[2]
 assert(review.long_action == "actions:9" and review.items[1].round)
-assert(review.items[2].items[1].items[2].text == "Nov 25, 2025")
+local review_header = review.items[2].items[1].items
+assert(review_header[1].text == "pal" and review_header[4].text == "Nov 25, 2025" and #review_header == 4)
+assert(review_header[2].type == astral.SheetItemType.Image and review_header[2].url == "https://cdn.discordapp.com/emojis/1.gif")
+assert(review_header[2].size == 16 and review_header[2].action == "badge:9:1" and review_header[3].action == "badge:9:2")
+sheet.handler("badge:9:1", "")
+assert(toast_calls[#toast_calls].title == "Admin" and toast_calls[#toast_calls].text == "An admin.")
+sheet.handler("badge:9:2", "")
+assert(toast_calls[#toast_calls].title == "Pal" and toast_calls[#toast_calls].text == nil)
 assert(sheet.spec.footer[1].buttons[1].label == "Sign in to leave a review")
 
 sheet.handler("up:9", "")

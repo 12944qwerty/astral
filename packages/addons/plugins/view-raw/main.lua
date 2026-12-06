@@ -97,10 +97,9 @@ astral.ui.insert({ id = "Note^>" }, function(node)
 		type = astral.InsertNodeType.View,
 		action = $"user_{node.author_id}",
 		row = true,
-		margin = { 0, 8, 0, 16 },
 		children = {
-			{ type = astral.InsertNodeType.Image, icon = ICON, width = 16, height = 16, margin = { 0, 0, 8, 0 } },
-			{ type = astral.InsertNodeType.Text, text = t("VIEW_RAW"), size = 16 },
+			{ type = astral.InsertNodeType.Image, icon = ICON, width = 16, height = 16, margin = { 0, 0, 8, 0 }, color = "text" },
+			{ type = astral.InsertNodeType.Text, text = t("VIEW_RAW"), size = 16, color = "text" },
 		},
 	}
 end, function(_, action)

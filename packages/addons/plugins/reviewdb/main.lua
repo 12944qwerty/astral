@@ -1,5 +1,4 @@
 local API_URL = "https://manti.vendicated.dev/api/reviewdb"
-local LINK_COLOR = 0xFF00A8FC
 local AUTH_REDIRECT_URI = $"{API_URL}/auth"
 local CLIENT_ID = "915703782174752809"
 local WEBSITE_URL = "https://reviewdb.mantikafasi.dev"
@@ -10,7 +9,7 @@ local SYSTEM_REVIEW = 3
 local ADMIN = 1
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 
-local my_id
+local my_id = astral.discord.me()
 local reviewdb_user
 
 local function t(key, variables)
@@ -174,6 +173,11 @@ local function notify_new_reviews()
 	end)
 end
 
+local function badge_icon(badge)
+	local icon = type(badge) == "table" and badge.icon
+	return type(icon) == "string" and icon:sub(1, 8) == "https://" and icon or nil
+end
+
 local function review_item(state, review)
 	local sender = type(review.sender) == "table" and review.sender or {}
 	local comment = tostring(review.comment or "")
@@ -192,6 +196,18 @@ local function review_item(state, review)
 			lines = 1,
 		},
 	}
+	for index, badge in ipairs(type(sender.badges) == "table" and sender.badges or {}) do
+		local icon = badge_icon(badge)
+		if icon then
+			header[#header + 1] = {
+				type = astral.SheetItemType.Image,
+				url = icon,
+				size = 16,
+				fit = "contain",
+				action = $"badge:{review.id}:{index}",
+			}
+		end
+	end
 	if author_blocked then
 		header[#header + 1] = {
 			type = astral.SheetItemType.Text,
@@ -440,6 +456,16 @@ local function load(state, offset)
 	)
 end
 
+local function show_badge(review, index)
+	local sender = review and type(review.sender) == "table" and review.sender
+	local badge = sender and type(sender.badges) == "table" and sender.badges[index]
+	if type(badge) != "table" then
+		return
+	end
+	local description = tostring(badge.description or "")
+	astral.ui.toast(tostring(badge.name or t("REVIEWDB")), description != "" and description or nil)
+end
+
 local function find_review(state, id)
 	for _, review in ipairs(state.reviews) do
 		if tostring(review.id) == id then
@@ -583,6 +609,11 @@ local function open_reviews(target, name, server)
 	state.sheet = astral.ui.sheet(render(state), function(action, value)
 		if action == "closed" then
 			state.sheet = nil
+			return
+		end
+		local badge_review, badge_index = action:match("^badge:(%-?%d+):(%d+)$")
+		if badge_review then
+			show_badge(find_review(state, badge_review), tonumber(badge_index))
 			return
 		end
 		local kind, id = action:match("^(%a+):(%-?%d+)$")
@@ -776,9 +807,8 @@ astral.ui.insert({ id = "Note^>" }, function(node)
 	end
 	return {
 		type = astral.InsertNodeType.View,
-		margin = { 0, 0, 0, 16 },
 		children = {
-			{ type = astral.InsertNodeType.Text, text = t("REVIEWS_TITLE"), size = 16, weight = 500 },
+			{ type = astral.InsertNodeType.Text, text = t("REVIEWS_TITLE"), size = 16, weight = 500, color = "text" },
 			{
 				type = astral.InsertNodeType.View,
 				row = true,
@@ -791,8 +821,9 @@ astral.ui.insert({ id = "Note^>" }, function(node)
 						width = 16,
 						height = 16,
 						margin = { 0, 0, 8, 0 },
+						color = "text",
 					},
-					{ type = astral.InsertNodeType.Text, text = t("VIEW_REVIEWS"), size = 16, color = LINK_COLOR },
+					{ type = astral.InsertNodeType.Text, text = t("VIEW_REVIEWS"), size = 16, color = "text" },
 				},
 			},
 		},
