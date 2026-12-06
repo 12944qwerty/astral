@@ -1,7 +1,7 @@
 use astral_tools::mcp::respond;
 use serde_json::{Value, json};
 
-fn call(name: &str, arguments: Value) -> Value {
+fn call(name: &str, arguments: &Value) -> Value {
     let request = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}});
     respond(&request).expect("reply")["result"].clone()
 }
@@ -24,7 +24,7 @@ fn lists_the_headless_tools() {
 #[test]
 fn runs_a_plugins_tests_headless() {
     let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../addons/plugins/declutter");
-    let result = call("test_plugin", json!({"folder": folder}));
+    let result = call("test_plugin", &json!({"folder": folder}));
     assert_eq!(result.get("isError"), None, "{result}");
     assert!(
         result["content"][0]["text"]
@@ -38,7 +38,7 @@ fn runs_a_plugins_tests_headless() {
 fn renders_a_sheet_to_png() {
     let spec =
         json!({"title": "Hello", "items": [{"type": "text", "text": "From the MCP server"}]});
-    let result = call("render", json!({"kind": "sheet", "spec": spec}));
+    let result = call("render", &json!({"kind": "sheet", "spec": spec}));
     assert_eq!(result["content"][0]["mimeType"], "image/png", "{result}");
     assert!(
         result["content"][0]["data"]

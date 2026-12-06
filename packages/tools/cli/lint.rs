@@ -53,6 +53,7 @@ fn clang_format(arguments: &[&str]) -> Result<(), String> {
 }
 
 const BLAZE_INCOMPLETE: i32 = 3;
+const RUSTC_DECIDES_BORROWS: &str = "error[borrows]";
 
 fn blaze_check(root: &std::path::Path) -> Result<(), String> {
     let output = std::process::Command::new("blaze")
@@ -66,15 +67,15 @@ fn blaze_check(root: &std::path::Path) -> Result<(), String> {
         String::from_utf8_lossy(&output.stderr)
     );
     let reported_errors = report.lines().any(|line| {
-        line.split_whitespace()
-            .nth(1)
-            .is_some_and(|severity| severity.starts_with("error["))
+        line.split_whitespace().nth(1).is_some_and(|severity| {
+            severity.starts_with("error[") && severity != RUSTC_DECIDES_BORROWS
+        })
     });
     match output.status.code() {
         Some(0 | BLAZE_INCOMPLETE) => Ok(()),
         _ if !reported_errors => {
             eprintln!(
-                "blaze check could not run every build script and reported no errors; clippy decides"
+                "blaze check reported only borrow errors or could not run every build script; clippy decides"
             );
             Ok(())
         }
@@ -163,7 +164,6 @@ pub fn test_rust() -> Result<(), String> {
     let mut arguments = Vec::new();
     if cranelift {
         arguments.push(format!("+{CRANELIFT_TOOLCHAIN}"));
-        arguments.extend(["--config".to_owned(), DEPENDENCIES_ON_LLVM.to_owned()]);
     }
     if !repo::has_command("cargo-nextest") {
         return Err(
@@ -179,6 +179,9 @@ pub fn test_rust() -> Result<(), String> {
         "--status-level",
         "fail",
     ]));
+    if cranelift {
+        arguments.extend(["--config".to_owned(), DEPENDENCIES_ON_LLVM.to_owned()]);
+    }
     if let Some(partition) = test_partition() {
         arguments.extend(["--partition".to_owned(), format!("hash:{partition}")]);
     }

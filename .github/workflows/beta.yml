@@ -2,7 +2,7 @@ name: Beta
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -85,8 +85,18 @@ jobs:
             git push -q "$remote" ":refs/tags/v${version}"
           fi
           git commit -qam "chore(release): astral ${version}"
-          git tag "v${version}"
-          git push -q --atomic "$remote" HEAD:main "v${version}"
+          for attempt in 1 2 3 4 5; do
+            git tag -f "v${version}"
+            if git push -q --atomic "$remote" HEAD:main "v${version}"; then
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::main kept moving; v${version} was not cut"
+              exit 1
+            fi
+            git fetch -q "$remote" main
+            git rebase -q FETCH_HEAD
+          done
           gh workflow run release.yml --ref "v${version}"
           gh workflow run catalog.yml --ref main
           echo "Cut v${version} and started its release." >> "$GITHUB_STEP_SUMMARY"

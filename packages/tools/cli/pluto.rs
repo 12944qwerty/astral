@@ -18,9 +18,11 @@ fn release_tags(pluto: &Path) -> Result<Vec<String>, String> {
         .collect())
 }
 
+const SEMVER_PARTS: usize = 3;
+
 pub fn is_release(tag: &str) -> bool {
     let parts: Vec<&str> = tag.trim_start_matches('v').split('.').collect();
-    parts.len() == 3
+    parts.len() == SEMVER_PARTS
         && parts
             .iter()
             .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))

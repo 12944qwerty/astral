@@ -59,11 +59,13 @@ pub fn surface(library: &str, permissions: &str) -> BTreeSet<String> {
         .collect()
 }
 
+const SEMVER_PARTS: usize = 3;
+
 pub fn api_version(source: &str) -> Option<String> {
     let start = source.find(VERSION_MARKER)? + VERSION_MARKER.len();
     let arguments = &source[start..start + source[start..].find(')')?];
     let parts: Vec<&str> = arguments.split(',').map(str::trim).collect();
-    (parts.len() == 3).then(|| parts.join("."))
+    (parts.len() == SEMVER_PARTS).then(|| parts.join("."))
 }
 
 pub fn changes(base: &BTreeSet<String>, head: &BTreeSet<String>) -> ApiChanges {

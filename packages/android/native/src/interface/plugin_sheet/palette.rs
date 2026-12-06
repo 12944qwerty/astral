@@ -190,7 +190,7 @@ mod tests {
     fn colors_resolve_like_android() {
         let palette = Palette::new(true);
         assert_eq!(
-            palette.color(Some(&json!(0x00FF00)), 0),
+            palette.color(Some(&json!(0x00_FF00)), 0),
             0xFF00_FF00_u32 as i32
         );
         assert_eq!(

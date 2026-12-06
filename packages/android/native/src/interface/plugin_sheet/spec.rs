@@ -107,19 +107,19 @@ mod tests {
 
     use super::{Item, labels, shape};
 
-    fn spec(value: serde_json::Value) -> Item {
+    fn spec(value: &serde_json::Value) -> Item {
         value.as_object().cloned().unwrap_or_default()
     }
 
     #[test]
     fn shape_ignores_label_text_and_input_values() {
-        let first = spec(json!({
+        let first = spec(&json!({
             "items": [
                 { "type": "text", "text": "one", "color": "muted" },
                 { "type": "input", "value": "a", "key": "k" },
             ]
         }));
-        let second = spec(json!({
+        let second = spec(&json!({
             "items": [
                 { "color": 1, "type": "text", "text": "two" },
                 { "key": "k", "type": "input", "value": "b" },
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn labels_walk_nested_groups_in_order() {
-        let value = spec(json!({
+        let value = spec(&json!({
             "header": [{ "type": "heading", "text": "h" }],
             "items": [{ "type": "row", "items": [{ "type": "text", "text": "t" }] }],
         }));
