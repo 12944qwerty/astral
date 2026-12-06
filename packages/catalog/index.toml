@@ -888,6 +888,16 @@ base = "plugins/astral.no-pending-count/"
 authors = [{ name = "amia", id = "142007603549962240" }, { name = "adrian", id = "224617799434108928" }]
 
 [[plugins]]
+id = "astral.unit-converter"
+name = "Unit Converter"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Adds metric or imperial conversions next to measurements in messages, like 5 ft (≈ 1.52 m)."
+icon = "ArrowsLeftRightIcon"
+base = "plugins/astral.unit-converter/"
+authors = [{ name = "sadan", id = "521819891141967883" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
 id = "astral.new-guild-settings"
 name = "New Guild Settings"
 version = "0.1.1"

@@ -1,6 +1,6 @@
 # Plugins
 
-79 first-party plugins for astral, each in its own folder here.
+80 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -78,6 +78,7 @@
 - <img src="../../assets/readme-icons/language-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Translate](translate/): Translate messages.
 - <img src="../../assets/readme-icons/user-circle-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Typing Avatars](typing-avatars/): Shows the avatars of people typing in the channel.
 - <img src="../../assets/readme-icons/arrow-angle-left-up-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Undo Send](undo-send/): Holds each message you send for a few seconds, with an Undo button that puts it back in the chat input before it goes out.
+- <img src="../../assets/readme-icons/arrows-left-right-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Unit Converter](unit-converter/): Adds metric or imperial conversions next to measurements in messages, like 5 ft (≈ 1.52 m).
 - <img src="../../assets/readme-icons/embed-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Unsuppress Embeds](unsuppress-embeds/): Adds a message long-press row that brings back suppressed link embeds.
 - <img src="../../assets/readme-icons/text-icon.svg" width="20" height="20" align="absmiddle" alt=""> [View Raw](view-raw/): View and copy raw data for messages, channels, guilds, and user profiles.
 - <img src="../../assets/readme-icons/microphone-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Voice Message Tools](voice-message-tools/): Plays voice messages faster or slower from a button in the player, and sends and shows audio files as voice messages.

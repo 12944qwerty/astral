@@ -1,0 +1,46 @@
+package.path = arg[1]:gsub("main.lua$", "?.lua;") .. package.path
+local units = require("lib.units")
+
+local function convert(text, target)
+	return (units.convert_text(text, target):gsub("\u{A0}", " "))
+end
+
+local function expect(text, target, wanted)
+	local got = convert(text, target)
+	assert(got == wanted, $"{text} -> {got}, wanted {wanted}")
+end
+
+expect("it is 5 ft tall", "metric", "it is 5 ft (≈ 1.52 m) tall")
+expect("ran 3 miles", "metric", "ran 3 miles (≈ 4.83 km)")
+expect("a 12in board", "metric", "a 12in (≈ 30.5 cm) board")
+expect("I'm 5'11\"", "metric", "I'm 5'11\" (≈ 1.8 m)")
+expect("5 ft 11 in", "metric", "5 ft 11 in (≈ 1.8 m)")
+expect("150 lbs", "metric", "150 lbs (≈ 68 kg)")
+expect("8 oz", "metric", "8 oz (≈ 227 g)")
+expect("2 gallons", "metric", "2 gallons (≈ 7.57 L)")
+expect("going 60 mph", "metric", "going 60 mph (≈ 96.6 km/h)")
+expect("it is 75°F", "metric", "it is 75°F (≈ 23.9 °C)")
+expect("10 km", "imperial", "10 km (≈ 6.21 mi)")
+expect("180cm", "imperial", "180cm (≈ 5'11\")")
+expect("2 kg", "imperial", "2 kg (≈ 4.41 lb)")
+expect("500 ml", "imperial", "500 ml (≈ 16.9 fl oz)")
+expect("-5 °C", "imperial", "-5 °C (≈ 23 °F)")
+expect("100 km/h", "imperial", "100 km/h (≈ 62.1 mph)")
+expect("5 km or 3 mi", "both", "5 km (≈ 3.11 mi) or 3 mi (≈ 4.83 km)")
+expect("5 km", "metric", "5 km")
+expect("`5 ft` and ```\n3 mi\n```", "metric", "`5 ft` and ```\n3 mi\n```")
+expect("see https://example.com/5ft", "metric", "see https://example.com/5ft")
+expect("<@5> <:ft:12345>", "metric", "<@5> <:ft:12345>")
+expect("5 minutes, 3 into, 2 left, 4 gifts, 9 min", "metric", "5 minutes, 3 into, 2 left, 4 gifts, 9 min")
+expect("5 m", "metric", "5 m")
+assert(units.convert_text("75°F", "metric") == "75°F (≈\u{A0}23.9\u{A0}°C)", "keeps each conversion on one line")
+local unchanged = "nothing to see here"
+assert(units.convert_text(unchanged, "both") == unchanged, "returns the same string")
+
+assert(units.system_for_locale("en-US") == "imperial")
+assert(units.system_for_locale("my_MM") == "imperial")
+assert(units.system_for_locale("en-GB") == "metric")
+assert(units.system_for_locale("de") == "metric")
+assert(units.system_for_locale(nil) == "metric")
+assert(units.target_system("auto", "en-US") == "imperial" and units.target_system("both", "en-US") == "both")
+print("unit-converter ok")
