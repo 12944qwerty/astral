@@ -1,7 +1,7 @@
 use crate::flags::Flags;
 use crate::repo;
 
-const NATIVE_SOURCES: &str = "packages/android/native";
+const NATIVE_SOURCES: &str = "packages/android/native/src";
 const NATIVE_JAVA: &str = "packages/android/module/src/main/java/app/astral/android/Native.java";
 const EXPORT_PREFIX: &str = "pub extern \"system\" fn Java_app_astral_android_Native_";
 const JAVA_KEYWORDS: [&str; 50] = [

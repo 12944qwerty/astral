@@ -334,7 +334,9 @@ fn phoenix_classes() -> Result<Vec<String>, String> {
         "packages",
         "android",
         "native",
-        "phoenix_classes.rs",
+        "src",
+        "phoenix",
+        "classes.rs",
     ]))?;
     let pattern =
         regex::Regex::new(r#"[a-z_]+: "([a-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_$]+)+)"\.into\(\)"#)
@@ -344,7 +346,7 @@ fn phoenix_classes() -> Result<Vec<String>, String> {
         .map(|found| found[1].to_owned())
         .collect();
     if classes.is_empty() {
-        return Err("could not read phoenix_classes.rs".into());
+        return Err("could not read packages/android/native/src/phoenix/classes.rs".into());
     }
     Ok(classes)
 }
@@ -555,7 +557,7 @@ pub fn report(result: &AndroidCompat) -> String {
     ));
     if !result.missing_hook_classes.is_empty() {
         report.push_str(&format!(
-            "\nMissing classes from phoenix_classes.rs: `{}`.\n",
+            "\nMissing classes from packages/android/native/src/phoenix/classes.rs: `{}`.\n",
             result.missing_hook_classes.join("`, `")
         ));
     }

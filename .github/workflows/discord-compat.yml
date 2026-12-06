@@ -156,7 +156,7 @@ jobs:
           version=$(astral toml get android-compat.toml versionCode --default unknown)
           missing=$(astral toml get android-compat.toml missingHookClasses)
           if [ -n "$missing" ]; then
-            echo "::warning title=Phoenix classes moved::Discord Android $CHANNEL no longer has $missing; update packages/android/native/phoenix_classes.rs"
+            echo "::warning title=Phoenix classes moved::Discord Android $CHANNEL no longer has $missing; update packages/android/native/src/phoenix/classes.rs"
           fi
           if [ "$status" -eq 0 ]; then
             echo "outcome=supported" >> "$GITHUB_OUTPUT"

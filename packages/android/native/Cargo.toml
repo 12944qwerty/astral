@@ -6,7 +6,7 @@ publish = false
 
 [lib]
 name = "astral"
-path = "lib.rs"
+path = "src/lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
