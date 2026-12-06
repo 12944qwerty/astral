@@ -72,15 +72,22 @@ local function avatar_url(id)
 	return default_avatar(id)
 end
 
-local function display_name(id)
+local PROFILE_ACTION = "profile"
+local TYPING_ACTION = "typing"
+
+local function display_name(id, guild)
+	local member = guild and astral.discord.member(guild, id)
+	if member and type(member.nick) == "string" and member.nick != "" then
+		return member.nick
+	end
 	local user = astral.discord.user(id)
 	return user and (user.global_name or user.username) or t("SOMEONE")
 end
 
-local function typing_text(users)
+local function typing_text(users, guild)
 	local names = {}
 	for index = 1, math.min(#users, 3) do
-		names[index] = display_name(users[index])
+		names[index] = display_name(users[index], guild)
 	end
 	local key = ({ "TYPING_ONE", "TYPING_TWO", "TYPING_THREE" })[#users] or "TYPING_SEVERAL"
 	return (t(key):gsub("{(%a)}", |slot| -> names[slot:byte() - ("a"):byte() + 1] or ""))
@@ -97,12 +104,13 @@ local function avatars(users)
 			height = AVATAR_SIZE,
 			radius = AVATAR_SIZE / 2,
 			margin = index > 1 and { AVATAR_OVERLAP, 0, 0, 0 } or 0,
+			action = PROFILE_ACTION .. index,
 		}
 	end
 	return nodes
 end
 
-local function indicator(users)
+local function indicator(users, label)
 	local mode = APPEARANCES[astral.settings.get("appearance", "both")] or APPEARANCES.both
 	local children = {}
 	if mode & SHOW_AVATARS != 0 then
@@ -111,8 +119,9 @@ local function indicator(users)
 		end
 	end
 	if mode & SHOW_DOTS != 0 then
+		local dots = {}
 		for index = 1, DOT_COUNT do
-			children[#children + 1] = {
+			dots[#dots + 1] = {
 				type = astral.InsertNodeType.Text,
 				text = "•",
 				color = DOTS,
@@ -124,7 +133,7 @@ local function indicator(users)
 			}
 		end
 		if #users > 1 and mode == SHOW_DOTS then
-			children[#children + 1] = {
+			dots[#dots + 1] = {
 				type = astral.InsertNodeType.Text,
 				text = tostring(#users),
 				color = DOTS,
@@ -133,8 +142,15 @@ local function indicator(users)
 				margin = { 4, 0, 0, 0 },
 			}
 		end
+		children[#children + 1] = {
+			type = astral.InsertNodeType.View,
+			row = true,
+			action = TYPING_ACTION,
+			label = label,
+			children = dots,
+		}
 	end
-	return { type = astral.InsertNodeType.View, row = true, action = "typing", children = children }
+	return { type = astral.InsertNodeType.View, row = true, children = children }
 end
 
 astral.events.on(astral.Event.Gateway, function(event)
@@ -172,11 +188,14 @@ astral.ui.insert({ id = "navigation.channel:", path = ">>" }, function(node)
 	if #users == 0 then
 		return nil
 	end
-	return indicator(users)
-end, function(node)
+	return indicator(users, typing_text(users, node.guild_id))
+end, function(node, action)
 	local users = typers(node.key, astral.time.now_ms())
-	if #users > 0 then
-		astral.ui.toast(t("CHANNEL_TYPING_INDICATORS"), typing_text(users))
+	local avatar = math.tointeger(tonumber(action:sub(#PROFILE_ACTION + 1)))
+	if action:sub(1, #PROFILE_ACTION) == PROFILE_ACTION and avatar and users[avatar] then
+		astral.ui.open("discord://-/users/" .. users[avatar])
+	elseif #users > 0 then
+		astral.ui.tooltip(typing_text(users, node.guild_id))
 	end
 end)
 

@@ -1,7 +1,7 @@
 local gateway, insert, press
 local now = 1000
 local values = {}
-local toasted
+local tooltip, opened
 astral = {
 	log = function() end,
 	InsertNodeType = { View = "view", Text = "text", Image = "image" },
@@ -36,37 +36,36 @@ astral = {
 		ignored = |id| -> id == "ignored",
 		muted = |channel| -> channel == "muted",
 		user = |id| -> { id = id, username = id, avatar = id == "a" and "hash" or nil },
+		member = |guild, id| -> (guild == "g" and id == "b") and { nick = "bee" } or nil,
 	},
 	ui = {
 		insert = function(_, fn, on_press)
 			insert, press = fn, on_press
 		end,
 		refresh = function() end,
-		toast = function(_, text)
-			toasted = text
+		tooltip = function(text)
+			tooltip = text
+		end,
+		open = function(url)
+			opened = url
 		end,
 	},
 }
 dofile(arg[1])
 
-local function joined(node)
-	local parts = {}
-	for _, child in ipairs(node.children) do
-		if child.type == astral.InsertNodeType.Text then
-			parts[#parts + 1] = child.text
-		end
-	end
-	return table.concat(parts)
-end
-
-local function texts(node)
-	local found = {}
-	for _, child in ipairs(node.children) do
+local function texts(node, found)
+	found = found or {}
+	for _, child in ipairs(node.children or {}) do
 		if child.type == astral.InsertNodeType.Text then
 			found[#found + 1] = child.text
 		end
+		texts(child, found)
 	end
 	return found
+end
+
+local function joined(node)
+	return table.concat(texts(node))
 end
 
 gateway({ type = "READY", data = { user = { id = "me" } } })
@@ -83,17 +82,20 @@ end
 
 local both = insert({ key = "c1" })
 assert(
-	#both.children == 5
+	#both.children == 3
 		and both.children[1].type == astral.InsertNodeType.Image
 		and both.children[1].icon:find("/avatars/a/hash")
+		and both.children[1].action == "profile1"
 )
 assert(both.children[2].icon:find("/embed/avatars/") and joined(both) == "•••")
-assert(both.children[3].pulse and both.children[4].pulse_delay == 200)
+local dots = both.children[3]
+assert(dots.action == "typing" and dots.label == "a and b are typing...")
+assert(dots.children[1].pulse and dots.children[2].pulse_delay == 200)
 assert(insert({ key = "c2" }) == nil and insert({ key = "c3" }) == nil and insert({ key = "c4" }) == nil)
 assert(insert({ key = "muted" }) == nil)
 
 values.appearance = "dots"
-assert(#insert({ key = "c1" }).children == 4 and joined(insert({ key = "c1" })) == "•••2")
+assert(#insert({ key = "c1" }).children[1].children == 4 and joined(insert({ key = "c1" })) == "•••2")
 values.appearance = "avatars"
 assert(#texts(insert({ key = "c1" })) == 0)
 
@@ -102,8 +104,10 @@ assert(insert({ key = "c3" }) and insert({ key = "c4" }) and insert({ key = "mut
 values.current = false
 assert(insert({ key = "c1", channel_id = "c1" }) == nil)
 
-press({ key = "c1" }, "typing")
-assert(toasted == "a and b are typing...")
+press({ key = "c1", guild_id = "g" }, "typing")
+assert(tooltip == "a and bee are typing...")
+press({ key = "c1" }, "profile2")
+assert(opened == "discord://-/users/b")
 
 gateway({ type = "MESSAGE_CREATE", data = { channel_id = "c1", author = { id = "a" } } })
 values.appearance = "dots"
