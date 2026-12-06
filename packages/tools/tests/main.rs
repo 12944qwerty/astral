@@ -21,6 +21,7 @@ mod phoenix_apk;
 mod phoenix_gate;
 mod phoenix_gate_android;
 mod plugin_tests;
+mod pluto;
 mod pluto_hints;
 mod release_notes;
 mod render;

@@ -3,8 +3,8 @@ use std::process::ExitCode;
 use astral_tools::{
     android, android_compat, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
     docs_site, doctor, feed, fuzz, i18n, ios_package, ios_sdk, ipa, jni_bindings, lint, mcp,
-    palette, pgo, readme, release, release_notes, render, sideload, signing, stage, stand_in, test,
-    third_party, toml_get, vphone,
+    palette, pgo, pluto, readme, release, release_notes, render, sideload, signing, stage,
+    stand_in, test, third_party, toml_get, vphone,
 };
 
 type Run = fn(&[String]) -> Result<(), String>;
@@ -105,6 +105,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         toml_get::run,
     ),
     ("pgo", "pgo [--output <profdata>]", pgo::run),
+    ("pluto", "pluto update [--tag <tag>] [--check]", pluto::run),
     ("build-deb", "build-deb [--suffix <text>]", ios_package::run),
     (
         "open-settings",

@@ -45,6 +45,7 @@ pub mod palette;
 pub mod pgo;
 pub mod phoenix;
 pub mod plugin_tests;
+pub mod pluto;
 pub mod readme;
 pub mod release;
 pub mod release_notes;
