@@ -718,7 +718,7 @@ authors = [
 [[plugins]]
 id = "astral.platform-indicators"
 name = "Platform Indicators"
-version = "0.0.3"
+version = "0.0.4"
 min_api_version = "0.1.14"
 description = "Shows which platforms users are online on, such as desktop, mobile, web, console or VR, in the member list, profiles and messages."
 icon = "LaptopPhoneIcon"
@@ -895,7 +895,7 @@ authors = [{ name = "port", id = "1318383159645311009" }, { name = "adrian", id 
 [[plugins]]
 id = "astral.split-large-messages"
 name = "Split Large Messages"
-version = "0.1.1"
+version = "0.1.2"
 min_api_version = "0.1.0"
 description = "Sends a message over Discord's length limit as several messages instead of failing."
 icon = "TextIcon"

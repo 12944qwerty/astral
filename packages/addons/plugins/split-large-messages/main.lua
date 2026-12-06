@@ -44,17 +44,32 @@ local function units(code)
 	return code > 0xFFFF and 2 or 1
 end
 
+local SEPARATORS = {
+	newlines = { { 10, 10 }, { 10 }, { 46, 32 }, { 32 } },
+	spaces = { { 32 } },
+}
+local FENCE_ROOM = 4
+local NEWLINE, SPACE, TAB, RETURN = 10, 32, 9, 13
+
+local function ends_with(points, index, separator)
+	local start = index - #separator + 1
+	for offset, code in ipairs(separator) do
+		if points[start + offset - 1] != code then
+			return false
+		end
+	end
+	return true
+end
+
 local function boundary_after(points, first, last, mode)
-	if mode == "characters" then
+	local separators = SEPARATORS[mode]
+	if not separators then
 		return last
 	end
-	local wanted = mode == "newlines" and { 10 } or { 32 }
-	if mode == "newlines" then
-		wanted[2] = 32
-	end
-	for _, code in ipairs(wanted) do
-		for index = last, first + 1, -1 do
-			if points[index] == code then
+	local floor = first + (last - first) // 2
+	for _, separator in ipairs(separators) do
+		for index = last, floor + 1, -1 do
+			if ends_with(points, index, separator) then
 				return index
 			end
 		end
@@ -62,21 +77,73 @@ local function boundary_after(points, first, last, mode)
 	return last
 end
 
+local function open_fence(text)
+	local language
+	for found in text:gmatch("```(%S*)") do
+		if language == nil then
+			language = found
+		else
+			language = nil
+		end
+	end
+	return language
+end
+
+local function is_space(code)
+	return code == SPACE or code == TAB or code == RETURN or code == NEWLINE
+end
+
+local function after_blank_line(points, first)
+	local index, line_end = first, nil
+	while index <= #points and is_space(points[index]) do
+		if points[index] == NEWLINE then
+			line_end = index
+		end
+		index += 1
+	end
+	return line_end and line_end + 1 or first
+end
+
+local function units_between(points, first, last)
+	local total = 0
+	for index = first, last do
+		total += units(points[index])
+	end
+	return total
+end
+
 local function split(text, size, mode)
 	local points = codepoints(text)
 	if not points then
 		return nil
 	end
-	local chunks, first = {}, 1
+	local exact = mode == "characters"
+	local chunks, first, reopen = {}, 1, ""
 	while first <= #points do
+		local reopen_units = #reopen
+		if reopen_units + units_between(points, first, #points) <= size then
+			chunks[#chunks + 1] = reopen .. utf8.char(table.unpack(points, first, #points))
+			break
+		end
+		local room = size - reopen_units - (exact and 0 or FENCE_ROOM)
 		local used, last = 0, first - 1
-		while last < #points and used + units(points[last + 1]) <= size do
+		while last < #points and used + units(points[last + 1]) <= room do
 			last += 1
 			used += units(points[last])
 		end
-		local cut = last < #points and boundary_after(points, first, last, mode) or last
-		chunks[#chunks + 1] = utf8.char(table.unpack(points, first, cut))
-		first = cut + 1
+		local cut = boundary_after(points, first, last, mode)
+		local part = reopen .. utf8.char(table.unpack(points, first, cut))
+		local language
+		if not exact then
+			part = part:gsub("%s+$", "")
+			language = open_fence(part)
+			if language then
+				part ..= "\n```"
+			end
+		end
+		chunks[#chunks + 1] = part
+		first = exact and cut + 1 or after_blank_line(points, cut + 1)
+		reopen = language and ("```" .. language .. "\n") or ""
 	end
 	return chunks
 end

@@ -60,9 +60,25 @@ for index = 1, 60 do
 end
 local changed = send(table.concat(lines, "\n"))
 assert(changed and #changed.body.content <= 2000, "the first part fits")
-assert(changed.body.content:sub(-1) == "\n", "it splits at a new line")
+assert(changed.body.content:sub(-9) == "xxxxxxxxx", "it splits at a new line and drops the trailing break")
 assert(#requests == 1 and requests[1].body.content:sub(1, 7) == "line 41", "the rest follows as its own message")
 assert(timers[1] == 5250, "slowmode stretches the delay")
+
+requests = {}
+local paragraphs = string.rep("p", 1200) .. "\n\n" .. string.rep("q", 500) .. "\n" .. string.rep("r", 900)
+local by_paragraph = send(paragraphs)
+assert(by_paragraph.body.content == string.rep("p", 1200), "a blank line beats a later line break")
+assert(requests[1].body.content:sub(1, 1) == "q", "the next part starts after the blank line")
+
+requests = {}
+local code = {}
+for index = 1, 80 do
+	code[index] = string.format("local value_%02d = %s", index, string.rep("1", 20))
+end
+local fenced = send("```lua\n" .. table.concat(code, "\n") .. "\n```")
+assert(fenced.body.content:sub(-4) == "\n```", "a part that ends inside a code block closes it")
+assert(requests[1].body.content:sub(1, 7) == "```lua\n", "the next part reopens it with its language")
+assert(#fenced.body.content <= 2000, "the closing fence fits within the limit")
 
 gateway({ type = "READY", data = { user = { id = "1", premium_type = 2 } } })
 assert(stored.premium_type == 2, "Nitro is remembered")
