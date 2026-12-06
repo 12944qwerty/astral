@@ -1,15 +1,9 @@
-use std::collections::HashMap;
-use std::sync::Mutex;
-
 use astral_core::app::host::{Bridge, Reply, Request};
 use jni::JavaVM;
-use jni::objects::{GlobalRef, JClass, JStaticMethodID};
-use jni::signature::{Primitive, ReturnType};
 
 #[cfg(target_os = "android")]
 const LOG_INFO: core::ffi::c_int = 4;
 const LOG_TAG: &core::ffi::CStr = c"astral";
-const LOCAL_FRAME: i32 = 16;
 
 #[cfg(target_os = "android")]
 unsafe extern "C" {
@@ -33,116 +27,13 @@ pub fn log(line: &str) {
     eprintln!("{}: {line}", LOG_TAG.to_string_lossy());
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Method {
-    RefreshEmoji,
-}
-
-impl Method {
-    const ALL: [Method; 1] = [Method::RefreshEmoji];
-
-    const fn name(self) -> &'static str {
-        match self {
-            Method::RefreshEmoji => "refreshEmoji",
-        }
-    }
-
-    const fn signature(self) -> &'static str {
-        match self {
-            Method::RefreshEmoji => "()V",
-        }
-    }
-
-    const fn required(self) -> bool {
-        matches!(self, Method::RefreshEmoji)
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Returned {
-    Failed,
-    Nothing,
-}
-
 pub struct JniBridge {
     vm: JavaVM,
-    class: GlobalRef,
-    methods: HashMap<Method, JStaticMethodID>,
-    calls: Mutex<()>,
 }
 
 impl JniBridge {
-    pub fn new(
-        vm: JavaVM,
-        class: GlobalRef,
-        methods: HashMap<Method, JStaticMethodID>,
-    ) -> JniBridge {
-        JniBridge {
-            vm,
-            class,
-            methods,
-            calls: Mutex::new(()),
-        }
-    }
-
-    pub fn resolve(
-        env: &mut jni::JNIEnv,
-        class: &JClass,
-    ) -> Option<HashMap<Method, JStaticMethodID>> {
-        let mut methods = HashMap::new();
-        for method in Method::ALL {
-            match env.get_static_method_id(class, method.name(), method.signature()) {
-                Ok(id) => {
-                    methods.insert(method, id);
-                }
-                Err(_) => {
-                    let _ = env.exception_clear();
-                    if method.required() {
-                        return None;
-                    }
-                }
-            }
-        }
-        Some(methods)
-    }
-
-    fn call(&self, method: Method) -> Returned {
-        let Some(id) = self.methods.get(&method).copied() else {
-            return Returned::Failed;
-        };
-        let Ok(mut env) = self.vm.attach_current_thread() else {
-            return Returned::Failed;
-        };
-        let outcome = env.with_local_frame(LOCAL_FRAME, |env| -> jni::errors::Result<Returned> {
-            let class = JClass::from(env.new_local_ref(self.class.as_obj())?);
-            let kind = ReturnType::Primitive(Primitive::Void);
-            let result = unsafe { env.call_static_method_unchecked(&class, id, kind, &[]) };
-            if env.exception_check().unwrap_or(false) {
-                let _ = env.exception_clear();
-                return Ok(Returned::Failed);
-            }
-            Ok(if result.is_ok() {
-                Returned::Nothing
-            } else {
-                Returned::Failed
-            })
-        });
-        outcome.unwrap_or(Returned::Failed)
-    }
-
-    fn locked(&self, method: Method) -> Returned {
-        let _held = self
-            .calls
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        self.call(method)
-    }
-}
-
-fn into_reply(returned: Returned) -> Reply {
-    match returned {
-        Returned::Failed => Reply::Flag(false),
-        Returned::Nothing => Reply::Done,
+    pub fn new(vm: JavaVM) -> JniBridge {
+        JniBridge { vm }
     }
 }
 
@@ -327,7 +218,7 @@ impl Bridge for JniBridge {
                 })
             }
             Request::RefreshEmoji | Request::RefreshDecorations => {
-                let refreshed = into_reply(self.locked(Method::RefreshEmoji));
+                let refreshed = self.done(crate::composer::refresh);
                 self.run(crate::guest_host::post_pending_updates);
                 refreshed
             }

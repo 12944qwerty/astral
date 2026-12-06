@@ -47,13 +47,12 @@ class Astral : XposedModule() {
             .put("abi", Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
             .put("locale", Locale.getDefault().toLanguageTag())
             .toString()
-        Native.attachBridge(PhoenixBridge::class.java)
+        Native.attachBridge()
         Native.initialize(names, param.applicationInfo.dataDir, resources.absolutePath, languages, discordVersion(), environment)
         Native.installResourceImages(param.applicationInfo.sourceDir, param.applicationInfo.packageName)
         Native.installStartupHooks(param.applicationInfo.dataDir, names)
         Native.installGuestHost()
         Native.resolveHostNames(param.applicationInfo.dataDir, param.applicationInfo.sourceDir)
-        runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
         Native.installNetwork(param.applicationInfo.sourceDir, param.applicationInfo.dataDir)
     }
 }

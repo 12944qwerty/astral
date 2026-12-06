@@ -5,6 +5,7 @@ mod apk_signer;
 mod audio;
 mod bitmaps;
 mod bridge;
+mod composer;
 mod content;
 mod cronet_hooks;
 mod cutout_overlay;
@@ -145,20 +146,13 @@ pub extern "system" fn Java_app_astral_android_Native_initialize<'local>(
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_astral_android_Native_attachBridge<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _: JClass<'local>,
-    bridge_class: JClass<'local>,
 ) {
     let Some(vm) = env.get_java_vm().ok() else {
         return;
     };
-    let Some(methods) = JniBridge::resolve(&mut env, &bridge_class) else {
-        return;
-    };
-    let Ok(reference) = env.new_global_ref(&bridge_class) else {
-        return;
-    };
-    let bridge = Arc::new(JniBridge::new(vm, reference, methods));
+    let bridge = Arc::new(JniBridge::new(vm));
     let _ = HOST_BRIDGE.set(Arc::clone(&bridge));
     astral_core::wire::host_send::astral_host_calls_set_invoker(Some(invoke_host));
     app::set_bridge(bridge);
@@ -189,21 +183,6 @@ pub extern "system" fn Java_app_astral_android_Native_renderSvg<'local>(
     let size = |value: jint| u32::try_from(value).unwrap_or(0);
     let png = astral_core::render::svg::png(&svg, size(width), size(height));
     java_bytes(&mut env, png)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_fetchHttps<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    url: JString<'local>,
-    limit: jint,
-) -> jbyteArray {
-    let url = text(&mut env, &url);
-    let limit = u64::try_from(limit).unwrap_or(0);
-    java_bytes(
-        &mut env,
-        astral_core::network::http::fetch_https(&url, limit),
-    )
 }
 
 #[unsafe(no_mangle)]
@@ -260,34 +239,6 @@ pub extern "system" fn Java_app_astral_android_Native_iconPath<'local>(
 ) -> jstring {
     let path = app::icon_path(&text(&mut env, &name));
     java_text(&mut env, &path)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_emojiURL<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    codepoints: JString<'local>,
-) -> jstring {
-    let url = if codepoints.is_null() {
-        String::new()
-    } else {
-        app::emoji_url(&text(&mut env, &codepoints))
-    };
-    java_text(&mut env, &url)
-}
-
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_app_astral_android_Native_composerStyles<'local>(
-    mut env: JNIEnv<'local>,
-    _: JClass<'local>,
-    value: JString<'local>,
-) -> jstring {
-    let styles = if value.is_null() {
-        "[]".to_owned()
-    } else {
-        app::composer_styles(&text(&mut env, &value))
-    };
-    java_text(&mut env, &styles)
 }
 
 fn throw_state(env: &mut JNIEnv, message: &str) {
@@ -539,6 +490,8 @@ pub extern "system" fn Java_app_astral_android_Native_installGuestHost<'local>(
     java::log_failure(&mut env, "hook Phoenix's document results", documents);
     let sign_in = web_auth::install(&mut env);
     java::log_failure(&mut env, "follow destroyed sign-in activities", sign_in);
+    let composer = composer::install(&mut env);
+    java::log_failure(&mut env, "hook Phoenix's message composer", composer);
 }
 
 #[unsafe(no_mangle)]

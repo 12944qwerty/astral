@@ -38,6 +38,7 @@ dependencies = [
  "libc",
  "serde_json",
  "sha2",
+ "unicode-segmentation",
  "workspace-hack",
  "zip",
 ]

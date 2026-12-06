@@ -2,14 +2,11 @@ package app.astral.android
 
 object Native {
     @JvmStatic external fun assetImage(name: String?, pixels: Int, dark: Boolean): ByteArray?
-    @JvmStatic external fun attachBridge(bridgeClass: Class<*>?)
-    @JvmStatic external fun composerStyles(value: String?): String?
+    @JvmStatic external fun attachBridge()
     @JvmStatic external fun cutoutShape(x: Double, y: Double, width: Double, height: Double): DoubleArray?
     @JvmStatic external fun emitEvent(event: String?)
-    @JvmStatic external fun emojiURL(codepoints: String?): String?
     @JvmStatic external fun eval(identifier: String?, code: String?): String?
     @JvmStatic external fun extractResources(moduleApk: String?, dataDirectory: String?): String?
-    @JvmStatic external fun fetchHttps(url: String?, limit: Int): ByteArray?
     @JvmStatic external fun iconPath(name: String?): String?
     @JvmStatic external fun initialize(names: Array<String>?, dataDirectory: String?, resourceDirectory: String?, languages: Array<String>?, discordVersion: String?, environment: String?): Int
     @JvmStatic external fun installGuestHost()
