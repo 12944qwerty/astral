@@ -1,7 +1,7 @@
 id = "astral.slowmode-queue"
 name = "Slowmode Queue"
 description = "Lets you send while slowmode is cooling down: the message waits with a countdown you can cancel, then sends."
-version = "0.1.0"
+version = "0.1.2"
 min_api_version = "0.1.0"
 icon = "HourglassIcon"
 main = "main.lua"

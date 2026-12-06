@@ -4,7 +4,7 @@
 	"runtime.plugin": "packages/sdk/pluto.lua",
 	"runtime.nonstandardSymbol": ["!=", "+=", "-=", "*=", "/=", "%=", "//=", "^=", "|=", "&=", "<<=", ">>=", "continue"],
 	"workspace.library": ["packages/sdk/library"],
-	"workspace.ignoreDir": ["vendor", "packages/core/lua", "packages/core/tests", "packages/addons/plugins/*/tests", "packages/addons/internal/*/tests"],
+	"workspace.ignoreDir": ["vendor", "packages/core/lua", "packages/core/tests", "packages/addons/plugins/*/tests", "packages/addons/internal/*/tests", "packages/tools/templates/*/test.lua"],
 	"workspace.checkThirdParty": false,
 	"diagnostics.globals": ["astral", "arg"],
 	"diagnostics.disable": ["duplicate-set-field"]

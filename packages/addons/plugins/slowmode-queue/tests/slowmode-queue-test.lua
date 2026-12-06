@@ -34,11 +34,11 @@ astral = {
 	toasts = {
 		show = function(options)
 			local toast = { options = options, content = options.content }
-			toast.update = function(changes)
-				toast.content = changes.content
+			toast.update = function(self, changes)
+				self.content = changes.content
 			end
-			toast.close = function()
-				toast.closed = true
+			toast.close = function(self)
+				self.closed = true
 			end
 			toasts[#toasts + 1] = toast
 			return toast

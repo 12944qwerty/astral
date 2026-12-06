@@ -48,7 +48,7 @@ local function finish(channel, hold, send)
 		return
 	end
 	if hold.toast then
-		hold.toast.close()
+		hold.toast:close()
 	end
 	if send then
 		line.sending = true
@@ -73,7 +73,7 @@ local function tick(channel, hold)
 		astral.time.after(SETTLE, || -> finish(channel, hold, true))
 		return
 	end
-	hold.toast.update({ content = waiting_text(channel) })
+	hold.toast:update({ content = waiting_text(channel) })
 	astral.time.after(TICK, || -> tick(channel, hold))
 end
 

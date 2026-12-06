@@ -1,7 +1,7 @@
 local settings = astral.settings.values
 local t = astral.i18n.t
 
-astral.settings.switch("silent", t("SILENT"), true, t("SILENT_SUBTITLE"))
+astral.settings.switch("silent", t("SILENT"), true, { subtitle = t("SILENT_SUBTITLE") })
 
 local SUPPRESS_NOTIFICATIONS = 1 << 12
 

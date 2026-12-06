@@ -1,0 +1,12 @@
+id = "astral.undo-send"
+name = "Undo Send"
+description = "Holds each message you send for a few seconds, with an Undo button that puts it back in the chat input before it goes out."
+version = "0.1.0"
+min_api_version = "0.1.0"
+icon = "ArrowAngleLeftUpIcon"
+main = "main.lua"
+permissions = ["net.discord", "ui.toasts", "ui.composer", "messages.local", "discord.users"]
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

@@ -860,11 +860,21 @@ authors = [{ name = "AutumnVN", id = "393694671383166998" }, { name = "adrian", 
 [[plugins]]
 id = "astral.slowmode-queue"
 name = "Slowmode Queue"
-version = "0.1.0"
+version = "0.1.2"
 min_api_version = "0.1.0"
 description = "Lets you send while slowmode is cooling down: the message waits with a countdown you can cancel, then sends."
 icon = "HourglassIcon"
 base = "plugins/astral.slowmode-queue/"
+authors = [{ name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
+id = "astral.undo-send"
+name = "Undo Send"
+version = "0.1.0"
+min_api_version = "0.1.0"
+description = "Holds each message you send for a few seconds, with an Undo button that puts it back in the chat input before it goes out."
+icon = "ArrowAngleLeftUpIcon"
+base = "plugins/astral.undo-send/"
 authors = [{ name = "adrian", id = "224617799434108928" }]
 
 [[plugins]]

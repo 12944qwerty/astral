@@ -35,8 +35,11 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
 
       - run: bun install --frozen-lockfile
+
       - run: bun run typecheck
+
       - run: bun run test
+
       - run: bun run package
 
       - name: Publish
@@ -44,6 +47,6 @@ jobs:
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
+        run: |-
           bunx vsce publish --no-dependencies --packagePath astral-*.vsix
           bunx ovsx publish --packagePath astral-*.vsix
