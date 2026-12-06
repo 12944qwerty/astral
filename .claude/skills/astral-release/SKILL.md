@@ -10,7 +10,7 @@ Versions are semver below 1.0: features and breaking changes bump the minor, eve
 ## A beta
 
 1. `cargo astral release` (or `--minor`, `--patch`; `--dry-run` previews) bumps the version and writes the notes.
-2. Merge that change, then push the `v0.X.Y` tag. `release.yml` fuzzes and benchmarks the rewriter, builds the Android module, the iOS tweak and the sideload IPA, publishes a pre-release and deploys the feeds.
+2. Merge that change, then push the `v0.X.Y` tag. `release.yml` builds the Android module, the iOS tweak and the sideload IPA, publishes a pre-release and deploys the feeds.
 3. Check the release with `gh release view v0.X.Y`: it carries the build artifacts only. Releases are immutable once published, so fix mistakes in the next one.
 
 ## Addons

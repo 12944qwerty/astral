@@ -9,6 +9,8 @@ local messages = {
 			{ emoji_id = "3", emoji_name = "name", count = 2, burst_count = 0, me = true },
 		},
 	},
+	["3"] = { id = "3", reactions = { { emoji_name = "🔥", count = 1, burst_count = 0, me = false } } },
+	["4"] = { id = "4", reactions = { { emoji_name = "🔥", count = 1, burst_count = 0, me = false } } },
 }
 
 astral = {
@@ -95,9 +97,17 @@ assert(requests[3].options.path == "/channels/1/messages/2/reactions/name%3A3?li
 assert(build({ channel_id = "1", key = "nonsense" }) == nil)
 requests[3].callback({ ok = false, status = 0, error = "Discord has not called its API yet" })
 assert(#timers == 2 and timers[2].delay == 3000)
+assert(build({ channel_id = "1", key = "3:normal:unicode:1f525" }) == nil)
+requests[4].callback({ ok = false, status = 0 })
+assert(#timers == 2)
+timers[2].callback()
+assert(refreshes == 2)
+assert(build({ channel_id = "1", key = "4:normal:unicode:1f525" }) == nil)
+requests[5].callback({ ok = false, status = 0 })
+assert(#timers == 3)
 
 assert(gateway.types[1] == "MESSAGE_REACTION_ADD")
 gateway.callback({ type = "MESSAGE_REACTION_ADD" })
-assert(refreshes == 2)
+assert(refreshes == 3)
 
 print("reaction-avatars ok")

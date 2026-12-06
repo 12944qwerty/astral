@@ -11,6 +11,7 @@ local PARALLEL = 4
 local entries, entry_count = {}, 0
 local queue, queued = {}, {}
 local active, paused = 0, false
+local retry_scheduled = false
 
 local function avatar_url(user)
 	if type(user.avatar) == "string" and user.avatar != "" then
@@ -60,6 +61,19 @@ end
 
 local pump
 
+local function refresh_after_retry_delay()
+	retry_scheduled = false
+	astral.ui.refresh()
+end
+
+local function schedule_retry_refresh()
+	if retry_scheduled then
+		return
+	end
+	retry_scheduled = true
+	astral.time.after(RETRY_AFTER_MS, refresh_after_retry_delay)
+end
+
 local function finish(job, response)
 	queued[job.key] = nil
 	local users = response.ok and public_users(response.body) or nil
@@ -73,7 +87,7 @@ local function finish(job, response)
 	if users then
 		astral.ui.refresh()
 	elseif (response.status or 0) == 0 then
-		astral.time.after(RETRY_AFTER_MS, astral.ui.refresh)
+		schedule_retry_refresh()
 	end
 	active -= 1
 	local wait = response.status == TOO_MANY_REQUESTS and rate_limit_wait(response.body) or 0

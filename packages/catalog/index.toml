@@ -503,7 +503,7 @@ authors = [
 [[plugins]]
 id = "astral.reaction-avatars"
 name = "Reaction Avatars"
-version = "0.0.3"
+version = "0.0.4"
 description = "Shows the people who reacted beside each message reaction."
 icon = "ReactionIcon"
 base = "plugins/astral.reaction-avatars/"
