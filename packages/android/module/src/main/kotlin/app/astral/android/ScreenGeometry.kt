@@ -1,8 +1,11 @@
 package app.astral.android
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
+import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
 import org.json.JSONArray
@@ -25,7 +28,28 @@ object ScreenGeometry {
                     .put("right", insets.right / density),
             )
             .put("regions", frames(regions(decor), density))
+            .put("orientation", orientation(activity))
+            .put("orientation_locked", orientationLocked(activity))
             .toString()
+    }
+
+    private fun orientation(activity: Activity): Any = when (activity.resources.configuration.orientation) {
+        Configuration.ORIENTATION_PORTRAIT -> "portrait"
+        Configuration.ORIENTATION_LANDSCAPE -> "landscape"
+        else -> JSONObject.NULL
+    }
+
+    private val FREE_ORIENTATIONS = setOf(
+        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
+        ActivityInfo.SCREEN_ORIENTATION_USER,
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR,
+        ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR,
+        ActivityInfo.SCREEN_ORIENTATION_FULL_USER,
+    )
+
+    private fun orientationLocked(activity: Activity): Boolean {
+        val rotation = Settings.System.getInt(activity.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1)
+        return rotation == 0 || activity.requestedOrientation !in FREE_ORIENTATIONS
     }
 
     private fun edges(insets: WindowInsets): Rect {

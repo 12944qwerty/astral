@@ -1291,8 +1291,19 @@ function astral.ui.menu_action(label, callback, options) end
 ---Discord's current app background gradient, or the active theme's, as ARGB colours.
 ---@return { angle: number, colors: integer[] }?
 function astral.ui.app_background() end
+---@class astral.Fold
+---@field state "closed" | "half_opened" | "flat" how far the hinge is open
+---@field angle number the hinge angle in degrees, 0 shut and 180 flat
+---@class astral.Screen
+---@field width number
+---@field height number
+---@field insets { top: number, left: number, bottom: number, right: number }
+---@field regions { x: number, y: number, width: number, height: number }[]
+---@field orientation? "portrait" | "landscape" the interface orientation, API 0.1.46
+---@field orientation_locked? boolean true while the system rotation lock (or the app) holds the orientation, API 0.1.46
+---@field fold? astral.Fold the hinge of a foldable, nil on other devices; iOS 27.1+, API 0.1.46
 ---The window's size, its safe-area insets and the regions the system draws over it, such as a camera cutout or a foldable's status area, in points. API 0.1.43.
----@return { width: number, height: number, insets: { top: number, left: number, bottom: number, right: number }, regions: { x: number, y: number, width: number, height: number }[] }?
+---@return astral.Screen?
 function astral.ui.screen() end
 
 astral.files = {}

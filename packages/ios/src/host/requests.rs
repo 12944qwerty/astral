@@ -1265,6 +1265,8 @@ fn screen() -> Reply {
         let bounds: CGRect = unsafe { msg_send![&*window, bounds] };
         let insets: UIEdgeInsets = unsafe { msg_send![&*window, safeAreaInsets] };
         let regions = crate::phoenix::dynamic_cutout::screen_regions(&window);
+        crate::host::screen_posture::watch_hinge(&window);
+        let (orientation, orientation_locked) = crate::host::screen_posture::orientation(&window);
         Some(
             json!({
                 "width": bounds.size.width,
@@ -1276,6 +1278,9 @@ fn screen() -> Reply {
                     "right": insets.right,
                 },
                 "regions": regions.into_iter().map(frame_of).collect::<Vec<_>>(),
+                "orientation": orientation,
+                "orientation_locked": orientation_locked,
+                "fold": crate::host::screen_posture::fold(),
             })
             .to_string(),
         )
