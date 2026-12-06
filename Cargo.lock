@@ -37,7 +37,7 @@ checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 
 [[package]]
 name = "astral-android"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "astral-core",
  "jni",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "astral-core"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "divan",
  "ed25519-dalek",
@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "astral-ios"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "astral-core",
  "block2",
@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "astral-tools"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "astral-core",
  "base64 0.22.1",
