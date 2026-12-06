@@ -333,25 +333,18 @@ fn phoenix_classes() -> Result<Vec<String>, String> {
     let source = repo::read(&repo::path(&[
         "packages",
         "android",
-        "module",
-        "src",
-        "main",
-        "kotlin",
-        "app",
-        "astral",
-        "android",
-        "PhoenixClasses.kt",
+        "native",
+        "phoenix_classes.rs",
     ]))?;
-    let pattern = regex::Regex::new(
-        r#"(?:const val|@Volatile var) [A-Z_]+ = "([a-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_$]+)+)""#,
-    )
-    .map_err(|error| error.to_string())?;
+    let pattern =
+        regex::Regex::new(r#"[a-z_]+: "([a-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_$]+)+)"\.into\(\)"#)
+            .map_err(|error| error.to_string())?;
     let classes: Vec<String> = pattern
         .captures_iter(&source)
         .map(|found| found[1].to_owned())
         .collect();
     if classes.is_empty() {
-        return Err("could not read PhoenixClasses.kt".into());
+        return Err("could not read phoenix_classes.rs".into());
     }
     Ok(classes)
 }
@@ -562,7 +555,7 @@ pub fn report(result: &AndroidCompat) -> String {
     ));
     if !result.missing_hook_classes.is_empty() {
         report.push_str(&format!(
-            "\nMissing classes from PhoenixClasses.kt: `{}`.\n",
+            "\nMissing classes from phoenix_classes.rs: `{}`.\n",
             result.missing_hook_classes.join("`, `")
         ));
     }

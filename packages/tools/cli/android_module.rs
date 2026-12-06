@@ -208,7 +208,11 @@ fn sources_digest(sources: &[PathBuf]) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-fn compile_kotlin(toolchain: &Toolchain, sources: &[PathBuf], work: &Path) -> Result<PathBuf, String> {
+fn compile_kotlin(
+    toolchain: &Toolchain,
+    sources: &[PathBuf],
+    work: &Path,
+) -> Result<PathBuf, String> {
     let classes = work.join("classes.jar");
     let home = repo::text(&toolchain.kotlin_home);
     let classpath = [
@@ -414,7 +418,8 @@ fn sign(unsigned: &Path, signed: &Path, work: &Path) -> Result<(), String> {
             &repo::text(&aligned),
         ]),
     )?;
-    let bytes = std::fs::read(&aligned).map_err(|error| format!("{}: {error}", aligned.display()))?;
+    let bytes =
+        std::fs::read(&aligned).map_err(|error| format!("{}: {error}", aligned.display()))?;
     let key = crate::apk_signing::debug_key()?;
     std::fs::write(signed, crate::apk_signing::sign_v2(&bytes, &key)?)
         .map_err(|error| format!("{}: {error}", signed.display()))
@@ -453,7 +458,11 @@ fn linked_entry(name: &str) -> Option<Option<u16>> {
     }
 }
 
-pub fn build(java: Option<&Path>, natives: &[(String, PathBuf)], output: &Path) -> Result<PathBuf, String> {
+pub fn build(
+    java: Option<&Path>,
+    natives: &[(String, PathBuf)],
+    output: &Path,
+) -> Result<PathBuf, String> {
     let toolchain = toolchain(java)?;
     let module = repo::path(&["packages", "android", "module"]);
     let work = repo::path(&["packages", "android", "build", "module"]);

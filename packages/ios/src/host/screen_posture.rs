@@ -20,23 +20,29 @@ fn responds(object: &AnyObject, selector: Sel) -> bool {
 }
 
 fn remember_hinge(update: *mut AnyObject) {
-    let hinge: Option<Retained<AnyObject>> = unsafe { update.as_ref() }.and_then(|update| unsafe { msg_send![update, hinge] });
+    let hinge: Option<Retained<AnyObject>> =
+        unsafe { update.as_ref() }.and_then(|update| unsafe { msg_send![update, hinge] });
     let reading = hinge.map(|hinge| {
         let status: isize = unsafe { msg_send![&*hinge, status] };
         let angle: f64 = unsafe { msg_send![&*hinge, angle] };
         (status, angle)
     });
-    *HINGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = reading;
+    *HINGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = reading;
 }
 
 pub fn watch_hinge(window: &AnyObject) {
-    let Some(class) = AnyClass::get(c"UIHingeInteraction") else { return };
+    let Some(class) = AnyClass::get(c"UIHingeInteraction") else {
+        return;
+    };
     if WATCHING.swap(true, Ordering::AcqRel) {
         return;
     }
     let handler = RcBlock::new(|_: *mut AnyObject, update: *mut AnyObject| remember_hinge(update));
     let allocated: Allocated<AnyObject> = unsafe { msg_send![class, alloc] };
-    let interaction: Retained<AnyObject> = unsafe { msg_send![allocated, initWithUpdateHandler: &*handler] };
+    let interaction: Retained<AnyObject> =
+        unsafe { msg_send![allocated, initWithUpdateHandler: &*handler] };
     let _: () = unsafe { msg_send![window, addInteraction: &*interaction] };
 }
 
@@ -50,9 +56,13 @@ fn fold_state(status: isize) -> Option<&'static str> {
 }
 
 pub fn fold() -> Value {
-    let reading = *HINGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let reading = *HINGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     reading
-        .and_then(|(status, angle)| fold_state(status).map(|state| json!({ "state": state, "angle": angle })))
+        .and_then(|(status, angle)| {
+            fold_state(status).map(|state| json!({ "state": state, "angle": angle }))
+        })
         .unwrap_or(Value::Null)
 }
 

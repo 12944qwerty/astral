@@ -19,7 +19,8 @@ fn unsigned_apk() -> Vec<u8> {
 }
 
 fn key_directory(name: &str) -> std::path::PathBuf {
-    let directory = std::env::temp_dir().join(format!("astral-apk-signing-{name}-{}", std::process::id()));
+    let directory =
+        std::env::temp_dir().join(format!("astral-apk-signing-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&directory);
     directory
 }
@@ -39,8 +40,12 @@ fn signed_apk_keeps_its_entries_and_carries_a_v2_block() {
         .unwrap();
     assert_eq!(manifest, "manifest");
     let end = signed.len() - 22;
-    let directory_offset = u32::from_le_bytes(signed[end + 16..end + 20].try_into().unwrap()) as usize;
-    assert_eq!(&signed[directory_offset - 16..directory_offset], BLOCK_MAGIC);
+    let directory_offset =
+        u32::from_le_bytes(signed[end + 16..end + 20].try_into().unwrap()) as usize;
+    assert_eq!(
+        &signed[directory_offset - 16..directory_offset],
+        BLOCK_MAGIC
+    );
     let _ = std::fs::remove_dir_all(directory);
 }
 
@@ -50,8 +55,19 @@ fn debug_key_is_created_once_and_reused() {
     let first = sign_v2(&unsigned_apk(), &debug_key_in(&directory).unwrap()).unwrap();
     let certificate = std::fs::read(directory.join("android-debug-certificate.der")).unwrap();
     let second = sign_v2(&unsigned_apk(), &debug_key_in(&directory).unwrap()).unwrap();
-    assert_eq!(certificate, std::fs::read(directory.join("android-debug-certificate.der")).unwrap());
-    assert!(first.windows(certificate.len()).any(|window| window == certificate.as_slice()));
-    assert!(second.windows(certificate.len()).any(|window| window == certificate.as_slice()));
+    assert_eq!(
+        certificate,
+        std::fs::read(directory.join("android-debug-certificate.der")).unwrap()
+    );
+    assert!(
+        first
+            .windows(certificate.len())
+            .any(|window| window == certificate.as_slice())
+    );
+    assert!(
+        second
+            .windows(certificate.len())
+            .any(|window| window == certificate.as_slice())
+    );
     let _ = std::fs::remove_dir_all(directory);
 }

@@ -128,6 +128,7 @@ fn clippy(root: &std::path::Path, packages: Option<&[String]>) -> Result<(), Str
 
 pub const CRANELIFT_TOOLCHAIN: &str = "nightly-2026-10-27";
 const NIGHTLY_RUSTFLAGS: &str = "-Zthreads=8 -Zshare-generics=y";
+const DEPENDENCIES_ON_LLVM: &str = "profile.dev.package.\"*\".codegen-backend=\"llvm\"";
 
 pub fn cranelift_ready() -> bool {
     std::env::var("ASTRAL_CRANELIFT").as_deref() != Ok("0")
@@ -162,6 +163,7 @@ pub fn test_rust() -> Result<(), String> {
     let mut arguments = Vec::new();
     if cranelift {
         arguments.push(format!("+{CRANELIFT_TOOLCHAIN}"));
+        arguments.extend(["--config".to_owned(), DEPENDENCIES_ON_LLVM.to_owned()]);
     }
     if !repo::has_command("cargo-nextest") {
         return Err(

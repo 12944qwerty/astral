@@ -66,7 +66,10 @@ fn bit_string(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn name() -> Vec<u8> {
-    let attribute = sequence(&[COMMON_NAME_OID, &der(UTF8_STRING, CERTIFICATE_NAME.as_bytes())]);
+    let attribute = sequence(&[
+        COMMON_NAME_OID,
+        &der(UTF8_STRING, CERTIFICATE_NAME.as_bytes()),
+    ]);
     sequence(&[&der(SET, &attribute)])
 }
 
@@ -89,7 +92,10 @@ fn serial_number(random: &SystemRandom) -> Result<Vec<u8>, String> {
 fn self_signed_certificate(pair: &EcdsaKeyPair, random: &SystemRandom) -> Result<Vec<u8>, String> {
     let algorithm = sequence(&[ECDSA_SHA256_OID]);
     let issuer = name();
-    let validity = sequence(&[&der(UTC_TIME, NOT_BEFORE), &der(GENERALIZED_TIME, NOT_AFTER)]);
+    let validity = sequence(&[
+        &der(UTC_TIME, NOT_BEFORE),
+        &der(GENERALIZED_TIME, NOT_AFTER),
+    ]);
     let to_be_signed = sequence(&[
         &der(EXPLICIT_VERSION, X509_V3),
         &serial_number(random)?,
@@ -102,20 +108,28 @@ fn self_signed_certificate(pair: &EcdsaKeyPair, random: &SystemRandom) -> Result
     let signature = pair
         .sign(random, &to_be_signed)
         .map_err(|_| "Failed to sign the debug certificate".to_owned())?;
-    Ok(sequence(&[&to_be_signed, &algorithm, &bit_string(signature.as_ref())]))
+    Ok(sequence(&[
+        &to_be_signed,
+        &algorithm,
+        &bit_string(signature.as_ref()),
+    ]))
 }
 
 fn key_directory() -> PathBuf {
     PathBuf::from(environment("HOME")).join(".config/astral")
 }
 
-fn read_or_create(path: &Path, create: impl FnOnce() -> Result<Vec<u8>, String>) -> Result<Vec<u8>, String> {
+fn read_or_create(
+    path: &Path,
+    create: impl FnOnce() -> Result<Vec<u8>, String>,
+) -> Result<Vec<u8>, String> {
     if let Ok(bytes) = std::fs::read(path) {
         return Ok(bytes);
     }
     let bytes = create()?;
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("{}: {error}", parent.display()))?;
     }
     std::fs::write(path, &bytes).map_err(|error| format!("{}: {error}", path.display()))?;
     Ok(bytes)
@@ -160,12 +174,18 @@ fn end_of_directory(apk: &[u8]) -> Option<usize> {
     let first = last.saturating_sub(COMMENT_LIMIT);
     (first..=last).rev().find(|&at| {
         apk[at..at + 4] == END_OF_DIRECTORY
-            && at + END_OF_DIRECTORY_SIZE + usize::from(u16::from_le_bytes([apk[at + 20], apk[at + 21]])) == apk.len()
+            && at
+                + END_OF_DIRECTORY_SIZE
+                + usize::from(u16::from_le_bytes([apk[at + 20], apk[at + 21]]))
+                == apk.len()
     })
 }
 
 fn content_digest(sections: &[&[u8]]) -> Vec<u8> {
-    let chunks: Vec<&[u8]> = sections.iter().flat_map(|section| section.chunks(CHUNK_SIZE)).collect();
+    let chunks: Vec<&[u8]> = sections
+        .iter()
+        .flat_map(|section| section.chunks(CHUNK_SIZE))
+        .collect();
     let mut top = Sha256::new();
     top.update([0x5a]);
     top.update((chunks.len() as u32).to_le_bytes());
@@ -191,7 +211,11 @@ fn signer(key: &DebugKey, digest: &[u8]) -> Result<Vec<u8>, String> {
         .pair
         .sign(&SystemRandom::new(), &signed_data)
         .map_err(|_| "Failed to sign the APK".to_owned())?;
-    let signature_entry = [&ECDSA_WITH_SHA256.to_le_bytes()[..], &prefixed(signature.as_ref())].concat();
+    let signature_entry = [
+        &ECDSA_WITH_SHA256.to_le_bytes()[..],
+        &prefixed(signature.as_ref()),
+    ]
+    .concat();
     Ok([
         prefixed(&signed_data),
         prefixed(&prefixed(&signature_entry)),
@@ -202,9 +226,20 @@ fn signer(key: &DebugKey, digest: &[u8]) -> Result<Vec<u8>, String> {
 
 fn signing_block(value: &[u8]) -> Vec<u8> {
     let pair_length = (4 + value.len()) as u64;
-    let pairs = [&pair_length.to_le_bytes()[..], &SIGNATURE_V2.to_le_bytes(), value].concat();
+    let pairs = [
+        &pair_length.to_le_bytes()[..],
+        &SIGNATURE_V2.to_le_bytes(),
+        value,
+    ]
+    .concat();
     let size = (pairs.len() + 8 + BLOCK_MAGIC.len()) as u64;
-    [&size.to_le_bytes()[..], &pairs, &size.to_le_bytes(), BLOCK_MAGIC].concat()
+    [
+        &size.to_le_bytes()[..],
+        &pairs,
+        &size.to_le_bytes(),
+        BLOCK_MAGIC,
+    ]
+    .concat()
 }
 
 pub fn sign_v2(apk: &[u8], key: &DebugKey) -> Result<Vec<u8>, String> {
