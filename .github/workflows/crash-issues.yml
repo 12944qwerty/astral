@@ -16,7 +16,7 @@ jobs:
   file:
     name: File reported crashes
     if: vars.CRASH_INTAKE_URL != ''
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       issues: write

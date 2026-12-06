@@ -23,7 +23,7 @@ permissions:
 jobs:
   extension:
     name: Check, package and publish
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: packages/vscode

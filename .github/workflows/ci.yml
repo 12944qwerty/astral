@@ -18,7 +18,7 @@ jobs:
   changes:
     name: Detect changed areas
     if: github.event.action != 'closed'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     outputs:
       native: ${{ steps.diff.outputs.native }}
       extension: ${{ steps.diff.outputs.extension }}
@@ -51,7 +51,7 @@ jobs:
     name: Lint and test
     needs: [changes, cli]
     if: ${{ !cancelled() && github.event.action != 'closed' }}
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     env:
       RUSTC_BOOTSTRAP: "1"
       RUSTFLAGS: -Zthreads=4 -Zshare-generics=y
@@ -156,7 +156,7 @@ jobs:
     name: Lint and test (rust)
     needs: changes
     if: github.event.action != 'closed'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     env:
       RUSTC_BOOTSTRAP: "1"
       RUSTFLAGS: -Zthreads=4 -Zshare-generics=y
@@ -215,7 +215,7 @@ jobs:
   blaze:
     name: Check with blaze
     if: github.event.action != 'closed'
-    runs-on: avrea-ubuntu-24.04-arm-2-vcpu
+    runs-on: ubuntu-24.04-arm
     env:
       BLAZE_VERSION: 0.20261127.1
       BLAZE_INSTALLER_SHA256: f280eb83594919a0cf4619db0872186eb49bdcea152ab80a37e795b413032b40
@@ -251,7 +251,7 @@ jobs:
     name: Build the astral CLI
     needs: changes
     if: needs.changes.outputs.native == 'true'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
@@ -286,7 +286,7 @@ jobs:
     name: Build the native library for Android
     needs: [changes, cli]
     if: needs.changes.outputs.native == 'true'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:e05a15b2e836b6e4c031eeb5d5f03a58b194f3dbf293a3d66331db0f043995cf
       credentials:
@@ -334,7 +334,7 @@ jobs:
     name: Build the Android module
     needs: [changes, cli, android-core]
     if: needs.changes.outputs.native == 'true'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:e05a15b2e836b6e4c031eeb5d5f03a58b194f3dbf293a3d66331db0f043995cf
       credentials:
@@ -374,7 +374,7 @@ jobs:
     name: Build the iOS tweak
     needs: [changes, cli]
     if: needs.changes.outputs.native == 'true'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
@@ -424,7 +424,7 @@ jobs:
     name: Build the Safari extension
     needs: [changes, cli]
     if: needs.changes.outputs.extension == 'true'
-    runs-on: avrea-ubuntu-latest-2-vcpu
+    runs-on: ubuntu-latest
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
