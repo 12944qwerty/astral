@@ -61,7 +61,7 @@ packages/addons/plugins/<name>/tests/*.lua     run by astral test against a mock
 
 `astral pluto update [--tag <tag>]` moves `vendor/pluto` to the newest Pluto release (or the tag given) and reruns every plugin test, the stand-in and the compile check against it; `--check` only reports whether a newer release is out.
 
-`min_api_version` uses three numeric components, such as `"0.1.0"`. astral skips a plugin whose minimum exceeds the client API version in `astral.api`; a missing field means `"0.0.0"`. The plugin API stays below `1.0.0` until its first release.
+`min_api_version` uses three numeric components, such as `"0.1.0"`. astral skips a plugin whose minimum exceeds the client API version in `astral.api`; a missing field means `"0.0.0"`. The plugin API stays below `1.0.0` until its first release. CI runs `astral api diff`, which fails when the SDK gains or loses a function, enum member or permission since the last release without a new API version.
 
 astral ships no plugins. Every plugin comes from the marketplace and lives in `Documents/astral/plugins`; developer pushes land there too.
 

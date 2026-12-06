@@ -145,6 +145,9 @@ jobs:
           ASTRAL_BASE: ${{ github.event.pull_request.base.sha }}
           ASTRAL_FULL: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
+      - if: matrix.part == 'lua'
+        run: astral api diff
+
       - run: astral test --only "$PART"
         env:
           PART: ${{ matrix.part }}

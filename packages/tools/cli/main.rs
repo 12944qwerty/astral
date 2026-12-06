@@ -1,7 +1,7 @@
 use std::process::ExitCode;
 
 use astral_tools::{
-    android, android_compat, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
+    android, android_compat, api_diff, apt_repo, avd, bench_lua, bump, check, compat, create, dev, device,
     docs_site, doctor, feed, fuzz, i18n, ios_package, ios_sdk, ipa, jni_bindings, lint, mcp,
     palette, pgo, pluto, readme, release, release_notes, render, sideload, signing, stage,
     stand_in, test, third_party, toml_get, vphone,
@@ -15,6 +15,7 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         "android <build|deploy|download> ...",
         android::run,
     ),
+    ("api", "api diff [--base <ref>]", api_diff::run),
     (
         "android-compat",
         "android-compat (--channel <stable|beta|alpha> | --apk <Discord.apk> [--apk <split.apk> ...]) [--results android-compat.toml] [--report android-compat.md]",

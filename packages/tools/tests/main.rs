@@ -6,6 +6,7 @@ mod apt_repo;
 mod axml;
 mod changes;
 mod check;
+mod api_diff;
 mod deb_writer;
 mod discord_types;
 mod editor;
