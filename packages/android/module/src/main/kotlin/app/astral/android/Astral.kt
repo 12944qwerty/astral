@@ -28,7 +28,6 @@ class Astral : XposedModule() {
         }.getOrDefault("")
 
     private fun start(param: PackageReadyParam) {
-        EnvironmentFacts.framework = runCatching { "$frameworkName $frameworkVersion".trim() }.getOrDefault("")
         NativeLibrary.load(moduleApplicationInfo, param.applicationInfo)
         Native.prepare(this, param.classLoader, NativeHandler::class.java)
         Native.keepPhoenix(param.applicationInfo.dataDir)
@@ -55,7 +54,6 @@ class Astral : XposedModule() {
         PhoenixBridge.install(this, param.classLoader)
         Native.resolveHostNames(param.applicationInfo.dataDir, param.applicationInfo.sourceDir)
         runCatching { EmojiComposer.install(this) }.onFailure { Log.error("Failed to install emoji composer support", it) }
-        runCatching { CutoutOverlay.install(this, resources) }.onFailure { Log.error("Failed to install the display cutout overlay", it) }
         runCatching { PictureInPicture.install(this, param.classLoader) }.onFailure { Log.error("Failed to install picture in picture", it) }
         runCatching { PhoenixClasses.resolve(param.applicationInfo, param.classLoader) }.onFailure { Log.error("Failed to find Phoenix's OkHttp classes", it) }
         runCatching { NetworkHooks.install(this, param.classLoader) }.onFailure { Log.error("Failed to hook Discord's network stack", it) }

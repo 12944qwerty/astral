@@ -49,11 +49,7 @@ pub enum Method {
     Notify,
     Speak,
     SetAudioRate,
-    KeepAwake,
-    FpsOverlay,
-    SetCutout,
     ShareText,
-    MeasureText,
     PickDate,
     EditMedia,
     PlaySound,
@@ -64,7 +60,6 @@ pub enum Method {
     PressNode,
     InsertComposerText,
     ShowConfirm,
-    EnvironmentFacts,
     OpenSheet,
     UpdateSheet,
     CloseSheet,
@@ -77,7 +72,6 @@ pub enum Method {
     Announce,
     ReadSecret,
     WriteSecret,
-    Screen,
     InvokeHost,
     FileSavedMedia,
 }
@@ -90,7 +84,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 51] = [
+    const ALL: [Method; 45] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -111,11 +105,7 @@ impl Method {
         Method::Notify,
         Method::Speak,
         Method::SetAudioRate,
-        Method::KeepAwake,
-        Method::FpsOverlay,
-        Method::SetCutout,
         Method::ShareText,
-        Method::MeasureText,
         Method::PickDate,
         Method::EditMedia,
         Method::PlaySound,
@@ -126,7 +116,6 @@ impl Method {
         Method::PressNode,
         Method::InsertComposerText,
         Method::ShowConfirm,
-        Method::EnvironmentFacts,
         Method::OpenSheet,
         Method::UpdateSheet,
         Method::CloseSheet,
@@ -139,7 +128,6 @@ impl Method {
         Method::Announce,
         Method::ReadSecret,
         Method::WriteSecret,
-        Method::Screen,
         Method::InvokeHost,
         Method::FileSavedMedia,
     ];
@@ -157,7 +145,6 @@ impl Method {
             Method::Announce => "announce",
             Method::ReadSecret => "readSecret",
             Method::WriteSecret => "writeSecret",
-            Method::Screen => "screen",
             Method::InvokeHost => "invokeHost",
             Method::FileSavedMedia => "fileSavedMedia",
             Method::CopyText => "copyText",
@@ -173,11 +160,7 @@ impl Method {
             Method::PictureInPicture => "pictureInPicture",
             Method::Speak => "speak",
             Method::SetAudioRate => "setAudioRate",
-            Method::KeepAwake => "keepAwake",
-            Method::FpsOverlay => "fpsOverlay",
-            Method::SetCutout => "setCutout",
             Method::ShareText => "shareText",
-            Method::MeasureText => "measureText",
             Method::PickDate => "pickDate",
             Method::EditMedia => "editMedia",
             Method::PlaySound => "playSound",
@@ -188,7 +171,6 @@ impl Method {
             Method::PressNode => "pressNode",
             Method::InsertComposerText => "insertComposerText",
             Method::ShowConfirm => "showConfirm",
-            Method::EnvironmentFacts => "environmentFacts",
             Method::OpenSheet => "openSheet",
             Method::UpdateSheet => "updateSheet",
             Method::CloseSheet => "closeSheet",
@@ -233,16 +215,10 @@ impl Method {
                 "(JLjava/lang/String;Ljava/lang/String;)V"
             }
             Method::EditText => "(JLjava/lang/String;Ljava/lang/String;I)V",
-            Method::PasteText
-            | Method::EnvironmentFacts
-            | Method::SyncFolderName
-            | Method::SyncRead
-            | Method::Screen => "()Ljava/lang/String;",
+            Method::PasteText | Method::SyncFolderName | Method::SyncRead => "()Ljava/lang/String;",
             Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
-            Method::KeepAwake | Method::FpsOverlay | Method::SetCutout => "(Z)Z",
             Method::SyncWrite | Method::ShareText => "(Ljava/lang/String;)Z",
-            Method::MeasureText => "(Ljava/lang/String;JJ)Ljava/lang/String;",
             Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
             Method::WriteSecret => "(Ljava/lang/String;Ljava/lang/String;)Z",
             Method::FileSavedMedia => "(Ljava/lang/String;J)Z",
@@ -259,18 +235,13 @@ impl Method {
             Method::DispatchGateway
                 | Method::SendGateway
                 | Method::SetAudioRate
-                | Method::KeepAwake
-                | Method::FpsOverlay
-                | Method::SetCutout
                 | Method::ShareText
-                | Method::MeasureText
                 | Method::PickDate
                 | Method::EditMedia
                 | Method::PictureInPicture
                 | Method::PressNode
                 | Method::InsertComposerText
                 | Method::ShowConfirm
-                | Method::EnvironmentFacts
                 | Method::OpenSheet
                 | Method::UpdateSheet
                 | Method::CloseSheet
@@ -282,7 +253,6 @@ impl Method {
                 | Method::Announce
                 | Method::ReadSecret
                 | Method::WriteSecret
-                | Method::Screen
                 | Method::InvokeHost
                 | Method::FileSavedMedia
         )
@@ -293,21 +263,14 @@ impl Method {
             Method::PressNode
             | Method::InsertComposerText
             | Method::SyncWrite
-            | Method::KeepAwake
-            | Method::FpsOverlay
-            | Method::SetCutout
             | Method::ShareText
             | Method::PictureInPicture
             | Method::WriteSecret
             | Method::InvokeHost
             | Method::FileSavedMedia => Returns::Flag,
-            Method::PasteText
-            | Method::MeasureText
-            | Method::EnvironmentFacts
-            | Method::SyncFolderName
-            | Method::SyncRead
-            | Method::ReadSecret
-            | Method::Screen => Returns::Text,
+            Method::PasteText | Method::SyncFolderName | Method::SyncRead | Method::ReadSecret => {
+                Returns::Text
+            }
             _ => Returns::Nothing,
         }
     }
@@ -455,7 +418,35 @@ fn into_reply(returned: Returned) -> Reply {
     }
 }
 
+fn java_value<T>(
+    env: &mut jni::JNIEnv,
+    operation: &str,
+    outcome: jni::errors::Result<T>,
+) -> Option<T> {
+    match outcome {
+        Ok(value) => Some(value),
+        Err(error) => {
+            let described = crate::java::describe_failure(env, &error);
+            log(&format!("Failed to {operation}: {described}"));
+            None
+        }
+    }
+}
+
 impl JniBridge {
+    fn with_env<T>(&self, work: impl FnOnce(&mut jni::JNIEnv) -> T) -> Option<T> {
+        let mut env = self.vm.attach_current_thread().ok()?;
+        Some(work(&mut env))
+    }
+
+    fn flag_from(&self, work: impl FnOnce(&mut jni::JNIEnv) -> jni::errors::Result<bool>) -> Reply {
+        let flag = self.with_env(|env| {
+            let outcome = work(env);
+            java_value(env, "answer a host request", outcome)
+        });
+        Reply::Flag(flag.flatten().unwrap_or(false))
+    }
+
     pub fn invoke_host(&self, frame: &[u8]) -> bool {
         matches!(
             self.call(Method::InvokeHost, &[Argument::Bytes(frame)]),
@@ -638,13 +629,12 @@ impl Bridge for JniBridge {
                     Argument::Int(maximum),
                 ],
             )),
-            Request::EnvironmentFacts => match into_reply(self.call(Method::EnvironmentFacts, &[]))
-            {
-                Reply::Text(platform) => Reply::Text(Some(crate::facts::merge(
+            Request::EnvironmentFacts => {
+                let platform = self.with_env(crate::environment_facts::collect);
+                Reply::Text(Some(crate::facts::merge(
                     platform.as_deref().unwrap_or("{}"),
-                ))),
-                reply => reply,
-            },
+                )))
+            }
             Request::DiscordRequest {
                 request,
                 method,
@@ -663,7 +653,7 @@ impl Bridge for JniBridge {
             Request::SyncChooseFolder => into_reply(self.locked(Method::SyncChooseFolder, &[])),
             Request::SyncForgetFolder => into_reply(self.call(Method::SyncForgetFolder, &[])),
             Request::SyncRead => into_reply(self.call(Method::SyncRead, &[])),
-            Request::Screen => into_reply(self.call(Method::Screen, &[])),
+            Request::Screen => Reply::Text(self.with_env(crate::screen_geometry::screen).flatten()),
             Request::SyncWrite { contents } => {
                 into_reply(self.call(Method::SyncWrite, &[Argument::Text(contents)]))
             }
@@ -686,13 +676,11 @@ impl Bridge for JniBridge {
                 ))
             }
             Request::KeepAwake { on } => {
-                into_reply(self.locked(Method::KeepAwake, &[Argument::Flag(on)]))
+                self.flag_from(|env| crate::window_controls::keep_awake(env, on))
             }
-            Request::FpsOverlay { on } => {
-                into_reply(self.locked(Method::FpsOverlay, &[Argument::Flag(on)]))
-            }
+            Request::FpsOverlay { on } => self.flag_from(|env| crate::fps_overlay::show(env, on)),
             Request::SetCutout { visible } => {
-                into_reply(self.locked(Method::SetCutout, &[Argument::Flag(visible)]))
+                self.flag_from(|env| crate::cutout_overlay::set_enabled(env, visible))
             }
             Request::ShareText { text } => {
                 into_reply(self.locked(Method::ShareText, &[Argument::Text(text)]))
@@ -705,14 +693,14 @@ impl Bridge for JniBridge {
                 text,
                 size_permille,
                 weight,
-            } => into_reply(self.locked(
-                Method::MeasureText,
-                &[
-                    Argument::Text(text),
-                    Argument::Long(size_permille),
-                    Argument::Long(weight),
-                ],
-            )),
+            } => Reply::Text(
+                self.with_env(|env| {
+                    let measured =
+                        crate::window_controls::measure_text(env, text, size_permille, weight);
+                    java_value(env, "measure text", measured)
+                })
+                .flatten(),
+            ),
             Request::SetAudioRate { rate_permille } => {
                 into_reply(self.locked(Method::SetAudioRate, &[Argument::Long(rate_permille)]))
             }

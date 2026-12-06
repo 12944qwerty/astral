@@ -325,7 +325,7 @@ pub fn proceed<'local>(env: &mut JNIEnv<'local>, chain: &JObject) -> Result<JObj
         .l()
 }
 
-fn public_method<'local>(
+pub fn public_method<'local>(
     env: &mut JNIEnv<'local>,
     class: &JObject,
     name: &str,
@@ -674,4 +674,111 @@ pub fn class_name(env: &mut JNIEnv, object: &JObject) -> Result<String> {
         .call_method(&class, "getName", "()Ljava/lang/String;", &[])?
         .l()?;
     text(env, &name)
+}
+
+pub struct WeakSlot(Mutex<Option<jni::objects::WeakRef>>);
+
+impl WeakSlot {
+    pub const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    pub fn get<'local>(&self, env: &mut JNIEnv<'local>) -> Result<Option<JObject<'local>>> {
+        let weak = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        match weak {
+            Some(weak) => weak.upgrade_local(env),
+            None => Ok(None),
+        }
+    }
+
+    pub fn set(&self, env: &mut JNIEnv, object: Option<&JObject>) -> Result<()> {
+        let weak = match object {
+            Some(object) => env.new_weak_ref(object)?,
+            None => None,
+        };
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = weak;
+        Ok(())
+    }
+
+    pub fn holds(&self, env: &mut JNIEnv, object: &JObject) -> Result<bool> {
+        match self.get(env)? {
+            Some(held) => env.is_same_object(&held, object),
+            None => Ok(false),
+        }
+    }
+}
+
+pub fn is_main_thread(env: &mut JNIEnv) -> Result<bool> {
+    let current = env
+        .call_static_method(
+            "android/os/Looper",
+            "myLooper",
+            "()Landroid/os/Looper;",
+            &[],
+        )?
+        .l()?;
+    let main = env
+        .call_static_method(
+            "android/os/Looper",
+            "getMainLooper",
+            "()Landroid/os/Looper;",
+            &[],
+        )?
+        .l()?;
+    env.is_same_object(&current, &main)
+}
+
+pub fn on_main_sync<T, F>(
+    env: &mut JNIEnv,
+    timeout: std::time::Duration,
+    work: F,
+) -> Result<Option<T>>
+where
+    T: Send + 'static,
+    F: for<'any> FnOnce(&mut JNIEnv<'any>) -> Result<T> + Send + 'static,
+{
+    if is_main_thread(env)? {
+        return work(env).map(Some);
+    }
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    on_main(env, move |env| {
+        let outcome = work(env);
+        let failed = outcome
+            .as_ref()
+            .err()
+            .map(|error| describe_failure(env, error));
+        let _ = sender.send(outcome.ok());
+        match failed {
+            Some(described) => {
+                crate::bridge::log(&format!(
+                    "Failed to run work on the main thread: {described}"
+                ));
+                Ok(())
+            }
+            None => Ok(()),
+        }
+    })?;
+    Ok(receiver.recv_timeout(timeout).ok().flatten())
+}
+
+pub fn attempt<'local, T>(
+    env: &mut JNIEnv<'local>,
+    work: impl FnOnce(&mut JNIEnv<'local>) -> Result<T>,
+) -> Option<T> {
+    match work(env) {
+        Ok(value) => Some(value),
+        Err(_) => {
+            if env.exception_check().unwrap_or(false) {
+                let _ = env.exception_clear();
+            }
+            None
+        }
+    }
 }

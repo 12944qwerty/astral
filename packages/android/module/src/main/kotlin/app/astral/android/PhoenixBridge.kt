@@ -373,9 +373,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun environmentFacts(): String = EnvironmentFacts.collect()
-
-    @JvmStatic
     fun openSheet(sheet: Long, spec: String) {
         val options = runCatching { org.json.JSONObject(spec) }.getOrNull()
         mainHandler.post {
@@ -751,25 +748,6 @@ object PhoenixBridge {
         }
     }
 
-    @JvmStatic
-    fun keepAwake(on: Boolean): Boolean {
-        val activity = activeActivity() ?: return false
-        mainHandler.post {
-            if (on) {
-                activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            } else {
-                activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-        }
-        return true
-    }
-
-    @JvmStatic
-    fun fpsOverlay(on: Boolean): Boolean = FpsOverlay.show(activeActivity(), on)
-
-    @JvmStatic
-    fun setCutout(visible: Boolean): Boolean = CutoutOverlay.setEnabled(visible)
-
     private fun saveToDownloads(context: Context, file: java.io.File): Boolean {
         if (!file.isFile || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)) ?: "application/octet-stream"
@@ -806,17 +784,6 @@ object PhoenixBridge {
     }
 
     @JvmStatic
-    fun measureText(text: String, sizePermille: Long, weight: Long): String {
-        val activity = activeActivity()
-        val density = activity?.resources?.displayMetrics?.scaledDensity ?: 1f
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        paint.textSize = sizePermille / PERMILLE * density
-        paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, weight.toInt().coerceIn(1, 1000), false)
-        val width = kotlin.math.ceil(paint.measureText(text) / density)
-        return String.format(Locale.ROOT, "%.2f", width)
-    }
-
-    @JvmStatic
     fun pictureInPicture(width: Long, height: Long): Boolean {
         val activity = activeActivity() ?: return false
         if (Looper.myLooper() == Looper.getMainLooper()) return PictureInPicture.enter(activity, width, height)
@@ -825,16 +792,6 @@ object PhoenixBridge {
         return runCatching { entered.get(2, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false)
     }
 
-    @JvmStatic
-    fun screen(): String? = geometry(ScreenGeometry::screen)
-
-    private fun geometry(read: (Activity) -> String): String? {
-        val activity = activeActivity() ?: return null
-        if (Looper.myLooper() == Looper.getMainLooper()) return runCatching { read(activity) }.getOrNull()
-        val result = java.util.concurrent.CompletableFuture<String?>()
-        mainHandler.post { result.complete(runCatching { read(activity) }.getOrNull()) }
-        return runCatching { result.get(2, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
-    }
 
     @JvmStatic
     fun notify(delayMs: Long, title: String, payload: String) {

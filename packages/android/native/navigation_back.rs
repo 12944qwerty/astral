@@ -1,64 +1,22 @@
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use astral_core::app;
 use jni::JNIEnv;
 use jni::JavaVM;
 use jni::errors::Result;
-use jni::objects::{GlobalRef, JObject, JValue, WeakRef};
+use jni::objects::{GlobalRef, JObject, JValue};
 
-use crate::bridge::log;
-use crate::{exit_diagnostics, java};
+use crate::java::WeakSlot;
+use crate::{activities, exit_diagnostics, java};
 
 const HEALTHY_LAUNCH_DELAY_MS: i64 = 30_000;
 const PREDICTIVE_BACK_LEVEL: i32 = 33;
 const PRIORITY_OVERLAY: i32 = 1_000_000;
-const MAIN_ACTIVITIES: [&str; 2] = [
-    "com.discord.nativeapp.MainActivity",
-    "com.discord.main.MainActivity",
-];
 
-static ACTIVE: Mutex<Option<WeakRef>> = Mutex::new(None);
-static REGISTERED: Mutex<Option<WeakRef>> = Mutex::new(None);
+static REGISTERED: WeakSlot = WeakSlot::new();
 static PREDICTIVE_CALLBACK: OnceLock<GlobalRef> = OnceLock::new();
 static HEALTHY_GENERATION: AtomicU64 = AtomicU64::new(0);
-
-pub fn is_main_activity(env: &mut JNIEnv, activity: &JObject) -> Result<bool> {
-    if activity.is_null() {
-        return Ok(false);
-    }
-    let name = java::class_name(env, activity)?;
-    Ok(MAIN_ACTIVITIES.contains(&name.as_str()))
-}
-
-fn upgraded<'local>(
-    env: &mut JNIEnv<'local>,
-    slot: &Mutex<Option<WeakRef>>,
-) -> Result<Option<JObject<'local>>> {
-    let weak = slot
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
-    match weak {
-        Some(weak) => weak.upgrade_local(env),
-        None => Ok(None),
-    }
-}
-
-fn store(
-    env: &mut JNIEnv,
-    slot: &Mutex<Option<WeakRef>>,
-    activity: Option<&JObject>,
-) -> Result<()> {
-    let weak = match activity {
-        Some(activity) => env.new_weak_ref(activity)?,
-        None => None,
-    };
-    *slot
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = weak;
-    Ok(())
-}
 
 fn predictive_callback<'local>(env: &mut JNIEnv<'local>) -> Result<JObject<'local>> {
     if let Some(callback) = PREDICTIVE_CALLBACK.get() {
@@ -90,7 +48,7 @@ fn dispatcher<'local>(env: &mut JNIEnv<'local>, activity: &JObject) -> Result<JO
 }
 
 fn sync_predictive_back(env: &mut JNIEnv) -> Result<()> {
-    let desired = match upgraded(env, &ACTIVE)? {
+    let desired = match activities::resumed(env)? {
         Some(activity)
             if app::page_open()
                 && !env.call_method(&activity, "isFinishing", "()Z", &[])?.z()? =>
@@ -99,7 +57,7 @@ fn sync_predictive_back(env: &mut JNIEnv) -> Result<()> {
         }
         _ => None,
     };
-    let previous = upgraded(env, &REGISTERED)?;
+    let previous = REGISTERED.get(env)?;
     let same = match (&desired, &previous) {
         (Some(desired), Some(previous)) => env.is_same_object(desired, previous)?,
         (None, None) => true,
@@ -118,7 +76,7 @@ fn sync_predictive_back(env: &mut JNIEnv) -> Result<()> {
             &[JValue::Object(&callback)],
         )?;
     }
-    store(env, &REGISTERED, desired.as_ref())?;
+    REGISTERED.set(env, desired.as_ref())?;
     if let Some(desired) = &desired {
         let dispatcher = dispatcher(env, desired)?;
         env.call_method(
@@ -150,7 +108,7 @@ fn schedule_healthy_launch(env: &mut JNIEnv) -> Result<()> {
     let generation = HEALTHY_GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
     java::on_main_after(env, HEALTHY_LAUNCH_DELAY_MS, move |env| {
         if HEALTHY_GENERATION.load(Ordering::Relaxed) == generation
-            && upgraded(env, &ACTIVE)?.is_some()
+            && activities::resumed(env)?.is_some()
         {
             app::mark_ready();
         }
@@ -158,10 +116,9 @@ fn schedule_healthy_launch(env: &mut JNIEnv) -> Result<()> {
     })
 }
 
-fn resumed(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
-    store(env, &ACTIVE, Some(activity))?;
+pub fn resumed(env: &mut JNIEnv, activity: &JObject, is_main: bool) -> Result<()> {
     refresh(env)?;
-    if !is_main_activity(env, activity)? {
+    if !is_main {
         return Ok(());
     }
     let recorded = exit_diagnostics::record(env, activity);
@@ -170,14 +127,11 @@ fn resumed(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
     schedule_healthy_launch(env)
 }
 
-fn paused(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
-    if let Some(active) = upgraded(env, &ACTIVE)?
-        && env.is_same_object(&active, activity)?
-    {
-        store(env, &ACTIVE, None)?;
+pub fn paused(env: &mut JNIEnv, was_resumed: bool, is_main: bool) -> Result<()> {
+    if was_resumed {
         refresh(env)?;
     }
-    if is_main_activity(env, activity)? {
+    if is_main {
         HEALTHY_GENERATION.fetch_add(1, Ordering::Relaxed);
         app::mark_hidden();
     }
@@ -185,7 +139,7 @@ fn paused(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
 }
 
 fn hook_back_presses(env: &mut JNIEnv) -> Result<()> {
-    let main = java::first_discord_class(env, &MAIN_ACTIVITIES, false)?;
+    let main = java::first_discord_class(env, activities::main_activity_names(), false)?;
     let mut current = JObject::from(main);
     while !current.is_null() {
         let class = jni::objects::JClass::from(current);
@@ -211,27 +165,5 @@ fn hook_back_presses(env: &mut JNIEnv) -> Result<()> {
 }
 
 pub fn install(env: &mut JNIEnv) -> Result<()> {
-    let activity = env.find_class("android/app/Activity")?;
-    let resume = java::declared_method(env, &activity, "onResume", &[])?;
-    java::hook(env, &resume, |env, chain| {
-        let result = java::proceed(env, chain)?;
-        let activity = java::this_object(env, chain)?;
-        let handled = resumed(env, &activity);
-        java::log_failure(env, "follow a resumed activity", handled);
-        Ok(result)
-    })?;
-    let pause = java::declared_method(env, &activity, "onPause", &[])?;
-    java::hook(env, &pause, |env, chain| {
-        let activity = java::this_object(env, chain)?;
-        let handled = paused(env, &activity);
-        java::log_failure(env, "follow a paused activity", handled);
-        java::proceed(env, chain)
-    })?;
-    if let Err(error) = hook_back_presses(env) {
-        let described = java::describe_failure(env, &error);
-        log(&format!(
-            "Failed to hook Discord's back presses: {described}"
-        ));
-    }
-    Ok(())
+    hook_back_presses(env)
 }

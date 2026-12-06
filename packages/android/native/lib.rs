@@ -1,21 +1,27 @@
 use workspace_hack as _;
 
+mod activities;
 mod apk_signer;
 mod bridge;
+mod cutout_overlay;
 mod dex_classes;
+mod environment_facts;
 mod exchange;
 mod exit_diagnostics;
 mod facts;
 mod font_packs;
+mod fps_overlay;
 mod host_names;
 mod java;
 mod navigation_back;
 mod phoenix_access;
 mod property_table;
+mod screen_geometry;
 mod shapes;
 mod startup;
 mod tooltips;
 mod web_scripts;
+mod window_controls;
 
 use std::sync::{Arc, OnceLock};
 
@@ -860,7 +866,10 @@ pub extern "system" fn Java_app_astral_android_Native_extractResources<'local>(
     let module_apk = text(&mut env, &module_apk);
     let data_directory = text(&mut env, &data_directory);
     match startup::extract_resources(&module_apk, &data_directory) {
-        Ok(folder) => java_text(&mut env, &folder),
+        Ok(folder) => {
+            cutout_overlay::set_logo(&folder);
+            java_text(&mut env, &folder)
+        }
         Err(error) => {
             throw_state(
                 &mut env,
@@ -889,6 +898,8 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
     java::log_failure(&mut env, "watch for safe start", safe_start);
     let links = startup::route_incoming_links(&mut env);
     java::log_failure(&mut env, "route incoming astral links", links);
+    let followed = activities::install(&mut env);
+    java::log_failure(&mut env, "follow Discord's activities", followed);
     let back = navigation_back::install(&mut env);
     java::log_failure(&mut env, "route system back", back);
     let touches = tooltips::watch_touches(&mut env);
