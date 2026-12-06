@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::ffi::CString;
 use std::sync::Mutex;
 
 use astral_core::app::host::{Bridge, Reply, Request};
@@ -8,10 +7,12 @@ use jni::objects::{GlobalRef, JClass, JObject, JStaticMethodID, JString, JValue,
 use jni::signature::{Primitive, ReturnType};
 use jni::sys::jvalue;
 
+#[cfg(target_os = "android")]
 const LOG_INFO: core::ffi::c_int = 4;
 const LOG_TAG: &core::ffi::CStr = c"astral";
 const LOCAL_FRAME: i32 = 16;
 
+#[cfg(target_os = "android")]
 unsafe extern "C" {
     fn __android_log_write(
         priority: core::ffi::c_int,
@@ -20,11 +21,17 @@ unsafe extern "C" {
     ) -> core::ffi::c_int;
 }
 
+#[cfg(target_os = "android")]
 pub fn log(line: &str) {
-    let Ok(text) = CString::new(line.replace('\0', " ")) else {
+    let Ok(text) = std::ffi::CString::new(line.replace('\0', " ")) else {
         return;
     };
     unsafe { __android_log_write(LOG_INFO, LOG_TAG.as_ptr(), text.as_ptr()) };
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn log(line: &str) {
+    eprintln!("{}: {line}", LOG_TAG.to_string_lossy());
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
