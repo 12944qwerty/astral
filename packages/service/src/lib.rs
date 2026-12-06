@@ -4,6 +4,8 @@ pub mod invite_emojis;
 mod linked_roles;
 pub mod roles;
 pub mod sponsorship;
+pub mod support;
+mod support_scan;
 
 use worker::{
     Context, Env, Request, Response, Result, Router, ScheduleContext, ScheduledEvent, event,
@@ -11,6 +13,7 @@ use worker::{
 
 #[event(scheduled)]
 async fn scheduled(_event: ScheduledEvent, env: Env, _context: ScheduleContext) {
+    support_scan::scan(&env).await;
     linked_roles::refresh(&env).await;
 }
 

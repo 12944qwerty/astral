@@ -29,6 +29,7 @@ impl Contribution {
 pub struct Standing {
     pub contribution: Contribution,
     pub sponsor: bool,
+    pub answers: u64,
 }
 
 pub fn is_addon_path(path: &str) -> bool {

@@ -16,6 +16,7 @@ const TOKEN_REFRESH_MARGIN_MS: f64 = 3_600_000.0;
 const REFRESH_BATCH: u64 = 8;
 const MAX_PULL_REQUEST_PAGES: usize = 4;
 const BOOLEAN_EQUAL: u8 = 7;
+const INTEGER_AT_LEAST: u8 = 2;
 
 #[derive(Serialize, Deserialize)]
 struct DiscordTokens {
@@ -150,7 +151,7 @@ fn form_headers() -> Result<Headers> {
     Ok(headers)
 }
 
-fn bearer(token: &str, scheme: &str) -> Result<Headers> {
+pub(crate) fn bearer(token: &str, scheme: &str) -> Result<Headers> {
     let headers = Headers::new();
     headers.set("authorization", &format!("{scheme} {token}"))?;
     headers.set("content-type", "application/json")?;
@@ -274,8 +275,36 @@ async fn sponsoring(github_token: &str) -> Result<bool> {
     Ok(crate::sponsorship::sponsors_any(&answer))
 }
 
-async fn standing(github_token: &str, login: &str) -> Result<Standing> {
+#[derive(Deserialize)]
+struct SearchCount {
+    total_count: u64,
+}
+
+async fn solved_issues(github_token: &str, login: &str) -> Result<u64> {
+    let mut url = Url::parse(&format!("{GITHUB_API}/search/issues"))?;
+    url.query_pairs_mut()
+        .append_pair("q", &crate::support::issue_search(login, REPOSITORY))
+        .append_pair("per_page", "1");
+    let found: SearchCount = send_json(
+        url.as_str(),
+        Method::Get,
+        bearer(github_token, "Bearer")?,
+        None,
+    )
+    .await?;
+    Ok(found.total_count)
+}
+
+async fn standing(github_token: &str, login: &str, helped_threads: usize) -> Result<Standing> {
     let contribution = contribution(github_token, login).await?;
+    let issues = solved_issues(github_token, login)
+        .await
+        .unwrap_or_else(|error| {
+            console_error(&format!(
+                "Failed to count the solved issues of {login}: {error}"
+            ));
+            0
+        });
     let sponsor = sponsoring(github_token).await.unwrap_or_else(|error| {
         console_error(&format!(
             "Failed to read the sponsorship of {login}: {error}"
@@ -285,6 +314,7 @@ async fn standing(github_token: &str, login: &str) -> Result<Standing> {
     Ok(Standing {
         contribution,
         sponsor,
+        answers: crate::support::answers(helped_threads, issues),
     })
 }
 
@@ -302,6 +332,7 @@ async fn push_role_connection(
             "addon_developer": u8::from(found.contribution.addon_developer()),
             "contributor": u8::from(found.contribution.contributor()),
             "sponsor": u8::from(found.sponsor),
+            "answers": found.answers,
         },
     });
     let _: Value = send_json(
@@ -435,11 +466,17 @@ fn granted(found: Standing) -> String {
             "No merged pull request of yours was found yet. Your roles update by themselves once one merges."
         }
     };
-    if found.sponsor {
-        format!("{contribution} You also qualify for the Sponsor role. Thank you!")
+    let sponsor = if found.sponsor {
+        " You also qualify for the Sponsor role. Thank you!"
     } else {
-        contribution.to_owned()
-    }
+        ""
+    };
+    let answers = match found.answers {
+        0 => String::new(),
+        1 => " You helped solve 1 support question.".to_owned(),
+        count => format!(" You helped solve {count} support questions."),
+    };
+    format!("{contribution}{sponsor}{answers}")
 }
 
 async fn github_callback(request: Request, context: RouteContext<()>) -> Result<Response> {
@@ -477,7 +514,8 @@ async fn link_github(
     )
     .await?;
     let login = user.login.ok_or("GitHub did not say who you are")?;
-    let found = standing(&github_token, &login).await?;
+    let helped = crate::support_scan::helped_threads(store, &pending.discord_id).await;
+    let found = standing(&github_token, &login, helped).await?;
     if let Err(error) = register_metadata(env).await {
         console_error(&format!("Failed to register linked role metadata: {error}"));
     }
@@ -520,6 +558,12 @@ async fn register_metadata(env: &Env) -> Result<()> {
             "description": "Sponsors astral or its maintainers on GitHub Sponsors",
             "type": BOOLEAN_EQUAL,
         },
+        {
+            "key": "answers",
+            "name": "Support answers",
+            "description": "Support threads and GitHub issues they helped solve",
+            "type": INTEGER_AT_LEAST,
+        },
     ]);
     let _: Value = send_json(
         &format!("{DISCORD_API}/applications/{client_id}/role-connections/metadata"),
@@ -536,7 +580,8 @@ async fn refresh_link(env: &Env, store: &KvStore, key: &str) -> Result<()> {
         return Ok(());
     };
     let discord = fresh_discord_tokens(env, link.discord).await?;
-    let found = standing(&link.github_token, &link.github_login).await?;
+    let helped = crate::support_scan::helped_threads(store, &link.discord_id).await;
+    let found = standing(&link.github_token, &link.github_login, helped).await?;
     push_role_connection(env, &discord, &link.github_login, found).await?;
     let refreshed = Link { discord, ..link };
     store
@@ -569,7 +614,7 @@ async fn refresh_batch(env: &Env) -> Result<()> {
     Ok(())
 }
 
-fn console_error(message: &str) {
+pub(crate) fn console_error(message: &str) {
     worker::console_error!("{message}");
 }
 
