@@ -34,7 +34,7 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      - uses: jdx/mr-boxington-action@b3ef673bd77c5426927fe8836c6185cdae04c2dd
+      - uses: jdx/mr-boxington-action@00e19edad7cad5629639829cac4076ef979148eb
         with:
           version: "1.31.0"
           backend: local
