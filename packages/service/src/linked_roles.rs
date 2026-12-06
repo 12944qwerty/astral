@@ -520,6 +520,7 @@ async fn link_github(
         console_error(&format!("Failed to register linked role metadata: {error}"));
     }
     push_role_connection(env, &pending.discord, &login, found).await?;
+    crate::badges::remember(store, &pending.discord_id, found).await?;
     let link = Link {
         discord_id: pending.discord_id,
         github_login: login.clone(),
@@ -583,6 +584,7 @@ async fn refresh_link(env: &Env, store: &KvStore, key: &str) -> Result<()> {
     let helped = crate::support_scan::helped_threads(store, &link.discord_id).await;
     let found = standing(&link.github_token, &link.github_login, helped).await?;
     push_role_connection(env, &discord, &link.github_login, found).await?;
+    crate::badges::remember(store, &link.discord_id, found).await?;
     let refreshed = Link { discord, ..link };
     store
         .put(key, serde_json::to_string(&refreshed)?)?

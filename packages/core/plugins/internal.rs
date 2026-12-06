@@ -59,6 +59,15 @@ const PLUGINS: &[InternalPlugin] = &[
             internal_file!("network-inspector", "i18n/en-US.toml"),
         ],
     },
+    InternalPlugin {
+        identifier: "astral.badges",
+        files: &[
+            internal_file!("badges", "manifest.toml"),
+            internal_file!("badges", "main.lua"),
+            internal_file!("badges", "main.luac"),
+            internal_file!("badges", "i18n/en-US.toml"),
+        ],
+    },
 ];
 
 pub fn root_beside(plugins: &str) -> Option<PathBuf> {
