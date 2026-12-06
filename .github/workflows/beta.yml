@@ -1,10 +1,8 @@
 name: Beta
 
 on:
-  push:
-    branches: [main]
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -77,9 +75,18 @@ jobs:
           version="$(cat version.txt)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
+            if git merge-base --is-ancestor "v${version}" HEAD; then
+              echo "v${version} is already on main; nothing to cut." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git tag -d "v${version}"
+            git push -q "$remote" ":refs/tags/v${version}"
+          fi
           git commit -qam "chore(release): astral ${version}"
           git tag "v${version}"
-          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main "v${version}"
+          git push -q --atomic "$remote" HEAD:main "v${version}"
           gh workflow run release.yml --ref "v${version}"
           gh workflow run catalog.yml --ref main
           echo "Cut v${version} and started its release." >> "$GITHUB_STEP_SUMMARY"
