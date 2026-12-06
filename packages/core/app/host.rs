@@ -17,6 +17,10 @@ pub enum Request<'a> {
         value: &'a str,
     },
     ReadClipboard,
+    WriteClipboardImage {
+        data: &'a [u8],
+        mime: &'a str,
+    },
     OpenUrl {
         url: &'a str,
     },

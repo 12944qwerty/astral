@@ -83,6 +83,7 @@
 "astral.ui.composer_text" = "ui.composer"
 "astral.ui.confirm" = "ui.dialogs"
 "astral.ui.copy" = "ui.clipboard"
+"astral.ui.copy_image" = "ui.clipboard"
 "astral.ui.dismiss" = "ui.navigate"
 "astral.ui.focus_composer" = "ui.navigate"
 "astral.ui.haptic" = "ui.haptics"

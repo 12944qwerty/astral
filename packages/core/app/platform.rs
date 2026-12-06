@@ -18,6 +18,7 @@ enum Method {
     ShowAlert,
     WriteClipboard,
     ReadClipboard,
+    WriteClipboardImage,
     OpenUrl,
     TriggerHaptic,
     Announce,
@@ -76,6 +77,7 @@ impl Method {
             "showAlert" => Method::ShowAlert,
             "writeClipboard" => Method::WriteClipboard,
             "readClipboard" => Method::ReadClipboard,
+            "writeClipboardImage" => Method::WriteClipboardImage,
             "openURL" => Method::OpenUrl,
             "triggerHaptic" => Method::TriggerHaptic,
             "announce" => Method::Announce,
@@ -249,6 +251,16 @@ fn refresh_decorations() {
     }
 }
 
+fn copy_image(arguments: &Arguments) -> Value {
+    let Some(data) = crate::lua::host::install::decode_base64(arguments.text(0)) else {
+        return value(json!(false));
+    };
+    flag(&host::request(Request::WriteClipboardImage {
+        data: &data,
+        mime: arguments.text(1),
+    }))
+}
+
 fn offer_pick(arguments: &Arguments) -> Value {
     let Some(data) = crate::lua::host::install::decode_base64(arguments.text(0)) else {
         return value(json!(false));
@@ -310,6 +322,7 @@ fn dispatch(method: Method, arguments: &Arguments) -> Value {
         }
         Method::WriteClipboard => flag(&host::request(Request::WriteClipboard { value: arguments.text(0) })),
         Method::ReadClipboard => optional_text(host::request(Request::ReadClipboard).into_text()),
+        Method::WriteClipboardImage => copy_image(arguments),
         Method::OpenUrl => flag(&host::request(Request::OpenUrl { url: arguments.text(0) })),
         Method::TriggerHaptic => flag(&host::request(Request::TriggerHaptic {
             strength: arguments.text(0),

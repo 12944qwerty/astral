@@ -122,6 +122,9 @@ impl Bridge for JniBridge {
             Request::WriteClipboard { value } => {
                 self.run(|env| crate::host::system_actions::copy_text(env, value.to_owned()))
             }
+            Request::WriteClipboardImage { data, mime } => {
+                self.flag_from(|env| crate::host::system_actions::copy_image(env, data, mime))
+            }
             Request::ReadClipboard => Reply::Text(
                 self.with_env(|env| {
                     let pasted = crate::host::system_actions::paste_text(env);

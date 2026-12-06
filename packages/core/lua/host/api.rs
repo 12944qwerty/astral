@@ -707,6 +707,38 @@ unsafe fn ui_copy(state: *mut LuaState) -> Outcome {
     }
 }
 
+const CLIPBOARD_IMAGE_LIMIT: usize = 8 << 20;
+
+fn image_mime(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("image/png")
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some("image/jpeg")
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        Some("image/gif")
+    } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        Some("image/webp")
+    } else {
+        None
+    }
+}
+
+unsafe fn ui_copy_image(state: *mut LuaState) -> Outcome {
+    unsafe { require_permission(state, Capability::UiClipboard) }?;
+    let bytes = unsafe { check_bytes(state, 1) }?;
+    if bytes.len() > CLIPBOARD_IMAGE_LIMIT {
+        return Err("astral.ui.copy_image: the image exceeds 8 MiB".into());
+    }
+    let Some(mime) = image_mime(bytes) else {
+        return Err("astral.ui.copy_image: expected PNG, JPEG, GIF or WebP bytes".into());
+    };
+    let encoded = super::install::encode_base64(bytes);
+    match platform_call("writeClipboardImage", &serde_json::json!([encoded, mime])) {
+        Platform::Missing => Err("astral.ui.copy_image: copying images is unavailable on this build".into()),
+        reply => unsafe { push_flag(state, matches!(reply, Platform::Value(Value::Bool(true)))) },
+    }
+}
+
 unsafe fn ui_paste(state: *mut LuaState) -> Outcome {
     unsafe { require_permission(state, Capability::UiClipboard) }?;
     match platform_call("readClipboard", &serde_json::json!([])) {
@@ -1231,6 +1263,7 @@ lua_function!(astral_lua_discord_raw_message, discord_raw_message);
 lua_function!(astral_lua_discord_permissions, discord_permissions);
 lua_function!(astral_lua_ui_tooltip, ui_tooltip);
 lua_function!(astral_lua_ui_copy, ui_copy);
+lua_function!(astral_lua_ui_copy_image, ui_copy_image);
 lua_function!(astral_lua_ui_paste, ui_paste);
 lua_function!(astral_lua_ui_open, ui_open);
 lua_function!(astral_lua_ui_haptic, ui_haptic);

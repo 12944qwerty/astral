@@ -119,6 +119,103 @@ fn copy(
     })
 }
 
+const CLIPBOARD_FOLDER: &str = "astral/clipboard";
+const FILE_PROVIDER_SUFFIX: &str = ".file-provider";
+const FILE_PROVIDER_FILES: &str = "files";
+
+fn image_extension(mime: &str) -> Option<&'static str> {
+    Some(match mime {
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        _ => return None,
+    })
+}
+
+fn files_directory(env: &mut JNIEnv, context: &JObject) -> Result<String> {
+    let directory = env
+        .call_method(context, "getFilesDir", "()Ljava/io/File;", &[])?
+        .l()?;
+    let path = env
+        .call_method(&directory, "getAbsolutePath", "()Ljava/lang/String;", &[])?
+        .l()?;
+    java::text(env, &path)
+}
+
+fn stage_clipboard_image(files: &str, data: &[u8], extension: &str) -> Option<String> {
+    let folder = std::path::Path::new(files).join(CLIPBOARD_FOLDER);
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).ok()?;
+    let name = format!("image.{extension}");
+    std::fs::write(folder.join(&name), data).ok()?;
+    Some(format!("{CLIPBOARD_FOLDER}/{name}"))
+}
+
+fn share_image_clip(env: &mut JNIEnv, activity: &JObject, relative: &str) -> Result<()> {
+    let manager = clipboard(env, activity)?;
+    if manager.is_null() {
+        return Ok(());
+    }
+    let package = intents::package_name(env, activity)?;
+    let package = java::text(env, &package)?;
+    let address = env.new_string(format!(
+        "content://{package}{FILE_PROVIDER_SUFFIX}/{FILE_PROVIDER_FILES}/{relative}"
+    ))?;
+    let uri = env
+        .call_static_method(
+            "android/net/Uri",
+            "parse",
+            "(Ljava/lang/String;)Landroid/net/Uri;",
+            &[JValue::Object(&address)],
+        )?
+        .l()?;
+    let resolver = env
+        .call_method(
+            activity,
+            "getContentResolver",
+            "()Landroid/content/ContentResolver;",
+            &[],
+        )?
+        .l()?;
+    let label = env.new_string("astral image")?;
+    let clip = env
+        .call_static_method(
+            "android/content/ClipData",
+            "newUri",
+            "(Landroid/content/ContentResolver;Ljava/lang/CharSequence;Landroid/net/Uri;)Landroid/content/ClipData;",
+            &[JValue::Object(&resolver), JValue::Object(&label), JValue::Object(&uri)],
+        )?
+        .l()?;
+    env.call_method(
+        &manager,
+        "setPrimaryClip",
+        "(Landroid/content/ClipData;)V",
+        &[JValue::Object(&clip)],
+    )?;
+    toast(env, activity, "Copied", false)
+}
+
+pub fn copy_image(env: &mut JNIEnv, data: &[u8], mime: &str) -> Result<bool> {
+    let Some(extension) = image_extension(mime) else {
+        return Ok(false);
+    };
+    let Some(activity) = activities::main(env)? else {
+        return Ok(false);
+    };
+    let files = files_directory(env, &activity)?;
+    let Some(relative) = stage_clipboard_image(&files, data, extension) else {
+        return Ok(false);
+    };
+    java::on_main(env, move |env| {
+        let Some(activity) = activities::main(env)? else {
+            return Ok(());
+        };
+        share_image_clip(env, &activity, &relative)
+    })?;
+    Ok(true)
+}
+
 pub fn copy_text(env: &mut JNIEnv, value: String) -> Result<()> {
     copy(env, "astral", value, "Copied", false)
 }

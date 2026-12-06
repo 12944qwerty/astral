@@ -1216,6 +1216,29 @@ fn write_clipboard(value: &str) -> Reply {
     Reply::Flag(true)
 }
 
+fn pasteboard_type(mime: &str) -> Option<&'static str> {
+    Some(match mime {
+        "image/png" => "public.png",
+        "image/jpeg" => "public.jpeg",
+        "image/gif" => "com.compuserve.gif",
+        "image/webp" => "org.webmproject.webp",
+        _ => return None,
+    })
+}
+
+fn write_clipboard_image(data: &[u8], mime: &str) -> Reply {
+    let Some(kind) = pasteboard_type(mime) else {
+        return Reply::Flag(false);
+    };
+    let data = NSData::with_bytes(data);
+    let kind = ns(kind);
+    main_async(move || {
+        let _: () =
+            unsafe { msg_send![&*pasteboard(), setData: &*data, forPasteboardType: &*kind] };
+    });
+    Reply::Flag(true)
+}
+
 fn read_clipboard() -> Reply {
     let value = on_main_within(|| {
         let value: Option<Retained<NSString>> = unsafe { msg_send![&*pasteboard(), string] };
@@ -1304,6 +1327,7 @@ fn answer(request: &Request) -> Reply {
         Request::TriggerHaptic { strength } => haptic(strength),
         Request::WriteClipboard { value } => write_clipboard(value),
         Request::ReadClipboard => read_clipboard(),
+        Request::WriteClipboardImage { data, mime } => write_clipboard_image(data, mime),
         Request::OpenUrl { url } => open_link(url),
         Request::Notify {
             delay_ms,

@@ -339,6 +339,7 @@ pub(crate) fn install_api(plugin: *mut Plugin) {
                 ("toast_close", close_toast),
                 ("tooltip", api::astral_lua_ui_tooltip),
                 ("copy", api::astral_lua_ui_copy),
+                ("copy_image", api::astral_lua_ui_copy_image),
                 ("paste", api::astral_lua_ui_paste),
                 ("open", api::astral_lua_ui_open),
                 ("open_channel", api::astral_lua_ui_open_channel),

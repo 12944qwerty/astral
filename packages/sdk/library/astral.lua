@@ -1003,6 +1003,10 @@ function astral.ui.tooltip(text) end
 function astral.ui.web_auth(url, callback_url, callback) end
 function astral.ui.cancel_web_auth(request) end
 function astral.ui.copy(value) end
+---Copies a PNG, JPEG, GIF or WebP image of up to 8 MiB to the system clipboard; needs `ui.clipboard`, API 0.1.47.
+---@param bytes string the encoded image
+---@return boolean
+function astral.ui.copy_image(bytes) end
 ---@return string?
 function astral.ui.paste() end
 ---@param url string

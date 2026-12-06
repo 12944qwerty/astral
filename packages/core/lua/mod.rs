@@ -6,4 +6,4 @@ pub mod protobuf;
 pub mod sandbox;
 pub mod stripped_lines;
 
-pub const API_VERSION: crate::plugins::package::ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 46);
+pub const API_VERSION: crate::plugins::package::ApiVersion = crate::plugins::package::ApiVersion::new(0, 1, 47);

@@ -485,7 +485,7 @@ fn plugin_api_compatibility(work: &Path) {
         &root,
         "supported",
         &supported,
-        "assert(astral.api == '0.1.46' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
+        "assert(astral.api == '0.1.47' and astral.Shape.Bars == 'bars')\nastral.on_stop = function() astral.gateway.dispatch('ASTRAL_CLEANUP', {}) end\nastral.ui.decorate(astral.Target.MessageAuthor, function() return astral.Pill('3 seconds', {colors = {0xFFF0B232, 0xFFF0B232, 0xFF949BA4}}):shaped(astral.Shape.Bars):on_press('latency') end, function() end)\n",
     );
     plugin(&root, "future", &future, "return true");
     plugin(&root, "legacy", &manifest("astral.api-legacy", &[]), "return true");
@@ -526,7 +526,7 @@ fn plugin_api_compatibility(work: &Path) {
     };
     assert_eq!(find("astral.api-supported")["running"], true);
     assert_eq!(find("astral.api-supported")["minApiVersion"], "0.1.0");
-    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.46");
+    assert_eq!(find("astral.api-supported")["apiVersion"], "0.1.47");
     assert_eq!(find("astral.api-legacy")["running"], true);
     assert_eq!(find("astral.api-future")["running"], false);
     assert!(
@@ -921,6 +921,7 @@ struct NativeUi {
     alert: (String, String),
     toast: (String, String),
     clipboard: String,
+    copied_image: (String, String),
     authorized: u64,
     authorization: (String, String),
     picked: u64,
@@ -1019,6 +1020,13 @@ fn native_ui_platform(state: &Arc<Mutex<NativeUi>>) {
         }),
     );
     on(
+        "writeClipboardImage",
+        with(state, |ui, arguments| {
+            ui.copied_image = (text_at(arguments, 0), text_at(arguments, 1));
+            json!(true)
+        }),
+    );
+    on(
         "pickFile",
         with(state, |ui, arguments| {
             ui.picked = id_at(arguments, 0);
@@ -1058,7 +1066,7 @@ fn file_picker_and_dialogs(work: &Path) {
                 "storage",
             ],
         ),
-        "astral.ui.alert('Ready', 'Choose a file')\nastral.ui.toast('Status', 'Ready')\nastral.ui.copy('exported rules')\nlocal auth = astral.ui.web_auth('https://example.com/auth', 'https://example.com/callback', function(url, cookies, error)\n  astral.storage.set('authorization', {url = url, cookies = cookies, error = error})\nend)\nastral.storage.set('auth_request', auth)\nlocal request = astral.files.pick({'json', '.TOML', 'json'}, function(file, reason)\n  if file then astral.storage.set('file', {name = file.name, data = file.data})\n  else astral.storage.set('failure', reason) end\nend)\nastral.storage.set('request', request)\nlocal subscription = astral.events.on('app.foreground', function(event) astral.storage.set('event', event) end)\nastral.storage.set('subscription', subscription)\n",
+        "astral.ui.alert('Ready', 'Choose a file')\nastral.ui.toast('Status', 'Ready')\nastral.ui.copy('exported rules')\nastral.storage.set('image_copied', astral.ui.copy_image('\\137PNG\\r\\n\\26\\npixels'))\nastral.storage.set('text_rejected', not pcall(astral.ui.copy_image, 'not an image'))\nlocal auth = astral.ui.web_auth('https://example.com/auth', 'https://example.com/callback', function(url, cookies, error)\n  astral.storage.set('authorization', {url = url, cookies = cookies, error = error})\nend)\nastral.storage.set('auth_request', auth)\nlocal request = astral.files.pick({'json', '.TOML', 'json'}, function(file, reason)\n  if file then astral.storage.set('file', {name = file.name, data = file.data})\n  else astral.storage.set('failure', reason) end\nend)\nastral.storage.set('request', request)\nlocal subscription = astral.events.on('app.foreground', function(event) astral.storage.set('event', event) end)\nastral.storage.set('subscription', subscription)\n",
     );
     plugin(
         &root,
@@ -1071,6 +1079,15 @@ fn file_picker_and_dialogs(work: &Path) {
     let ui = || state.lock().expect("ui").clone();
     start_host(&root, developer_settings(&root), None);
     assert_eq!(ui().alert, ("Ready".to_owned(), "Choose a file".to_owned()));
+    assert_eq!(ui().copied_image, ("iVBORw0KGgpwaXhlbHM=".to_owned(), "image/png".to_owned()));
+    assert_eq!(
+        eval("astral.native-ui-test", "return tostring(astral.storage.get('image_copied'))"),
+        "true"
+    );
+    assert_eq!(
+        eval("astral.native-ui-test", "return tostring(astral.storage.get('text_rejected'))"),
+        "true"
+    );
     assert_eq!(
         eval(
             "astral.native-ui-test",
