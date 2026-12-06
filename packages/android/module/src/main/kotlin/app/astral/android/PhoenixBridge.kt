@@ -39,7 +39,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 object PhoenixBridge {
-    private const val GUEST_HOST = "com.discord.nativeapp.bridge.GuestHost"
     private const val RETRY_INTERVAL_MS = 1000L
     private const val NO_DATE = Long.MIN_VALUE
     private const val TWEEN_FRAME_MS = 16L
@@ -56,7 +55,6 @@ object PhoenixBridge {
     private const val GUEST_EVENT_PASS = 0
     private const val GUEST_EVENT_CLOSE_MENU = 2
     private const val FUNCTION0 = "kotlin.jvm.functions.Function0"
-    private const val MAIN_ACTIVITY = "com.discord.nativeapp.MainActivity"
     private const val EXPORT_BACKUP_REQUEST = 0xA571
     private const val IMPORT_BACKUP_REQUEST = 0xA572
     private const val SYNC_FOLDER_REQUEST = 0xA573
@@ -78,7 +76,7 @@ object PhoenixBridge {
     private val pendingWebAuth = ConcurrentHashMap<Long, PendingWebAuth>()
 
     fun install(module: XposedModule, loader: ClassLoader) {
-        val type = loader.loadClass(GUEST_HOST)
+        val type = PhoenixBridgeClasses.resolve(loader, "GuestHost")
         val method = type.getDeclaredMethod("applyOps", ByteArray::class.java, Int::class.javaPrimitiveType)
         method.isAccessible = true
         applyOps = method
@@ -148,16 +146,28 @@ object PhoenixBridge {
 
     private fun hookEvents(module: XposedModule, type: Class<*>, loader: ClassLoader) {
         val function0 = loader.loadClass(FUNCTION0)
-        val enqueue = type.declaredMethods.firstOrNull {
+        val legacy = type.declaredMethods.singleOrNull {
             it.returnType == Void.TYPE && it.parameterTypes.contentEquals(arrayOf(ByteArray::class.java, function0))
-        } ?: return Log.warning("GuestHost has no event method; astral's settings rows stay inert")
+        }
+        val dispatch = type.declaredMethods.singleOrNull {
+            val parameters = it.parameterTypes
+            java.lang.reflect.Modifier.isStatic(it.modifiers) && it.returnType == Void.TYPE &&
+                parameters.size == 5 && parameters[0] == type && parameters[1] == ByteArray::class.java &&
+                parameters[2] == function0 && function0.isAssignableFrom(parameters[3]) && parameters[4] == Int::class.javaPrimitiveType
+        }
+        val enqueue = legacy ?: dispatch ?: return Log.warning("GuestHost has no event method; astral's settings rows stay inert")
+        val staticDispatch = legacy == null
+        val eventIndex = if (staticDispatch) 1 else 0
+        val completionIndex = eventIndex + 1
+        enqueue.isAccessible = true
         module.hook(enqueue)
             .setExceptionMode(ExceptionMode.PROTECTIVE)
             .intercept { chain ->
-                val event = chain.getArg(0) as? ByteArray
-                event?.let(Native::composerEvent)?.let { before -> deliverEvent(chain.thisObject, enqueue, function0, before) }
+                val event = chain.getArg(eventIndex) as? ByteArray
+                val host = if (staticDispatch) chain.getArg(0) else chain.thisObject
+                event?.let(Native::composerEvent)?.let { before -> deliverEvent(host, enqueue, function0, before, staticDispatch) }
                 if (event != null && handled(event)) {
-                    chain.getArg(1)?.let { done -> handler.post { runCatching { done.javaClass.getMethod("invoke").invoke(done) } } }
+                    chain.getArg(completionIndex)?.let { done -> handler.post { runCatching { done.javaClass.getMethod("invoke").invoke(done) } } }
                     null
                 } else {
                     chain.proceed()
@@ -166,7 +176,7 @@ object PhoenixBridge {
         Log.info("Hooked GuestHost.${enqueue.name} for events")
     }
 
-    private fun deliverEvent(host: Any?, enqueue: Method, function0: Class<*>, event: ByteArray) {
+    private fun deliverEvent(host: Any?, enqueue: Method, function0: Class<*>, event: ByteArray, staticDispatch: Boolean) {
         val done = Proxy.newProxyInstance(function0.classLoader, arrayOf(function0)) { proxy, method, arguments ->
             when (method.name) {
                 "equals" -> proxy === arguments?.firstOrNull()
@@ -175,7 +185,9 @@ object PhoenixBridge {
                 else -> Unit
             }
         }
-        runCatching { enqueue.invoke(host, event, done) }.onFailure { Log.error("Failed to deliver the rewritten message text", it) }
+        runCatching {
+            if (staticDispatch) enqueue.invoke(null, host, event, done, null, 0) else enqueue.invoke(host, event, done)
+        }.onFailure { Log.error("Failed to deliver the rewritten message text", it) }
     }
 
     private fun handled(event: ByteArray): Boolean {
@@ -193,7 +205,7 @@ object PhoenixBridge {
     }
 
     private fun installBackupActions(module: XposedModule, loader: ClassLoader) {
-        val mainActivity = loader.loadClass(MAIN_ACTIVITY)
+        val mainActivity = PhoenixBridgeClasses.mainActivity(loader)
         val onResume = activityMethod(mainActivity, "onResume", emptyArray())
         if (onResume != null) {
             module.hook(onResume)
@@ -201,7 +213,7 @@ object PhoenixBridge {
                 .intercept { chain ->
                     val result = chain.proceed()
                     val activity = chain.thisObject as? Activity
-                    if (activity != null && activity.javaClass.name == MAIN_ACTIVITY) {
+                    if (activity != null && PhoenixBridgeClasses.isMainActivity(activity)) {
                         currentActivity = WeakReference(activity)
                         HostEvents.attach(activity)
                         Native.emitEvent("app.foreground")
@@ -216,7 +228,7 @@ object PhoenixBridge {
                 .intercept { chain ->
                     val result = chain.proceed()
                     val activity = chain.thisObject as? Activity
-                    if (activity != null && activity.javaClass.name == MAIN_ACTIVITY) Native.emitEvent("app.background")
+                    if (activity != null && PhoenixBridgeClasses.isMainActivity(activity)) Native.emitEvent("app.background")
                     result
                 }
         }

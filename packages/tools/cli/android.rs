@@ -247,8 +247,9 @@ fn build(arguments: &[String]) -> Result<(), String> {
             inputs.len()
         ));
     }
+    let mut opened = false;
     for file in outputs {
-        open_phoenix_access(&file, &jar, &work.0)?;
+        opened |= open_phoenix_access(&file, &jar, &work.0)?;
         register_link_scheme(&file, &jar, &work.0)?;
         strip_split_copies(&file, &jar, &work.0)?;
         let target = output
@@ -256,6 +257,9 @@ fn build(arguments: &[String]) -> Result<(), String> {
             .join(file.file_name().unwrap_or_default());
         files::copy(&file, &target)?;
         println!("{}", target.display());
+    }
+    if !opened {
+        return Err("no split carried the Phoenix host; the access gate was not opened".into());
     }
     Ok(())
 }
@@ -503,7 +507,6 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     }
 }
 
-const PHOENIX_SO: &str = "lib/arm64-v8a/liblibdiscord_wasm_host.so";
 const LSPATCH_KEYSTORE: &str = "assets/keystore";
 const LSPATCH_ALIAS: &str = "key0";
 const LSPATCH_PASSWORD: &str = "123456";
@@ -512,14 +515,10 @@ fn open_phoenix_access(
     apk: &std::path::Path,
     patcher: &std::path::Path,
     work: &std::path::Path,
-) -> Result<(), String> {
-    let archive = crate::ipa_archive::Ipa::open(apk)?;
-    let Some(entry) = archive
-        .names()
-        .into_iter()
-        .find(|name| name.ends_with(PHOENIX_SO))
-    else {
-        return Ok(());
+) -> Result<bool, String> {
+    let mut archive = crate::ipa_archive::Ipa::open(apk)?;
+    let Some(entry) = crate::phoenix::android_access_gate_entry(&mut archive)? else {
+        return Ok(false);
     };
     crate::ipa_archive::rewrite(
         apk,
@@ -537,7 +536,7 @@ fn open_phoenix_access(
     )?;
     resign(apk, patcher, work)?;
     println!("opened Phoenix's access gate in {}", apk.display());
-    Ok(())
+    Ok(true)
 }
 
 const MANIFEST: &str = "AndroidManifest.xml";

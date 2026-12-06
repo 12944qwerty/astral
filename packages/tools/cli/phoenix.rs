@@ -84,3 +84,18 @@ pub fn opens_android_access_gate(data: &[u8]) -> bool {
 pub fn patch_android_access_gate(data: Vec<u8>) -> Result<Vec<u8>, String> {
     astral_core::diagnostics::phoenix_elf::patch_access_gate(data)
 }
+
+pub fn android_access_gate_entry(
+    archive: &mut crate::ipa_archive::Ipa,
+) -> Result<Option<String>, String> {
+    let names = archive.names();
+    for library in astral_core::diagnostics::phoenix_elf::LIBRARIES {
+        let suffix = format!("lib/arm64-v8a/{library}");
+        for name in names.iter().filter(|name| name.ends_with(&suffix)) {
+            if opens_android_access_gate(&archive.read(name)?) {
+                return Ok(Some(name.clone()));
+            }
+        }
+    }
+    Ok(None)
+}

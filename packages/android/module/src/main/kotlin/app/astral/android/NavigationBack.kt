@@ -11,7 +11,6 @@ import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
 
 object NavigationBack {
-    private const val MAIN_ACTIVITY = "com.discord.nativeapp.MainActivity"
     private const val HEALTHY_LAUNCH_DELAY_MS = 30_000L
     private val main = Handler(Looper.getMainLooper())
     private var active = WeakReference<Activity>(null)
@@ -31,7 +30,7 @@ object NavigationBack {
             val activity = chain.thisObject as Activity
             active = WeakReference(activity)
             refresh()
-            if (activity.javaClass.name == MAIN_ACTIVITY) {
+            if (PhoenixBridgeClasses.isMainActivity(activity)) {
                 ExitDiagnostics.record(activity)
                 Native.markVisible()
                 main.removeCallbacks(markHealthy)
@@ -45,13 +44,13 @@ object NavigationBack {
                 active.clear()
                 refresh()
             }
-            if ((chain.thisObject as? Activity)?.javaClass?.name == MAIN_ACTIVITY) {
+            if ((chain.thisObject as? Activity)?.let { PhoenixBridgeClasses.isMainActivity(it) } == true) {
                 main.removeCallbacks(markHealthy)
                 Native.markHidden()
             }
             chain.proceed()
         }
-        var type: Class<*>? = loader.loadClass(MAIN_ACTIVITY)
+        var type: Class<*>? = PhoenixBridgeClasses.mainActivity(loader)
         while (type != null) {
             type.declaredMethods.firstOrNull { it.name == "onBackPressed" && it.parameterTypes.isEmpty() }?.let { method ->
                 module.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->

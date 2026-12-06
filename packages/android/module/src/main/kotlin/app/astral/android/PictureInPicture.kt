@@ -17,7 +17,6 @@ object PictureInPicture {
     private const val MAX_RATIO = 2.39
     private const val DEFAULT_WIDTH = 16
     private const val DEFAULT_HEIGHT = 9
-    private const val ACTIVITY = "com.discord.nativeapp.MainActivity"
     private const val MIN_IMAGE_SHARE = 0.2
 
     @Volatile private var ours = false
@@ -25,7 +24,7 @@ object PictureInPicture {
     private var zoomListener: ViewTreeObserver.OnGlobalLayoutListener? = null
 
     fun install(module: XposedModule, loader: ClassLoader) {
-        val activity = loader.loadClass(ACTIVITY)
+        val activity = PhoenixBridgeClasses.mainActivity(loader)
         for (method in activity.declaredMethods.filter { it.name == "onPictureInPictureModeChanged" }) {
             module.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                 if (!ours) return@intercept chain.proceed()

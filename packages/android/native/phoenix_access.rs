@@ -3,43 +3,64 @@ use std::sync::OnceLock;
 
 use astral_core::diagnostics::{phoenix_elf, phoenix_gate::RETURN_TRUE};
 
-const LIBRARY: &str = "liblibdiscord_wasm_host.so";
-const ENTRY: &str = "lib/arm64-v8a/liblibdiscord_wasm_host.so";
-static ENTRIES: OnceLock<Vec<phoenix_elf::GateSite>> = OnceLock::new();
+struct GateImage {
+    library: &'static str,
+    entries: Vec<phoenix_elf::GateSite>,
+}
+
+static IMAGE: OnceLock<GateImage> = OnceLock::new();
+
+fn library_bytes(
+    directory: &str,
+    apks: &[String],
+    library: &str,
+) -> Result<Option<Vec<u8>>, String> {
+    let installed = std::path::Path::new(directory).join(library);
+    if installed.is_file() {
+        return std::fs::read(installed)
+            .map(Some)
+            .map_err(|error| error.to_string());
+    }
+    let name = format!("lib/arm64-v8a/{library}");
+    for apk in apks {
+        let file = std::fs::File::open(apk).map_err(|error| error.to_string())?;
+        let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
+        let Ok(mut entry) = archive.by_name(&name) else {
+            continue;
+        };
+        if entry.size() > 512 << 20 {
+            return Err(format!("{library} exceeds 512 MiB"));
+        }
+        let mut bytes = Vec::new();
+        entry
+            .read_to_end(&mut bytes)
+            .map_err(|error| error.to_string())?;
+        return Ok(Some(bytes));
+    }
+    Ok(None)
+}
 
 pub fn prepare(directory: &str, apks: &[String]) -> Result<String, String> {
-    if ENTRIES.get().is_some() {
+    if IMAGE.get().is_some() {
         return Ok("ready".into());
     }
-    let installed = std::path::Path::new(directory).join(LIBRARY);
-    let bytes = if installed.is_file() {
-        std::fs::read(installed).map_err(|error| error.to_string())?
-    } else {
-        let mut found = None;
-        for apk in apks {
-            let file = std::fs::File::open(apk).map_err(|error| error.to_string())?;
-            let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
-            let Ok(mut entry) = archive.by_name(ENTRY) else {
-                continue;
-            };
-            if entry.size() > 512 << 20 {
-                return Err("Phoenix host exceeds 512 MiB".into());
+    let mut failures = Vec::new();
+    for library in phoenix_elf::LIBRARIES {
+        let Some(bytes) = library_bytes(directory, apks, library)? else {
+            continue;
+        };
+        match phoenix_elf::patch_plan(&bytes) {
+            Ok(entries) => {
+                let _ = IMAGE.set(GateImage { library, entries });
+                return Ok("ready".into());
             }
-            let mut bytes = Vec::new();
-            entry
-                .read_to_end(&mut bytes)
-                .map_err(|error| error.to_string())?;
-            found = Some(bytes);
-            break;
+            Err(error) => failures.push(format!("{library}: {error}")),
         }
-        found.ok_or("arm64 Phoenix host not found")?
-    };
-    let entries = phoenix_elf::patch_plan(&bytes)?;
-    if entries.len() != 2 {
-        return Err("Phoenix gate did not resolve to two evaluators".into());
     }
-    let _ = ENTRIES.set(entries);
-    Ok("ready".into())
+    Err(format!(
+        "Phoenix access gate not found: {}",
+        failures.join("; ")
+    ))
 }
 
 #[cfg(target_os = "android")]
@@ -49,7 +70,8 @@ pub fn open() -> Result<String, String> {
     use std::sync::Mutex;
     static LOCK: Mutex<()> = Mutex::new(());
     let _lock = LOCK.lock().map_err(|error| error.to_string())?;
-    let entries = ENTRIES.get().ok_or("Phoenix gate is not prepared")?;
+    let image = IMAGE.get().ok_or("Phoenix gate is not prepared")?;
+    let entries = &image.entries;
     unsafe extern "C" {
         fn __clear_cache(start: *mut c_void, end: *mut c_void);
         fn mremap(
@@ -72,13 +94,13 @@ pub fn open() -> Result<String, String> {
             return 0;
         }
         let name = unsafe { CStr::from_ptr(info.dlpi_name) }.to_bytes();
-        if !name.ends_with(LIBRARY.as_bytes()) {
+        let entries = unsafe { &mut *(context as *mut (&str, Vec<u64>, Option<usize>)) };
+        if !name.ends_with(entries.0.as_bytes()) {
             return 0;
         }
-        let entries = unsafe { &mut *(context as *mut (Vec<u64>, Option<usize>)) };
         let headers =
             unsafe { core::slice::from_raw_parts(info.dlpi_phdr, usize::from(info.dlpi_phnum)) };
-        if entries.0.iter().all(|entry| {
+        if entries.1.iter().all(|entry| {
             headers.iter().any(|header| {
                 header.p_type == libc::PT_LOAD
                     && header.p_flags & 1 != 0
@@ -88,19 +110,22 @@ pub fn open() -> Result<String, String> {
                         .is_some_and(|end| end <= header.p_vaddr + header.p_memsz)
             })
         }) {
-            entries.1 = Some(info.dlpi_addr as usize);
+            entries.2 = Some(info.dlpi_addr as usize);
             return 1;
         }
         0
     }
-    let mut context: (Vec<u64>, Option<usize>) = (
+    let mut context: (&str, Vec<u64>, Option<usize>) = (
+        image.library,
         entries.iter().map(|site| site.address).collect::<Vec<_>>(),
         None,
     );
     unsafe {
         libc::dl_iterate_phdr(Some(find), (&raw mut context).cast());
     }
-    let base = context.1.ok_or("Phoenix host is not loaded")?;
+    let base = context
+        .2
+        .ok_or_else(|| format!("{} is not loaded", image.library))?;
     let addresses: Vec<usize> = entries
         .iter()
         .map(|entry| base + entry.address as usize)
@@ -204,5 +229,8 @@ pub fn open() -> Result<String, String> {
 #[cfg(not(target_os = "android"))]
 pub fn open() -> Result<String, String> {
     let _ = RETURN_TRUE;
+    let _ = IMAGE
+        .get()
+        .map(|image| (image.library, image.entries.len()));
     Err("Phoenix runtime gate requires Android".into())
 }

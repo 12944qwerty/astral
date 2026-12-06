@@ -1,5 +1,7 @@
 use super::phoenix_gate::{self, RETURN_TRUE};
 
+pub const LIBRARIES: [&str; 2] = ["libapp.so", "liblibdiscord_wasm_host.so"];
+
 fn little32(data: &[u8], offset: usize) -> Option<u32> {
     Some(u32::from_le_bytes(data.get(offset..offset.checked_add(4)?)?.try_into().ok()?))
 }
