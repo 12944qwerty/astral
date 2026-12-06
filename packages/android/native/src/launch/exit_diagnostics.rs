@@ -5,11 +5,13 @@ use jni::JNIEnv;
 use jni::errors::{Error, Result};
 use jni::objects::{JByteArray, JObject, JValue};
 
-use crate::{launch::startup, runtime::java};
+use crate::launch::{startup, tombstone};
+use crate::runtime::java;
 
 const DISCORD_PACKAGE: &str = "com.discord";
 const MAXIMUM_EXITS: i32 = 20;
 const MAXIMUM_TRACE_BYTES: usize = 8192;
+const MAXIMUM_TOMBSTONE_BYTES: usize = 4 << 20;
 const MINIMUM_TOMBSTONE_TEXT: usize = 6;
 const MAXIMUM_TOMBSTONE_LINES: usize = 40;
 const REASON_CRASH: i32 = 4;
@@ -65,12 +67,20 @@ fn tombstone_text(bytes: &[u8]) -> String {
     lines.join("\n").chars().take(MAXIMUM_TRACE_BYTES).collect()
 }
 
+fn native_trace(bytes: &[u8]) -> String {
+    tombstone::describe(bytes)
+        .unwrap_or_else(|| tombstone_text(bytes))
+        .chars()
+        .take(MAXIMUM_TRACE_BYTES)
+        .collect()
+}
+
 fn trace(env: &mut JNIEnv, exit: &JObject, reason: i32, timestamp_ms: i64) -> Result<String> {
     Ok(match reason {
         REASON_ANR => {
             String::from_utf8_lossy(&trace_bytes(env, exit, MAXIMUM_TRACE_BYTES)?).into_owned()
         }
-        REASON_CRASH_NATIVE => tombstone_text(&trace_bytes(env, exit, MAXIMUM_TRACE_BYTES * 4)?),
+        REASON_CRASH_NATIVE => native_trace(&trace_bytes(env, exit, MAXIMUM_TOMBSTONE_BYTES)?),
         _ => startup::take_java_crash(timestamp_ms),
     })
 }

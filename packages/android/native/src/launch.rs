@@ -3,6 +3,7 @@ pub mod environment_facts;
 pub mod exit_diagnostics;
 pub mod facts;
 pub mod startup;
+pub mod tombstone;
 
 use std::sync::{Arc, OnceLock};
 
