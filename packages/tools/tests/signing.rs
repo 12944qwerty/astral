@@ -34,7 +34,7 @@ fn signed_paths_cover_modules_but_not_tests() {
 }
 
 #[test]
-fn compile_plugin_writes_bytecode_with_chunk_names() {
+fn compile_plugin_writes_stripped_bytecode() {
     let folder = write_plugin("compile");
     signing::compile_plugin(&folder).unwrap();
     for path in ["main.luac", "lib/util.luac"] {
@@ -43,7 +43,8 @@ fn compile_plugin_writes_bytecode_with_chunk_names() {
     }
     let util = std::fs::read(folder.join("lib/util.luac")).unwrap();
     assert!(
-        util.windows(22)
+        !util
+            .windows(22)
             .any(|window| window == b"astral.sample/lib.util")
     );
     assert!(!folder.join("tests/sample.luac").exists());

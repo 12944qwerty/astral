@@ -1,4 +1,4 @@
-signature = "wrM7F8DwP5Z9lMjtF+z9Ru7mppFGciuC5/scoETecCyy/d9D/HNDsde4cKrWiQPISTJeR/r/wptezUkzFZRbAg=="
+signature = "hZpW6gfKSQTBoNn+jMTM7J/5gEccSGH/iqS9cUsRTFYveddHCdmnBm3mZV1kgqWIcl0Lpmp7DPR154RPM0EWCg=="
 
 [files]
 "i18n/bg.toml" = "6c8b52da4f2f9eeb6a0a4a2ab2ee41058d1491b9b40c11c547111e97fe270314"
@@ -34,11 +34,11 @@ signature = "wrM7F8DwP5Z9lMjtF+z9Ru7mppFGciuC5/scoETecCyy/d9D/HNDsde4cKrWiQPISTJ
 "i18n/zh-CN.toml" = "59ba51b36b4f310635db3e508a7a0cdcd1785cc25e1d250ecc88935e4f2886e8"
 "i18n/zh-TW.toml" = "873fc456cfb01cade517516f1bfd02ac3398014b9e0ef47582e635c01fd5b266"
 "lib/devicons.lua" = "8eef686df7bf3f1530dce499f757021755915a655d194a9616c3c947478a3053"
-"lib/devicons.luac" = "db661ca8ffca18a09f5cd885238d625a5f7c5ea1c5f2fcba7dc6d9e1ac58037c"
+"lib/devicons.luac" = "e241c89467236d5222f042298449508c2525530d6e8d57b59d2314e80a11db84"
 "lib/highlight_js.lua" = "25256c48502dec99f022a93ada1d2f8251ff969c85c247de990ad9c824ba98e7"
-"lib/highlight_js.luac" = "16cdd4140494621f8a2eb05128006d7ecea588733531a2c4e88f830bf6b7b701"
+"lib/highlight_js.luac" = "ea9b733e4a92e704a648fb8e64665313fef0a2c3bc2e28e4613baa90bae0450f"
 "lib/themes.lua" = "53c3b7205ab792b9cf7ea1dd7810853884b1001c4194497084eb398cbbcf0d87"
-"lib/themes.luac" = "c08277320253adaa8deb57d966ec742c3aa0c7e6fb884861f5c683e4ddf4b8a5"
+"lib/themes.luac" = "b16de38588bc73dafe9aaa794257a8ab7fa31358d4cfd913c155967d4df78ad3"
 "main.lua" = "42cadf3764cc2417397e26a2677e6ff61e8bb6e9ae961622a85e7bedf0df8d62"
-"main.luac" = "5b3c1597bbe95adb017b9f4a26a66f98fb73adddc70c8d244ca0bf36f2eaaecc"
+"main.luac" = "69d54c95fe82f81f90d9cadfbb796e0cc0b79c81a41d1d91a523fa394f87e3e8"
 "manifest.toml" = "51e0ea1487ec7bbb3c0a69761ac4382209d20522c2c5a84f8459c074745696e8"

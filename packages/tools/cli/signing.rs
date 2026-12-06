@@ -211,7 +211,7 @@ pub fn compile_lua(chunk: &str, source: &[u8]) -> Result<Vec<u8>, String> {
         )
     };
     let result = if status == lua::OK {
-        unsafe { lua::lua_dump(state, collect, (&mut bytecode as *mut Vec<u8>).cast(), 0) };
+        unsafe { lua::lua_dump(state, collect, (&mut bytecode as *mut Vec<u8>).cast(), 1) };
         Ok(bytecode)
     } else {
         Err(

@@ -111,7 +111,13 @@ impl Sandbox {
                 mode.as_ptr().cast(),
             )
         };
-        (status != lua::OK).then(|| unsafe { self.pop_error() })
+        if status != lua::OK {
+            return Some(unsafe { self.pop_error() });
+        }
+        if mode.starts_with(b"b") {
+            unsafe { crate::lua::stripped_lines::name_stripped(self.state, &name) };
+        }
+        None
     }
 
     pub unsafe fn call(&mut self, arguments: c_int, results: c_int) -> Option<Vec<u8>> {

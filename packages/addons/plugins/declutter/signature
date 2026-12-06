@@ -1,11 +1,11 @@
-signature = "UBkguTATzhGfIW7MJdSggHJ7eWH9wZ/J6vOyEXCf8A6ub1rh6YESQFvTzPY5bMVYr0F2wotbAt7ek1HDzQCCDA=="
+signature = "kPyrInLqa5ZAuKN8WTHk6vkWybeIs39Z9u1lL+/btN/t/xo89vD9F7RmGKpiWcXuhk+xNHepVtGos0GEws5tDQ=="
 
 [files]
 "i18n/en-US.toml" = "1d049d259f8c1116b792e9d7d9efc99cfd70a8209675942e369f9c1d7afc5466"
 "lib/preferences.lua" = "7ccb92d6c7545e8c5220707f7fce95e2933306dff2faa90c1cc1d0ee46167705"
-"lib/preferences.luac" = "afbf0eed9b6c44dd927723ec3812575715ca22a7e7912c9475061ba9340c3885"
+"lib/preferences.luac" = "9f335243f64bbc7bdb6dd81a432f36a0addf92ae84c8d01e2383b3929769f692"
 "lib/server-themes.lua" = "01126438c4a0bd13a52be22907170ae8335c94b6c11d527601542998376d3e20"
-"lib/server-themes.luac" = "6f679efb9cad04f05d2d048e314e05e706c850f0536a0cf00a3902a883422bda"
+"lib/server-themes.luac" = "c41f3a0b892aaf41a3d4d605d5e97d93e8bb7ffc2f89c992ee4f3afb8ecdafc9"
 "main.lua" = "262a027e9d4314891c6cf228c28c2bd11d3dcdd80d75befc6f5d0f9e0834c55b"
-"main.luac" = "aa68d30374ace45414d04dc7e75b10bcdf8b8717ba82b8ca93871ff0749d6ba9"
+"main.luac" = "059686e03564b633f797837ff51949cdd7f1f44ceb262df4e1733d12758437b8"
 "manifest.toml" = "f798c90d742186960fbd341a2895254084112b1f6a109632f98b5bd5d34b4cb7"

@@ -1,4 +1,4 @@
-signature = "Ed3a8GmymI9TiAWJnpj0ohzwfT3tzgl9QTcKrVfU7d8WjOgPF2eFxeHkvlAcFZaZl9H5twPh4+gnIDzAtyY8Bw=="
+signature = "hLYONtVSQkbqgwqHk5dRgF5fBBdIHIuHZHgaLiV885m5tl9kXxTrc4wIOoTQKj/EAg6asydEfoTrpXmV+BoSAw=="
 
 [files]
 "i18n/bg.toml" = "ea2b84935e48423c7d878cc820514f277d14c98ebdafd42ba637d5c6bf59c2da"
@@ -34,7 +34,7 @@ signature = "Ed3a8GmymI9TiAWJnpj0ohzwfT3tzgl9QTcKrVfU7d8WjOgPF2eFxeHkvlAcFZaZl9H
 "i18n/zh-CN.toml" = "5e4f8abce54c08da2399329dca963ba1a3902021d152f254e2d9e948a08a3412"
 "i18n/zh-TW.toml" = "7522ce39015ee6416b57c77a3ab5827fda2e428d46700699e92e76a1acc161e1"
 "lib/ignore-pickers.lua" = "236d41f8ea7ba2f13dfde33b9334e1d2a52e25b92b947cf7d72b3011662d0363"
-"lib/ignore-pickers.luac" = "71b98a8f4b015e4b6c14df20b36a1f825705f7a7b28e426a6ed71d6076a35c69"
+"lib/ignore-pickers.luac" = "037cfc0379f088c07b41ddafe86c2fe123a5f101a81878d5af9481f67f25369e"
 "main.lua" = "38a081316c6d152bd7442a6d67d79fb0406da00ab495e26d6ffe03843c58eba6"
-"main.luac" = "2bcc99792960710c6bb15c903a20728350c836a073d74cab26ceb71079267fd4"
+"main.luac" = "fc24293ba2020947645eb880dfff565fd142f6e51a052b96f1c1c8bfbdae08a6"
 "manifest.toml" = "4f62c3a159968676083cf83f3bd94553b4f88496250f9cbc6daacc42d4932852"

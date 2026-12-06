@@ -714,6 +714,10 @@ fn node_insert(work: &Path) {
 }
 
 fn compiled_chunk(source: &str, chunk: &str) -> Vec<u8> {
+    dumped_chunk(source, chunk, 0)
+}
+
+fn dumped_chunk(source: &str, chunk: &str, strip: i32) -> Vec<u8> {
     use astral_core::lua::api as lua;
     unsafe extern "C" fn collect(_: *mut lua::LuaState, bytes: *const core::ffi::c_void, size: usize, out: *mut core::ffi::c_void) -> i32 {
         let out = unsafe { &mut *out.cast::<Vec<u8>>() };
@@ -729,7 +733,7 @@ fn compiled_chunk(source: &str, chunk: &str) -> Vec<u8> {
         0
     );
     let mut bytecode = Vec::new();
-    unsafe { lua::lua_dump(state, collect, (&raw mut bytecode).cast(), 0) };
+    unsafe { lua::lua_dump(state, collect, (&raw mut bytecode).cast(), strip) };
     unsafe { lua::lua_close(state) };
     bytecode
 }
@@ -828,6 +832,32 @@ fn bytecode_only_when_signed(work: &Path) {
         eval("astral.bytecode-unsigned", "return astral.state.from .. ':' .. astral.state.module"),
         "source:source module"
     );
+    stop_host();
+}
+
+fn stripped_bytecode_keeps_error_lines(work: &Path) {
+    let root = work.join("stripped-host");
+    let main = "astral.state.ready = true\nfunction astral.state.boom()\n  local missing = nil\n  return missing.field\nend\nastral.state.helper = require('lib.helper')\n";
+    let helper = "return function()\n  error('helper failed')\nend\n";
+    plugin(
+        &root,
+        "stripped",
+        "id = 'astral.stripped'\nname = 'Stripped'\nversion = '1.0'\nmain = 'main.lua'\n",
+        main,
+    );
+    write(&root.join("plugins/stripped/lib/helper.lua"), helper);
+    std::fs::write(root.join("plugins/stripped/main.luac"), dumped_chunk(main, "=astral.stripped", 1)).expect("main");
+    std::fs::write(
+        root.join("plugins/stripped/lib/helper.luac"),
+        dumped_chunk(helper, "=astral.stripped/lib.helper", 1),
+    )
+    .expect("helper");
+    on("verifySignature", |_| json!(true));
+    start_host(&root, developer_settings(&root), None);
+    let indexed = eval("astral.stripped", "astral.state.boom()");
+    assert!(indexed.contains("astral.stripped:4: attempt to index"), "{indexed}");
+    let raised = eval("astral.stripped", "astral.state.helper()");
+    assert!(raised.contains("astral.stripped/lib.helper:2: helper failed"), "{raised}");
     stop_host();
 }
 
@@ -2172,6 +2202,7 @@ fn lua_host_scenarios() {
     node_patch(&work);
     node_insert(&work);
     bytecode_only_when_signed(&work);
+    stripped_bytecode_keeps_error_lines(&work);
     internal_plugins_stay_on(&work);
     shared_modules(&work);
     file_picker_and_dialogs(&work);

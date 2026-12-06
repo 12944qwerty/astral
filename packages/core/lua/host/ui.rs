@@ -2308,6 +2308,9 @@ pub unsafe fn require(state: *mut LuaState) -> Outcome {
         let message = String::from_utf8_lossy(unsafe { lua::to_bytes(state, -1) }.unwrap_or_default()).into_owned();
         return Err(message);
     }
+    if binary {
+        unsafe { crate::lua::stripped_lines::name_stripped(state, &chunk) };
+    }
     unsafe { lua::push_str(state, &name) };
     if unsafe { lua::pcall(state, 1, 1) } != lua::OK {
         let message = String::from_utf8_lossy(unsafe { lua::to_bytes(state, -1) }.unwrap_or_default()).into_owned();

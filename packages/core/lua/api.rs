@@ -120,7 +120,14 @@ pub unsafe fn to_bytes<'a>(state: *mut LuaState, index: c_int) -> Option<&'a [u8
 }
 
 pub unsafe fn pcall(state: *mut LuaState, arguments: c_int, results: c_int) -> c_int {
-    unsafe { lua_pcallk(state, arguments, results, 0, 0, core::ptr::null()) }
+    let handler = unsafe { lua_gettop(state) } - arguments;
+    unsafe {
+        lua_pushcclosure(state, super::stripped_lines::locate_error, 0);
+        insert(state, handler);
+    }
+    let status = unsafe { lua_pcallk(state, arguments, results, handler, 0, core::ptr::null()) };
+    unsafe { remove(state, handler) };
+    status
 }
 
 pub const TNONE: c_int = -1;

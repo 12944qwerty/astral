@@ -86,3 +86,4 @@ vendor/pluto/src/vendor/Soup/soup/JsonInt.cpp
 vendor/pluto/src/vendor/Soup/soup/JsonNull.cpp
 vendor/pluto/src/vendor/Soup/soup/JsonString.cpp
 packages/core/lua/pluto/unavailable-libraries.cpp
+packages/core/lua/pluto/stripped-lines.cpp

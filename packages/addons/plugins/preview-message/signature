@@ -1,4 +1,4 @@
-signature = "NrxdD4icGoNoIRyWQPXnjEwbRVLrWov9HdDQiCdrjcIff6LCQo4BgCez5q9wrZRg8Tm6jVJ5a8eNjJ1pT6FjBg=="
+signature = "FsL4m1vfDw2Cc4wij3cIi/Ww2QrP/bmqG+ngoXs/iwAoNtvgfU/8GRBOYabitMPaWKLzb4hc9yTFTeuq2eqPBA=="
 
 [files]
 "i18n/bg.toml" = "d843e0c66c6d931297f23f9aab7a876f87e09fbba2c7ff01a34da7d9006cf7af"
@@ -34,9 +34,9 @@ signature = "NrxdD4icGoNoIRyWQPXnjEwbRVLrWov9HdDQiCdrjcIff6LCQo4BgCez5q9wrZRg8Tm
 "i18n/zh-CN.toml" = "532686b137c3075c60baead7f05618c97be36dda37221e45129255029bd76838"
 "i18n/zh-TW.toml" = "017ba7bef3555388b25ab940e9b49d823dab930b8c9a8b0e826392ac0399b68a"
 "lib/emoji.lua" = "b7494991e6907af1ffeecbe4206f8a1bec2361529e5380a98b7c32e0f05b2277"
-"lib/emoji.luac" = "827b888cf86e89a3a155550475f35883a59e82fb9b0d97b5cd845f4e69a8688c"
+"lib/emoji.luac" = "fcef4919c100977564a58bc075cd75af774713439f0f8e54d15a3d01c31a0959"
 "lib/markdown.lua" = "6f2506c7904bdb676e4e0b30d920b0655c74b194176dd045a6f2893b9d65001f"
-"lib/markdown.luac" = "2b3753229be534d5f30d7c2f841568b2c6eb344deb69a9df10241d7d6e8ca400"
+"lib/markdown.luac" = "da807d00cbf23a9ecde6baf11ce18980a504042b67f3a02403e3cd6bc2af96db"
 "main.lua" = "1b1625c12e24ce4625e308782e4f59479e27022fcfd7bc6c16dd2e7290bfbc7c"
-"main.luac" = "bc1d8bc6bdc3423d372e2616cd849ce585d96178b91fc2053aaf5ac48ea46695"
+"main.luac" = "a3ed5084d18b42f6f54484fd8b47fa962f49aa1e215e93a1fd2f3fd5d70c1164"
 "manifest.toml" = "e44a1bdd5e6ad046231f2c1193b9617bef0cdab74a272c52925b6d93f54793d6"
