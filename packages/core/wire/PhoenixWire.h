@@ -228,6 +228,8 @@ typedef struct {
     const char *text;
     uint64_t user_id;
     uint64_t channel_id;
+    const char *within;
+    int in_list;
 } AstralNameContext;
 
 typedef int (*AstralNameColorizer)(const AstralNameContext *context, uint32_t *color);

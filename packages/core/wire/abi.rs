@@ -79,6 +79,8 @@ pub struct AstralNameContext {
     pub text: *const c_char,
     pub user_id: u64,
     pub channel_id: u64,
+    pub within: *const c_char,
+    pub in_list: c_int,
 }
 
 #[repr(C)]

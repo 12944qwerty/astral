@@ -786,11 +786,14 @@ pub unsafe extern "C" fn astral_lua_name_color(context: *const AstralNameContext
         };
         user = named;
     }
+    let within = unsafe { c_text(context.within) };
     let fields = [
         ("text", Field::Text(&text)),
         ("user_id", Field::Text(&user)),
         ("channel_id", Field::Text(&channel)),
         ("guild_id", Field::Text(&guild)),
+        ("within", Field::Text(&within)),
+        ("in_list", Field::Flag(context.in_list != 0)),
     ];
     let Some(found) = text_style::style(TextKind::from_wire(context.kind), &fields).and_then(|style| style.color) else {
         return 0;

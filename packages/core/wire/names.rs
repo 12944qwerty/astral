@@ -8,6 +8,7 @@ use super::abi::{
     AstralMentionDecoration, AstralNameContext, Callback, NAME_AVATAR, NAME_HEADER, NAME_TYPING, NAME_VOTER, avatar_user, current_channel,
     prefixed,
 };
+use super::children::{discord_parent, node_record};
 use super::cursor::Cursor;
 use super::format::{
     Span, batch_of, child, find_string, property_cursor, spans_of, type_is, wire_child_list, wire_creation, wire_parent_of,
@@ -335,12 +336,63 @@ fn put_spacer(out: &mut Out) {
     out.prop_string(properties::current().text, b" ");
 }
 
-fn name_context(kind: c_int, name: &CString, user: u64) -> AstralNameContext {
+struct Ancestry {
+    within: CString,
+    in_list: bool,
+}
+
+const ANCESTRY_DEPTH: usize = 8;
+const LIST_DEPTH: usize = 3;
+
+fn described_node(batch: &Batch, id: i32) -> (bool, Vec<u8>) {
+    if let Some((creation, bytes)) = batch.creation(id) {
+        let identifier = find_string(bytes, creation, properties::current().accessibility_id).unwrap_or_default();
+        return (type_is(bytes, creation, b"list"), identifier.to_vec());
+    }
+    node_record(id).map_or((false, Vec::new()), |record| {
+        (record.kind == "list", record.identifier.into_bytes())
+    })
+}
+
+fn parent_of(batch: &Batch, id: i32) -> i32 {
+    match batch.parent(id) {
+        0 => discord_parent(id).unwrap_or(0),
+        parent => parent,
+    }
+}
+
+fn ancestry(batch: &Batch, id: i32) -> Ancestry {
+    let mut current = id;
+    let mut within = Vec::new();
+    let mut in_list = false;
+    for depth in 1..=ANCESTRY_DEPTH {
+        current = parent_of(batch, current);
+        if current == 0 {
+            break;
+        }
+        let (list, identifier) = described_node(batch, current);
+        in_list |= list && depth <= LIST_DEPTH;
+        if within.is_empty() {
+            within = identifier;
+        }
+        if !within.is_empty() && depth >= LIST_DEPTH {
+            break;
+        }
+    }
+    Ancestry {
+        within: CString::new(within).unwrap_or_default(),
+        in_list,
+    }
+}
+
+fn name_context(kind: c_int, name: &CString, user: u64, ancestry: Option<&Ancestry>) -> AstralNameContext {
     AstralNameContext {
         kind,
         text: name.as_ptr(),
         user_id: user,
         channel_id: current_channel(),
+        within: ancestry.map_or(std::ptr::null(), |found| found.within.as_ptr()),
+        in_list: c_int::from(ancestry.is_some_and(|found| found.in_list)),
     }
 }
 
@@ -366,7 +418,7 @@ fn color_typing(bytes: &[u8], span: &Span, out: &mut Out) -> TypingStyle {
         let Ok(name) = CString::new(&bytes[at..at + length]) else {
             continue;
         };
-        let context = name_context(NAME_TYPING, &name, 0);
+        let context = name_context(NAME_TYPING, &name, 0, None);
         if let Some(colorizer) = colorizer
             && unsafe { colorizer(&context, &mut colors[index]) } != 0
             && colors[index] != 0
@@ -421,7 +473,8 @@ fn name_color(batch: &Batch, bytes: &[u8], span: &Span) -> Option<u32> {
         return None;
     }
     let name = CString::new(text).ok()?;
-    let context = name_context(kind, &name, user);
+    let found = (kind == NAME_AVATAR).then(|| ancestry(batch, span.id));
+    let context = name_context(kind, &name, user, found.as_ref());
     let mut color = 0;
     (unsafe { colorizer(&context, &mut color) } != 0 && color != 0).then_some(color)
 }

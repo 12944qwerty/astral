@@ -67,6 +67,8 @@
 ---@field emoji? string
 ---@field burst? boolean
 ---@field count? integer
+---@field within? string for `avatar` text runs, the accessibility id of the nearest named ancestor, such as `navigation.channel:<id>` for voice users; API 0.1.44
+---@field in_list? boolean for `avatar` text runs, true inside a list, such as a reaction's user sheet; API 0.1.44
 local Node = {}
 ---@return astral.Message?
 function Node:message() end

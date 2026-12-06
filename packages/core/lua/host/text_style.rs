@@ -10,6 +10,7 @@ pub enum Field<'a> {
     Text(&'a str),
     Integer(i64),
     RepliesToMe(bool),
+    Flag(bool),
 }
 
 #[derive(Default)]
@@ -39,6 +40,10 @@ unsafe fn push_fields(state: *mut LuaState, plugin: *mut Plugin, kind: TextKind,
             Field::Text(_) => {}
             Field::Integer(number) => unsafe {
                 lua::lua_pushinteger(state, *number);
+                lua::set_field(state, -2, name);
+            },
+            Field::Flag(flag) => unsafe {
+                lua::lua_pushboolean(state, c_int::from(*flag));
                 lua::set_field(state, -2, name);
             },
             Field::RepliesToMe(replies) => {

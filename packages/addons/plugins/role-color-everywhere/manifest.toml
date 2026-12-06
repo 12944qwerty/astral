@@ -1,8 +1,9 @@
 id = "astral.role-color-everywhere"
 name = "Role Color Everywhere"
 description = "Colors mentions, typing names, voice users, reaction users, poll voters, and role headers."
-version = "0.0.4"
+version = "0.0.5"
 icon = "PaintPaletteIcon"
+min_api_version = "0.1.44"
 main = "main.lua"
 permissions = ["discord.messages", "discord.guilds", "discord.members"]
 

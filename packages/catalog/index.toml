@@ -471,7 +471,8 @@ authors = [
 [[plugins]]
 id = "astral.role-color-everywhere"
 name = "Role Color Everywhere"
-version = "0.0.4"
+version = "0.0.5"
+min_api_version = "0.1.44"
 description = "Colors mentions, typing names, voice users, reaction users, poll voters, and role headers."
 icon = "PaintPaletteIcon"
 base = "plugins/astral.role-color-everywhere/"

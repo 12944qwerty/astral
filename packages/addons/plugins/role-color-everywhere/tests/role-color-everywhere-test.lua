@@ -87,4 +87,16 @@ assert(names({ kind = astral.TextKind.Typing, text = "adrian", user_id = "u1", g
 astral.on_setting("typingUsers", false)
 assert(names({ kind = astral.TextKind.Typing, text = "adrian", user_id = "u1", guild_id = "g" }) == nil)
 
+local voice = { kind = astral.TextKind.Avatar, text = "adrian", user_id = "u1", guild_id = "g", within = "navigation.channel:1" }
+local tile = { kind = astral.TextKind.Avatar, text = "adrian", user_id = "u1", guild_id = "g", within = "tile-pill-u1" }
+local reaction = { kind = astral.TextKind.Avatar, text = "adrian", user_id = "u1", guild_id = "g", within = "panels-chat", in_list = true }
+local other = { kind = astral.TextKind.Avatar, text = "adrian", user_id = "u1", guild_id = "g" }
+assert(names(voice) == 0x277ECD and names(reaction) == 0x277ECD)
+astral.on_setting("voiceUsers", false)
+assert(names(voice) == nil and names(tile) == nil and names(reaction) == 0x277ECD and names(other) == 0x277ECD)
+astral.on_setting("reactionUsers", false)
+assert(names(reaction) == nil and names(other) == 0x277ECD)
+astral.on_setting("avatarNames", false)
+assert(names(other) == nil)
+
 print("role-color-everywhere ok")

@@ -21,6 +21,8 @@ astral.settings.switch(
 )
 astral.settings.switch("typingUsers", t("TYPING_NAMES"), true, { subtitle = t("TYPING_NAMES_SUBTITLE") })
 astral.settings.switch("pollResults", t("POLL_VOTERS"), true, { subtitle = t("POLL_VOTERS_SUBTITLE") })
+astral.settings.switch("voiceUsers", t("VOICE_USERS"), true, { subtitle = t("VOICE_USERS_SUBTITLE") })
+astral.settings.switch("reactionUsers", t("REACTION_USERS"), true, { subtitle = t("REACTION_USERS_SUBTITLE") })
 astral.settings.switch("avatarNames", t("AVATAR_NAMES"), true, { subtitle = t("AVATAR_NAMES_SUBTITLE") })
 
 local function role_color(guild, role_ids)
@@ -120,6 +122,21 @@ local function header_role(guild, text)
 	return nil
 end
 
+local VOICE_PLACES = { "^navigation%.channel:", "^tile%-" }
+
+local function avatar_setting(node)
+	local within = node.within or ""
+	for VOICE_PLACES as place do
+		if within:find(place) then
+			return "voiceUsers"
+		end
+	end
+	if node.in_list and not within:find("member", 1, true) then
+		return "reactionUsers"
+	end
+	return "avatarNames"
+end
+
 local function style_name(node)
 	if node.kind == astral.TextKind.Header then
 		if not astral.settings.values.memberList then
@@ -129,7 +146,7 @@ local function style_name(node)
 		local color = role and math.tointeger(role.color) or 0
 		return color > 0 and color or nil
 	end
-	local setting = ({ voter = "pollResults", typing = "typingUsers" })[node.kind] or "avatarNames"
+	local setting = ({ voter = "pollResults", typing = "typingUsers" })[node.kind] or avatar_setting(node)
 	if not astral.settings.values[setting] then
 		return nil
 	end
