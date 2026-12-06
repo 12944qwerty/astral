@@ -30,9 +30,11 @@ object Native {
     @JvmStatic external fun hostRequestWanted(frame: ByteArray?): Boolean
     @JvmStatic external fun iconPath(name: String?): String?
     @JvmStatic external fun initialize(names: Array<String>?, dataDirectory: String?, resourceDirectory: String?, languages: Array<String>?, discordVersion: String?, environment: String?): Int
+    @JvmStatic external fun installResourceImages(sourceDirectory: String?, packageName: String?)
     @JvmStatic external fun installStartupHooks(dataDirectory: String?, propertyNames: Array<String>?): Boolean
     @JvmStatic external fun interceptHostRequest(frame: ByteArray?): ByteArray?
     @JvmStatic external fun invokeHandler(handle: Long, proxy: Any?, method: Any?, arguments: Any?): Any?
+    @JvmStatic external fun invokeNamed(handle: Long, receiver: Any?, method: String?, arguments: Any?): Any?
     @JvmStatic external fun isCompressionParameter(name: String?): Boolean
     @JvmStatic external fun isOwnAsset(name: String?): Boolean
     @JvmStatic external fun keepPhoenix(dataDirectory: String?)

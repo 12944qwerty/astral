@@ -782,3 +782,21 @@ pub fn attempt<'local, T>(
         }
     }
 }
+
+pub fn module_class<'local>(env: &mut JNIEnv<'local>, name: &str) -> Result<JClass<'local>> {
+    let handler = env.new_local_ref(context()?.handler.as_obj())?;
+    let loader = env
+        .call_method(&handler, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
+        .l()?;
+    class_in(env, &loader, name, true)
+}
+
+pub fn shim<'local>(
+    env: &mut JNIEnv<'local>,
+    class_name: &str,
+    callback: Arc<Callback>,
+) -> Result<JObject<'local>> {
+    let class = module_class(env, class_name)?;
+    let handle = register(callback);
+    env.new_object(&class, "(J)V", &[JValue::Long(handle)])
+}

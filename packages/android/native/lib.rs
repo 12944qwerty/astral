@@ -2,6 +2,7 @@ use workspace_hack as _;
 
 mod activities;
 mod apk_signer;
+mod bitmaps;
 mod bridge;
 mod cutout_overlay;
 mod dex_classes;
@@ -11,11 +12,14 @@ mod exit_diagnostics;
 mod facts;
 mod font_packs;
 mod fps_overlay;
+mod host_events;
 mod host_names;
 mod java;
 mod navigation_back;
 mod phoenix_access;
+mod picture_in_picture;
 mod property_table;
+mod resource_images;
 mod screen_geometry;
 mod shapes;
 mod startup;
@@ -902,6 +906,8 @@ pub extern "system" fn Java_app_astral_android_Native_installStartupHooks<'local
     java::log_failure(&mut env, "follow Discord's activities", followed);
     let back = navigation_back::install(&mut env);
     java::log_failure(&mut env, "route system back", back);
+    let pip = picture_in_picture::install(&mut env);
+    java::log_failure(&mut env, "install picture in picture", pip);
     let touches = tooltips::watch_touches(&mut env);
     java::log_failure(&mut env, "watch touches for tooltips", touches);
     let fonts = font_packs::install(&mut env);
@@ -990,4 +996,34 @@ fn java_texts(env: &mut JNIEnv, values: &[String]) -> jobjectArray {
         Ok(array.into_raw())
     };
     build(env).unwrap_or(core::ptr::null_mut())
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_invokeNamed<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    handle: jlong,
+    receiver: JObject<'local>,
+    method: JString<'local>,
+    arguments: JObject<'local>,
+) -> jobject {
+    let invocation = java::Invocation {
+        proxy: receiver,
+        method: text(&mut env, &method),
+        arguments: JObjectArray::from(arguments),
+    };
+    java::invoke(&mut env, handle, &invocation).into_raw()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_astral_android_Native_installResourceImages<'local>(
+    mut env: JNIEnv<'local>,
+    _: JClass<'local>,
+    source_directory: JString<'local>,
+    package_name: JString<'local>,
+) {
+    let source_directory = text(&mut env, &source_directory);
+    let package_name = text(&mut env, &package_name);
+    let installed = resource_images::install(&mut env, &source_directory, &package_name);
+    java::log_failure(&mut env, "install astral's images", installed);
 }

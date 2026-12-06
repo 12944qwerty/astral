@@ -68,7 +68,6 @@ pub enum Method {
     SyncForgetFolder,
     SyncRead,
     SyncWrite,
-    PictureInPicture,
     Announce,
     ReadSecret,
     WriteSecret,
@@ -84,7 +83,7 @@ enum Returns {
 }
 
 impl Method {
-    const ALL: [Method; 45] = [
+    const ALL: [Method; 44] = [
         Method::Deliver,
         Method::DiscordRequest,
         Method::ExportBackup,
@@ -124,7 +123,6 @@ impl Method {
         Method::SyncForgetFolder,
         Method::SyncRead,
         Method::SyncWrite,
-        Method::PictureInPicture,
         Method::Announce,
         Method::ReadSecret,
         Method::WriteSecret,
@@ -157,7 +155,6 @@ impl Method {
             Method::PasteText => "pasteText",
             Method::OpenUrl => "openURL",
             Method::Notify => "notify",
-            Method::PictureInPicture => "pictureInPicture",
             Method::Speak => "speak",
             Method::SetAudioRate => "setAudioRate",
             Method::ShareText => "shareText",
@@ -216,7 +213,6 @@ impl Method {
             }
             Method::EditText => "(JLjava/lang/String;Ljava/lang/String;I)V",
             Method::PasteText | Method::SyncFolderName | Method::SyncRead => "()Ljava/lang/String;",
-            Method::PictureInPicture => "(JJ)Z",
             Method::SetAudioRate => "(J)Z",
             Method::SyncWrite | Method::ShareText => "(Ljava/lang/String;)Z",
             Method::ReadSecret => "(Ljava/lang/String;)Ljava/lang/String;",
@@ -238,7 +234,6 @@ impl Method {
                 | Method::ShareText
                 | Method::PickDate
                 | Method::EditMedia
-                | Method::PictureInPicture
                 | Method::PressNode
                 | Method::InsertComposerText
                 | Method::ShowConfirm
@@ -264,7 +259,6 @@ impl Method {
             | Method::InsertComposerText
             | Method::SyncWrite
             | Method::ShareText
-            | Method::PictureInPicture
             | Method::WriteSecret
             | Method::InvokeHost
             | Method::FileSavedMedia => Returns::Flag,
@@ -704,13 +698,9 @@ impl Bridge for JniBridge {
             Request::SetAudioRate { rate_permille } => {
                 into_reply(self.locked(Method::SetAudioRate, &[Argument::Long(rate_permille)]))
             }
-            Request::PictureInPicture { width, height } => into_reply(self.locked(
-                Method::PictureInPicture,
-                &[
-                    Argument::Long(signed(width)),
-                    Argument::Long(signed(height)),
-                ],
-            )),
+            Request::PictureInPicture { width, height } => self.flag_from(|env| {
+                crate::picture_in_picture::enter(env, signed(width), signed(height))
+            }),
             Request::AppIcons
             | Request::SetAppIcon { .. }
             | Request::KeepAlive { .. }

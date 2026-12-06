@@ -279,17 +279,7 @@ fn logo_bitmap<'local>(
     let Some(png) = astral_core::render::svg::png(&svg, size(width), size(height)) else {
         return Ok(None);
     };
-    let bytes = env.byte_array_from_slice(&png)?;
-    let length = i32::try_from(png.len()).unwrap_or(i32::MAX);
-    let bitmap = env
-        .call_static_method(
-            "android/graphics/BitmapFactory",
-            "decodeByteArray",
-            "([BII)Landroid/graphics/Bitmap;",
-            &[JValue::Object(&bytes), JValue::Int(0), JValue::Int(length)],
-        )?
-        .l()?;
-    Ok((!bitmap.is_null()).then_some(bitmap))
+    crate::bitmaps::decode_png(env, &png)
 }
 
 fn build_overlay<'local>(

@@ -3,7 +3,9 @@ use jni::errors::Result;
 use jni::objects::JObject;
 
 use crate::java::{self, WeakSlot};
-use crate::{cutout_overlay, fps_overlay, navigation_back};
+use astral_core::app;
+
+use crate::{cutout_overlay, fps_overlay, host_events, navigation_back};
 
 const MAIN_ACTIVITIES: [&str; 2] = [
     "com.discord.nativeapp.MainActivity",
@@ -44,6 +46,9 @@ fn on_resume(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
     let cutout = cutout_overlay::resumed(env, activity);
     java::log_failure(env, "follow a resumed activity for the cutout", cutout);
     if is_main {
+        let events = host_events::attach(env, activity);
+        java::log_failure(env, "watch host events", events);
+        app::emit_event("app.foreground");
         let fps = fps_overlay::resumed(env, activity);
         java::log_failure(env, "follow a resumed activity for the FPS overlay", fps);
     }
@@ -60,6 +65,9 @@ fn on_pause(env: &mut JNIEnv, activity: &JObject) -> Result<()> {
     java::log_failure(env, "follow a paused activity for system back", back);
     let cutout = cutout_overlay::paused(env, activity);
     java::log_failure(env, "follow a paused activity for the cutout", cutout);
+    if is_main {
+        app::emit_event("app.background");
+    }
     Ok(())
 }
 

@@ -216,20 +216,7 @@ object PhoenixBridge {
                     val activity = chain.thisObject as? Activity
                     if (activity != null && PhoenixBridgeClasses.isMainActivity(activity)) {
                         currentActivity = WeakReference(activity)
-                        HostEvents.attach(activity)
-                        Native.emitEvent("app.foreground")
                     }
-                    result
-                }
-        }
-        val onPause = activityMethod(mainActivity, "onPause", emptyArray())
-        if (onPause != null) {
-            module.hook(onPause)
-                .setExceptionMode(ExceptionMode.PROTECTIVE)
-                .intercept { chain ->
-                    val result = chain.proceed()
-                    val activity = chain.thisObject as? Activity
-                    if (activity != null && PhoenixBridgeClasses.isMainActivity(activity)) Native.emitEvent("app.background")
                     result
                 }
         }
@@ -783,14 +770,6 @@ object PhoenixBridge {
         return true
     }
 
-    @JvmStatic
-    fun pictureInPicture(width: Long, height: Long): Boolean {
-        val activity = activeActivity() ?: return false
-        if (Looper.myLooper() == Looper.getMainLooper()) return PictureInPicture.enter(activity, width, height)
-        val entered = java.util.concurrent.CompletableFuture<Boolean>()
-        mainHandler.post { entered.complete(PictureInPicture.enter(activity, width, height)) }
-        return runCatching { entered.get(2, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false)
-    }
 
 
     @JvmStatic
