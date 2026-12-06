@@ -913,6 +913,16 @@ authors = [
 ]
 
 [[plugins]]
+id = "astral.fix-youtube-embeds"
+name = "Fix YouTube Embeds"
+version = "0.1.0"
+min_api_version = "0.1.16"
+description = "Plays YouTube videos that are blocked from playing in Discord, such as music videos from UMG, instead of showing an error."
+icon = "VideoIcon"
+base = "plugins/astral.fix-youtube-embeds/"
+authors = [{ name = "coolelectronics", id = "696392247205298207" }, { name = "adrian", id = "224617799434108928" }]
+
+[[plugins]]
 id = "astral.new-guild-settings"
 name = "New Guild Settings"
 version = "0.1.1"

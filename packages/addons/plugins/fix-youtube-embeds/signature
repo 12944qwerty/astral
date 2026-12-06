@@ -1,0 +1,10 @@
+signature = "hZkhwdEjsDzYK3FLqPgTf1mBiRkbcbcTDHMGa343pGPKxcM/rsQy/cwg3PSoY3oNBHoqNZkEaK1mIRpyELS8Bg=="
+
+[files]
+"lib/embed.lua" = "2cb6c958145cc399958fa568f0c25fd17c54819f20f58eec7cb3e505c40a5f54"
+"lib/embed.luac" = "149cc226caff2cfb48ac016f835843c8dbe01aaeeebbcaa1d32bde24388dc23e"
+"lib/wrapper.lua" = "c9c631a1f1707149c60fb4eaaf9c676ba81258f3991ec2e2c867d5107ed3de91"
+"lib/wrapper.luac" = "ef81d723f4f2bbd077dbfa52f59a8384cbcc08db349143ee3c5159182e2d5419"
+"main.lua" = "596fa48e42504b086ba6ab2cf41c8b221047df05da40ad034027c6d3355fa0b1"
+"main.luac" = "04d1d6ba992d61a560960ada5b3282c6b5a1c736e90030c53129ea2a0a659a12"
+"manifest.toml" = "289faec645833853f352c5c56f704c55ff3589a0c4846402c0c0918c50d9d244"

@@ -1,0 +1,16 @@
+id = "astral.fix-youtube-embeds"
+name = "Fix YouTube Embeds"
+description = "Plays YouTube videos that are blocked from playing in Discord, such as music videos from UMG, instead of showing an error."
+version = "0.1.0"
+min_api_version = "0.1.16"
+icon = "VideoIcon"
+main = "main.lua"
+permissions = ["web.inject"]
+
+[[authors]]
+name = "coolelectronics"
+id = "696392247205298207"
+
+[[authors]]
+name = "adrian"
+id = "224617799434108928"

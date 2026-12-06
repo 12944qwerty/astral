@@ -1,6 +1,6 @@
 # Plugins
 
-81 first-party plugins for astral, each in its own folder here.
+82 first-party plugins for astral, each in its own folder here.
 
 <!-- Generated from each manifest.toml by `astral readme`. Do not edit by hand. -->
 
@@ -24,6 +24,7 @@
 - <img src="../../assets/readme-icons/reaction-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Expression Tools](expression-tools/): Useful tools for custom emojis and stickers.
 - <img src="../../assets/readme-icons/image-icon.svg" width="20" height="20" align="absmiddle" alt=""> [File Size On Picker](file-size-on-picker/): Shows file sizes on media picker thumbnails.
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Fix GIF Downloads](fix-gif-download/): Save Discord GIFs as GIF files instead of videos.
+- <img src="../../assets/readme-icons/video-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Fix YouTube Embeds](fix-youtube-embeds/): Plays YouTube videos that are blocked from playing in Discord, such as music videos from UMG, instead of showing an error.
 - <img src="../../assets/readme-icons/crown-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Force Owner Crown](force-owner-crown/): Always show the owner crown on the server owner's messages.
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Collections](gif-collections/): Sort GIFs into your own collections and open them from the GIF picker.
 - <img src="../../assets/readme-icons/gif-icon.svg" width="20" height="20" align="absmiddle" alt=""> [GIF Paste](gif-paste/): Makes GIF picker selections paste a link into the chat box instead of sending immediately.
