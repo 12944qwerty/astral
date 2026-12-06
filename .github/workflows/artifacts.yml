@@ -46,7 +46,7 @@ env:
 jobs:
   deb:
     name: Build the iOS tweak
-    runs-on: avrea-ubuntu-latest-4-vcpu-8gb
+    runs-on: avrea-ubuntu-latest-8-vcpu-16gb
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
@@ -113,7 +113,7 @@ jobs:
   ipa:
     name: Build the iOS sideload IPA
     needs: deb
-    runs-on: avrea-ubuntu-latest-4-vcpu-8gb
+    runs-on: avrea-ubuntu-latest-2-vcpu
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:073458d5182bda955517e78cf9e80be23e4989defc628d61d9e494154782b0d2
       credentials:
@@ -178,7 +178,7 @@ jobs:
 
   android:
     name: Build the Android module and patched APKs
-    runs-on: avrea-ubuntu-latest-4-vcpu-8gb
+    runs-on: avrea-ubuntu-latest-8-vcpu-16gb
     container:
       image: ghcr.io/astral-app/astral-ci@sha256:e05a15b2e836b6e4c031eeb5d5f03a58b194f3dbf293a3d66331db0f043995cf
       credentials:

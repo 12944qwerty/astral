@@ -2,3 +2,4 @@ self-hosted-runner:
   labels:
     - avrea-ubuntu-latest-2-vcpu
     - avrea-ubuntu-latest-4-vcpu-8gb
+    - avrea-ubuntu-latest-8-vcpu-16gb
