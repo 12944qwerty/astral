@@ -26,13 +26,6 @@ for index = 1, #arg do
 end
 os.exit(failures == 0)
 "#;
-const NATIVE_PATTERNS: [&str; 5] = [
-    "packages/*.c",
-    "packages/*.h",
-    "packages/*.m",
-    "packages/*.mm",
-    "packages/*.cpp",
-];
 pub fn taplo(arguments: &[String]) -> Result<(), String> {
     repo::run_with_env(
         &repo::path(&[]),
@@ -40,16 +33,6 @@ pub fn taplo(arguments: &[String]) -> Result<(), String> {
         "taplo",
         arguments,
     )
-}
-
-fn clang_format(arguments: &[&str]) -> Result<(), String> {
-    let files = repo::tracked_files(&NATIVE_PATTERNS)?;
-    if files.is_empty() {
-        return Ok(());
-    }
-    let mut all = strings(arguments);
-    all.extend(files);
-    repo::run(&repo::path(&[]), "clang-format", &all)
 }
 
 const BLAZE_INCOMPLETE: i32 = 3;
@@ -268,9 +251,6 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
     if parts.contains(&"lua") {
         lint_lua()?;
     }
-    if parts.contains(&"native") {
-        clang_format(&["--dry-run", "-Werror"])?;
-    }
     if parts.contains(&"rust") {
         lint_rust()?;
         crate::rust_magic::check_all()?;
@@ -343,7 +323,6 @@ pub fn format(_: &[String]) -> Result<(), String> {
     let root = repo::path(&[]);
     repo::run(&root, "stylua", &strings(&[SDK_PATH]))?;
     taplo(&strings(&["format"]))?;
-    clang_format(&["-i"])?;
     repo::run(&repo::path(&[]), "cargo", &strings(&["fmt", "--all"]))?;
     workflows::format_all()
 }

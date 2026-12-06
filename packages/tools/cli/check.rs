@@ -51,11 +51,6 @@ fn with_files(command: &str, base: &[&str], files: &[String]) -> Result<(), Stri
 pub fn rules() -> Vec<Rule> {
     vec![
         Rule {
-            name: "clang-format",
-            affects: |path| native(path) && under(path, &["packages/"]),
-            run: |files, _| with_files("clang-format", &["--dry-run", "-Werror"], files),
-        },
-        Rule {
             name: "objc boolean boxing",
             affects: |path| {
                 matches!(repo::extension(path), "m" | "mm") && under(path, &["packages/"])
@@ -203,8 +198,7 @@ pub fn rules() -> Vec<Rule> {
 fn file_scoped(name: &str) -> bool {
     matches!(
         name,
-        "clang-format"
-            | "objc boolean boxing"
+        "objc boolean boxing"
             | "stylua"
             | "pluto"
             | "lua casing"

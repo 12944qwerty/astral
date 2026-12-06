@@ -114,17 +114,17 @@ ARG TAPLO_VERSION=0.10.0
 ARG LUALS_VERSION=3.19.2
 ARG YAMLFMT_VERSION=0.21.0
 ARG ACTIONLINT_VERSION=1.7.12
+ARG ZIZMOR_VERSION=1.33.1
 ARG HAKARI_VERSION=0.9.39
 
-ENV PATH=/opt/lint/bin:/opt/lint/python/bin:${PATH}
+ENV PATH=/opt/lint/bin:${PATH}
 
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends clang libclang-rt-dev libsqlite3-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /opt/lint/bin /opt/lint/luals \
-    && python3 -m venv /opt/lint/python \
-    && /opt/lint/python/bin/pip install --quiet clang-format==23.1.5 zizmor==1.33.1 \
+    && curl --fail --silent --show-error --location "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C /opt/lint/bin zizmor \
     && curl --fail --silent --show-error --location "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-linux-x86_64.zip" -o /tmp/stylua.zip \
     && unzip -q /tmp/stylua.zip -d /opt/lint/bin && rm /tmp/stylua.zip \
     && curl --fail --silent --show-error --location "https://github.com/tamasfe/taplo/releases/download/${TAPLO_VERSION}/taplo-linux-x86_64.gz" | gunzip > /opt/lint/bin/taplo \

@@ -19,7 +19,7 @@ fn picks_affected_steps() {
         ("packages/tools/cli/check.rs", "rust,rust magic numbers"),
         (
             "packages/ios/sources/Themes.mm",
-            "clang-format,objc boolean boxing",
+            "objc boolean boxing",
         ),
         ("README.md", ""),
     ] {
