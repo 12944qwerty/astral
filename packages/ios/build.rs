@@ -142,7 +142,7 @@ fn start_compile(
         .args(["-c", "-Os", "-g", "-fPIC"])
         .args(shared);
     if pluto {
-        command.args(["-std=c++20", "-fno-cxx-modules", "-w"]);
+        command.args(["-std=c++17", "-w"]);
     }
     command
         .arg(source)

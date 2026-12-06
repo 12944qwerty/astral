@@ -49,6 +49,30 @@ fn linux_environment(minimum_ios: &str) -> Result<Vec<(String, String)>, String>
     ])
 }
 
+fn add_linux_link_flags(
+    variables: &mut Vec<(String, String)>,
+    minimum_ios: &str,
+) -> Result<(), String> {
+    let link_flags: Vec<String> = ios_toolchain::clang(minimum_ios)?
+        .arguments
+        .iter()
+        .map(|argument| format!("-Clink-arg={argument}"))
+        .collect();
+    let link_flags = link_flags.join(" ");
+    match variables.iter_mut().find(|(name, _)| name == "RUSTFLAGS") {
+        Some((_, flags)) => {
+            flags.push(' ');
+            flags.push_str(&link_flags);
+        }
+        None => {
+            let inherited = std::env::var("RUSTFLAGS").unwrap_or_default();
+            let flags = format!("{inherited} {link_flags}").trim().to_owned();
+            variables.push(("RUSTFLAGS".into(), flags));
+        }
+    }
+    Ok(())
+}
+
 fn build_library(package_version: &str) -> Result<PathBuf, String> {
     let mut variables: Vec<(String, String)> = vec![
         ("ASTRAL_COMMIT".into(), crate::android::commit()),
@@ -69,6 +93,7 @@ pub fn cross_build(
     variables.push(("IPHONEOS_DEPLOYMENT_TARGET".into(), minimum_ios.to_owned()));
     if !cfg!(target_os = "macos") {
         variables.extend(linux_environment(minimum_ios)?);
+        add_linux_link_flags(&mut variables, minimum_ios)?;
     }
     let borrowed: Vec<(&str, &str)> = variables
         .iter()
