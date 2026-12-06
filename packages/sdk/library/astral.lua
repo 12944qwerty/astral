@@ -1407,6 +1407,12 @@ function astral.image.measure(text, size, weight, mono) end
 ---@param callback fun(png: astral.ConvertedImage?)
 ---@return integer request
 function astral.image.convert(url, callback) end
+---Decodes PNG, JPEG, GIF, WebP, TIFF, BMP or ICO bytes off the Lua thread into straight RGBA, 4 bytes per pixel, scaled so neither side exceeds `size` (API 0.1.48).
+---@param bytes string
+---@param size integer 1 to 256
+---@param callback fun(pixels: astral.ConvertedImage?)
+---@return integer request
+function astral.image.pixels(bytes, size, callback) end
 
 astral.background = {}
 astral.web = {}

@@ -1480,7 +1480,7 @@ pub fn complete_image_conversion(request: u64, converted: Option<crate::render::
     match converted {
         Some(converted) => unsafe {
             lua::lua_createtable(state, 0, 3);
-            lua::push_bytes(state, &converted.png);
+            lua::push_bytes(state, &converted.data);
             lua::set_field(state, -2, "data");
             lua::lua_pushinteger(state, i64::from(converted.width));
             lua::set_field(state, -2, "width");

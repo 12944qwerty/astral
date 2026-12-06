@@ -861,6 +861,28 @@ pub unsafe fn convert_image(state: *mut LuaState) -> Outcome {
     Ok(1)
 }
 
+const MAX_PIXEL_SIDE: i64 = 256;
+
+pub unsafe fn image_pixels(state: *mut LuaState) -> Outcome {
+    let plugin = me(state);
+    let bytes = unsafe { check_bytes(state, 1) }?.to_vec();
+    let side = unsafe { check_integer(state, 2) }?;
+    unsafe { check_type(state, 3, lua::TFUNCTION) }?;
+    if !(1..=MAX_PIXEL_SIDE).contains(&side) {
+        return Err(format!("astral.image.pixels: size is 1 to {MAX_PIXEL_SIDE}"));
+    }
+    if bytes.len() as u64 > MAX_CONVERTED_BYTES {
+        return Err("astral.image.pixels: the image exceeds 25 MB".into());
+    }
+    let request = start_request(|plugin| &mut plugin.image_conversions, plugin, state, 3);
+    crate::support::executor::spawn(move || {
+        let pixels = crate::render::convert::to_rgba(&bytes, side as u32);
+        crate::lua::host::complete_image_conversion(request, pixels);
+    });
+    unsafe { lua::lua_pushinteger(state, request as i64) };
+    Ok(1)
+}
+
 unsafe fn sheet_spec(state: *mut LuaState, index: c_int, function: &str) -> Result<Value, String> {
     unsafe { check_type(state, index, lua::TTABLE) }?;
     let Some(mut spec) = (unsafe { to_json(state, index, 0) }).filter(Value::is_object) else {

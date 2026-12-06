@@ -9,7 +9,7 @@ const SVG_SNIFF_BYTES: usize = 4096;
 const MAX_DECODE_ALLOCATION: u64 = 256 << 20;
 
 pub struct Converted {
-    pub png: Vec<u8>,
+    pub data: Vec<u8>,
     pub width: u32,
     pub height: u32,
 }
@@ -79,26 +79,44 @@ fn svg_png(bytes: &[u8]) -> Option<Converted> {
     let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height)?;
     resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(scale, scale), &mut pixmap.as_mut());
     Some(Converted {
-        png: pixmap.encode_png().ok()?,
+        data: pixmap.encode_png().ok()?,
         width,
         height,
     })
 }
 
-fn raster_png(bytes: &[u8]) -> Option<Converted> {
+fn decoded_raster(bytes: &[u8]) -> Option<image::DynamicImage> {
     let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let mut limits = image::Limits::default();
     limits.max_alloc = Some(MAX_DECODE_ALLOCATION);
     reader.limits(limits);
-    let mut decoded = reader.decode().ok()?;
+    reader.decode().ok()
+}
+
+fn raster_png(bytes: &[u8]) -> Option<Converted> {
+    let mut decoded = decoded_raster(bytes)?;
     if decoded.width() > MAX_SIDE || decoded.height() > MAX_SIDE {
         decoded = decoded.thumbnail(MAX_SIDE, MAX_SIDE);
     }
     let mut png = Vec::new();
     decoded.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
     Some(Converted {
-        png,
+        data: png,
         width: decoded.width(),
         height: decoded.height(),
+    })
+}
+
+pub fn to_rgba(bytes: &[u8], side: u32) -> Option<Converted> {
+    let mut decoded = decoded_raster(bytes)?;
+    if decoded.width() > side || decoded.height() > side {
+        decoded = decoded.thumbnail(side, side);
+    }
+    let width = decoded.width();
+    let height = decoded.height();
+    Some(Converted {
+        data: decoded.into_rgba8().into_raw(),
+        width,
+        height,
     })
 }
