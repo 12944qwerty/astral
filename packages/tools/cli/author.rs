@@ -10,6 +10,8 @@ pub const USAGE: &str = "usage: astral-dev <command>
   test [<plugin folder> ...]       run each plugin's tests/*.lua against astral's Pluto
   lint [<plugin folder> ...]       compile every module and check permissions and res:// images
   sdk                              install the LuaLS library and Pluto plugin for your editor
+  editor settings | folder <file> | save <file> | push|test|lint <file>
+                                   what the VS Code extension runs: LuaLS settings as JSON, and plugin actions by file
   keygen [<repo dir>]              write repo-signing.pem and repo-signing.pub
   sign [--key <pem>] [<repo dir>]  compile and sign every addon in the repo, then index.toml
   link --url <index.toml URL> [--public <pub>] [--name <name>]
@@ -129,6 +131,7 @@ pub fn run(arguments: &[String]) -> Result<(), String> {
         "test" => test(rest),
         "lint" => lint(rest),
         "sdk" => create::sdk(&["install".to_owned()]),
+        "editor" => crate::editor::run(rest),
         "keygen" | "sign" | "link" => {
             let mut forwarded = vec![command.clone()];
             forwarded.extend_from_slice(rest);

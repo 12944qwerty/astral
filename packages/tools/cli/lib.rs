@@ -20,6 +20,7 @@ pub mod device;
 pub mod discord_types;
 pub mod docs_site;
 pub mod doctor;
+pub mod editor;
 pub mod feed;
 pub mod files;
 pub mod fingerprint;

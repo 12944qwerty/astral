@@ -12,23 +12,44 @@
 	"engines": {
 		"vscode": "^1.90.0"
 	},
-	"categories": ["Programming Languages", "Other"],
-	"main": "./extension.js",
-	"activationEvents": ["workspaceContains:**/manifest.toml"],
-	"extensionDependencies": ["sumneko.lua"],
+	"categories": [
+		"Programming Languages",
+		"Other"
+	],
+	"main": "./dist/extension.js",
+	"activationEvents": [
+		"workspaceContains:**/manifest.toml"
+	],
+	"extensionDependencies": [
+		"sumneko.lua"
+	],
 	"contributes": {
 		"grammars": [
 			{
 				"scopeName": "source.lua.pluto",
 				"path": "./syntaxes/pluto.injection.json",
-				"injectTo": ["source.lua"]
+				"injectTo": [
+					"source.lua"
+				]
 			}
 		],
 		"commands": [
-			{ "command": "astral.push", "title": "astral: Push plugin to the device" },
-			{ "command": "astral.test", "title": "astral: Run plugin tests" },
-			{ "command": "astral.lint", "title": "astral: Lint plugin" },
-			{ "command": "astral.setupLanguageServer", "title": "astral: Set up completion" }
+			{
+				"command": "astral.push",
+				"title": "astral: Push plugin to the device"
+			},
+			{
+				"command": "astral.test",
+				"title": "astral: Run plugin tests"
+			},
+			{
+				"command": "astral.lint",
+				"title": "astral: Lint plugin"
+			},
+			{
+				"command": "astral.setupLanguageServer",
+				"title": "astral: Set up completion"
+			}
 		],
 		"configuration": {
 			"title": "astral",
@@ -50,5 +71,19 @@
 				}
 			}
 		}
+	},
+	"icon": "icon.png",
+	"scripts": {
+		"build": "bun build src/extension.ts --outfile dist/extension.js --target node --format cjs --external vscode",
+		"typecheck": "tsc",
+		"test": "bun test tests",
+		"package": "bun run build && vsce package --no-dependencies"
+	},
+	"devDependencies": {
+		"@types/vscode": "1.90.0",
+		"@vscode/vsce": "^3.2.1",
+		"bun-types": "^1.2.0",
+		"ovsx": "^0.10.1",
+		"typescript": "^5.7.0"
 	}
 }

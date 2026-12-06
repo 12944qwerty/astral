@@ -1,2 +1,7 @@
+src/**
 tests/**
+node_modules/**
+tsconfig.json
+bun.lock
 *.vsix
+.gitignore
