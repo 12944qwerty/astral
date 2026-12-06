@@ -27,7 +27,7 @@ pub fn build_group_remap(work: &Path) -> Result<PathBuf, String> {
     let output = work.join("AstralGroups.dylib");
     let built = crate::ios_package::cross_build(
         "astral-groups",
-        "18.0",
+        crate::ios_package::MINIMUM_IOS,
         "libastral_groups.dylib",
         Vec::new(),
     )

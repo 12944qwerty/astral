@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
-const MINIMUM_IOS: &str = "18.0";
+const MINIMUM_IOS: &str = "16.0";
 const FRAMEWORKS: [&str; 20] = [
     "Foundation",
     "UIKit",

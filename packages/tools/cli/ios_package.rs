@@ -7,7 +7,7 @@ use crate::ios_toolchain;
 use crate::repo::{self, strings};
 
 const TRIPLE: &str = "aarch64-apple-ios";
-const MINIMUM_IOS: &str = "18.0";
+pub const MINIMUM_IOS: &str = "16.0";
 const UPSTREAM_LLVM: &str = "/usr/lib/llvm-21/bin";
 const BUILT_LIBRARY: &str = "libastral_ios.dylib";
 const DYLIB: &str = "astral.dylib";
